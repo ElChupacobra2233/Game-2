@@ -79,6 +79,10 @@ func reload() -> void:
 	stages = ResourceLoader.load(ProjectSettings.globalize_path("res://../tools/town/hub/stages.gd"),"",ResourceLoader.CACHE_MODE_IGNORE)
 	hub = load("res://town/hub/hub.gd").new()
 	hub.name = "Hub"
+	# The host has brought one of its own; the pictures want the one just read.
+	if is_instance_valid(game.host.hub):
+		game.host.hub.free()
+		game.host.hub = null
 	game.station.add_child(hub)
 	hub.build(game.station)
 	hub.sync(state)

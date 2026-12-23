@@ -4,8 +4,8 @@ extends Node3D
 ## Nobody ever sees who does that.
 const VAPOR := preload("res://town/hub/steam.gdshader")
 const LAYER := 512
-## Until game/town/people is there: plain shapes made by tools/town/hub/people.py.
-const STAND_INS := "res://town/hub/people.glb"
+const People := preload("res://town/people/people.gd")
+const CLOTH := "res://town/hub/cloth.gdshader"
 ## Owen's along the south wall, and the free one straight ahead, seen from the door.
 const COT := Vector3(2.80,0.,6.575)
 const FREE := Vector3(3.80,0.,5.42)
@@ -13,17 +13,17 @@ const TOP := .36
 const TABLE := Vector3(3.09,0.,4.405)
 const LAMP := Vector3(3.09,.71,4.245)
 const HEATER := [Vector3(2.93,0.,5.86),-90.]
-## Who, which shape, where, and turned how far. Nobody shows a face: they look
-## at a wall, at the heater, at the board of lines. Dell looks at the door, and
-## of him one sees the hat.
+## Who, where the weight rests, turned how far, and whether that is a chair. They
+## all look at a wall, a heater or the board of lines, from the crown down under
+## gray wool. The free cot stays free.
 const PLACES := {
-	"alice":["alice",Vector3(2.16,0.,5.86),90.,true],
-	"ora":["ora",Vector3(3.09,0.,5.00),180.,false],
-	"sol":["sol",Vector3(1.47,0.,6.70),205.,false],
-	"dell":["dell",Vector3(1.31,0.,4.47),14.,true],
-	"lyle":["lyle",Vector3(3.42,0.,6.44),78.,false],
+	"alice":[Vector3(2.16,0.,5.86),84.,true],
+	"ora":[Vector3(3.09,0.,5.06),180.,true],
+	"sol":[Vector3(1.50,0.,6.42),-12.,true],
+	"dell":[Vector3(1.55,0.,4.52),232.,true],
+	"lyle":[Vector3(3.36,TOP,6.55),70.,false],
 }
-const OWEN_UP := [Vector3(2.36,0.,6.60),180.]
+const OWEN_UP := [Vector3(2.42,TOP,6.56),-8.]
 ## After the exchange nobody can be seen: the door is open a hand's width, and
 ## the gap is gray wool.
 const GAP := ["names","outside","inside","knock","opened","shut","still"]
@@ -37,6 +37,9 @@ const CRACK := 88.5
 
 var hub
 var _folk := {}
+var _rest := {}	# Everybody, and how they are turned.
+var _unseen := 0.
+var _turns := 0
 var _bar: ShaderMaterial
 var _shade: ShaderMaterial
 var _wool: MeshInstance3D
@@ -51,12 +54,6 @@ var _blankets: Node3D
 func build(owner_) -> void:
 	hub = owner_
 	name = "Waiting"
-	if ResourceLoader.exists(STAND_INS):
-		var kit: Node = load(STAND_INS).instantiate()
-		for part: MeshInstance3D in kit.find_children("*","MeshInstance3D",true,false):
-			var label := part.name.split("__")
-			hub._things.get_or_add(label[0],{})[label[1]] = part.mesh
-		kit.free()
 	_cot = _bed("Cot",COT,PI)
 	_free = _bed("FreeCot",FREE,-PI/2.)
 	_table()
@@ -103,40 +100,33 @@ func _table() -> void:
 	_bar = hub.stuff(hub.SOLID,true,"bar")
 	hub.put(self,"heater_bar",HEATER[0],deg_to_rad(HEATER[1]),true,"bar")
 
-func _person(key: String, model: String, at: Vector3, degrees: float, shade: bool) -> Node3D:
-	var node: Node3D = hub.put(self,model,at,deg_to_rad(degrees),true) if hub._things.has(model) else _shape(at,degrees)
+## Somebody from the people of the town, in the light of this room.
+func _person(key: String, at: Vector3, degrees: float, chair: bool, lying := false) -> Node3D:
+	var node: Node3D = hub._at(self,Vector3(at.x,0.,at.z),degrees)
 	node.name = key.to_pascal_case()
-	if shade: hub.ground(node,"person",Vector3.ZERO,0.,true,.7,.0009)
+	var who := key.get_slice("_",0)
+	var rest: Vector3 = Vector3.UP*(People.SEAT[who] if chair else at.y)
+	var made: Node3D = People.lying(node,who,rest,0.,{"light":"air"}) if lying else People.seated(node,who,rest,0.,{"on":"wall","light":"air"})
+	for part: MeshInstance3D in made.find_children("*","MeshInstance3D",true,false):
+		part.layers = LAYER
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for cloth in made.materials: cloth.shader = hub.Wing.shader(CLOTH)
+	made.pace = 7.+2.*fposmod(at.x*3.7,1.)
+	if chair:
+		hub.put(node,"chair",Vector3.ZERO,0.,true)
+		hub.ground(node,"chair",Vector3.ZERO,0.,true)
 	_folk[key] = node
-	return node
-
-## Neither builder has been here: a gray shape as high as somebody sitting.
-func _shape(at: Vector3, degrees: float) -> Node3D:
-	var node: Node3D = hub._at(self,at,degrees)
-	var part := MeshInstance3D.new()
-	var mesh := CapsuleMesh.new()
-	mesh.radius = .24
-	mesh.height = 1.2
-	part.mesh = mesh
-	part.position.y = .6
-	part.layers = LAYER
-	part.material_override = hub.stuff(hub.SOLID,true)
-	node.add_child(part)
+	_rest[node] = node.rotation.y
 	return node
 
 func _people() -> void:
-	_person("owen_asleep","owen_asleep",COT+Vector3.UP*(TOP-.015),180.,false)
-	var cup: Node3D = hub.put(self,"cup_full",Vector3(1.99,0.,6.20),2.1,true)
+	_person("owen_asleep",COT+Vector3.UP*TOP,0.,false,true)
+	var cup: Node3D = hub.put(self,"cup_full",Vector3(1.99,0.,6.12),2.1,true)
 	hub.ground(cup,"cup",Vector3.ZERO,0.,true)
 	_folk["owen_cup"] = cup
 	_vapour(cup)
-	for id in PLACES:
-		var where: Array = PLACES[id]
-		var node := _person(id,where[0],where[1],where[2],id in ["ora","sol"])
-		if where[3]:
-			hub.put(node,"chair",Vector3.ZERO,0.,true)
-			hub.ground(node,"chair",Vector3.ZERO,0.,true)
-	_person("owen_up","owen",OWEN_UP[0],OWEN_UP[1],false)
+	for id in PLACES: _person(id,PLACES[id][0],PLACES[id][1],PLACES[id][2])
+	_person("owen_up",OWEN_UP[0],OWEN_UP[1],false)
 	# Seven cups, upside down, in rows. She has the last one under her hand.
 	var row: Node3D = hub._at(self,Vector3.ZERO)
 	for i in 7:
@@ -146,15 +136,33 @@ func _people() -> void:
 	# Whoever opens finds these where the people were.
 	_blankets = hub._at(self,Vector3.ZERO)
 	_blankets.name = "Left"
-	_folded(_blankets,COT+Vector3(.30,TOP-.008,0.),.04)
+	_folded(_blankets,OWEN_UP[0]-Vector3.UP*.008,.04)
 	for id in PLACES:
-		var where: Array = PLACES[id]
-		var seat := .46 if where[3] else TOP-.008 if id=="lyle" else 0.
-		var at: Vector3 = where[1]
-		if where[3]:
-			hub.put(_blankets,"chair",at,deg_to_rad(where[2]),true)
-			hub.ground(_blankets,"chair",at,deg_to_rad(where[2]),true)
-		_folded(_blankets,Vector3(at.x,seat,at.z),deg_to_rad(where[2])+.06)
+		var at: Vector3 = PLACES[id][0]
+		var turn := deg_to_rad(PLACES[id][1])
+		if PLACES[id][2]:
+			hub.put(_blankets,"chair",at,turn,true)
+			hub.ground(_blankets,"chair",at,turn,true)
+		_folded(_blankets,Vector3(at.x,.46 if PLACES[id][2] else TOP-.008,at.z),turn+.06)
+
+## Nobody is ever seen to move. But whoever has not been looked at for a while
+## may sit a little differently.
+func _shift(dt: float) -> void:
+	var eye := get_viewport().get_camera_3d()
+	if not eye: return
+	var seen := false
+	for node: Node3D in _rest:
+		if not node.visible: continue
+		var way := node.global_position+Vector3.UP*.7-eye.global_position
+		if way.length()<9. and way.normalized().dot(-eye.global_basis.z)>.35: seen = true
+	_unseen = 0. if seen else _unseen+dt
+	if _unseen<7.: return
+	_unseen = -20.
+	var there := _rest.keys().filter(func(node): return node.visible and node.name!="OwenAsleep")
+	if there.is_empty(): return
+	_turns += 1
+	var one: Node3D = there[(_turns*5+2)%there.size()]
+	one.rotation.y = _rest[one]+deg_to_rad([7.,-6.,4.,-9.][_turns%4])
 
 func _vapour(cup: Node3D) -> void:
 	var part := MeshInstance3D.new()
@@ -252,6 +260,7 @@ func _look(bed: Node3D, how: String) -> void:
 
 func frame(dt: float) -> void:
 	_time += dt
+	_shift(dt)
 	# The bar of an old heater is never quite the same.
 	_bar.set_shader_parameter("lit",Vector3.ZERO if _wool.visible else Vector3(1.5,.30,.045)*(.94+.06*sin(_time*1.7)*sin(_time*.61)))
 	# The station sets the door every frame, so this does it after the station.
