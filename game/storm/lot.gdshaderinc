@@ -68,6 +68,10 @@ vec3 lot_seen(vec2 uv, vec3 p, vec3 eye, vec3 flat_, vec4 tone, float metal, flo
 	rough = mix(rough,.17,soak);
 	film *= (1.-.85*silt)*(1.-soak);
 	open *= mix(1.,.62,mud*(1.-smoothstep(.0,.35,above)));
+	// In a small round thing a lamp is finer than a pixel. There it spreads.
+	vec3 across = dFdx(n);
+	vec3 along = dFdy(n);
+	rough = sqrt(sqrt(rough*rough*rough*rough+min(.5*(dot(across,across)+dot(along,along)),.18)));
 	vec3 seen = woods_surface(p,n,v,paint,rough,metal,open);
 	seen += paint*night_beaded(p,normalize(mix(flat_,n,.4)),v)*(film*.42);
 	// Paint has hardly any colour left where hardly any light falls on it.

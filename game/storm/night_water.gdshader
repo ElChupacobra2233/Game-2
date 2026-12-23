@@ -154,7 +154,7 @@ void fragment() {
 	float texel = far/focal*.5;	// What one ray can tell apart.
 	// A pixel reaches much farther into the distance than to the side. What is
 	// lost between the rows there is sheen, not sparks.
-	float blur = texel*pow(clamp(far/high,1.,30.),.62);
+	float blur = 1.3*texel*pow(clamp(far/high,1.,30.),.62);
 	mat4 lens = PROJECTION_MATRIX*VIEW_MATRIX;
 	mat4 back = INV_VIEW_MATRIX*INV_PROJECTION_MATRIX;
 	vec3 up = vec3(0.,1.,0.);
@@ -303,6 +303,11 @@ void fragment() {
 			white += .55*min(1.,.0013/edge)*exp(-off*off)*close;
 		}
 	}
+	// The wall of a ring turns so fast that one pixel holds many slopes. Its light
+	// is a bent line then, and no row of dots.
+	vec2 bent_x = dFdx(bend);
+	vec2 bent_y = dFdy(bend);
+	lost += min(.22*(dot(bent_x,bent_x)+dot(bent_y,bent_y)),.03);
 	// The line where the water meets whatever stands up out of it here.
 	// The picture stands on its head in this renderer, and the projection says so.
 	float lift = max(1.2*far/focal,.0075);
