@@ -19,7 +19,21 @@ uniform sampler2D drops : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D light : repeat_disable, filter_linear;
 uniform sampler2D sky : repeat_disable, filter_linear;
 uniform sampler2D age : repeat_disable, filter_linear;
-uniform float gleam = 0.;	// The loose pipe: worn to the zinc by its own knocking, and water runs down it.
+uniform float gleam = 0.;	// The loose pipe: grey paint like the handrail, rust where it has gone, and water runs down it.
+uniform vec3 hangs = vec3(0.,-1.,0.);	// Which way the loose pipe hangs from its screw.
+
+// The loose pipe before a lamp: 0 in its shadow.
+float past_pipe(vec3 p, vec3 l) {
+	const vec3 TOP = vec3(-1.78,2.86,8.25);
+	vec3 w = p-TOP;
+	vec3 c = cross(l,hangs);
+	float c2 = max(dot(c,c),1e-5);
+	float on_ray = dot(cross(-w,hangs),c)/c2;
+	float down = dot(cross(-w,l),c)/c2;
+	if (on_ray<.004 || down<0. || down>3.6) return 1.;
+	float soft = .003+.012*clamp(on_ray,0.,1.);
+	return smoothstep(.040-soft,.040+soft,abs(dot(w,c))/sqrt(c2));
+}
 varying vec3 right_;
 varying vec3 up_;
 varying vec4 seen_a;	// Lamps 1, 3, 4 and the one in the porch.
@@ -155,8 +169,21 @@ void fragment() {
 	rough = pow(min(1.,pow(rough,4.)+min(.22,.35*(dot(nx,nx)+dot(ny,ny)))),.25);
 
 	float run_down = smoothstep(.46,.66,texture(weather,vec2(p.x*7.+p.z*5.,p.y*.55+TIME*.42)).r);
-	paint = mix(paint,vec3(.30,.31,.30)*(.55+.45*b.a+.25*broad.g),gleam*.72);
-	rough = mix(rough,mix(.30,.12,run_down),gleam*.8);
+	if (gleam>0.) {
+		vec2 skin = vec2(p.x*4.1,p.y*2.3);
+		float flake = texture(weather,skin).r*.6+texture(weather,skin*3.7).b*.4;
+		float rust = smoothstep(.54,.60,flake+.05*exp(-pow((p.y-1.02)/.16,2.)));
+		paint = mix(vec3(.088,.090,.080)*(.7+.6*broad.g),vec3(.044,.021,.011)*(.6+.9*close.r),rust);
+		metal = 0.;
+		rough = mix(mix(.46,.30,run_down*wet),.80,rust);
+	}
+	// It stands before the boards and keeps the light off them.
+	float shut = 1.;
+	if (gleam<.5 && flat_.z>.5 && abs(p.x+1.78)<1.5) {
+		vec3 w = p-vec3(-1.78,2.86,8.25);
+		float near_ = length(w-hangs*max(0.,dot(w,hangs)));
+		open *= 1.-.65*exp(-max(0.,near_-.035)/.035);
+	} else shut = 0.;
 	vec3 f0 = mix(vec3(.04),paint,metal);
 	vec3 matt = paint*(1.-metal);
 	float dent = mix(.35,1.,hollow);
@@ -173,20 +200,21 @@ void fragment() {
 	}
 	vec3 came;
 	vec3 l = porch_toward(p,came);
+	if (shut>0.) came *= past_pipe(p,l);
 	seen += night_lit(came*a.a,l,n,v,matt*dent,rough,f0);
 	l = porch_jewel(p,came);
 	seen += night_lit(came*a.a,l,n,v,matt*dent,rough,f0);
-	seen += night_held(p,n,v,matt*dent,rough,f0);
+	seen += night_held(p,n,v,matt*dent,rough,f0)*(shut>0. ? past_pipe(p,normalize(torch_at.xyz-p)) : 1.);
 	// The bulb under the awning, drawn out long on the wet tin.
 	l = porch_toward(p,came);
 	vec3 half_ = normalize(l+v);
 	float across = dot(normalize(vec3(n.x,0.,n.z)+1e-4),normalize(vec3(half_.x,0.,half_.z)));
-	seen += came*(gleam*a.a*(.30+.85*run_down)*pow(max(0.,across),20.));
+	seen += came*(gleam*a.a*(.03+.10*run_down)*pow(max(0.,across),20.));
 	float reach;
 	l = night_toward(1,p,reach);
 	half_ = normalize(l+v);
 	across = dot(normalize(vec3(n.x,0.,n.z)+1e-4),normalize(vec3(half_.x,0.,half_.z)));
-	seen += NIGHT_LAMP[1]*(gleam*reach*(.09+.62*run_down*run_down)*pow(max(0.,across),14.));
+	seen += NIGHT_LAMP[1]*(gleam*reach*(.02+.10*run_down*run_down)*pow(max(0.,across),14.));
 	// What a wet face mirrors.
 	vec3 f = f0+(max(vec3(1.-rough),f0)-f0)*pow(max(0.,1.-ndv),5.);
 	vec3 ray = reflect(-v,n);

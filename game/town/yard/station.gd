@@ -106,6 +106,7 @@ func frame(dt: float, fixed: bool) -> void:
 	else: _blow(minf(dt,.05))
 	var side := 0. if fixed else .006*sin(_age*2.3)*(_swing-STOP)*8.
 	pipe.basis = Basis(Vector3.RIGHT,-_swing)*Basis(Vector3.BACK,side)
+	finish.set_shader_parameter("hangs",-pipe.basis.y)
 	_raise(_storm.flood_level() if _storm else _level)
 
 ## The common pipe has just knocked.
