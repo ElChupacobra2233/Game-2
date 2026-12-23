@@ -20,6 +20,8 @@ key board whose nine is a six, room six, and the way back with Ora holding the f
     godot --headless --path game --import
     tools/town/motel_out/check.sh                                   # without a screen, half a minute
 
+    tools/town/motel_out/station.sh first                           # the whole game, ALICE=1 LOADS=1 TO=end stand in host.gd
+
 `check.sh` plays the careful way, the wrong tries and the closed place, then the mission against the real `night.gd`.
 `dark.gd` presses F all the time and fails if Ora ever comes into the flashlight's beam. Closest so far: 54 degrees
 from its middle, the beam ends at 48.
@@ -49,7 +51,8 @@ Triangles include rain and sky. Two budgets are missed. Room six alone holds 115
 
 - Nobody has listened to the sounds. `phone_ring` may start with up to 4 s of silence, `slipper` and `slipper_iron`
   have one take each, `knock_soft` and `third_step` may vanish on small loudspeakers.
-- Never played inside the whole game through the station. Never run on a real graphics card: no frame rate is known.
+- Played inside the whole game by a bot, with gray rooms for the other places: bottle first, Alice in between, seven loads
+  on the way, and on to the end of the night. Never by a person, and never on a real graphics card.
 - A second pair of eyes named ten faults. Repaired: river, foam, puddles, key board, Fire 2,
   and by new figures the people. Open: the seated woman's hair is a smooth cap; Ora's shadow on the wall of six has a hard
   edge; the flashlight draws a gray oval on the clouds; the same grime on every block of the wall; nothing marks the

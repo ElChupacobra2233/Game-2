@@ -3,7 +3,7 @@
 Done: the mission from end to end with real pictures, 25 pictures looked at, a second pair of eyes, `check.sh` clean.
 README.md has the numbers and the honest limits.
 
-1. The run through the station, once, when `tools/town/host` is there.
+1. The run through the station again when the other places are real (`station.sh`).
 2. Budgets: triangles (room six and `court.glb` first), files (relief sheets, `set.glb`), and a real measure of video
    memory for this place alone.
 3. Somebody has to listen to the sounds.
