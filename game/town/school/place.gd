@@ -211,7 +211,8 @@ func _lift() -> void:
 	carried = true
 	play("lift",Plan.CUPBOARD[2])
 	night.tell("owen_out")
-	_set_out()
+	# Nobody sees him get up.
+	town.blink(1.5,_set_out)
 
 func frame(dt: float) -> void:
 	var at := here()
@@ -403,6 +404,9 @@ func _stock(kind: String, baked: bool) -> ShaderMaterial:
 			m.set_shader_parameter("dressed",true)
 			m.set_shader_parameter("metres",WIDE.get(kind,Vector3.ONE*.5))
 			for part in ["tone","shape"]: m.set_shader_parameter(part,load("res://town/school/%s_%s.webp" % [STUFF[kind],part]))
+		# Wet cloth. By flashlight he is hardly more than a shape.
+		if kind=="fleece": m.set_shader_parameter("dye",Vector3(.20,.055,.055))
+		if kind=="denim": m.set_shader_parameter("dye",Vector3(.16,.16,.18))
 		if kind=="glow":
 			m.set_shader_parameter("glow",Vector3(2.6,1.65,.72)); m.set_shader_parameter("burns",0)
 	_stocks[key] = m
@@ -484,7 +488,7 @@ func _equip() -> void:
 		named(id,"Little door")
 		if i==2: _guard = body
 	_made.night_light = _put("night_light",Vector3(-14.9,-.016,12.08))
-	_made.owen = _put("owen",Plan.BOY,.12)
+	_made.owen = _put("owen",Plan.BOY,PI-.5)	# His back to whoever opens.
 
 ## Tiles, paint and plaster for what the building is made of: wall, floor, top, brick.
 func _faced(title: String) -> ShaderMaterial:

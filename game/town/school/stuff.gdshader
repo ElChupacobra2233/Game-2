@@ -8,6 +8,7 @@ uniform sampler2D tone : hint_default_white, filter_linear_mipmap_anisotropic, r
 uniform sampler2D shape : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool dressed = false;
 uniform vec3 metres = vec3(1.);		// Size of the sheet along x, y and z.
+uniform vec3 dye = vec3(1.);		// Over the paint, linear.
 uniform float rough = .5;
 uniform float metal = 0.;
 uniform vec3 glow = vec3(0.);
@@ -20,6 +21,7 @@ void vertex() { INSIDE_VERTEX still = VERTEX; own = NORMAL; }
 void fragment() {
 	vec3 n = AIR_NORMAL;
 	vec3 c = night_linear(clamp(COLOR.rgb,0.,1.));
+	c *= dye;
 	float r = rough;
 	if (dressed) {
 		vec3 a = abs(own);

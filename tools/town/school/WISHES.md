@@ -13,5 +13,8 @@ For core, in `tools/town/walk.gd`:
 For the open-air kit:
 - `air_torch` is for a road. In a room it lights a hall to its end. The school overrides it (`inside_torch` in `inside.gdshaderinc`, with `AIR_OWN_LIGHT`). A switch in `night_air.gdshaderinc` would spare the copy of `light()`.
 
-For the people:
-- `seated owen wall`, tried in the cupboard at commit 1e4903e: size, turn and light fit (`{"solid":false,"light":"air","sky":0.,"seen":Vector4(0.,1.,0.,0.)}` at `Plan.BOY+Vector3(.03,0.,0.)`, turn -PI/2-.5), but it is still a smooth lump without folds. The school keeps its own Owen until it is finished. Seen from above at 1.3 m by flashlight, a child has to be recognised: hood, back, knees.
+For the people, `crouched owen`:
+- The bay behind the third door, inside: 1.21 m wide (z 11.11 to 12.33), .445 deep (x -15.166 to -14.72, the door closes there), .93 high, floor at y -.016. A figure .60 deep does not fit; .42 is the most.
+- He leans into the back corner at x -15.166, z 11.112, away from his flashlight, which lies at the other end. The door is towards +x; the player looks down on him from 1.3 m, from +x and a little from +z.
+- The light that fitted the seated one: `{"solid":false,"light":"air","sky":0.,"seen":Vector4(0.,1.,0.,0.)}`.
+- By the player's flashlight the jacket has to be nearly black red. A lighter red looked like skin.

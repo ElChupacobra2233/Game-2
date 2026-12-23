@@ -162,7 +162,7 @@ def back():
     p.a *= (1-.14*np.clip(.72-ghost, 0, 1))[..., None]
     # A black crayon, pressed hard: gone over more than once.
     for dx, dy in ((0, 0), (2.5, 1), (-2, 1.5), (.5, -2.5)):
-        p.text((316+dx, 170+dy), "WAIT.", "hand", 150, (.05, .05, .08), tilt=1.5); p.text((320+dx, 310+dy), "SOMEBODY IS COMING.", "hand", 72, (.05, .05, .08), tilt=1.)
+        p.text((316+dx, 170+dy), "WAIT.", "hand", 150, (.05, .05, .08), tilt=1.5); p.text((320+dx, 310+dy), "SOMEBODY IS COMING.", "hand", 60, (.05, .05, .08), tilt=1.)
     return p
 
 def plate(w, h, words, tint, ink, size, name="bold", seed=0, line=True):
