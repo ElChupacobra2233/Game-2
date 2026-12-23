@@ -30,7 +30,7 @@ survey
 # The office.
 go 4.75,0
 go 4.75,2.6
-go 7.4,2.7
+go 6.9,2.75
 use receiver
 use drawing
 use drawing
@@ -65,6 +65,10 @@ go -13.6,9
 go -14.2,11.7
 use door_3
 wait quiet
+expect goal Pick Owen up
+save
+load
+use owen
 expect goal Carry Owen
 save
 load

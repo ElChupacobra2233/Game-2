@@ -54,7 +54,7 @@ const WALLS := {
 	"front_head": [-1.5,.5,2.3,3.2,5.3,5.5],
 	"sun_w": [-15.4,-12.4,-.54,2.36,7.4,7.6],
 	"sun_e": [-11.2,-8.,-.54,2.36,7.4,7.6],
-	"sun_head": [-12.4,-11.2,1.87,2.36,7.4,7.6],
+	"sun_head": [-12.4,-11.2,1.72,2.36,7.4,7.6],
 	"nursery_w": [-15.4,-15.2,-.54,2.36,7.6,13.6],
 	"nursery_s": [-15.4,-8.,-.54,2.36,13.4,13.6],
 	"nursery_e_n": [-8.2,-8.,-.54,2.36,7.6,9.],
@@ -80,9 +80,12 @@ const TRUCK := Vector3(9.,0.,22.)
 const KITCHEN := Vector3(16.2,0.,0.)
 const SWITCH := Vector3(15.3,1.3,-2.84)
 const SHOCK_X := 13.02		# west of this the water is alive
-const RECEIVER := Vector3(6.4,.55,1.95)
-const DRAWING := Vector3(7.5,.52,2.)
-const CARD := Vector3(-8.75,.62,10.4)
+const COUNTER := .525
+const RECEIVER := Vector3(6.56,COUNTER+.004,2.088)
+const DRAWING := Vector3(7.5,COUNTER,1.95)
+const CARD := Vector3(-8.866,.75,10.16)
+const BENCH := Vector3(-14.95,-.04,10.5)	# the foot of the three cupboards
+const BOY := Vector3(-15.,-.014,11.62)
 const CUPBOARD := [Vector3(-15.,.45,9.3),Vector3(-15.,.45,10.5),Vector3(-15.,.45,11.7)]
 
 static func centre(b: Array) -> Vector3:

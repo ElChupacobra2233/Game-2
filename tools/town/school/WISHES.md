@@ -1,10 +1,8 @@
 # Wishes of the school
 
 For core:
-- A hook `func cue(id: String) -> void` in `place.gd`, called when a bracketed sound of a scene begins (`here_far`, `here_right`, `here_up`, `here_left`, `here_last`). The place then plays the voice from the spot in the building. Until then the four children cannot come from four rooms.
-
-For the lead (`night.txt`):
-- The two answers at Owen's door are "It's dispatch." and "I've come to get you." They stand in `game/town/school/place.gd`, since `night.txt` has no lines for them. Please check the wording.
+- `cue(sound_id)` is written in the school's place.gd. It plays `here_far`, `here_right`, `here_up`, `here_left`, `here_last` from `game/sound/town/school/<id>.ogg` as soon as the lead has put the recordings there, and answers false until then.
+- While Owen is carried (`town.place.carried`) the player should walk at about .8 of her speed. A place has no way to say so.
 
 For core, in `tools/town/walk.gd`:
 - The stand-in `Stub` has no `board()`. Please add `func board(who: String) -> void: print("BOARD ",who)`.

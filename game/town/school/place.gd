@@ -15,6 +15,7 @@ var seen := false			# the drawing was turned over
 var talk := 0				# 0 nobody knocked, 1 he asked who it is, 2 he asked for the rabbit
 var card := false			# in the hand
 var passed := false			# under his door
+var opened := false		# his door
 var carried := false
 var last := false			# "Is that everybody?"
 var done := false
@@ -24,11 +25,18 @@ var _calm := 0.				# after a shock, before the next one
 var _rolling := false
 var _bar: Node				# keeps the player out of the live water
 var _shut: Node				# the kitchen door outside its hour
-var _tag: Node3D
-var _paper: Node3D
+var _reach: Node			# what can be used of the boy
 var _leaf: Node3D
-var _lever: Node3D
-var _boy: Node
+var _swing := 1.			# his door, 0 shut, 1 open
+var _made := {}				# models that move, by name
+var _guard: Node			# his door, as long as it is shut
+var _shelf := {}
+var _stocks := {}
+var _sheet: Texture2D
+var _pools: ShaderMaterial
+var _stirred := 0.
+var _was := Vector3.ZERO
+var _clock := 0.
 var _hum := -1
 var _lights := {}
 var _gray := {}
@@ -59,50 +67,15 @@ func build() -> void:
 	_block(Vector3(16.95,.12,.95),Vector3(.3,.24,.22),.25)
 	_leaf = _shape(Vector3(16.72,1.05,.78),Vector3(.9,2.05,.045),.35)
 	named("kitchen","Kitchen door")
-	# The pipe: out of the water in the corridor, along the wall, into the closet.
-	_shape(Vector3(1.,.8,-1.24),Vector3(.05,1.9,.05),.8)
-	_shape(Vector3(7.9,1.75,-1.24),Vector3(13.8,.05,.05),.8)
-	_shape(Vector3(14.75,1.75,-2.1),Vector3(.05,.05,1.7),.8)
-	_shape(Vector3(15.,1.75,-2.84),Vector3(.55,.05,.05),.8)
-	_soft(self,Vector3(8.,1.75,-1.22),Vector3(9.,.22,.12),"pipe"); named("pipe","Humming pipe")
-	_shape(Plan.SWITCH,Vector3(.3,.45,.12),.5)
-	_lever = _shape(Plan.SWITCH+Vector3(.19,.1,.03),Vector3(.04,.2,.04),.2)
-	_soft(self,Plan.SWITCH,Vector3(.5,.6,.24),"switch"); named("switch","Main switch")
-	# Hooks at the height of a child, fish on strings.
-	for i in 24:
-		for side in [-1.,1.]: _shape(Vector3(-9.8+i*.3,.62,side*1.27),Vector3(.02,.05,.05),.3)
-	for i in 14:
-		_shape(Vector3(-12.6+fmod(i*.83,1.7),1.45+fmod(i*.37,.4),1.9+i*.36),Vector3(.18,.1,.004),.75)
-	# The office.
-	_block(Vector3(7.2,.0,1.8),Vector3(2.6,1.05,.55),.45)
-	_shape(Plan.RECEIVER+Vector3(0,.04,0),Vector3(.2,.1,.2),.15)
-	_shape(Plan.RECEIVER+Vector3(-.4,-.5,.26),Vector3(.05,.2,.05),.15)
-	_soft(self,Plan.RECEIVER,Vector3(.5,.5,.5),"receiver"); named("receiver","Telephone")
-	_paper = _shape(Plan.DRAWING+Vector3(0,.02,0),Vector3(.3,.004,.22),.95)
-	_soft(self,Plan.DRAWING,Vector3(.36,.16,.3),"drawing"); named("drawing","Drawing")
-	_hit(self,Vector3(-8.1,1.3,10.4),Vector3(.02,1.3,2.8))	# The panes.
-	_hit(self,Vector3(7.2,1.02,1.4),Vector3(2.4,1.15,.02))
-	# The kindergarten.
-	_shape(Vector3(-11.8,2.1,7.36),Vector3(.44,.44,.02),.9)
-	for i in 6: _block(Vector3(-12.6+(i%3)*1.1,.0,9.6+(i/3)*1.5),Vector3(.3,.36,.3),.5)
-	_block(Vector3(-8.65,.18,10.4),Vector3(.75,.72,1.1),.5)
-	_shape(Vector3(-8.65,.76,10.4),Vector3(.5,.42,.75),.7)
-	_tag = _shape(Plan.CARD+Vector3(-.17,.1,0),Vector3(.006,.07,.14),.95)
-	_soft(self,Plan.CARD+Vector3(-.1,.1,0),Vector3(.3,.5,.8),"card"); named("card","Name card: BISCUIT")
-	_block(Vector3(-15.03,-.08,10.5),Vector3(.5,.2,3.7),.45)
-	_block(Vector3(-15.03,1.06,10.5),Vector3(.5,.12,3.7),.45)
-	for i in 3:
-		var id := "door_%d"%(i+1)
-		_shape(Plan.CUPBOARD[i]+Vector3(.2,.05,0),Vector3(.03,.86,.94),.55)
-		var body := _hit(self,Plan.CUPBOARD[i],Vector3(.5,.95,1.1),id)
-		named(id,"Little door")
-		if i==2: _boy = body
+	_soft(self,Vector3(8.,1.75,-1.24),Vector3(13.,.22,.12),"pipe"); named("pipe","Humming pipe")
+	_soft(self,Plan.SWITCH+Vector3(0,0,.03),Vector3(.5,.6,.24),"switch"); named("switch","Main switch")
+	_equip()
 	lamp(0,Vector3(-14.5,.0,11.7),Vector3(1.5,.92,.42),Vector3.RIGHT,Vector2(-.4,.3))
 	lamp(1,Vector3(-12.6,1.7,0.),Vector3(1.1,.05,.03))
 	lamp(2,Vector3(3.,5.,15.),Vector3(4.,3.1,1.9))
 	loop("water",Vector3(0.,-.1,0.),22.,-8.)
 	loop("rain",Vector3.INF,12.,-4.)
-	_lights.boy = _bulb(self,Vector3(-14.5,.05,11.7),"ffc27a",1.2,5.)
+	_lights.boy = _bulb(self,Vector3(-14.86,.17,12.06),"ffc27a",.9,5.,true)
 	_lights.sign = _bulb(self,Vector3(-12.7,1.8,0.),"ff3a20",.5,7.)
 	_lights.street = _bulb(self,Vector3(3.,5.,15.),"ffc890",3.,22.)
 	_lights.fill = _bulb(self,Vector3(20.,4.,2.),"8fa5c0",.6,16.)
@@ -122,15 +95,25 @@ func _set_out() -> void:
 		_bar = _hit(self,Vector3(Plan.SHOCK_X-.3,1.,0.),Vector3(.1,2.6,2.6))
 	elif not live and _bar:
 		_bar.queue_free(); _bar = null
-	_lever.position.y = Plan.SWITCH.y+(.1 if live else -.12)
-	_tag.visible = not card and not passed
-	_paper.rotation.z = PI if seen else 0.
-	lamp_level(0,0. if carried or done else 1.)
+	_made.lever.rotation.x = 0. if live else deg_to_rad(148.)
+	_made.card.visible = not card and not passed
+	_made.drawing.visible = not seen; _made.drawing_back.visible = seen
+	_made.owen.visible = opened and not (carried or done)
+	_made.night_light.visible = not done
+	if opened and not carried and not _reach:
+		_reach = _hit(self,Plan.BOY+Vector3(.1,.3,0.),Vector3(.5,.62,.5),"owen"); named("owen","Owen")
+	elif _reach and carried:
+		_reach.queue_free(); _reach = null
+	if opened and _guard:
+		_guard.queue_free(); _guard = null
+	_hang(_swing)
+	_pools.set_shader_parameter("live",1. if live else 0.)
+	lamp_level(0,0. if done else 1.)
 	lamp_level(1,1.)
 	if live and _hum<0: _hum = loop("hum",Vector3(7.,.2,0.),24.)
 	elif not live and _hum>=0:
 		stop(_hum); _hum = -1
-	for title in _lights: _lights[title].visible = title!="boy" or not (carried or done)
+	for title in _lights: _lights[title].visible = title!="boy" or not done
 
 func enter(way: String) -> Dictionary:
 	if way.begins_with("ride") and night.has("school_called") and not done and not night.has("school_there"):
@@ -156,7 +139,7 @@ func use(id: String) -> bool:
 			if not seen:
 				seen = true; night.tell("drawing"); night.flag("school_drawing")
 			else: seen = false
-			play("paper",Plan.DRAWING); _paper.rotation.z = PI if seen else 0.
+			play("paper",Plan.DRAWING); _set_out()
 			return true
 		"card":
 			if passed or card: return true
@@ -165,6 +148,7 @@ func use(id: String) -> bool:
 		"door_1","door_2":
 			play("knock",Plan.CUPBOARD[id.right(1).to_int()-1]); return true
 		"door_3": _knock(); return true
+		"owen": _lift(); return true
 		"say:dispatch":
 			night.say("owen_who_a"); return true
 		"say:somebody":
@@ -199,11 +183,18 @@ func heard(scene: String) -> void:
 			night.offer({"dispatch":"It's dispatch.","somebody":"I've come to get you."})
 		"owen_who_a","owen_who_b":
 			talk = 2; night.say("owen_ask")
-		"owen_yes": _lift()
+		"owen_yes": _open_up()
+
+func _open_up() -> void:
+	if opened: return
+	opened = true; _swing = 0.
+	play("little_door",Plan.CUPBOARD[2])
+	_set_out()
 
 func _lift() -> void:
+	if carried: return
 	carried = true
-	play("little_door",Plan.CUPBOARD[2]); play("lift",Plan.CUPBOARD[2])
+	play("lift",Plan.CUPBOARD[2])
 	night.tell("owen_out")
 	_set_out()
 
@@ -211,6 +202,7 @@ func frame(dt: float) -> void:
 	var at := here()
 	var within := at.x<16.1 and at.x>-15.3 and at.z<5.3 or at.x<-8.2
 	_calm = maxf(0.,_calm-dt)
+	_move(dt,at)
 	if night.has("school_called")!=_called: _set_out()
 	if not _called or done: return
 	if within and not hummed:
@@ -247,25 +239,139 @@ func goal() -> String:
 	if carried: return "Carry Owen to the truck."
 	if not rolled or talk==0: return "Find Owen."
 	if talk<2: return "Tell Owen who you are."
-	if not card: return "Find out what his rabbit is called."
-	return "Push the card under Owen's door."
+	if passed: return "Pick Owen up."
+	return "Push the card under Owen's door." if card else "Find out what his rabbit is called."
 
 func hints() -> Array:
-	if not night.has("school_called") or done or carried: return []
+	if not night.has("school_called") or done or passed: return []
 	if not hummed: return ["school_there","school_there_1","school_there_2"]
 	if live: return ["school_hum_1","school_hum_2","school_hum_3"]
 	if talk<2: return ["school_find_1","school_find_2","school_find_3"]
 	return ["owen_ask_1","owen_ask_2","owen_ask_3"]
 
 func dump() -> Dictionary:
-	return {"card":card,"carried":carried,"done":done,"hummed":hummed,"last":last,"live":live,"passed":passed,"rolled":rolled,"seen":seen,"talk":talk}
+	return {"card":card,"carried":carried,"done":done,"hummed":hummed,"last":last,"live":live,"opened":opened,"passed":passed,"rolled":rolled,"seen":seen,"talk":talk}
 
 func restore(data: Dictionary) -> void:
 	for key in dump(): if data.has(key): set(key,data[key])
-	# Saved between his answer and his arms: he is in your arms.
-	if passed and not carried: _lift()
+	# Saved while he was still answering: his door stands open.
+	if passed: opened = true
+	_swing = 1.
 	_rolling = false
 	_set_out()
+
+# The things. ----------------------------------------------------------------
+
+## What moves without being asked: fish on their strings, water, his door.
+func _move(dt: float, at: Vector3) -> void:
+	_clock += dt
+	for i in 14:
+		var draught := .5+.5*sin(_clock*.21+i*.4)
+		var piece: Node3D = _made["fish_%d"%i]
+		piece.rotation = Vector3(.025*sin(_clock*1.3+i*2.1)*draught,piece.get_meta("yaw")+.55*sin(_clock*.33+i*1.7)*draught,.02*sin(_clock*1.1+i))
+	_made.receiver.rotation.x = .045*sin(_clock*2.9)*(.4+.6*sin(_clock*.17)**2)
+	if opened and _swing<1.:
+		_swing = minf(1.,_swing+dt/1.3); _hang(_swing)
+	var speed := Vector2(at.x-_was.x,at.z-_was.z).length()/maxf(dt,.001)
+	_was = at
+	_stirred = move_toward(_stirred,clampf(speed/1.9,0.,1.) if at.y<Plan.WATER else 0.,dt*1.6)
+	_pools.set_shader_parameter("wader",Vector4(at.x,at.z,_stirred,0.))
+
+func _hang(share: float) -> void:
+	_made.door_3.rotation.y = -deg_to_rad(104.)*smoothstep(0.,1.,share) if opened else 0.
+
+## A sound out of a scene that somebody in the building makes.
+func cue(sound_id: String) -> bool:
+	var from := {"here_far":Vector3(-9.,.6,-3.6),"here_right":Vector3(-13.,.6,-3.6),"here_up":Vector3(-1.,3.4,0.),
+		"here_left":Plan.BOY+Vector3(0.,.4,0.),"here_last":Vector3(-12.6,.7,-.9)}
+	if sound_id not in from or not ResourceLoader.exists("res://sound/town/school/%s.ogg"%sound_id): return false
+	play(sound_id,from[sound_id]); return true
+
+## One fixture of things.glb. The finishes are stand-ins until the light is traced.
+func _put(title: String, at: Vector3, yaw := 0., label := "") -> Node3D:
+	var holder := Node3D.new()
+	holder.name = (label if label else title).to_pascal_case()
+	add_child(holder); holder.position = at; holder.rotation.y = yaw
+	if not _shelf.has(title): push_error("things.glb has no "+title)
+	for part in _shelf.get(title,[]):
+		var piece := MeshInstance3D.new()
+		piece.mesh = part.mesh; piece.material_override = _stock(part.stock)
+		holder.add_child(piece)
+	dress(holder)
+	return holder
+
+func _stock(kind: String) -> StandardMaterial3D:
+	if _stocks.has(kind): return _stocks[kind]
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = {"metal":.38,"iron":.55,"wood":.5,"paint":.42,"plastic":.4,"rubber":.75,"glass":.08}.get(kind,.9)
+	m.metallic = .85 if kind=="metal" else 0.
+	if kind in ["print","exit"]:
+		m.albedo_texture = _sheet; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR; m.alpha_scissor_threshold = .5
+	if kind=="exit":
+		m.emission_enabled = true; m.emission_texture = _sheet; m.emission_energy_multiplier = .8
+	if kind=="glow":
+		m.emission_enabled = true; m.emission = Color("ffd08a"); m.emission_energy_multiplier = 2.5
+	if kind=="cloth": m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_stocks[kind] = m
+	return m
+
+func _equip() -> void:
+	_sheet = load("res://town/school/prints.png")
+	var source: Node = load("res://town/school/things.glb").instantiate()
+	for node in source.find_children("*","MeshInstance3D",true,false):
+		var words_ := str(node.name).split("__")
+		if not _shelf.has(words_[0]): _shelf[words_[0]] = []
+		_shelf[words_[0]].append({"mesh":node.mesh,"stock":words_[1]})
+	source.free()
+	_put("pipe",Vector3.ZERO)
+	_put("switch",Vector3(Plan.SWITCH.x,Plan.SWITCH.y,-2.9))
+	_made.lever = _put("lever",Vector3(Plan.SWITCH.x+.142,Plan.SWITCH.y,-2.845))
+	for i in 6:
+		_put("rail_%d"%i,Vector3(-9.6+i*1.2,.60,-1.3))
+		_put("rail_%d"%(i+6),Vector3(-9.6+i*1.2,.60,1.3),PI)
+	for i in 14:
+		var piece := _put("fish_%d"%i,Vector3(-12.6+fmod(i*.83,1.7),Plan.TOP,1.9+i*.33))
+		piece.set_meta("yaw",.5*sin(i*2.7)+(PI if i%3==1 else 0.))
+		_made["fish_%d"%i] = piece
+	_put("exit",Vector3(-12.96,1.95,0.))
+	_put("speaker",Vector3(3.2,2.06,-1.3))
+	_put("speaker",Vector3(-10.6,2.06,9.),-PI/2,"speaker_k").position = Vector3(-8.2,2.06,8.3)
+	# The office.
+	_block(Vector3(7.2,0.,1.8),Vector3(2.6,1.05,.55),.45)
+	_put("phone",Vector3(6.4,Plan.COUNTER,1.86))
+	_made.receiver = _put("receiver",Plan.RECEIVER)
+	_soft(self,Plan.RECEIVER+Vector3(0,-.3,.02),Vector3(.3,.66,.2),"receiver")
+	_soft(self,Vector3(6.4,Plan.COUNTER+.06,1.86),Vector3(.26,.14,.26),"receiver"); named("receiver","Telephone")
+	for title in ["drawing","drawing_back"]: _made[title] = _put(title,Plan.DRAWING,.12)
+	_soft(self,Plan.DRAWING+Vector3(0,.03,0),Vector3(.34,.08,.26),"drawing"); named("drawing","Drawing")
+	_put("notice",Vector3(9.8,1.05,1.297),PI)
+	_put("bell",Vector3(10.15,1.05,1.297),PI)
+	_put("menu",Vector3(10.5,1.03,1.297),PI)
+	# The kindergarten.
+	_put("sun",Vector3(-11.8,2.035,7.397),PI)
+	_put("plate_k",Vector3(-12.62,1.15,7.397),PI)
+	for i in 6:
+		var at := Vector3(-13.1+(i%3)*1.35,Plan.NURSERY,9.55+(i/3)*1.75)
+		_put("chair",at,[.3,-.2,2.8,PI+.1,.9,PI-.35][i],"chair_%d"%i)
+		_hit(self,at+Vector3(0,.27,0),Vector3(.32,.54,.32))
+	_put("table",Vector3(-11.75,Plan.NURSERY,12.55)); _hit(self,Vector3(-11.75,.06,12.55),Vector3(.9,.5,.9))
+	_block(Vector3(-8.62,.18,10.4),Vector3(.62,.72,.95),.5)
+	_put("cage",Vector3(-8.62,.54,10.4),-PI/2)
+	_hit(self,Vector3(-8.60,.74,10.4),Vector3(.44,.4,.72))
+	_made.card = _put("card",Plan.CARD,-PI/2)
+	_soft(self,Plan.CARD,Vector3(.10,.16,.26),"card"); named("card","Name card: BISCUIT")
+	_block(Plan.BENCH+Vector3(0.,-.07,0.),Vector3(.46,.14,3.7),.25)
+	_put("cupboards",Plan.BENCH)
+	_hit(self,Plan.BENCH+Vector3(-.2,.5,0.),Vector3(.06,1.,3.7))
+	for i in 3:
+		var id := "door_%d"%(i+1)
+		_made[id] = _put(id,Plan.BENCH+Vector3(.231,0.,-1.2+1.2*i+.58))
+		var body := _hit(self,Plan.CUPBOARD[i],Vector3(.5,.95,1.16),id)
+		named(id,"Little door")
+		if i==2: _guard = body
+	_made.night_light = _put("night_light",Vector3(-14.9,-.016,12.08))
+	_made.owen = _put("owen",Plan.BOY,.12)
 
 ## Gray boxes. They go when the real thing stands there.
 func _paint(tone: float) -> StandardMaterial3D:
@@ -290,8 +396,7 @@ func _block(at: Vector3, span: Vector3, tone: float, ground := "") -> void:
 func _pond(b: Array) -> void:
 	var piece := MeshInstance3D.new()
 	var mesh := PlaneMesh.new(); mesh.size = Vector2(b[1]-b[0],b[3]-b[2])
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(.02,.03,.03,.82); m.roughness = .05; m.metallic_specular = .6
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mesh.material = m; piece.mesh = mesh; add_child(piece); dress(piece)
+	if not _pools:
+		_pools = ShaderMaterial.new(); _pools.shader = load("res://town/school/water.gdshader")
+	mesh.material = _pools; piece.mesh = mesh; add_child(piece); dress(piece)
 	piece.position = Vector3((b[0]+b[1])*.5,Plan.WATER,(b[2]+b[3])*.5)
