@@ -266,6 +266,7 @@ func use(what: String) -> bool:
 		"exchange_key":
 			if not _step("exchange_key"): return true
 			play("key_up",TABLE+Vector3(.17,.76,-.07))
+			night.flag("exchange_key")
 			night.note("The key to the old exchange.")
 			night.clack(1)
 			if _step("pad"):
@@ -307,7 +308,7 @@ func goal() -> String:
 	if night.has("kit_gate"): return "Look under the third pot."
 	return "Do what you heard yourself do. The gate first."
 
-func hints() -> Array: return [] if night.has("kit_done") else ["kitchen_1","kitchen_2"]
+func hints() -> Array: return [] if night.has("kit_done") else ["kitchen_1","kitchen_2","kitchen_3"]
 
 # Every frame. -------------------------------------------------------------------
 

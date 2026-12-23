@@ -81,10 +81,6 @@ wing_view={
 "type": "sampler2D",
 "value": ""
 }
-town_lamps={
-"type": "sampler2D",
-"value": ""
-}
 wing_power={
 "type": "vec4",
 "value": Vector4(14, 7, 0.35, 0.012)
@@ -120,4 +116,28 @@ storm_bolt={
 storm_eyes={
 "type": "float",
 "value": 0.0
+}
+town_lamps={
+"type": "sampler2D",
+"value": ""
+}
+town_air={
+"type": "vec4",
+"value": Vector4(1, 0, 0, 1.2)
+}
+town_head_at={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+town_head_way={
+"type": "vec4",
+"value": Vector4(0, 0, -1, 0.62)
+}
+town_wood_at={
+"type": "vec4",
+"value": Vector4(0, 0, 1000, 1000)
+}
+town_wood_way={
+"type": "vec4",
+"value": Vector4(1, 0, 0, 0)
 }
