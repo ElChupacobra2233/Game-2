@@ -13,7 +13,7 @@ extends "res://town/place.gd"
 ## was going on starts its last step again.
 
 const OpenAir := preload("res://town/open_air.gd")
-const SIX := "res://town/motel/room_six.gd"
+const Six := preload("res://town/motel/room_six.gd")
 ## Who draws what: walkway.gd the river, both banks, the walkway, Fire 2, the
 ## plank and the bottle. court.gd the motel, its keys, its door six and the fir.
 ## Everything to stand on or to use stays in this file. As long as one of them is
@@ -29,7 +29,6 @@ const FACE := -34.			# The front of the motel.
 const PITCH := 3.6
 const DOORS := [-13.8,-10.2,-6.6,-3.,3.,6.6,10.2,13.8]
 const DOOR6 := Vector3(6.6,0.,FACE)
-const LEAF := Vector3(.88,2.03,.045)
 const UPPER := 2.85			# Floor of the gallery.
 const STAIR := Vector3(16.6,0.,-33.2)
 const BOARD := Vector3(1.86,1.45,FACE+.03)
@@ -67,12 +66,11 @@ var _gap_stop: StaticBody3D
 var _gap_floor: StaticBody3D
 var _gap_use: Area3D
 var _tags := {}
-var _leaf: Node3D
 var _leaf_shut: StaticBody3D
+var _set_here: Area3D
 var _ora: Node3D
 var _ora_stop: StaticBody3D
 var _bottle_stop: StaticBody3D
-var _leaf_hold: Area3D
 var _case: MeshInstance3D	# The flashlight on the floor.
 var _chain: Node3D
 var _chain_stop: StaticBody3D
@@ -112,7 +110,7 @@ func build() -> void:
 	loop("rain")
 	loop("fir_hum",FIR,16.)
 	loop("ice_machine",Vector3(-.5,.8,FACE+.5),9.)
-	_hiss = loop("old_hiss",DOOR6+Vector3(.9,.9,-3.),6.)
+	_hiss = loop("old_hiss",DOOR6+Six.OLD+Vector3(0.,.7,0.),6.)
 	_open_rain = loop("rain_door",DOOR6+Vector3.UP,8.,-80.)
 	dress(self)
 	_show()
@@ -322,24 +320,17 @@ func _keys() -> void:
 		_tags[n] = tag
 
 func _door_six() -> void:
-	# It hangs on the side away from the telephone: open, it must not hide the fir.
-	_leaf = _at(self,DOOR6+Vector3(.44,0.,-.06),0.,true)
-	var wood := MeshInstance3D.new()
-	var shape := BoxMesh.new()
-	shape.size = LEAF
-	wood.mesh = shape
-	wood.material_override = _paint("47604f",.6)
-	wood.position = Vector3(-.44,LEAF.y*.5,0.)
-	if not _thing("court","leaf",_leaf): _leaf.add_child(wood)
-	else: wood.free()
-	_leaf_shut = _hit(self,DOOR6+Vector3(0.,1.02,-.06),Vector3(.9,2.03,.08),"door6")
-	_leaf_hold = _soft(_leaf,Vector3(-.7,1.,0.),Vector3(.36,.5,.2),"door6")
-	six = load(SIX if ResourceLoader.exists(SIX) else "res://town/motel/six_plain.gd").new()
-	if six is Node: add_child(six)
+	# The room brings its own leaf, hinged on the side away from the telephone:
+	# open, it must not hide the fir. Shut, all of it can be used, not only the handle.
+	_leaf_shut = _hit(self,DOOR6+Vector3(0.,1.02,0.),Vector3(.9,2.03,.17),"door6")
+	six = Six.new()
 	six.build(self,Transform3D(Basis.IDENTITY,DOOR6))
+	# Where the new bottle goes, for somebody with both arms full.
+	_set_here = _soft(self,DOOR6+Six.NEW+Vector3(0.,.42,0.),Vector3(.34,.84,.34),"set6")
+	named("set6","Beside the old bottle")
 	for what: Array in [["old_valve","Old valve"],["collar","Collar and wrench"],["new_valve","New valve"],["phone6","Room telephone"],["pad6","Motel pad"]]:
 		named(what[0],what[1])
-	room(DOOR6+Vector3(0.,1.3,-3.2),Vector3(5.5,2.8,6.1),.2)
+	room(DOOR6+Vector3(1.02,1.3,-2.8),Vector3(3.9,2.8,5.6),.2)
 
 func _people() -> void:
 	# One outline and nothing more: no face, no hand.
@@ -356,7 +347,7 @@ func _bottle_made() -> void:
 	_case.mesh = barrel
 	_case.material_override = _paint("1b1c1e",.4)
 	add_child(_case)
-	_case.global_transform = global_transform*Transform3D(Basis.IDENTITY,FLOOR_LIGHT).looking_at(DOOR6+Vector3(.72,.5,-3.1),Vector3.UP)*Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(0.,0.,.12))
+	_case.global_transform = global_transform*Transform3D(Basis.IDENTITY,FLOOR_LIGHT).looking_at(DOOR6+Vector3(1.0,.5,-3.4),Vector3.UP)*Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(0.,0.,.12))
 	_case.visible = false
 	_bottle = _at(self,Vector3.ZERO,0.,true)
 	var body := MeshInstance3D.new()
@@ -441,13 +432,13 @@ func restore(data: Dictionary) -> void:
 	_t = 0.
 	_step = 0
 	_held = false
-	six.work(_s.work)
+	six.work(_s.work,0.)
 	if _s.work>=3: _breath = 1.
 	_show()
 
 func leave() -> void:
 	light_at = null
-	if six is RefCounted and six.has_method("close"): six.close()
+	six.close()
 
 ## Everything as _s says.
 func _show() -> void:
@@ -475,23 +466,25 @@ func _show() -> void:
 	words.key9 = "Key, 9" if _s.key=="nine" else "Key, 6"
 	_swing(_s.open,true)
 	six.bottle(_s.beside)
+	_block(_set_here,not _s.beside and _s.stage!="over")
 	# The wind that opens the door puts the lamp out.
 	var lit: bool = _s.stage not in ["stands","gone","along","back","over"]
-	if six.has_method("lamp"): six.lamp(lit)
+	six.light.level(0,1. if lit else .2)
 	lamp_level(3,1. if lit else 0.)
-	_state("gone" if _s.stage in ["gone","along","back","over"] else "night")
+	var now := "gone" if _s.stage in ["gone","along","back","over"] else "night"
+	if six.state!=now: six.show_state(now)
+	if six.step!=_s.work: six.work(_s.work,0.)
+	# In the doorway she is the one of the room, whose light knows her shadow.
+	var waits: bool = _s.stage in ["stands","gone"]
+	six.ora(waits)
+	six.receiver(_s.stage in ["asks","answer"])
 	six.breath(_breath)
 	var there: bool = _s.ora!=Vector3.INF
-	_ora.visible = there
+	_ora.visible = there and not waits
 	if there:
 		_ora.position = _s.ora
 		_ora.rotation.y = _s.ora_turn
 	_block(_ora_stop,there)
-
-## show() belongs to every Node3D, so a room that is one calls it show_state().
-func _state(which: String) -> void:
-	if six.has_method("show_state"): six.show_state(which)
-	else: six.show(which)
 
 func _block(body: CollisionObject3D, on: bool) -> void:
 	for node in body.get_children():
@@ -499,11 +492,8 @@ func _block(body: CollisionObject3D, on: bool) -> void:
 
 func _swing(open_: bool, at_once := false) -> void:
 	_block(_leaf_shut,not open_)
-	_block(_leaf_hold,open_ and _s.stage not in ["stands","gone"])
 	level(_open_rain,0. if open_ else -80.)
-	var to := -1.78 if open_ else 0.
-	if at_once: _leaf.rotation.y = to
-	else: create_tween().tween_property(_leaf,"rotation:y",to,.45).set_trans(Tween.TRANS_SINE)
+	six.open(open_,0. if at_once else .45)
 
 # The task. -------------------------------------------------------------------
 
@@ -523,10 +513,12 @@ func use(what: String) -> bool:
 		"gap": _lay()
 		"door6": _at_door()
 		"pad6": play("paper",_spot("pad6"))
+		"set6": _beside() if _s.carry else play("bottle_touch",_spot("set6"))
 		"old_valve","collar","new_valve": _at_bottles(what)
 		"phone6":
 			if _s.stage=="rings":
 				_quiet_bell()
+				six.receiver(true)
 				play("receiver_up",_spot("phone6"))
 				_go("asks")
 				night.tell("phone6")
@@ -560,7 +552,10 @@ func _put_down() -> void:
 	if _in_six(feet) and feet.distance_to(_spot("old_valve"))<2.6:
 		_beside()
 		return
-	if _on_walkway(feet):
+	if _in_six(feet):
+		# Under the window, behind the open door, where nobody has to get past it.
+		spot = DOOR6+Vector3(.95,0.,-.36)
+	elif _on_walkway(feet):
 		# Against the cable, so that there is a way past it.
 		var ahead := -signf((player.basis*Vector3.BACK).z)
 		if ahead==0.: ahead = -1.
@@ -589,7 +584,7 @@ func _beside() -> void:
 
 func _on_walkway(p: Vector3) -> bool: return absf(p.z)<NEAR+.3 and absf(p.x)<WIDE
 
-func _in_six(p: Vector3) -> bool: return p.z<FACE-.35 and absf(p.x-DOOR6.x)<2.6
+func _in_six(p: Vector3) -> bool: return p.z<FACE-.35 and absf(p.x-DOOR6.x-1.02)<2.
 
 func _lay() -> void:
 	if _s.plank!="held": return
@@ -687,6 +682,7 @@ func heard(scene: String) -> void:
 		"six_phone_a","six_phone_b": if _s.stage=="answer": _say("six_phone_c")
 		"six_phone_c":
 			if _s.stage!="answer": return
+			six.receiver(false)
 			play("receiver_down",_spot("phone6"))
 			_go("coming")
 		"six_empty": if _s.stage=="gone": _go("gone")
@@ -809,7 +805,7 @@ func _coming(feet: Vector3, dt: float) -> void:
 				if _t<22.: return
 			elif _t<1.1: return
 			_seen = 0.
-			_s.ora = DOOR6+Vector3(0.,0.,.28)
+			_s.ora = DOOR6+Six.THRESHOLD
 			_s.ora_turn = 0.
 			_go("stands")
 			_door(true)
@@ -822,7 +818,7 @@ func _coming(feet: Vector3, dt: float) -> void:
 ## She says nothing until the player has turned round. By then the bed is made.
 func _stands(dt: float) -> void:
 	_seen = _seen+dt if _in_view(_s.ora+Vector3.UP*1.2,.55) else 0.
-	var bed: Vector3 = to_local(six.to_global(six.bed_at())) if six is Node3D and six.has_method("bed_at") else DOOR6+Vector3(0.,.6,-4.6)
+	var bed := DOOR6+Six.AMOS
 	if _seen<.5 or _in_view(bed,.9): return
 	_seen = 0.
 	_go("gone")
@@ -903,7 +899,7 @@ func _whose_light() -> void:
 	var lies: bool = _s.beside and _waits() and _s.stage not in ["along","back"]
 	var taken: bool = _s.stage=="along"
 	if lies:
-		light_at = Transform3D(Basis.IDENTITY,FLOOR_LIGHT).looking_at(DOOR6+Vector3(.72,.5,-3.1),Vector3.UP)
+		light_at = Transform3D(Basis.IDENTITY,FLOOR_LIGHT).looking_at(DOOR6+Vector3(1.0,.5,-3.4),Vector3.UP)
 		if _lying and not player.torch.visible: _notice("It's lying by the bottles.")
 	elif taken:
 		light_at = null
@@ -959,6 +955,7 @@ func _blink() -> void:
 	if fmod(_clock,13.)<.5: on = 1. if sin(_clock*61.)>.2 else .25
 	lamp_level(0,on)
 	if _looks.get("court"): _looks.court.fir(on)
+	six.green(on)
 
 ## Somebody who only stands there hears where to go on.
 func _nudge() -> void:

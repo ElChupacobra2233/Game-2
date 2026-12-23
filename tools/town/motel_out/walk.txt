@@ -46,8 +46,8 @@ use bottle
 wait .6
 go 6.6,-35.5
 wait quiet
-go 6.9,-36
-use new_valve
+go 7.2,-36.3
+use set6
 use old_valve
 save
 load
@@ -55,19 +55,19 @@ use collar
 use new_valve
 wait 4
 expect goal telephone
-go 6.0,-36
+go 6.1,-36.6
 use phone6
 wait quiet
 say six_a
 wait quiet
 expect goal Stay
-look 6.6,.6,-38.6
+look 6.6,.6,-38.85
 wait 32
 expect no flag motel_done
 look south
 wait 1.2
 wait quiet
-look 6.6,.6,-38.6
+look 6.6,.6,-38.85
 wait 3
 expect goal Take Ora
 save
