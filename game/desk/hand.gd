@@ -13,11 +13,14 @@ const PARTS := ["Palm","Nail","Shirt","Cuff","Wool"]
 # How the right and the left hand lie on the handle, as a turn about it: over
 # the set on its hook, and at the ear. The fingers go over the far side and the
 # thumb stays on the near one.
-const TAKE_ROLL := Vector2(.72,-.60)
+const TAKE_ROLL := Vector2(.72,.32)
 const HOLD_ROLL := Vector2(-.45,-.45)
+# With the keypad in view the fingers would be out of the picture and the hand on
+# the keys, so there it lies on the near side of the handle.
+const KEYPAD_ROLL := -.20
 # A hand on its way is turned over a little further, or the operator looks at the
 # side of the thumb with all four fingers behind it.
-const COME_ROLL := .12
+const COME_ROLL := Vector2(.12,.42)
 # On the way to the local set while the keypad is in view, from its lens.
 const ROUND := [Vector3(.36,-.15,-.20),Vector3(.24,.055,-.386)]
 # Where the elbow is, as the operator sees it: reaching out, holding the set,
@@ -25,6 +28,7 @@ const ROUND := [Vector3(.36,-.15,-.20),Vector3(.24,.055,-.386)]
 const ELBOW := [Vector3(.32,-.37,.16),Vector3(.33,-.42,.08),Vector3(.52,-.40,-.06)]
 var offset := Vector3.ZERO
 var tilt := 0.
+var _over := 0.
 var _pressure := 0.
 var _phase := 0.
 var _stress := 0.
@@ -133,7 +137,7 @@ func _pose(phone: Dictionary, receiver: Transform3D) -> Transform3D:
 	var along := target.basis.orthonormalized()
 	var up := smoothstep(.0,.93,phone.lift)
 	if phone.side<0. or phone.lift<=.0:
-		var roll := lerpf(TAKE_ROLL.y,HOLD_ROLL.y-.067*_pressure,up) if phone.side<0. else TAKE_ROLL.x
+		var roll := lerpf(lerpf(TAKE_ROLL.y,KEYPAD_ROLL,_over),HOLD_ROLL.y-.067*_pressure,up) if phone.side<0. else TAKE_ROLL.x
 		target.basis = along*Basis(Vector3.RIGHT,roll)
 		return target
 	# The red set lies with its plug towards the left hand and hangs from the
@@ -165,13 +169,14 @@ func grip(phone: Dictionary, camera: Camera3D, coffee: CUP) -> void:
 	if not visible:
 		return
 	var side: float = phone.side
+	# The keypad has a lens of its own, a forearm's width above the telephone.
+	var over := 1.-smoothstep(.45,.62,camera.global_position.distance_to(phone.body.global_position))
+	_over = over
 	var target := _pose(phone,phone.handset.global_transform)
 	# How the hand lies on the handle, and how far that is from holding it.
 	var lie: Basis = (phone.handset.global_basis*phone.axis).orthonormalized().inverse()*target.basis
 	var slack := .85*absf(lie.x.z)
 	var screen := get_viewport().get_visible_rect().size
-	# The keypad has a lens of its own, a forearm's width above the telephone.
-	var over := 1.-smoothstep(.45,.62,camera.global_position.distance_to(phone.body.global_position))
 	if contact<1.:
 		var approach := smoothstep(0.,1.,contact)
 		var start := camera.project_position(screen*Vector2(.5+side*.38,1.28),.437)
@@ -193,7 +198,7 @@ func grip(phone: Dictionary, camera: Camera3D, coffee: CUP) -> void:
 			var by := camera.to_global(ROUND[1]*Vector3(side,1.,1.))
 			path = path.lerp(low.lerp(by,approach).lerp(by.lerp(target.origin,approach),approach),over)
 			turned = lerpf(turned,-1.25*side*(1.-approach),over)
-		target.basis = target.basis*Basis(Vector3.RIGHT,COME_ROLL*(1.-approach)*(1.-over))
+		target.basis = target.basis*Basis(Vector3.RIGHT,(COME_ROLL.x if side>0. else COME_ROLL.y)*(1.-approach)*(1.-over))
 		target.origin = path
 		target.basis = Basis(camera.global_basis.z,turned)*target.basis
 		target.origin.y += _support(target,side)

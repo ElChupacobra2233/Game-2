@@ -12,7 +12,7 @@ const Atmosphere := preload("res://world/atmosphere.gd")
 const Room := preload("res://world/room.gd")
 const Stock := preload("res://world/stock.gd")
 const EYE := Vector3(0.,1.015,1.095)
-const POSES := ["approach","reach","red","back","dial","rest","swing","come","beige","key","wheel","pencil","knock","recoil"]
+const POSES := ["approach","reach","red","back","chair","dial","rest","swing","come","beige","key","wheel","pencil","knock","recoil"]
 var folder := ProjectSettings.globalize_path("res://../build/desk/skin")
 var desk
 var camera := Camera3D.new()
@@ -62,6 +62,11 @@ func pose(id: String, frames := 0) -> Array:
 			state("red")
 			step(90)
 			return [desk._phones.red.arm._hand,Vector3(0.,.0,.02),.24]
+		"chair":
+			# The local set, taken without the keypad in view.
+			state("beige",{"number":"2174"})
+			step(frames if frames>0 else 90)
+			return [desk._phones.beige.arm._hand,Vector3(0.,-.004,-.014),.19]
 		"dial","rest","swing","come","beige":
 			desk.dial_enter(camera,"21")
 			step(80)
