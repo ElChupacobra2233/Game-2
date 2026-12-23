@@ -231,7 +231,8 @@ def spring(red,lead):
     gauge=.00384 if red else .00346
     dy=p[:,1]-gauge
     p[:,1]=gauge+.5*(dy+np.sqrt(dy*dy+.00023**2))
-    rope(p,gauge,lead,SIDES)
+    # lacquer.gdshader lifts whole turns when the receiver rises by itself.
+    rope(p,gauge,lead,SIDES,along=t)
 
 def strain_boot(coat,trim):
     """Five concentric bellows moulded around the cable outlet."""
