@@ -1,6 +1,6 @@
 # Where the motel stands, and what comes next
 
-Done: the mission from end to end with real pictures, 25 pictures looked at, a second pair of eyes, `check.sh` clean.
+Done: the mission from end to end with real pictures, 30 pictures looked at, the sound judged by numbers, the light going before door six, a second pair of eyes, `check.sh` clean.
 README.md has the numbers and the honest limits.
 
 1. The run through the station again when the other places are real (`station.sh`).

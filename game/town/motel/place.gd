@@ -914,7 +914,8 @@ func _along(feet: Vector3, dt: float) -> void:
 		_echo.append([.24,wood,0.,_s.ora])
 		if _s.stage=="back" and _on_walkway(_s.ora): _echo.append([.52,"third_step",-2.,_s.ora+Vector3(0.,0.,-1.6)])
 	# While she whispers the river falls away, and it is nearer than she is.
-	var close: bool = night.busy() and _s.stage=="back"
+	# It falls before she begins, on the last metres to the walkway.
+	var close: bool = night.busy() if _s.stage=="back" else out and feet.z>-NEAR-7.
 	if close: mouth("local",(feet+Vector3.UP*1.5).lerp(_s.ora+Vector3.UP*1.45,.2))
 	elif _at_her_ear: mouth("local",_s.ora+Vector3.UP*1.45)
 	if close!=_at_her_ear: level(_river,-26. if close else WATER)
