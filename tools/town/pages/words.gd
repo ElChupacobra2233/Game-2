@@ -35,6 +35,21 @@ func run() -> void:
 					await process_frame
 					_look("%s%s%s%s" % [id," plain" if plain else ""," pad" if pad else "","" if hold else " press once"])
 	pages.prefs.hold = true
+	for plain in [false,true]:
+		for pad in [false,true]:
+			for large in [false,true]:
+				pages.plain = plain
+				pages.pad = pad
+				pages.large = large
+				for id in pages.screens():
+					pages.open(id)
+					for i in 2: await process_frame
+					# Its lines have their height now.
+					pages.show_screen(id)
+					await process_frame
+					_look("%s%s%s%s" % [id," plain" if plain else ""," pad" if pad else ""," large" if large else ""])
+					_screen(id,plain)
+	pages.large = false
 	_long_keys()
 	for id in ["help0","help1","settings4"]:
 		pages.open(id)
@@ -49,15 +64,33 @@ func run() -> void:
 	pages.free()
 	quit(int(wrong>0))
 
+## The goal with its keys, what is said and what can be used, each clear of the others.
+func _screen(id: String, plain: bool) -> void:
+	var hud: Control = pages.screen
+	var beside: bool = id in ["map","book"]
+	check(hud.solid_back.visible==(plain and not beside),"%s: the plate under the goal is %s" % [id,"there" if hud.solid_back.visible else "missing"])
+	check(hud.strip_back.visible==beside,"%s: the strip is %s" % [id,"there" if hud.strip_back.visible else "missing"])
+	var plate: Rect2 = hud.solid_back.get_rect() if plain and not beside else hud.strip_back.get_rect() if beside else Rect2()
+	for each in _texts():
+		if plate.has_area() and (hud.key_row.is_ancestor_of(each.node) or each.node in [hud.front_goal,hud.quiet_goal]):
+			check(plate.encloses(each.ink),"%s: '%s' at %s is not on its plate %s" % [id,each.text.left(30),each.ink,plate])
+	if hud.caption_bg.visible and hud.prompt_bg.visible:
+		check(not hud.caption_bg.get_rect().intersects(hud.prompt_bg.get_rect()),"%s: what is said covers '%s'" % [id,hud.prompt.text])
+	if id!="window": return
+	check("Skip" in hud.hook.text,"nothing says how to skip")
+	hud.caption("Kit","",23)
+	pages.show_screen(id,false)
+	check(not hud.caption_bg.visible and "Skip" in hud.hook.text,"without captions nothing says how to skip")
+
 ## What can be read, and where it stands on the page. The card that waits for a
 ## key lies over the settings, which are dark behind it.
 func _texts() -> Array:
 	var out := []
 	var card: Control = pages.menu.capture_dialog if pages.menu.capture_key!="" else null
-	for page: Control in [pages.menu,pages.documents]:
+	for page: Control in [pages.menu,pages.documents,pages.screen]:
 		for each: Control in page.find_children("*","Label",true,false)+page.find_children("*","Button",true,false):
 			if each.is_queued_for_deletion() or not each.is_visible_in_tree() or each.text=="": continue
-			if card and not card.is_ancestor_of(each): continue
+			if card and not card.is_ancestor_of(each) or _pale(each): continue
 			var font := each.get_theme_font("font")
 			var points := each.get_theme_font_size("font_size")
 			var at: Rect2 = page.get_global_transform().affine_inverse()*each.get_global_rect()
@@ -95,6 +128,12 @@ func _look(where: String) -> void:
 			# Lines of type are a little higher than their letters.
 			check(not all[i].ink.grow_individual(0.,-4.,0.,-4.).intersects(all[k].ink.grow_individual(0.,-4.,0.,-4.)),
 				"%s: '%s' lies on '%s'" % [where,all[i].text.left(30),all[k].text.left(30)])
+
+func _pale(node: Node) -> bool:
+	while node is CanvasItem:
+		if node.modulate.a<.05: return true
+		node = node.get_parent()
+	return false
 
 func _scrolls(node: Node) -> bool:
 	while node:
