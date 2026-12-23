@@ -24,6 +24,21 @@
   "loop": false,
   "seconds": 8.98
  },
+ "chair_far": {
+  "made": "a small steel chair on lino, at the other end of the corridor",
+  "loop": false,
+  "seconds": 2.532
+ },
+ "chair_right": {
+  "made": "another one, behind a classroom door",
+  "loop": false,
+  "seconds": 1.771
+ },
+ "chair_up": {
+  "made": "another one, on the floor above",
+  "loop": false,
+  "seconds": 1.967
+ },
  "clack_far0": {
   "made": "tools/audio/town.py clack, through two walls: no edge, more of the case, and the corridor after it",
   "loop": false,
@@ -58,6 +73,11 @@
   "made": "a china cup is set down upside down on wool, its rim first",
   "loop": false,
   "seconds": 0.327
+ },
+ "door": {
+  "made": "the door of an old county truck: the button, the hinge, rain on the tin while it is open, the slam, the glass shakes in it",
+  "loop": false,
+  "seconds": 1.172
  },
  "door_iron_open": {
   "made": "a lever the length of a hand, a steel leaf that comes away from its frame, a dry hinge",
@@ -99,6 +119,16 @@
   "loop": false,
   "seconds": 0.807
  },
+ "engine_off": {
+  "made": "the key: the engine runs on for a breath, shakes the truck and is gone; the hot pipe ticks in the rain",
+  "loop": false,
+  "seconds": 4.524
+ },
+ "engine_start": {
+  "made": "a tired starter turns, gives up, turns again, and the engine catches, runs up and settles",
+  "loop": false,
+  "seconds": 5.186
+ },
  "gate": {
   "made": "a gate of bars rolls along its rail and runs into the wall",
   "loop": false,
@@ -108,6 +138,101 @@
   "made": "a gutter that runs full: gulps of air in a tin channel",
   "loop": true,
   "seconds": 24.0
+ },
+ "line/breath_old": {
+  "made": "beige line: an old woman breathes twice, close to the mouthpiece",
+  "loop": false,
+  "seconds": 4.7
+ },
+ "line/cells": {
+  "made": "red line: a barred door rolls and strikes its stop, then the next one, then the third, each nearer",
+  "loop": false,
+  "seconds": 5.9
+ },
+ "line/chain": {
+  "made": "red line: a door chain is pushed along its rail, falls out and swings against the wood",
+  "loop": false,
+  "seconds": 2.1
+ },
+ "line/chair": {
+  "made": "red line: a kitchen chair is pushed back over boards",
+  "loop": false,
+  "seconds": 1.8
+ },
+ "line/cup": {
+  "made": "red line: a wall heater ticks, somebody lifts a cup, turns it over and sets it down on its rim",
+  "loop": false,
+  "seconds": 4.4
+ },
+ "line/drown": {
+  "made": "beige line: water comes into the cable, two gulps, and the line is dead",
+  "loop": false,
+  "seconds": 2.17
+ },
+ "line/hall_water": {
+  "made": "red line: water in an empty hall, thirty metres long",
+  "loop": false,
+  "seconds": 3.4
+ },
+ "line/hammer": {
+  "made": "red line: a bed iron on a water pipe, five times, and water that comes down steps",
+  "loop": false,
+  "seconds": 4.1
+ },
+ "line/handle": {
+  "made": "red line: a door knob is turned slowly as far as it goes, and held there",
+  "loop": false,
+  "seconds": 2.0
+ },
+ "line/hum": {
+  "made": "red line: water in the switch room, a transformer below it",
+  "loop": false,
+  "seconds": 3.6
+ },
+ "line/kitchen": {
+  "made": "red line: a gate squeaks and falls to, a stove is lit, a pencil writes six words",
+  "loop": false,
+  "seconds": 5.2
+ },
+ "line/knocks_soft": {
+  "made": "red line: three knocks with one knuckle on a cottage door, heard from upstairs",
+  "loop": false,
+  "seconds": 2.4
+ },
+ "line/platter": {
+  "made": "red line: a heavy platter on a kitchen floor, one shard that turns round until it lies",
+  "loop": false,
+  "seconds": 2.5
+ },
+ "line/screen": {
+  "made": "red line: a screen door slaps, two rooms away",
+  "loop": false,
+  "seconds": 1.9
+ },
+ "line/spark": {
+  "made": "red line: the hum climbs, one arc and two small ones, then only water",
+  "loop": false,
+  "seconds": 4.3
+ },
+ "line/stair": {
+  "made": "red line: one step of a stair cries under a foot, and again when the foot leaves it",
+  "loop": false,
+  "seconds": 2.2
+ },
+ "line/stair_up": {
+  "made": "red line: a step cries, and then the next one, higher and nearer",
+  "loop": false,
+  "seconds": 3.6
+ },
+ "line/under": {
+  "made": "red line: a cell full of water, and something that knocks slowly behind a wet blanket",
+  "loop": false,
+  "seconds": 4.6
+ },
+ "line/valley": {
+  "made": "red line: everybody who has called tonight speaks at once; the water comes, and one after another stops in the middle of a word",
+  "loop": false,
+  "seconds": 8.2
  },
  "lock_turn": {
   "made": "a key goes in tooth by tooth and turns once",

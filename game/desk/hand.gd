@@ -14,12 +14,10 @@ const PARTS := ["Palm","Nail","Shirt","Cuff","Wool"]
 const FOREARM := Basis(Vector3.UP,.419)
 # How the right and the left hand lie on the handle, as a turn about it: over
 # the set on its hook, and at the ear. The fingers go round the far side and the
-# thumb stays on the near one.
-const TAKE_ROLL := Vector2(.72,.32)
+# thumb stays on the near one, on the side of the ear piece. The left hand does
+# everything as the mirror image of the right one.
+const TAKE_ROLL := Vector2(-.72,.32)
 const HOLD_ROLL := Vector2(.45,-.45)
-# Halfway to the ear the hand is this far tipped back. The wrist is then straight
-# and the ear piece of the red set swings past below the sleeve.
-const TIPPED := .35
 # With the keypad in view the fingers would be out of the picture and the hand on
 # the keys, so there it lies on the near side of the handle.
 const KEYPAD_ROLL := -.20
@@ -141,15 +139,7 @@ func _set_cuff(orientation: Basis) -> void:
 func _lie(phone: Dictionary, way: float) -> Basis:
 	if phone.side<0.:
 		return Basis(Vector3.RIGHT,lerpf(lerpf(TAKE_ROLL.y,KEYPAD_ROLL,_over),HOLD_ROLL.y-.067*_pressure,way))
-	# The red set lies with its plug towards the left hand and hangs from the
-	# ear by the other end. It changes ends under the open hand, which lies
-	# squarely on it halfway.
-	var roll := lerpf(TAKE_ROLL.x,HOLD_ROLL.x+.067*_pressure,way)*(1.-sin(PI*way))
-	return Basis(Vector3.RIGHT,roll)*Basis(Vector3.UP,PI*way)
-
-## What turns evenly from one pose to the other. Only the red hand tips against it.
-func _steady(phone: Dictionary, way: float) -> Basis:
-	return _lie(phone,way)*Basis(Vector3.RIGHT,-TIPPED*sin(PI*way)*maxf(0.,phone.side))
+	return Basis(Vector3.RIGHT,lerpf(TAKE_ROLL.x,HOLD_ROLL.x+.067*_pressure,way))*Basis(Vector3.UP,PI)
 
 ## The next pose of a receiver between its hook and the ear. The hand leads and
 ## the casting follows. On the way up the forearm turns the thumb over the top
@@ -159,9 +149,10 @@ func bring(phone: Dictionary, receiver: Basis, end: Basis, before: float, up: bo
 	var axis: Basis = phone.axis
 	var sense := 1. if up else -1.
 	var left := 1.-before if up else before
-	var share := clampf(sense*(phone.way-before)/maxf(left,.000001),0.,1.)
-	var hand := (receiver*axis).orthonormalized()*_steady(phone,before)
-	var goal := (end*axis).orthonormalized()*_steady(phone,1. if up else 0.)
+	var way := smoothstep(0.,1.,phone.lift)
+	var share := clampf(sense*(way-before)/maxf(left,.000001),0.,1.)
+	var hand := (receiver*axis).orthonormalized()*_lie(phone,before)
+	var goal := (end*axis).orthonormalized()*_lie(phone,1. if up else 0.)
 	if left>=1.: phone.about = hand*(FOREARM.z*Vector3(phone.side,1.,1.))*-phone.side
 	var turn := (goal*hand.inverse()).get_rotation_quaternion()
 	if turn.w<0.: turn = -turn
@@ -176,11 +167,11 @@ func bring(phone: Dictionary, receiver: Basis, end: Basis, before: float, up: bo
 		hand = Basis(about*sense,angle*share)*hand
 	else:
 		hand = hand.slerp(goal,share)
-	return (hand*_steady(phone,phone.way).inverse()*axis.inverse()).orthonormalized().scaled(Vector3.ONE*phone.casting)
+	return (hand*_lie(phone,way).inverse()*axis.inverse()).orthonormalized().scaled(Vector3.ONE*phone.casting)
 
 func _pose(phone: Dictionary, receiver: Transform3D) -> Transform3D:
 	var target := receiver*Transform3D(phone.axis,Vector3(0,.024,0))
-	target.basis = target.basis.orthonormalized()*_lie(phone,phone.way)
+	target.basis = target.basis.orthonormalized()*_lie(phone,smoothstep(0.,1.,phone.lift))
 	return target
 
 static func _over_table(point: Vector3) -> float:

@@ -22,6 +22,7 @@ const REAL_GAIN := .17
 const HIS_GAIN := .085
 const BESIDE_GAIN := .10
 const RUN_GAIN := .16
+const CLEAR := .21		# So far from a stroke of the wipers he knocks, or a little later.
 const RUN_STEP := .62	# Metres from one knock on the wall to the next,
 const RUN_BEAT := .27	# and seconds.
 const RUN_AGAIN := Vector2(21.,38.)
@@ -36,6 +37,7 @@ var _way := {}
 var _scene := ""
 var _left := INF	# Seconds to his last word, where the recording tells.
 var _tail := []
+var _strokes := []		# How long ago the wipers turned, the last three times.
 var _gust := 3.
 var _beside := Vector3.INF
 var _path := PackedVector3Array()
@@ -72,11 +74,27 @@ func once(way: Dictionary) -> void:
 	_way = way
 	_tail.clear()
 	if not alone(): _real()
-	_his()
+	if _on_a_stroke(): _tail = [LATE]
+	else: _his()
 	_gust = maxf(_gust,3.)
 	if still: run(.7)
 
 ## Along the pipe on the wall: the points it runs through, in the world.
+## The wipers turn. Two beats at once are only one, and his must be heard as his own.
+func beat() -> void:
+	_strokes.push_front(0.)
+	if _strokes.size()>3: _strokes.pop_back()
+
+## Whether a knock that begins now would be heard together with a stroke. Out and
+## back take a different time, so the last stroke but one tells about the next.
+func _on_a_stroke() -> bool:
+	if _strokes.is_empty(): return false
+	var since: float = _strokes[0]+LATE
+	if _strokes.size()<2: return since<CLEAR
+	var turn: float = _strokes[-1]-_strokes[-2]
+	var clear := minf(CLEAR,.3*turn)
+	return since<clear or absf(turn-since)<clear
+
 func along(points: PackedVector3Array) -> void: _path = points
 
 func run(wait := 0.) -> void:
@@ -102,6 +120,7 @@ func reset() -> void:
 	_he = false
 	_left = INF
 	_tail.clear()
+	_strokes.clear()
 	_run.clear()
 	_beside = Vector3.INF
 	_gust = 3.
@@ -111,6 +130,8 @@ func frame(dt: float) -> void:
 	if not on: return
 	if not box: _beside = Vector3.INF
 	_walls(dt)
+	for i in _strokes.size(): _strokes[i] += dt
+	if not _strokes.is_empty() and _strokes[0]>4.: _strokes.clear()	# Switched off.
 	_gust -= dt
 	if _he:
 		_left -= dt
@@ -118,12 +139,12 @@ func frame(dt: float) -> void:
 	for i in _tail.size(): _tail[i] -= dt
 	if not _tail.is_empty():
 		# It is quiet on the line, and then there it is.
-		if _tail[0]<=LATE:
+		if _tail[0]<=LATE and not _on_a_stroke():
 			_tail.pop_front()
 			_his()
 			_gust = maxf(_gust,randf_range(CALM.x,CALM.y))
 		return
-	if _gust>0.: return
+	if _gust>0. or _on_a_stroke(): return
 	var pause := SPEAKS if _he else CALM
 	_gust = randf_range(pause.x,pause.y)
 	if not alone(): _real()

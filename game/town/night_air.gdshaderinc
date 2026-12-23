@@ -210,7 +210,7 @@ float air_beads(float near, float facing) {
 // What film returns of so much light. A sign that blinds is still one that can
 // be read, so its paint keeps its differences.
 vec3 air_sign(vec3 film, float most, vec3 light) {
-	return film*light/(1.+.62*most*max(light.r,max(light.g,light.b)));
+	return film*light/(1.+.95*most*max(light.r,max(light.g,light.b)));
 }
 
 struct AirLit {
@@ -413,6 +413,8 @@ void light() {
 		}
 		vec3 falls = air_torch(air_point)*(shade*air_clear_*air_clear_);
 		sum = sum*falls*NIGHT_PI+air_sign(air_film,air_most,falls*air_beads(1.-dot(LIGHT,VIEW),facing));
+		// Yellow stays yellow, however near the lamp comes to a sign.
+		if (air_most>8.) sum /= 1.+.55*max(sum.r,max(sum.g,sum.b));
 		// The eye that gained in the dark gains here as well.
 		sum *= 1.+AIR_EYES*exp(-9.*max(sum.g,max(sum.r,sum.b))-3.1*max(air_seen.g,max(air_seen.r,air_seen.b)));
 		// This renderer adds a lamp with shadows after it has turned the light into

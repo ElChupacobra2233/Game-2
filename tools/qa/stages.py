@@ -85,6 +85,8 @@ def main():
     def run(name):
         home = Path(tempfile.mkdtemp(prefix="hwh-"))
         env = dict(os.environ)
+        # The title offers the new night. These stages ask for the old ones, as in verify.sh.
+        env.setdefault("HWH_OLD_NIGHTS", "1")
         for kind in ("data", "config", "cache"):
             (home/kind).mkdir()
             env["XDG_"+kind.upper()+"_HOME"] = str(home/kind)

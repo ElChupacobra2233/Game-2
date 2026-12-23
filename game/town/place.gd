@@ -9,7 +9,8 @@ extends "res://world/fixtures.gd"
 const ORIGIN := Vector3(-700.,0.,-100.)
 const LAYER := 1024
 const LAMPS := 8
-const SURFACES := ["gravel","wood","iron","tile","carpet","mud","water","asphalt","lino"]
+const SURFACES := ["gravel","wood","iron","tile","carpet","mud","water","asphalt","lino",
+	"concrete","stairs","boards","planks","grating","deep"]	# "water" is to the ankle, "deep" to the knee.
 ## The mark between two places in the name of a way: "motel>street:back".
 const WAY := ">"
 

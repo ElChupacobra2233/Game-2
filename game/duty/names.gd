@@ -1,6 +1,6 @@
 extends Node3D
 ## Tonight's names on the second leaf of the carbon set. It is pulled out from
-## under the form towards the chair, between the county map and the red cord.
+## under the form towards the chair, between the county map and the red set.
 ## Nobody sees it being written: the host only passes on rows the dispatcher
 ## could not have watched.
 const Entry := preload("res://duty/entry.gd")

@@ -87,6 +87,7 @@ func bind(owner) -> void:
 
 ## The station has its hub only in this night.
 func show(on: bool) -> void:
+	if main.storm.has_method("empty_lot"): main.storm.empty_lot(on)
 	for each: Node3D in [hub,plain]:
 		if not each: continue
 		each.visible = on
@@ -231,7 +232,6 @@ func go(way: String) -> void:
 	if main.player.seated: main.player.get_up()
 	main._mouse()
 	main._sync()
-	if not main.sound.has_method("travel"): main.sound.fx("latch")
 	town.go(way)
 
 func _arrived(place: String) -> void:
@@ -276,6 +276,8 @@ func state(out: Dictionary) -> void:
 		var room: Dictionary = town.place.inside(town.place.here())
 		out.grounds = town.place.grounds()
 		out.echo = .12 if town.place.drives() else room.get("echo",-1.)
+	if main.shift.has_method("second_hand"): out.second_hand = main.shift.second_hand()
+	if "dawn" in main.shift: out.dawn = main.shift.dawn
 	out.threshold_age = _glass
 	out.bolt_turn = -.5*PI*smoothstep(0.,1.,_bolt)
 
@@ -407,7 +409,8 @@ func _lift(line: String) -> void:
 	main.sound.fx("pickup",line)
 	if rings or line=="red":
 		night.act(line)
-		if main.dialogue.busy(): main.dialogue.gap = 1./REACH_SPEED
+		# The receiver has to be at her ear before anybody speaks.
+		if main.dialogue.busy(): main.dialogue.gap = 1./REACH_SPEED+.35
 		elif not rings: main.hud.message("[ Open line ]",1.9)
 	else:
 		main._open_dial("")
@@ -457,11 +460,11 @@ func effect(id: String) -> bool:
 		"bolt":
 			# Nobody sees the door move. The bolt is heard, then it stands open.
 			_bolt_to = 1.
-			main.sound.fx("bolt" if main.sound.has_method("travel") else "handle")
+			main.sound.fx("bolt")
 			town.blink(1.3)
 		"bridge":
 			if main.storm.has_method("bridge_goes"): main.storm.bridge_goes(9.)
-			elif main.sound.has_method("bridge_goes"): main.sound.bridge_goes()
+			main.sound.bridge_goes(9.)
 		_: main.sound.fx(id)
 	return true
 
@@ -545,7 +548,7 @@ func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool
 func _call_him() -> void:
 	if town.away():
 		if not main.shift.state.get("radio",false): return
-		main.sound.fx("static")
+		main.sound.fx("radio_key")
 	main.shift.help()
 
 # The picture. -----------------------------------------------------------------
@@ -562,5 +565,5 @@ func picture(dt: float) -> void:
 	if main.items.receiver!="" and at!="speaker": at = ""
 	var ringing: String = main.shift.ringing if not town.away() and main.items.receiver!=main.shift.ringing else ""
 	hud.night_frame(dt,{"id":at,"word":word(at),"fresh":fresh(at),"receiver":main.items.receiver,"ringing":ringing,
-		"goal":goal(),"guide":main.prefs.guide,"stay":main.prefs.stay,"asked":asked,"free":free,"modal":main.modal,
+		"goal":goal(),"keys":main.shift.keys() if main.shift.has_method("keys") else [],"guide":main.prefs.guide,"stay":main.prefs.stay,"asked":asked,"free":free,"modal":main.modal,
 		"answers":answers(),"picked":picked,"speaking":main.dialogue.busy(),"shape":player.target_shape,"dark":town.shade})

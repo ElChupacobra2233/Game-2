@@ -24,9 +24,11 @@ const KNEE := .30	# and from which on nothing splashes any more.
 const WAYS := {
 	"phone":["speech","set",1.3,.8,"phone"], "red":["speech","set",1.3,.8,"phone"],
 	"headset":["cans","set",1.2,.8,"phone"], "radio":["shoulder","set",2.2,.9,"radio"],
-	"speaker":["set","set",3.1,1.,"speaker"], "intercom":["set","set",2.6,1.,"speaker"],
-	"loudspeaker":["horn","horn",10.,1.,"loudspeaker"], "local":["there","there",3.2,1.,"phone"], "door":["wall","wall",3.4,1.,"phone"],
+	"speaker":["set","set",4.2,1.,"speaker"], "intercom":["set","set",2.6,1.,"speaker"],
+	"loudspeaker":["horn","horn",10.,.85,"loudspeaker"], "local":["there","there",3.2,1.,"phone"], "door":["wall","wall",3.4,1.2,"phone"],
 }
+## A room that answers lifts them. With the rain on top nothing reaches above -3 dB.
+const AT_EAR := {"radio":.86,"local":.78,"loudspeaker":.85}
 const SMALL := ["phone","red","headset","radio","speaker","intercom"]	# All of them narrow already.
 ## "I'm right here." It comes out of a receiver and out of her radio in one instant.
 const BOTH := ["house_both"]
@@ -90,7 +92,7 @@ func setup(owner_) -> void:
 func _make() -> void:
 	if _made or not ear._buses.has("speech"): return
 	_made = true
-	for row in [["sky","weather"],["there","speech"],["set","there"],["wall","there"],["horn","there"],["shoulder","there"],["cans","speech"],["held","speech"]]:
+	for row in [["sky","weather"],["there","speech"],["set","there"],["wall","there"],["horn","there"],["shoulder","there"],["cans","speech"],["held","speech"],["seat","there"],["dash","there"]]:
 		ear._add_bus(row[0],row[1])
 	_roof.cutoff_hz = 20000.
 	_put("sky",_roof)
@@ -111,7 +113,7 @@ func _make() -> void:
 	slap.tap2_level_db = -19.
 	slap.tap2_pan = .4
 	_put("horn",slap)
-	for each in [["shoulder",-.24],["cans",-.30],["held",.36]]:
+	for each in [["shoulder",-.24],["cans",-.30],["held",.36],["seat",.46],["dash",.21]]:
 		var side := AudioEffectPanner.new()
 		side.pan = each[1]
 		_put(each[0],side)
@@ -159,6 +161,7 @@ func loop(handle: int, path: String, at: Vector3, reach: float, gain: float) -> 
 	var player := _source(at,reach,"sky" if at==Vector3.INF else "weather")
 	player.stream = stream
 	player.volume_db = -60.
+	if player is AudioStreamPlayer3D: player.max_db = gain
 	# Two loops of the same thing must not run in step.
 	player.play(fposmod(handle*3.7,maxf(.1,stream.get_length())))
 	_loops[handle] = {"player":player,"now":0.,"goal":db_to_linear(gain),"ends":false}
@@ -169,7 +172,10 @@ func stop(handle: int) -> void:
 	_loops[handle].ends = true
 
 func level(handle: int, gain: float) -> void:
-	if _loops.has(handle) and not _loops[handle].ends: _loops[handle].goal = db_to_linear(gain)
+	if not _loops.has(handle) or _loops[handle].ends: return
+	_loops[handle].goal = db_to_linear(gain)
+	var player = _loops[handle].player
+	if player is AudioStreamPlayer3D: player.max_db = maxf(gain,linear_to_db(maxf(_loops[handle].now,.00001)))
 
 func carry(handle: int, at: Vector3) -> void:
 	if _loops.has(handle) and _loops[handle].player is AudioStreamPlayer3D: _loops[handle].player.position = at
@@ -177,9 +183,12 @@ func carry(handle: int, at: Vector3) -> void:
 func shot(path: String, at: Vector3, gain: float, reach := 34.) -> Node:
 	var stream: AudioStream = load(path)
 	if not stream: return null
+	if path.get_file().begins_with("wiper"): beat()
 	if "loop" in stream and stream.loop: stream.loop = false
 	var player := _source(at,reach,"room")
-	if player is AudioStreamPlayer3D: player.unit_size = 3.
+	if player is AudioStreamPlayer3D:
+		player.unit_size = 3.
+		player.max_db = gain	# Nearer than that it is as loud as the place has said, not more.
 	player.stream = stream
 	player.volume_db = gain
 	player.finished.connect(player.queue_free)
@@ -190,7 +199,9 @@ func shot(path: String, at: Vector3, gain: float, reach := 34.) -> Node:
 func strike(stream: AudioStream, at: Vector3, gain: float, reach := 3., pitch := 1.) -> Node:
 	if not stream: return null
 	var player := _source(at,34.,"room")
-	if player is AudioStreamPlayer3D: player.unit_size = reach
+	if player is AudioStreamPlayer3D:
+		player.unit_size = reach
+		player.max_db = minf(0.,linear_to_db(gain*1.6))	# With her nose on it, 4 dB more.
 	player.stream = stream
 	player.volume_linear = gain
 	player.pitch_scale = pitch
@@ -282,6 +293,10 @@ func tread(kind: String, hurried: bool) -> void:
 ## What is said through this channel comes from this point, until she leaves.
 func mouth(channel: String, at: Vector3) -> void: _mouths[channel] = at
 
+## The wipers turn. The truck calls this at every stroke, or plays a sound whose
+## name begins with "wiper", which does the same.
+func beat() -> void: pipe.beat()
+
 func hush() -> void:
 	_mouths.clear()
 	_clocks = []
@@ -304,7 +319,9 @@ func route(channel: String, made := "") -> Dictionary:
 	var way: Array = WAYS.get(channel,WAYS.local)
 	var at := spot(channel)
 	var near := at==Vector3.INF
-	var out := {"channel":channel,"bus":way[0] if near else way[1],"at":at,"reach":way[2],"gain":1. if near else way[3],"pipe":way[4]}
+	var out := {"channel":channel,"bus":way[0] if near else way[1],"at":at,"reach":way[2],"gain":AT_EAR.get(channel,1.) if near else way[3],"pipe":way[4]}
+	# In the truck the radio is a loudspeaker in the dash, on her right.
+	if near and channel=="radio" and place=="ride": out.bus = "dash"
 	if out.bus in ["set","wall","horn"] and (made==channel or channel in SMALL and made in SMALL): out.bus = "there"
 	return out
 
@@ -320,7 +337,7 @@ func beside(way: Dictionary, stream: AudioStream, scene: String) -> bool:
 		_second.name = "SecondVoice"
 		add_child(_second)
 	_second.bus = bus("shoulder" if both else "speech")
-	_second.volume_linear = .8 if both else AHEAD_GAIN
+	_second.volume_linear = .55 if both else AHEAD_GAIN
 	_second.stream = stream
 	_ahead = 0. if both else AHEAD
 	return true
@@ -340,7 +357,7 @@ func _set_up(player: AudioStreamPlayer3D, way: Dictionary) -> void:
 	player.bus = bus(way.bus)
 	player.unit_size = way.reach
 	player.volume_linear = way.gain
-	player.max_db = 0.
+	player.max_db = linear_to_db(way.gain)
 	player.panning_strength = .85
 	player.attenuation_filter_cutoff_hz = 5000.
 	player.attenuation_filter_db = -10.
@@ -355,6 +372,7 @@ func through(way: Dictionary, stream: AudioStream, gain: float) -> Node:
 	else:
 		player = AudioStreamPlayer3D.new()
 		_set_up(player,way)
+		player.max_db = linear_to_db(way.gain*gain)	# The same law as for the voice, or it is louder close by.
 	add_child(player)
 	player.volume_linear = way.gain*gain
 	player.stream = stream
@@ -378,6 +396,23 @@ func aside(takes: Array, at: Vector3, channel: String) -> void:
 	_mouths[channel] = before
 	_asides.append({"player":player,"paths":paths,"rest":0.})
 
+# The sounds in square brackets. ----------------------------------------------
+
+## What is heard over the wire lies in common/line, by its cue. These three are in
+## the building, and only heard when the school does not make them itself.
+const ABOUT := {"chair_far":[Vector3(1.4,-.9,-15.),.62],"chair_right":[Vector3(7.,-.9,-2.),.42],"chair_up":[Vector3(.6,2.7,-2.4),.55]}
+
+func on_the_wire(id: String) -> String: return COMMON % ("line/"+id)
+
+## Something that nobody says, somewhere round her. How long it takes.
+func about(id: String) -> float:
+	if not ABOUT.has(id): return 0.
+	var stream: AudioStream = load(COMMON % id)
+	var camera := get_viewport().get_camera_3d()
+	var turned := camera.global_basis.get_euler().y if camera else 0.
+	strike(stream,ear._listener()+Vector3(ABOUT[id][0]).rotated(Vector3.UP,turned),ABOUT[id][1],8.)
+	return stream.get_length()
+
 # In the dark between two places. ---------------------------------------------
 
 const STEPS := {"wet":["water",.52],"deep":["deep",.60],"floor":["tile",.50],"hard":["concrete",.50]}
@@ -391,11 +426,11 @@ func travel(way: String) -> float:
 	var t := 0.
 	if from=="station":
 		_then(t,"bolt",.5)
-		t = _boots(1.05,"wet",3 if to=="ride" else 2)
+		t = _boots(1.05,"wet",2)
 	elif from=="ride":
 		_then(0.,"ride/engine_off",.5)
-		_then(.55,"ride/door",.55)
-		t = _boots(1.15,"wet",2)
+		_truck_door(.95)
+		t = _boots(1.85,"wet",1 if to=="station" else 2)
 	elif from=="yard" and to=="station": t = _boots(.05,"wet",2)
 	else: t = _boots(.05,"hard",2)
 	if to=="station":
@@ -403,21 +438,26 @@ func travel(way: String) -> float:
 		_then(t,"bolt",.42)
 		t += .5
 	elif to=="ride":
-		_then(t,"ride/door",.55)
-		if ear.aboard>0: _then(t+.75,"ride/door",.38)
-		t += 1.3 if ear.aboard>0 else .7
+		t = _truck_door(t)
 		_then(t,"ride/engine_start",.5)
 		t += .6
 	return t
+
+## Hers on the left, and whoever sits beside her pulls the other one shut.
+func _truck_door(t: float) -> float:
+	_then(t,"ride/door",.55,"shoulder")
+	if ear.aboard>0: _then(t+.55,"ride/door",.40,"seat",.965)
+	return t+(1.7 if ear.aboard>0 else 1.15)
 
 func _boots(from: float, on: String, count: int) -> float:
 	for i in count: _then(from+i*STEPS[on][1]*randf_range(.96,1.05),"step/%s%d" % [STEPS[on][0],randi_range(0,TAKES-1)],.30)
 	return from+count*STEPS[on][1]
 
-## A sound of the truck is only there when its builder has made it.
-func _then(seconds: float, id: String, gain: float) -> void:
-	var path := "res://sound/town/%s.ogg" % id if id.begins_with("ride/") else COMMON % id
-	if ResourceLoader.exists(path): _on_the_way.append([seconds,path,gain])
+## The truck's own sounds come first, if its builder has made them.
+func _then(seconds: float, id: String, gain: float, on := "", pitch := 1.) -> void:
+	var path := "res://sound/town/%s.ogg" % id
+	if not id.begins_with("ride/") or not ResourceLoader.exists(path): path = COMMON % id.trim_prefix("ride/")
+	_on_the_way.append([seconds,path,gain,on,pitch])
 
 ## Far off, for somebody at the window: the bell of the crossing, the siren twice,
 ## and then the bridge goes. Nine seconds, or whatever the story gives it.
@@ -455,7 +495,8 @@ func frame(dt: float) -> void:
 		row[0] -= minf(dt,.1)
 		if row[0]<=0.:
 			_on_the_way.erase(row)
-			strike(load(row[1]),Vector3.INF,row[2])
+			var player := strike(load(row[1]),Vector3.INF,row[2],3.,row[4])
+			if player and row[3]!="": player.bus = bus(row[3])
 	for row in _due.duplicate():
 		row[0] -= dt
 		if row[0]<=0.:
