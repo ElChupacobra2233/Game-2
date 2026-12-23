@@ -33,6 +33,8 @@ func build(_place: Node3D, air_) -> void:
 	for it in _meshes(HERE+".glb"):
 		var label: String = it.name
 		var made := _put(it.mesh,label,under_roof if label=="Inside" else outside)
+		# Its bare walls would throw stripes on themselves from ten metres.
+		if label=="Inside": made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if label.begins_with("Near"):
 			made.visibility_range_end = CLOSE
 			made.visibility_range_end_margin = .6
@@ -125,7 +127,7 @@ func _water() -> void:
 					runs *= 1.-.55*exp(-pow(side/.6,4.))*exp(-past/5.)
 			sheet.point(Vector3(at,RIVER,_course(at)+across),Vector2.ZERO,way,Color(runs,clampf(broken,0.,1.),0.,1.))
 	sheet.grid(xs.size(),rows)
-	var it := _put(sheet.commit(),"River",air.finish("water",{"weather":air.STORM+"weather.png","ring":air.STORM+"flood_ring.png","speed":SPEED,"murk":7.,"rough_":.75,"silt":Vector3(.019,.0145,.0095)},-9))
+	var it := _put(sheet.commit(),"River",air.finish("water",{"weather":air.STORM+"weather.png","ring":air.STORM+"flood_ring.png","speed":SPEED,"murk":7.,"rough_":.75,"silt":Vector3(.0065,.0050,.0033)},-9))
 	it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _trees() -> void:

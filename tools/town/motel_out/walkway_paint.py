@@ -261,7 +261,7 @@ def block(s):
     p.height += (p.cloud(.014,.004,.9)-.5)*.0022
     pore = smooth(.62,.70,p.cloud(.010,.004,.8))
     p.lay(pore*.55,"4e4a3e",.85,None,-.0012)
-    p.lay(joint,tint("837c67")*(.8+.3*p.cloud(.1))[...,None],.75,None,-.0055)
+    p.lay(joint,tint("544f41")*(.7+.5*p.cloud(.1))[...,None],.75,None,-.0075)
     flake = .55*p.cloud(.14,.003,1.05)+.45*p.cloud(.8)+.05*(1.-p.Y/p.tall)
     p.lay(smooth(.625,.635,flake),"6d7466",.6,None,-.0003)
     p.lay(smooth(.665,.68,flake),tint("77736a")*(.6+.7*p.cloud(.02,.004))[...,None],.95,None,-.0008)
