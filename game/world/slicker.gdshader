@@ -19,7 +19,7 @@ void vertex() {
 // runs together in the folds and shines along them.
 void fragment() {
 	vec4 fabric = texture(cloth,UV2);
-	vec3 colour = room_linear(fabric.rgb)*vec3(.34,.27,.20);
+	vec3 colour = room_linear(fabric.rgb)*vec3(.37,.34,.25);
 	float rough = clamp(fabric.a*.74,.22,.5);
 	if (!FRONT_FACING) {
 		// Bare cotton.
