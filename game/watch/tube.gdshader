@@ -8,7 +8,7 @@ render_mode fog_disabled;
 // larger than the glass, as on any set, so it ends behind the bezel.
 uniform sampler2D video_feed : filter_linear, repeat_disable;
 uniform sampler2D wear : filter_linear_mipmap, repeat_enable;
-uniform sampler2D osd : filter_linear, repeat_disable;
+uniform sampler2D osd : filter_linear_mipmap, repeat_disable;
 uniform bool powered=true;
 uniform bool reduced=false;
 uniform float drive=1.0;
