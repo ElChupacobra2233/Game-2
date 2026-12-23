@@ -8,12 +8,15 @@ const CLOCK := Vector3(10.1,1.75,-2.6)
 const LAMP := Vector3(6.24,2.05,-4.45)
 const ROOF := 3.5
 const TRUCK := Vector3(3.4,GROUND+.55,11.4)
+const Front := preload("res://town/exchange/front.gd")
 const OpenAir := preload("res://town/open_air.gd")
 
 var place
 var air
 var road
-var leaf: Node3D		# The door that opens.
+var leaf: Node3D		# The door that opens, seen from the hall.
+var _outer: Node3D		# And from the lot.
+var front: Node3D
 var _bar: StaticBody3D
 var _swing := 0.
 var _coat: Node3D
@@ -29,11 +32,6 @@ func build(owner_) -> void:
 	_coats()
 	_clock()
 
-func _wall(low: Vector3, high: Vector3, stock := "khaki") -> void:
-	var skin := low if low.z<-1. or high.z>.001 else Vector3(low.x,low.y,-.06)
-	place._b(self,(skin+high)*.5,high-skin,stock)
-	place._hit(self,(low+high)*.5,high-low)
-
 func _stop(low: Vector3, high: Vector3) -> void: place._hit(self,(low+high)*.5,high-low)
 
 func _ground() -> void:
@@ -41,17 +39,11 @@ func _ground() -> void:
 	for edge: Array in [[Vector3(-7.8,0.,-.2),Vector3(-7.6,2.,14.)],[Vector3(11.2,0.,-.2),Vector3(11.4,2.,14.)],
 			[Vector3(-7.8,0.,14.),Vector3(11.4,2.,14.2)],[Vector3(-7.8,0.,-.4),Vector3(-1.23,2.,-.2)],[Vector3(10.4,0.,-.4),Vector3(11.4,2.,-.2)]]:
 		place._hit(self,(edge[0]+edge[1])*.5+Vector3(0.,-.4,0.),edge[1]-edge[0]+Vector3(0.,2.,0.))
-	for i in 4:
-		var top := -.02-.18*i
-		var size := Vector3(2.,.18,.36+.3*i)
-		place._b(self,Vector3(0.,top-.09,size.z*.5),size,"acoustic")
 	# Feet go up a slope over the edges of the treads.
 	place.surface(place._hit(self,Vector3(0.,-.37,.18),Vector3(2.,.7,.36)),"tile")
 	place._ramp(self,Vector3(0.,GROUND,1.53),Vector3(0.,-.02,.36),2.,"tile")
 	# A pipe for the hand on the side where the landing drops off.
 	place._hit(self,Vector3(1.03,.4,.45),Vector3(.05,1.,.9))
-	for z: float in [.12,.80]: place._c(self,Vector3(1.03,.1-.2*z,z),.018,1.5+.2*z,"iron")
-	place._c(self,Vector3(1.03,.85,.46),.018,.72,"iron",true)
 
 ## The lot, the county road past it, the river that has come up over both.
 func _outdoors() -> void:
@@ -75,23 +67,23 @@ func _outdoors() -> void:
 		air.brush(line,3.)
 		air.timber(line,12.)
 	# One good headlight, as he said. It looks at the doors until the water has it.
-	air.lamp(0,TRUCK+Vector3(-.62,.32,-2.45),air.LOW_BEAM,Vector3(-.12,-.03,-1.),Vector2(.2,.9),1.5)
+	air.lamp(0,TRUCK+Vector3(-.62,.32,-2.45),air.LOW_BEAM,Vector3(-.12,-.03,-1.),Vector2(.2,.9),1.5,1.,0)
 
 func _walls() -> void:
 	# Floors.
 	place.surface(place._hit(self,Vector3(4.485,-.1,-3.2),Vector3(11.43,.2,6.4)),"wood")
 	# Front, with doors and four windows.
-	_wall(Vector3(-1.23,-.72,-.2),Vector3(-.78,ROOF,0.))
-	_wall(Vector3(-.78,2.07,-.2),Vector3(.78,ROOF,0.))
-	_wall(Vector3(.78,-.72,-.2),Vector3(2.35,ROOF,0.))
+	_stop(Vector3(-1.23,-.72,-.2),Vector3(-.78,ROOF,0.))
+	_stop(Vector3(-.78,2.07,-.2),Vector3(.78,ROOF,0.))
+	_stop(Vector3(.78,-.72,-.2),Vector3(2.35,ROOF,0.))
 	for i in 4:
 		var x := 2.35+1.45*i
-		_wall(Vector3(x,-.72,-.2),Vector3(x+1.,.92,0.))
-		_wall(Vector3(x,1.97,-.2),Vector3(x+1.,ROOF,0.))
+		_stop(Vector3(x,-.72,-.2),Vector3(x+1.,.92,0.))
+		_stop(Vector3(x,1.97,-.2),Vector3(x+1.,ROOF,0.))
 		place._hit(self,Vector3(x+.5,1.45,-.1),Vector3(1.,1.1,.04))
-		_wall(Vector3(x+1.,-.72,-.2),Vector3(x+1.45 if i<3 else 10.4,ROOF,0.))
+		_stop(Vector3(x+1.,-.72,-.2),Vector3(x+1.45 if i<3 else 10.4,ROOF,0.))
 	# Sides and back. Three windows look down the valley.
-	_wall(Vector3(-1.23,-.72,-6.4),Vector3(-1.03,ROOF,-.2))
+	_stop(Vector3(-1.23,-.72,-6.4),Vector3(-1.03,ROOF,-.2))
 	_stop(Vector3(10.2,-.72,-6.4),Vector3(10.4,ROOF,-.2))
 	_stop(Vector3(-1.03,-.72,-5.4),Vector3(2.,ROOF,-5.2))
 	_stop(Vector3(2.,-.72,-6.4),Vector3(2.79,ROOF,-6.2))
@@ -109,16 +101,15 @@ func _walls() -> void:
 	_stop(Vector3(2.,0.,-3.3),Vector3(2.2,ROOF,-2.7))
 	_stop(Vector3(2.,2.07,-4.25),Vector3(2.2,ROOF,-3.3))
 	_stop(Vector3(2.,0.,-6.2),Vector3(2.2,ROOF,-4.25))
-	place._b(self,Vector3(4.6,3.58,-3.2),Vector3(12.2,.1,7.),"acoustic")
+	front = Front.build(air)
+	add_child(front)
+	_outer = front.get_node("leaf_front")
 
 func _doors() -> void:
 	# The west leaf has not moved since the tree grew across it.
 	place._hit(self,Vector3(-.39,1.035,-.11),Vector3(.78,2.07,.06))
 	leaf = place.part("leaf")
 	_bar = place._hit(self,Vector3(.39,1.035,-.11),Vector3(.78,2.07,.08),"entry")
-	place._c(self,Vector3(-1.75,.6,.75),.16,2.6,"trim")
-	var limb: MeshInstance3D = place._c(self,Vector3(-.75,1.55,.5),.055,2.2,"trim")
-	limb.rotation = Vector3(0.,.2,-1.2)
 	place._hit(self,Vector3(-1.75,.6,.75),Vector3(.34,2.6,.34))
 	place._hit(self,Vector3(-.95,1.3,.45),Vector3(1.5,.5,.4))
 
@@ -136,20 +127,24 @@ func frame(dt: float) -> void:
 	var goal := 1.35 if place.opened else 0.
 	if not is_equal_approx(_swing,goal):
 		_swing = move_toward(_swing,goal,dt*1.1)
-		leaf.rotation.y = -_swing
+		_turn()
 	# It hangs on the clock of the whole town and jumps when that jumps.
 	var seconds := 85620.+float(place.night.state.get("time",0.))
 	_hands[0].basis = _rest[0]*Basis(Vector3.BACK,-TAU*fposmod(seconds,43200.)/43200.)
 	_hands[1].basis = _rest[1]*Basis(Vector3.BACK,-TAU*floorf(fposmod(seconds,3600.)/60.)/60.)
+
+func _turn() -> void:
+	leaf.rotation.y = -_swing
+	_outer.rotation.y = -_swing
 
 func show_state() -> void:
 	var open: bool = place.opened
 	_bar.collision_layer = 0 if open else 1
 	if open: _bar.remove_meta("action")
 	else: _bar.set_meta("action","entry")
-	if not is_inside_tree() or _swing==0. and open and place.cleared>0:
+	if open and _swing==0. and (place.cleared>0 or not is_inside_tree()):
 		_swing = 1.35
-		leaf.rotation.y = -_swing
+		_turn()
 	var risen: float = .3 if place.turned else .025*place.cleared
 	_water.position.y = -.40+risen
 	# The lamp of the pole on the way home, and the last of the truck.

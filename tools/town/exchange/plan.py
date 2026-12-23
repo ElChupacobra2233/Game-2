@@ -1,5 +1,9 @@
 """The light of the old exchange: python tools/kit/light.py exchange --draft"""
+import sys
+from pathlib import Path
 import numpy as np
+sys.path.append(str(Path(__file__).resolve().parent))
+import wardrobe
 from light import ball
 
 BOX = ((-1.15, -.1, -6.4), (10.3, 3.45, -.1))
@@ -23,4 +27,5 @@ def wear(p, n, contact):
     damp = np.exp(-((p[:, 0]-9.6)/.7)**2-((p[:, 2]+5.4)/.8)**2)*(n[:, 1] < -.5)*.7
     # Boots of eleven women: along the chairs, through the doorway and to the coats.
     path = np.exp(-((p[:, 2]+3.55)/.38)**2)*(p[:, 0] > 1.)+np.exp(-((p[:, 0]-.35)/.40)**2)*(p[:, 0] < 2.)
-    return grime, damp, .55*np.clip(path, 0, 1)*up, 0*grime
+    cloth = wardrobe.wear(p, n)		# Sixty years of dust on the shoulders, and one coat that is wet.
+    return np.maximum(grime, cloth[:, 0]), np.maximum(damp, cloth[:, 1]), np.maximum(.55*np.clip(path, 0, 1)*up, cloth[:, 2]), 0*grime

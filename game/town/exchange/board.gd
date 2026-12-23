@@ -44,7 +44,7 @@ func build(owner_) -> void:
 	place = owner_
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://town/exchange/jacks.json"))
 	for each in plan.jacks: jacks.append(Vector3(each[0],each[1],each[2]))
-	for each in plan.chairs: place._hit(self,Vector3(each[0],.42,each[1]),Vector3(.36,.84,.36))
+	for each in plan.chairs: place._hit(self,Vector3(each[0],.42,each[1]-.03),Vector3(.26,.84,.28))
 	var length := POSITION*12.+.05
 	place._hit(self,Vector3(5.96,TOP*.5,FACE-.15),Vector3(length,TOP,.3))
 	place._hit(self,Vector3(5.96,SHELF-.09,FACE+.235),Vector3(length,.18,DEEP))
