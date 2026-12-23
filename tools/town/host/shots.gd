@@ -68,18 +68,13 @@ func run():
 		g._load_slot(each.slot,"town")
 		night = g.shift
 		await seconds(.8)
-		if name_=="warn_him":
-			await wish("dial:2174")
-			await quiet()
 		# A load puts the receiver down, and then they call again.
-		for i in 30:
-			if night.state.get("cut","")=="": break
+		for i in 60:
+			if night.state.get("cut","")=="" and (night.offered or not event.begins_with("offer:")): break
 			if night.ringing!="": await use(night.ringing)
+			if g.dialogue.busy() and event.begins_with("offer:"): g.dialogue.skip()
 			await seconds(.2)
-		if event=="ring:intro_first":
-			await picture("inside_the_front_door")
-			g.player.take_seat()
-			await seconds(1.5)
+		if event=="ring:intro_first": await picture("inside_the_front_door")
 		await pose(each.step,event)
 		await seconds(.8)
 		if event=="call:_run_clock":

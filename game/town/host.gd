@@ -33,7 +33,7 @@ const GUESTS: Array[String] = ["owen","alice","ora","sol","dell","lyle"]
 ## The door of the line room, how far it is closed (90 leaves a hand's width), and
 ## where the voices next door and at the front door come from.
 const WING := Vector3(1.05,1.1,5.65)
-const LEAN := {"knock":90.,"opened":90.,"shut":90.,"still":90.,"dawn":0.,"kit":0.,"open":0.}
+const LEAN := {"knock":90.,"opened":90.,"shut":90.,"still":90.,"dawn":90.,"kit":0.,"open":0.}
 const HALF := 31.5
 const GAP := Vector3(1.05,1.25,5.25)
 const STEP := Vector3(0.,1.5,8.2)

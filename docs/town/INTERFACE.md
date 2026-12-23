@@ -187,3 +187,15 @@ place_power={
 - (S) The morning (`state.finale` `kit`): three knocks when she has left the cord or stood still for ten seconds, again every twenty, `effect("bolt")` when she uses the door, three seconds later "Morning." For the hub: once the bolt is drawn the south door stands open on gray fog, and nobody stands in it.
 - (S) `state.pad`: whoever is home is crossed out (`done`). After the sixth name "Clear the six." stands there without a time and without the sound of a pencil.
 - (S) After her first call on the radio the step `["wait",3]` stays right behind the one that waits for `help`: `sound.gd` finds the open line by that and lets the pipe knock on it.
+
+## Host, third round (core, 20:50 UTC)
+- (C) 20:50: keys. E uses, and never hangs up on anybody. Esc, the right mouse button or B hangs up. While answers are on offer E does nothing but take the lit one. T asks him everywhere, also over the two maps, the green book and the keypad. V turns a paper into plain text (T in the old nights). Reason: three fresh players hung up on him by mistake.
+- (C) 20:50: under the goal the host adds one key by itself: `light` while the story waits for `did:torch`, `seat` when the goal begins with "Sit down", `rise` when she sits and the goal begins with "Get up" or "Go ". So a goal that needs one of these begins with these words. T brings goal and key forward again. Walk, look and use stand below the captions until each has been used once.
+- (C) 20:50: whoever stands still and does nothing sees the goal come forward again after 10, 30, 70 and 100 seconds.
+- (C) 20:50: in a build from source the log says ERROR when a place leaves her for twelve seconds without a goal of its own or of the story, and when the story waits for a `place:` word that is in no script of that folder.
+- (C) 20:50: a save made inside a place draws the place once in the black before she sees it.
+- (C) 20:50: next door. Bodies with the actions `owen alice ora sol dell lyle` (gray boxes until the hub has the shapes; there only while that one is in `state.guests`). The host lets them say `room_<id>` once, out of a point 30 cm above the middle of the collision shape, and after that plays wool or a cup from there. Names on the screen come from `hub.words` or are the id with a capital. Not any more once `state.finale` is set.
+- (C) 20:50: the host moves the door of the line room and nobody ever sees it: `wing_lean` 31.5 (half open) all night, 90 (a hand's width, edge at (1.05, y, 5.2)) from `knock` to `dawn`, 0 for `kit` and `open`. The tubes in there are off all night. `mouth("local")` lies in that gap from `inside` on, at the south door for `kit`.
+- (C) 20:50: the pad on the desk shows the open lines of `state.pad`, the board next door as many cords as there are lines on `state.sheet`. The cup stands elsewhere and steams again after the first way home, prints of boots lie in the hall after Alice.
+- (C) 20:50: `hub.frame(dt)` runs in the yard too, because the room is seen from there.
+- (C) 20:50: a body with the action `chair` follows the desk chair (E: she walks up to it and sits down). The hub may bring its own.

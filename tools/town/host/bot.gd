@@ -162,7 +162,7 @@ func keep():
 	var slot := "step%02d" % _kept.size()
 	if not g._save(slot): return
 	_kept.append({"slot":slot,"name":name_,"step":night._step() if night.state.list!="" else [],"goal":g.host.goal(),"at":g.town.where})
-	FileAccess.open("user://steps.json",FileAccess.WRITE).store_string(JSON.stringify(_kept,"\t"))
+	FileAccess.open("user://steps.json",FileAccess.WRITE).store_string(JSON.stringify(_kept,"\t",false))
 
 ## SAVES=1: everything has to be the same after a load, at every step.
 var _saved := ""
