@@ -1,0 +1,10 @@
+[
+ {"id": "kit_early_0", "speaker": "Kit", "channel": "phone", "text": "You're early. Good. That's the last good thing I'll say about tonight. Leave the lamp on, would you? Do me that favour."},
+ {"id": "kit_early_1", "speaker": "Kit", "channel": "tape", "text": "You're early. Good. That's the last good thing I'll say about tonight."},
+ {"id": "kit_early_2", "speaker": "Kit", "channel": "local", "text": "Leave the lamp on, would you? Do me that favour."},
+ {"id": "kit_early_3", "speaker": "Kit", "channel": "radio", "delivery": "tired", "text": "Leave the lamp on, would you?"},
+ {"id": "kit_early_4", "speaker": "Kit", "channel": "phone", "delivery": "whisper", "text": "Don't say my name on this line."},
+ {"id": "june_early_0", "speaker": "June", "channel": "radio", "text": "Dam control. The gate is holding. Call me when Kit gets in."},
+ {"id": "ora_early_0", "speaker": "Ora", "channel": "phone", "delivery": "relief", "text": "He's back in his room. I made him some tea."},
+ {"id": "you_early_0", "speaker": "You", "channel": "local", "delivery": "tired", "text": "I left the lamp on."}
+]

@@ -26,16 +26,13 @@ truck in the dark, bridge, silence, the bracketed sounds of the wire, table of l
 2. **The places as they are built.** `echo` per room, `mouth()` of intercoms and loudspeakers,
    `clocks()`, `rain()` under each roof, `beat()` in the truck. `poles` has the rain of the
    woods, which is my guess.
-3. **After `line_seven`.** `only("rain", 3.)` when Owen has asked, `back()` with the first siren.
-   Nobody calls it yet, the exchange is still a stand-in. At the river landing the place itself
-   should say `only(<the loop of the wipers>, 5.)` and `back()` at the gate.
+3. **The river landing** has to ask for its silence itself: `only(<the loop of the wipers>, 5.)`
+   and `back()` at the gate. After `line_seven`, at dawn and in the black it comes by itself.
 4. **The real pipe in the yard** hangs where `mouth("pipe", at)` says. The yard has to say it.
    Until then it is heard from where the desk hears it.
 5. The two last calls of the valley (June, Lyle) and the headset have no recording yet, so their
    levels are not in the table. `levels.gd` has the row for the headset.
-6. The siren of the exchange, one farther off with every light, is not made. `siren_rise` can
-   serve, softer and duller each time.
-7. Thunder is still the old one everywhere, also under a roof.
+6. Thunder is still the old one everywhere, also under a roof.
 
 ## What one should know
 

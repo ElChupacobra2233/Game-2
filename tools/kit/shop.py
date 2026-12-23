@@ -92,7 +92,8 @@ class Shop:
     def _surfaces(self):
         """Node, finish and mesh of everything in the numbers of the place, with its light places."""
         groups = {}
-        for fx in self.fixtures.values():
+        # Whoever is not seen comes last, so that the numbers of the rest stay when they change.
+        for fx in sorted(self.fixtures.values(), key=lambda fx: not fx.seen):
             node = fx.name if fx.moves else "still" if not fx.states else "still_"+"_".join(fx.states)
             for stock, parts in fx.parts.items():
                 if not parts: continue
@@ -111,7 +112,7 @@ class Shop:
                 what = self.stocks[stock]
                 size = .5*np.linalg.norm(np.cross(mesh.p[mesh.t[:, 1]]-mesh.p[mesh.t[:, 0]], mesh.p[mesh.t[:, 2]]-mesh.p[mesh.t[:, 0]]), axis=1)
                 mesh = Mesh(mesh.p, mesh.n, mesh.t[size > 1e-10], mesh.e, mesh.uv, mesh.tone)
-                flat, own = light_charts.divide(mesh.p, mesh.t, mesh.n, fx.density) if what["kind"] in ("laid", "part", "print") else ([], np.full(len(mesh.t), -1))
+                flat, own = light_charts.divide(mesh.p, mesh.t, mesh.n, fx.density) if fx.seen and what["kind"] in ("laid", "part", "print") else ([], np.full(len(mesh.t), -1))
                 split = []
                 for number, chart in enumerate(flat):
                     split.append((_some(mesh, own == number), len(all_charts)+number))
@@ -159,7 +160,8 @@ class Shop:
         for piece in pieces:
             if piece["chart"] >= 0: chart_mask[piece["chart"]] |= mask(piece["fx"])
             else: np.bitwise_or.at(point_mask, piece["first"], mask(piece["fx"]))
-        digest = hashlib.sha1(np.concatenate([np.round(np.concatenate(UV), 5).ravel(), np.round(np.concatenate(P), 4).ravel()]).tobytes()).hexdigest()[:10]
+        there = [p for p in pieces if p["fx"].seen]
+        digest = hashlib.sha1(np.concatenate([np.round(np.concatenate([p["uv2"] for p in there]), 5).ravel(), np.round(np.concatenate([p["mesh"].p for p in there]), 4).ravel()]).tobytes()).hexdigest()[:10]
         np.savez(work/"model.npz", p=np.concatenate(P), n=np.concatenate(N), t=np.concatenate(T), stock=np.concatenate(S), uv2=np.concatenate(UV), first=np.concatenate(F),
                  chart=np.concatenate(C), mask=np.concatenate(M), table=table, points=points, owner=owner, sheet=np.array(sheet), states=np.array(states or [""]),
                  corner=np.array([c.corner for c in all_charts]).reshape(-1, 3), right=np.array([c.right for c in all_charts]).reshape(-1, 3),
