@@ -63,8 +63,42 @@ func build() -> void:
 	for word in [["entry","Door"],["headset","Headset"],["sheet","Sheet of 1965"],["photo65","Photograph"],
 			["valley_key","ALL VALLEY"],["cut_cord","0009"],["plate","ALL VALLEY"],["raincoat","Raincoat"],["master_clock","Master clock"],["coats","Coats"]]:
 		named(word[0],word[1])
+	_sounds()
 	dress(self)
 	_show()
+
+# Sounds. ----------------------------------------------------------------------
+
+const WINDOW := Vector3(6.24,2.1,-6.2)
+var _holding: Array[int] = []	# One faint open line for each man, in their order.
+var _dripping := -1
+var _awake := -1
+
+func _sounds() -> void:
+	loop("hall_tone",Vector3(4.,1.5,-3.),14.,-8.)
+	loop("rain_window",WINDOW,9.,-6.)
+	loop("flood_lot",Vector3(2.,-.4,7.),16.,-4.)
+	loop("lamp_buzz",shell.LAMP,4.,-12.)
+	_dripping = loop("drip",shell.RAINCOAT,7.)
+	for i in 6: _holding.append(loop("line_open_%d" % (i+1),Vector3(6.24,1.1,-4.9),3.5,-4.))
+
+## Whoever has been cleared is no longer heard breathing.
+func _hush() -> void:
+	for i in mini(cleared,6):
+		if _holding[i]>=0: stop(_holding[i])
+		_holding[i] = -1
+	if turned and _dripping>=0:
+		stop(_dripping)
+		_dripping = -1
+	if sung and _awake<0: _awake = loop("valley_awake",WINDOW,14.,-4.)
+
+## The sirens were recorded from where the player stands, miles of air included.
+## They only keep their direction.
+func play(sound_id: String, at := Vector3.INF, gain := 0.) -> void:
+	if sound_id.begins_with("siren_") and at!=Vector3.INF: at = WINDOW+(at-WINDOW).normalized()*6.
+	if sound_id=="buzzer": gain -= 2.
+	elif sound_id=="key_turn": gain += 2.
+	super(sound_id,at,gain)
 
 func called() -> bool: return night.has("exchange_called")
 func done() -> bool: return night.has("exchange_done")
@@ -281,6 +315,7 @@ func _next() -> String:
 	return "sheet"
 
 func _show() -> void:
+	_hush()
 	shell.show_state()
 	board.show_state()
 	valley.show_state()

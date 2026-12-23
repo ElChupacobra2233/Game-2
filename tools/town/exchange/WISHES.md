@@ -14,3 +14,7 @@
 
 **Station**
 - `night.state.time` counts from 23:47, as in `station.gd`. The master clock here reads it.
+
+**Sound of the host** (`game/sound/sound.gd`)
+- `place_shot`, `place_loop`, `place_stop`, `place_level`, `place_carry` are called by `town.gd` and do not exist yet, so places are silent.
+- The six sirens last up to 58 s and end after the player may already be on the way out. Please let a place's one-shots ring on for as long as the place stands, at least seven at a time.
