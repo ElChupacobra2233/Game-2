@@ -86,8 +86,8 @@ func run() -> void:
 				if material is ShaderMaterial and material.shader: used[material.shader.resource_path] = true
 				material = material.next_pass
 	for path: String in shaders("res://"):
-		var code := FileAccess.get_file_as_string(path)
-		if code.contains("shader_type spatial") and not used.has(path): print("made later: ",path)
+		if path.get_file().begins_with(Rehearsal.NEXT_DOOR) and not game._campaign_ready(): continue
+		if FileAccess.get_file_as_string(path).contains("shader_type spatial"): check(used.has(path),path+" is never drawn before the title")
 	var pages: Array = Rehearsal.flat().map(func(shader): return shader.resource_path)
 	for path: String in shaders("res://"):
 		if not FileAccess.get_file_as_string(path).contains("shader_type canvas_item"): continue

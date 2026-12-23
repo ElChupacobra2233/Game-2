@@ -29,6 +29,11 @@ const LATER := ["res://desk/hand.gd","res://desk/press.gd","res://desk/radio_rea
 ## Where the pages, the pens and the camera pictures come from. They are drawn
 ## flat, and most of them do not exist before somebody opens one.
 const FLAT := ["res://ui","res://duty","res://campaign"]
+## Where the finishes of solid things come from. Those of the line room are only
+## needed by the longer edition.
+const SOLID := ["res://world","res://fixtures","res://desk","res://desk/pencil","res://storm","res://storm/relay","res://watch",
+	"res://art","res://duty","res://epilogue","res://campaign"]
+const NEXT_DOOR := "wing_"
 ## The cameras along the river, built when somebody tunes to them.
 const FIELD := preload("res://storm/relay.gd")
 ## Which lights burn. A thing meets no other mixture than one of these.
@@ -181,27 +186,52 @@ func _make_ready(game) -> void:
 		var next_door = load("res://world/line_room.gd").new()
 		next_door._bevels = game.station._bevels
 		_spare.add_child(next_door)
+	_make_up_for(game)
+
+## Some finishes are first put on in the middle of a night: a ticket on its peg,
+## the reels while they fly back, a coat on the monitor. A small leaf of each does
+## the same for the card, and nothing new can be forgotten here.
+func _make_up_for(game) -> void:
+	var known := {}
+	for node in game.find_children("*","GeometryInstance3D",true,false):
+		for material in worn(node):
+			if material is ShaderMaterial and material.shader: known[material.shader.resource_path] = true
+	for place: String in SOLID:
+		if not DirAccess.dir_exists_absolute(place): continue
+		for file in ResourceLoader.list_directory(place):
+			var path := place.path_join(file)
+			if file.get_extension()!="gdshader" or known.has(path): continue
+			if file.begins_with(NEXT_DOOR) and not game._campaign_ready(): continue
+			var shader: Shader = load(path)
+			if not shader or shader.get_mode()!=Shader.MODE_SPATIAL: continue
+			var leaf := MeshInstance3D.new()
+			leaf.name = file.get_basename().to_pascal_case()
+			leaf.mesh = QuadMesh.new()
+			leaf.material_override = ShaderMaterial.new()
+			leaf.material_override.shader = shader
+			_spare.add_child(leaf)
+
+## Every material on a thing, with the ones that lie on top of another.
+static func worn(node: GeometryInstance3D) -> Array[Material]:
+	var stock: Array[Material] = [node.material_override,node.material_overlay]
+	if node.material_override==null:
+		if node is MeshInstance3D:
+			for i in node.get_surface_override_material_count(): stock.append(node.get_active_material(i))
+		elif node is MultiMeshInstance3D and node.multimesh and node.multimesh.mesh:
+			var mesh: Mesh = node.multimesh.mesh
+			for i in mesh.get_surface_count(): stock.append(mesh.surface_get_material(i))
+	var found: Array[Material] = []
+	for material in stock:
+		while material:
+			found.append(material)
+			material = material.next_pass
+	return found
 
 ## One name for every program that the surfaces of a thing need.
 static func kinds(node: GeometryInstance3D) -> Array:
+	var crowd := "crowd " if node is MultiMeshInstance3D or node is GPUParticles3D or node is CPUParticles3D else ""
 	var found := {}
-	var stock: Array[Material] = [node.material_override,node.material_overlay]
-	var mesh: Mesh = null
-	var crowd := ""
-	if node is MeshInstance3D:
-		mesh = node.mesh
-		if node.material_override==null:
-			for i in node.get_surface_override_material_count(): stock.append(node.get_active_material(i))
-	elif node is MultiMeshInstance3D:
-		crowd = "crowd "
-		mesh = node.multimesh.mesh if node.multimesh else null
-	elif node is GPUParticles3D or node is CPUParticles3D: crowd = "crowd "
-	if mesh and not node is MeshInstance3D and node.material_override==null:
-		for i in mesh.get_surface_count(): stock.append(mesh.surface_get_material(i))
-	for material in stock:
-		while material:
-			found[crowd+kind(material)] = true
-			material = material.next_pass
+	for material in worn(node): found[crowd+kind(material)] = true
 	if found.is_empty(): found[crowd+node.get_class()] = true
 	return found.keys()
 

@@ -94,13 +94,7 @@ func _ready() -> void:
 	# The first dateline can cross a bright desk form. Fade only the lower left.
 	var backing:=fill(intro,Rect2(-180,390,1216,323),Color.WHITE)
 	var ink:=ShaderMaterial.new()
-	ink.shader=Shader.new()
-	ink.shader.code="""shader_type canvas_item;
-void fragment() {
-    float edge=1.0-smoothstep(.64,.96,UV.x);
-    float band=smoothstep(.03,.30,UV.y)*(1.0-smoothstep(.54,.96,UV.y));
-    COLOR=vec4(.012,.035,.042,COLOR.a*.81*edge*band);
-}"""
+	ink.shader=preload("res://ui/dateline.gdshader")
 	backing.material=ink
 	dateline = label(intro,"SAT   15 NOV 1997      /      11:47 PM",Rect2(65,480,660,38),16,AMBER,MONO)
 	title = label(intro,"THE WRONG TIME",Rect2(62,517,740,83),62,CREAM,DISPLAY)
