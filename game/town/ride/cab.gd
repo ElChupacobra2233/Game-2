@@ -21,6 +21,7 @@ const People := preload("res://town/people/people.gd")
 var riders := {}		# id -> the shape under the blanket
 var dome := 0.			# The lamp in the roof, 0 to 1
 var dials := 1.
+var running := true		# Without the engine the wipers stay where they are
 var behind := 0.		# A pair of lamps in the mirror
 var passing := Vector4.ZERO
 var passing_colour := Vector3.ONE
@@ -53,7 +54,7 @@ func make(place) -> void:
 	_glass(); _mirror()
 	# Arrows and the one small lamp of the county's set.
 	for side: float in [-1.,1.]:
-		var arrow: MeshInstance3D = place._ball(self,DIALS+Vector3(.255+side*.052,.134,.004),Vector3(.009,.006,.003),"online")
+		var arrow: MeshInstance3D = place._ball(self,DIALS+Vector3(.255+side*.052,.134,.004),Vector3(.017,.011,.004),"online")
 		arrow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_signals.append(arrow)
 	var bead: MeshInstance3D = place._ball(self,Vector3(.172,.985,-.389),Vector3(.007,.007,.004),"amber")
@@ -165,7 +166,7 @@ func frame(dt: float, speed: float, turn: float, blink: float, _wet: float) -> v
 		var g: Array = GAUGES[id]
 		_spin(id,DIALS+Vector3(g[0].x,g[0].y,0.),Vector3.BACK,-g[1]*2.-.3*shiver)
 	# Wipers: up and back, a little slower on the way down.
-	_beat += dt/PERIOD
+	if running: _beat += dt/PERIOD
 	if _beat>=1.: strokes += 1
 	_beat = fposmod(_beat,1.)
 	var up := .5-.5*cos(_beat*TAU)

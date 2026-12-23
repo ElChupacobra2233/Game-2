@@ -58,6 +58,7 @@ func make(p) -> void:
 	for id in place.drive.roads: _road(id)
 	for id in place.STOPS: _turnout(id)
 	for id in place.drive.closed: _water(id)
+	if place.low(): _exchange_water()
 	for node in place.drive.links:
 		if node!="cider": _crossing(node)
 	_stops()
@@ -322,11 +323,33 @@ func _water(id: String) -> void:
 		var foot: float = d-2.5*way
 		for side: float in [-1.75,1.75]:
 			var bar: Node3D = air.barricade(ground(id,foot,side),facing(id,foot,way),2.5)
+			_old_boards(bar)
 			bar.set_meta("at",bar.position); _far.append(bar)
 		var turn := Basis(Vector3.UP,facing(id,foot,way))
 		_lamp(ground(id,foot,1.75*way)+turn*Vector3(.95,1.62,0.),Air.AMBER,Vector3.UP,Vector2(-1.4,-1.2),1.,1.4,1.1)
 		var sign_: Node3D = air.sign("road_closed" if id!="cider" else "high_water",ground(id,foot-2.*way,4.9*way),facing(id,foot,way))
 		sign_.set_meta("at",sign_.position); _far.append(sign_)
+
+## Boards that have stood out for years: their film sends little back, or they burn white
+## in the low beam and take the eye from the one thing that is bright there, the flasher.
+func _old_boards(bar: Node3D) -> void:
+	for it: MeshInstance3D in bar.find_children("Barricade*","MeshInstance3D",true,false):
+		var coat: ShaderMaterial = it.material_override.duplicate()
+		coat.set_shader_parameter("film_gain",.25)
+		coat.set_shader_parameter("tint",Vector3(.34,.31,.27))
+		it.material_override = coat
+
+## The road before the old exchange, as deep as place.gd lets the truck down.
+func _exchange_water() -> void:
+	var d: float = place.STOPS.exchange[1]
+	var road = roads.poles[0]
+	var off: float = roads.poles[1]
+	var level: float = ground("poles",d,0.).y-.06
+	road.dip(d-place.LOW-off,d+place.LOW-off,place.DEEP)
+	var pose: Transform3D = place.drive.beside("poles",d)
+	var it: MeshInstance3D = air.pond(Rect2(-46.,-36.,92.,72.),0.,Vector2.ZERO,{"murk":2.4,"open":.75,"speed":.15})
+	it.transform = Transform3D(pose.basis,Vector3(pose.origin.x,level,pose.origin.z))
+	it.set_meta("at",pose.origin); _far.append(it)
 
 func _cider() -> void:
 	# The roof of Bus 7, just out of the water, and its lights still on below. It lies
@@ -539,11 +562,6 @@ func _poles() -> void:
 func _person(who: String) -> void:
 	var at: Transform3D = place.meeting_point(who)
 	var node := People.standing(self,who,at.origin,atan2(at.basis.z.x,at.basis.z.z),{"wet":.35,"solid":false})
-	if who=="lyle":
-		var flame: Node3D = node.find_child("Flame",true,false)
-		_person_lamps[who] = _lamp(node.transform*(flame.position if flame else Vector3(.36,.72,.14)),Air.BULB*.8,Vector3.DOWN,Vector2(-1.2,-1.),1.,1.)
-		var box: Node3D = air.mailbox(at*Vector3(1.1,0.,.2),at.basis.get_euler().y-PI/2.,"118")
-		box.set_meta("at",at.origin); _far.append(box)
 	people[who] = node
 
 func gone(who: String) -> void:

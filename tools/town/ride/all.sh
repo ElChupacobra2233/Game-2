@@ -1,5 +1,5 @@
 #!/bin/bash
-# Everything there is to check about the truck, side by side: seven drives through
+# Everything there is to check about the truck, side by side: nine drives through
 # the town and the rules without a picture. SCREENS are the displays it may use,
 # one drive on each at a time.
 #	SCREENS="60 61 62 63" WALK_SIZE=800x450 tools/town/ride/all.sh
@@ -25,5 +25,6 @@ set -- $SCREENS
 late=sol_in,lyle_in,school_done,motel_done,cells_done,kit_done
 printf '%s\n' "walk yard>ride school_called" "round yard>ride exchange_key" "south exchange>ride exchange_key" \
 	"home motel>ride motel_called,motel_done,house_called" "closed yard>ride $late" "shut exchange>ride $late" \
-	"lyle kit>ride sol_in,kit_called,kit_done,school_done,motel_done,cells_done" "rules" |
+	"first yard>ride school_called" \
+	"drown yard>ride $late,exchange_key,exchange_called" "lyle kit>ride sol_in,kit_called,kit_done,school_done,motel_done,cells_done" "rules" |
 	xargs -P $# --process-slot-var=SLOT -I{} bash -c 'one $1' _ {}

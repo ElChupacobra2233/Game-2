@@ -11,6 +11,7 @@ extends "../walk.gd"
 ##	trip N         put the ladder where the trip of that number finds it
 ##	obey [S]       do what the hints say and nothing else, until she stops at
 ##	               somebody's by herself or is home. S: no longer than that
+##	hold S         hold W, look straight ahead, never let go. Ends where she stops
 ##	told TEXT      the next hint must be this one
 ##	eyes DEG [DEG] look so far to the left and up, from the seat
 ##	board WHO      somebody is in the truck
@@ -30,6 +31,14 @@ func _do(command: String) -> void:
 		"hide": for it in town.place.find_children(rest,"Node3D",true,false): it.visible = false
 		"trip": town.place.side.ladder(rest.to_int())
 		"obey": await _obey(rest.to_float() if rest else 400.)
+		"hold":
+			player.face(0.,-.04)
+			_key(player.keys.forward,true)
+			for i in int(rest.to_float()*60.):
+				await _tick()
+				if _d().halted: break
+			_key(player.keys.forward,false)
+			await _wait(1.)
 		"told":
 			var got: Array = town.place.hints()
 			if not rest in got: fail("The hints are %s, not %s" % [got,rest])
@@ -69,7 +78,7 @@ func _obey(limit: float) -> void:
 	var t := 0.
 	var place = town.place
 	while t<limit and town.where=="ride" and town.place==place and not place._home:
-		if _d().halted and t>2.: break
+		if (_d().halted or place._drowned>=0.) and t>2.: break
 		var said: Array = place.hints()
 		var word: String = said[0] if said else ""
 		var back: bool = word=="way_back" and _d().turning==0

@@ -49,6 +49,7 @@ var _pulled := ""
 var _held_down := true	# forward was pressed in the last step
 var _straight := false	# pressed again at a crossing with a road straight ahead
 var _ended := 0.
+var lead := ""			# the road it takes when nobody looks into one. "" is none: it stops
 
 func _init(plan: Dictionary) -> void:
 	for id in plan:
@@ -175,6 +176,10 @@ func guide(to_road: String, at_: float) -> Array:
 	if back[0]+TURN<on[0]: return ["way_back",back[0]]
 	if on[1]=="": return ["way_on",on[0]]
 	return [_word(road,way,on[1]),on[0]]
+
+## The next road on the way there, "" where she would have to turn round.
+func leads(to_road: String, at_: float) -> String:
+	return "" if guide(to_road,at_)[0]=="way_back" else _onward(road,way,where(),to_road,at_)[1]
 
 func _word(from_road: String, w: int, to_road: String) -> String:
 	var ahead := pick(from_road,w,0.)
@@ -311,8 +316,13 @@ func steer(forward: float, side: float, look: float, dt: float) -> void:
 	_next = [] if corner else choose(look,side)
 	if not corner: _pull_in()
 	if fresh and halted: _go_on()
+	var led := lead!="" and side==0. and absf(look)<GLANCE and not corner
+	if led:
+		_next = []
+		for out in exits(road,way):
+			if out[0]==lead: _next = out
 	# Nobody looks into a road: she stops, and goes straight on if told so again.
-	if _next and side==0. and absf(look)<GLANCE:
+	if _next and not led and side==0. and absf(look)<GLANCE:
 		if fresh and speed<.3 and far[-1]-s<4.: _straight = true
 		if not _straight: _next = []
 	if forward>0. and speed<.4 and absf(look)>2.1 and (not corner or far[-1]<4.*SEAM):
@@ -449,7 +459,7 @@ func pose() -> Transform3D: return Transform3D(Basis.looking_at(head),at)
 
 func dump() -> Dictionary:
 	# In a corner or half way round, a save begins at the start of the road it leads to.
-	return {"at":where(),"odometer":odometer,"road":road,"way":way}
+	return {"at":snappedf(where(),.001),"odometer":odometer,"road":road,"way":way}
 
 func restore(data: Dictionary) -> void:
 	odometer = float(data.get("odometer",0.))

@@ -29,8 +29,15 @@ const FLOODS := {
 	"cider":["",100.,224.,""],"school":["school_done",70.,349.,"school"],"fire":["motel_done",80.,254.,"motel"],
 	"highway":["motel_done",90.,692.,""],"lane":["kit_done",62.,204.,"kit"],
 }
-const WAITING := {"sol":["motel_done"],"lyle":["kit_done"]}
-const MEET := {"sol":["levee",160.,1,1.75],"lyle":["lane",136.,-1,-3.3]}
+## Who stands on the road to be fetched. Lyle at his mailbox belongs to Kit's place.
+const WAITING := {"sol":["motel_done"]}
+const MEET := {"sol":["levee",160.,1,1.75]}
+## The low road before the old exchange once June has called: half its length, the
+## depth in the middle, and how near the steps the engine drowns.
+const LOW := 34.
+const DEEP := 1.02
+const DROWN := 9.
+const ROLLS := 7.		# Metres that the truck rolls by itself on the first trip of all
 const ON_THE_WAY := {
 	"owen":["ride_owen"],"alice":["ride_alice"],"ora":["ride_ora"],"dell":["ride_dell","ride_dell_2"],"lyle":["ride_lyle"],
 }
@@ -74,6 +81,7 @@ var _meeting := ""
 var _pressed := false
 var _dead := false		# No bottle, no engine
 var _asked := 0.		# Seconds at a crossing without a choice
+var _drowned := -1.	# Seconds since the water got into the engine
 var _home := false		# Turned into the lot: the rest is black
 
 func build() -> void:
@@ -106,10 +114,12 @@ func enter(door: String) -> Dictionary:
 		if start.size()<3: drive.aside(STOPS[_came][4])
 		_driven = 0.
 	# Whoever comes out of Kit's lane has met Lyle there: he gets in with her.
-	if _came=="kit" and waits("lyle"):
+	if _came=="kit" and night.has("kit_done") and not night.has("lyle_in"):
 		night.flag("lyle_in")
 		night.board("lyle")
 	_back = false
+	# It stands there for good. Whoever gets in again can only get out again.
+	if _came=="exchange" and night.has("truck_dead"): _drowned = 60.
 	_dead = _came=="yard" and _calls("motel") and not night.has("bottle_full")
 	side.make(self)
 	dress(self)
@@ -133,6 +143,14 @@ func steer(forward: float, side_: float, dt: float) -> void:
 		_pressed = true
 	elif forward==0.: _pressed = false
 	if _home: forward = 0.
+	if _drowned<0. and low() and near=="exchange" and drive.road=="poles" and not drive.corner and absf(drive.where()-STOPS.exchange[1])<DROWN: _drown()
+	if _drowned>=0.: forward = 0.
+	drive.lead = ""
+	if _first():
+		# The first time she rolls to the way out by herself and blinks where it goes. The
+		# lamp that blinks is also the way she takes, unless the driver looks into another.
+		if _since>1.4 and _driven<ROLLS: forward = maxf(forward,.3)
+		if waiting(): drive.lead = drive.leads(STOPS[waiting()[0]][0],STOPS[waiting()[0]][1])
 	drive.steer(forward,side_,_look,dt)
 	_driven += absf(drive.speed)*dt
 	_still = _still+dt if forward==0. and absf(drive.speed)<.1 else 0.
@@ -140,9 +158,10 @@ func steer(forward: float, side_: float, dt: float) -> void:
 
 func _place_truck(dt: float) -> void:
 	truck.transform = drive.pose()
+	truck.position.y -= _depth()
 	if dt>0.: _springs(dt)
 	var way := -truck.basis.z
-	side.air.headlights(truck.transform*Cab.LAMP,Vector3(way.x,way.y-.004,way.z).normalized(),0. if _home else 760.,0.)
+	side.air.headlights(truck.transform*Cab.LAMP,Vector3(way.x,way.y-.004,way.z).normalized(),0. if _home else 760.*_lamps_left(),0.)
 	side.air.shelter(truck.transform,Vector3(.95,.80,1.66),Vector3(0.,1.2,.72))
 
 func _springs(dt: float) -> void:
@@ -164,7 +183,10 @@ func _bend() -> float:
 func frame(dt: float) -> void:
 	_asked = _asked+dt if drive.asks() else 0.
 	var turn: float = clampf(_bend()*2.6,-4.,4.) if drive.turning==0 else drive._hand*3.4*Drive.MOVES[drive.turning-1][0]
-	cab.frame(dt,drive.speed,turn,drive.sign_,.75)
+	if _drowned>=0.: _drowned += dt
+	cab.running = _drowned<0.
+	cab.dials = _lamps_left()
+	cab.frame(dt,drive.speed,turn,drive.sign_ if _drowned<0. else 0.,.75)
 	cab.hour(_minutes())
 	_since += dt
 	cab.dome = clampf(2.8-_since,0.,1.)*(.92+.08*sin(_since*61.))
@@ -177,8 +199,8 @@ func frame(dt: float) -> void:
 
 func _noises(dt: float, v: float) -> void:
 	var dirt := drive.road=="lane"
-	level(_engine,lerpf(-46.,-5.,pow(v,.35)))
-	level(_idle,lerpf(-8.,-34.,pow(v,.5)))
+	level(_engine,lerpf(-46.,-5.,pow(v,.35)) if _drowned<0. else -60.)
+	level(_idle,lerpf(-8.,-34.,pow(v,.5)) if _drowned<0. else -60.)
 	level(_tyres,-60. if dirt else lerpf(-50.,-6.,sqrt(v)))
 	level(_dirt,lerpf(-50.,-7.,sqrt(v)) if dirt else -60.)
 	if cab.strokes!=_strokes: play("wiper",Vector3.INF,-7.)
@@ -199,6 +221,7 @@ func _noises(dt: float, v: float) -> void:
 			play("blanket",Vector3.INF,-3.)
 
 func _in_water() -> bool:
+	if _depth()>.15: return true
 	if not drive.closed.has(drive.road): return false
 	return minf(absf(drive.closed[drive.road].x-drive.where()),absf(drive.closed[drive.road].y-drive.where()))<14.
 
@@ -212,7 +235,7 @@ func _stops() -> void:
 	for id in waiting(): drive.halts.append(halt(id))
 	if not "yard" in waiting(): drive.halts.append(halt("yard"))
 	for who in WAITING:
-		if waits(who): drive.halts.append({"id":who,"road":MEET[who][0],"at":_meets_at(who)-MEET[who][2]*8.,"bay":0.,"way":MEET[who][2]})
+		if waits(who): drive.halts.append({"id":who,"road":MEET[who][0],"at":MEET[who][1]-MEET[who][2]*8.,"bay":0.,"way":MEET[who][2]})
 
 func _find_stop() -> void:
 	near = ""
@@ -262,18 +285,15 @@ func _seats() -> void:
 		cab.seat(self,who,i)
 		i += 1
 
-## Sol under the lamp, Lyle at the mailbox: somebody who stands there to be fetched.
+## Sol under the lamp: somebody who stands there to be fetched.
 func waits(who: String) -> bool:
 	return night.has(WAITING[who][0]) and not night.has(who+"_in") and not who in aboard()
 
-## Road, metres, and which way she comes. Sol has his back to her, in the middle of
-## her lane under the one lamp. Lyle holds up his lantern beside the lane.
-func _meets_at(who: String) -> float: return MEET[who][1] if who!="lyle" or _came=="kit" else 22.
-
+## Sol has his back to her, in the middle of her lane under the one lamp.
 func meeting_point(who: String) -> Transform3D:
 	var it: Array = MEET[who]
-	var at := drive.beside(it[0],_meets_at(who),it[3])
-	var turn: float = Drive._yaw(-at.basis.z*it[2])+(PI if who=="sol" else 0.)
+	var at := drive.beside(it[0],MEET[who][1],it[3])
+	var turn: float = Drive._yaw(-at.basis.z*it[2])+PI
 	return Transform3D(Basis(Vector3.UP,turn),at.origin-Vector3.UP*.04)
 
 func _meet() -> void:
@@ -281,10 +301,10 @@ func _meet() -> void:
 	for who in WAITING:
 		if waits(who) and _driven>3. and absf(drive.speed)<.6 and meeting_point(who).origin.distance_to(drive.at)<20.:
 			_meeting = who
-			night.say("sol_lamp" if who=="sol" else "lyle_lane")
+			night.say("sol_lamp")
 
 func heard(scene: String) -> void:
-	if not (scene=="sol_lamp" and _meeting=="sol" or scene=="lyle_lane" and _meeting=="lyle"): return
+	if scene!="sol_lamp" or _meeting!="sol": return
 	var who := _meeting
 	_meeting = ""
 	night.flag(who+"_in")
@@ -332,14 +352,38 @@ func waiting() -> Array:
 	return out if out else ["yard"]
 
 func goal() -> String:
-	if _meeting: return ""
+	if _meeting or _drowned>=0.: return ""
+	if _first() and near in waiting() and _still>.5: return "Get out. The door is on your left."
+	if _first() and _driven>=ROLLS and _still>4.:
+		return "Hold %s and she drives. Look where you want to turn." % ("the left stick forward" if Input.get_connected_joypads() else OS.get_keycode_string(player.keys.forward))
 	if waits("sol") and _came=="motel": return "Stop for the man under the lamp."
 	# Whoever stands at a crossing and holds on needs to know why nothing moves.
 	return "Look left or right, and drive on." if _asked>2. else ""
 
+## The first drive of the night, to the school.
+func _first() -> bool: return trips==1 and _came=="yard" and _calls("school")
+
+## The river stands before the old exchange.
+func low() -> bool: return night.has("exchange_called")
+
+func _depth() -> float:
+	if not low() or drive.road!="poles" or drive.corner: return 0.
+	return DEEP*(1.-smoothstep(0.,1.,absf(drive.where()-STOPS.exchange[1])/LOW))
+
+## A few metres before the steps. The lamps burn on below the water for a while.
+func _drown() -> void:
+	_drowned = 0.
+	night.flag("truck_dead")
+	play("engine_dead")
+
+func _lamps_left() -> float:
+	if _drowned<0.: return 1.
+	return clampf((9.-_drowned)/3.,0.,1.)*(1. if _drowned<4. or fmod(_drowned*3.1,1.)>.22 else .35)
+
 ## The next turn to the nearest place that waits.
 func hints() -> Array:
 	if _dead: return ["ride_no_bottle"]
+	if _drowned>=0.: return []
 	if _meeting or near in waiting(): return []
 	var best := ["",INF]
 	for id in waiting():
@@ -354,7 +398,7 @@ func hints() -> Array:
 func dump() -> Dictionary:
 	# In the order of the alphabet, as a save gives it back.
 	var on: bool = not town.travelling	# Leaving the truck forgets where it was.
-	return {"came":_came if on else "","drive":drive.dump() if on else {},"driven":_driven if on else 0.,"known":drive.known.duplicate(),
+	return {"came":_came if on else "","dead":on and _drowned>=0.,"drive":drive.dump() if on else {},"driven":_driven if on else 0.,"known":drive.known.duplicate(),
 		"said":said.duplicate(),"trips":trips}
 
 func restore(data: Dictionary) -> void:
@@ -364,4 +408,5 @@ func restore(data: Dictionary) -> void:
 	if data.get("drive",{}):
 		drive.restore(data.drive)
 		_driven = float(data.get("driven",0.))
+		if data.get("dead",false): _drowned = 60.
 		_back = true
