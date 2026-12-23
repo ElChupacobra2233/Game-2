@@ -50,16 +50,21 @@ void fragment() {
 	float open = mix(mix(shape.a*shape.a,.4+.6*shape.a,w.damp)*(1.-.6*w.grime),.86+.14*shape.a,w.film);
 	vec3 returned = open*mix(vec3(mix(.095,.012,smoothstep(.30,.66,facing))),fresnel,w.film);
 	bool drawn = hall_looks_down(CAMERA_POSITION_WORLD);
+	vec3 light = HALL_SKY*hall_power.x;
+	vec3 pane = light*h.sees_glass*(1.-.56*hall_visitor);
 	if (drawn) {
 		seen += returned*hall_reflection(p,n,v,mix(mix(.10,.055,w.damp),mix(.03+.05*w.slack,.006,above),w.film),mix(11.,4.,w.film),mix(1.,.12,w.film),w.film*mix(1.,4.5,above));
 	} else {
-		seen += returned*h.around*mix(vec3(.88,.62,.37),vec3(.40,.36,.32),w.film);
+		// Without that picture the pane is put where it would lie in it. Waves gather
+		// its light and scatter it.
+		vec2 beside = abs(p.xy+r.xy*(HALL_PANE.z-p.z)/max(r.z,.06)-HALL_PANE.xy)-HALL_WINDOW;
+		seen += returned*(h.around*mix(vec3(.88,.62,.37),vec3(.40,.36,.32),w.film)
+				+.42*w.film*sqrt(above)*pane*max(.2,1.+32.*w.swell.y)*smoothstep(.02,-.02,max(beside.x,beside.y)));
 	}
 	// The storm in the glass. Water shows it in sharp crests, over a wide haze
 	// of what is too small to see. From above it is in the picture already, and soaked
 	// tile is only dark.
-	vec3 light = HALL_SKY*hall_power.x;
-	vec3 shown = light*open*h.sees_glass*(1.-.56*hall_visitor)*vec3(.80,.95,1.14)*(1.-above*mix(.85*w.damp,float(drawn),w.film));
+	vec3 shown = open*pane*vec3(.80,.95,1.14)*(1.-above*mix(.85*w.damp,drawn ? 1. : .94,w.film));
 	seen += shown*mix(mix(.10,.35,w.damp),mix(6.2,6.8,w.calm)*w.vein,w.film)*hall_path(p,n,v,mix(vec2(.10,.16),vec2(.045,.050+.02*w.slack),w.film),f0,HALL_PANE,HALL_WINDOW*vec2(.35,1.));
 	seen += shown*mix(mix(.20,3.4,w.damp),mix(11.,15.,w.calm)*w.vein,w.film)*hall_path(p,normalize(vec3(n.x*.4,n.y,n.z*.4)),v,vec2(.092,.20),f0,HALL_PANE,vec2(.12,.392));
 	// The gap under the door, and whoever stands in front of it.
