@@ -629,10 +629,14 @@ def house(m,inn,rng):
     # Inside. The walls stand a hand's breadth in from the outer ones.
     a0,a1,b0,b1,h = X0+.25,X1-.25,Z0+.25,Z1-.25,3.86
     inn.tone = (.92,.90,.86)
-    tiles(inn,(a1,0.,b0),S,UP,b1-b0,h,"block",(.5,0.)); tiles(inn,(a0,0.,b0),E,UP,a1-a0,h,"block"); tiles(inn,(a1,0.,b1),Wd,UP,a1-a0,h,"block",(1.1,0.))
+    # Forty years of exhaust on the back wall: what hangs there is found, not shown.
+    inn.tone = (.40,.38,.35)
+    tiles(inn,(a1,0.,b0),S,UP,b1-b0,h,"block",(.5,0.))
+    inn.tone = (.74,.71,.66)
+    tiles(inn,(a0,0.,b0),E,UP,a1-a0,h,"block"); tiles(inn,(a1,0.,b1),Wd,UP,a1-a0,h,"block",(1.1,0.))
     tiles(inn,(a0,0.,BAY[0]),N,UP,BAY[0]-b0,h,"block"); tiles(inn,(a0,0.,b1),N,UP,b1-BAY[1],h,"block")
     tiles(inn,(a0,BAY[2],BAY[1]),N,UP,BAY[1]-BAY[0],h-BAY[2],"siding")
-    inn.tone = (.72,.70,.66)
+    inn.tone = (.50,.48,.45)
     tiles(inn,(a0,h,b0),E,S*1.,a1-a0,b1-b0,"plank")
     for x in np.arange(a0+.5,a1,.81): inn.slab((x,h-.10,mid),(b1-b0,.20,.045),("plank",(0.,1.),(.1,.6)),axes=[[0.,0.,1.],UP,[-1.,0.,0.]],bevel=.004)
     inn.tone = (1.,1.,1.)
@@ -755,7 +759,7 @@ def main():
     for paint in W.ALL: paint(sheet)
     W.calm(sheet)
     sheet.pack()
-    if "--keep-sheet" not in sys.argv: sheet.save("walkway",OUT)
+    if "--keep-sheet" not in sys.argv: W.save(sheet)
     TMP.mkdir(parents=True,exist_ok=True)
     works,shore,walls,inside = (Mesh(sheet) for _ in range(4))
     main_pipe(works,rng); bearers(works,rng); piers(works,rng); abutments(works,rng)

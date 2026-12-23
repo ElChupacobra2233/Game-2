@@ -14,6 +14,8 @@ sys.path.insert(0,str(ROOT/"tools"/"storm"))
 from lot_kit import Paint,Sheet,mix,smooth,tint
 from lot_paint import blotches,drips,rust
 import lot_paint
+from PIL import Image
+from court_paint import webp
 
 BOARD = .24			# One plank of the deck.
 OUT = ROOT/"game"/"town"/"motel"
@@ -166,8 +168,12 @@ def far(s):
 def plate(s):
     """Checker plate from somebody's truck bed, welded over a hole."""
     p = Paint(1.1,.9,430,71005,"5d5a55",.5)
-    p.colour = tint("625e58")*(.7+.5*p.cloud(.2,.003))[...,None]
-    rust(p,smooth(.44,.62,.4*p.cloud(.08,.002,.9)+.6*p.cloud(.6,.01)),.5)
+    p.colour = tint("4a4742")*(.7+.5*p.cloud(.2,.003))[...,None]
+    # It rusts from the rim and round the bolts. Where people tread it stays iron.
+    edge = np.minimum.reduce([p.X,1.1-p.X,p.Y,.9-p.Y])
+    for x in (.06,.55,1.04):
+        for y in (.06,.84): edge = np.minimum(edge,np.hypot(p.X-x,p.Y-y)-.03)
+    rust(p,smooth(.50,.70,.40*p.cloud(.08,.002,.9)+.25*p.cloud(.6,.01)+.42*smooth(.17,.0,edge)),.5)
     a,b = p.X/.034,p.Y/.034
     lug = np.zeros_like(a)
     for turn in (0.,1.):
@@ -177,8 +183,15 @@ def plate(s):
         x,y_ = (x,y_) if turn==0. else (y_,x)
         lug = np.maximum(lug,smooth(.0,.25,1.-np.hypot(x/.40,y_/.11)))
     p.height += lug*.0018
-    p.lay(lug*smooth(.3,.7,p.cloud(.25,.01))*.75,"7d7871",.32)
+    p.lay(lug*smooth(.56,.80,p.cloud(.25,.01))*smooth(.08,.24,edge)*.5,"6d6962",.36)
     p.lay((1.-lug)*smooth(.35,.8,p.cloud(.08,.002))*.6,"231b14",.85)
+    film = smooth(.34,.60,p.cloud(.35,.008)+.22*smooth(.10,.34,edge)-.12)
+    p.lay((1.-lug)*film*.62,"14120f",.16)		# Water that stands between the lugs.
+    for x in (.06,.55,1.04):
+        for y in (.06,.84):
+            d = np.hypot(p.X-x,p.Y-y)
+            p.height += .005*np.sqrt(np.clip(1.-(d/.014)**2,0.,1.))
+            p.lay(smooth(.016,.012,d),"4a2c1a",.75)
     s.place("plate",p,1.)
 
 
@@ -487,9 +500,11 @@ def sheet():
     return s
 
 
-if __name__=="__main__":
-    from court_paint import webp
-    sheet().save("walkway",OUT)
+def save(it):
+    it.save("walkway",OUT)
     old = [OUT/("walkway_%s.png" % k) for k in ("sheet","relief")]
     webp(OUT/"walkway",*[np.asarray(Image.open(f)) for f in old])
     for f in old: f.unlink()
+
+
+if __name__=="__main__": save(sheet())
