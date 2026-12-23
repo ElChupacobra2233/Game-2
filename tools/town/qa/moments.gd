@@ -61,6 +61,7 @@ func wrong(name: String, why: String) -> void:
 func walk(number: int) -> void:
 	var desk := Desk.new(9000+number)
 	if number%3: desk.past.last = ["","shut","open"][number%3]
+	desk.ends = ["shut","open","out"][(number+int(number/3.))%3]
 	desk.open()
 	var steps := 0
 	while not desk.over() and steps<3000:
@@ -147,6 +148,9 @@ func directs(desk: Desk, name: String, data: Dictionary) -> void:
 		var told := desk.told.size()
 		night.help()
 		if desk.rows: words.append(" ".join(desk.rows.map(func(row): return row.text)))
+		elif night.state.step!=data.shift.state.step or night.state.list!=data.shift.state.list:
+			words.append("(goes on)")
+			break
 		elif "help" in keys:
 			wrong(here,"key T stands under the goal and brings nothing")
 			break
@@ -157,7 +161,8 @@ func directs(desk: Desk, name: String, data: Dictionary) -> void:
 			# Out of doors host.gd lets the radio crackle. Before he is on the loudspeaker
 			# there is nobody to ask, and the key is not offered (that is asked above).
 			if desk.place!="": words[-1] = "(the radio)"
-			elif night.state.get("speaker",false): wrong(here,"T brings nothing. Goal \"%s\"" % goal)
+			# With an answer on the screen it is her turn: the goal line comes forward again.
+			elif night.state.get("speaker",false) and answers.is_empty(): wrong(here,"T brings nothing. Goal \"%s\"" % goal)
 			break
 	desk.settle()
 	if args.list: print("%-58s goal \"%s\"%s   T: %s" % [name,goal,"  answers "+" / ".join(answers.values()) if answers else ""," | ".join(words)])
@@ -205,7 +210,8 @@ func waits(desk: Desk, name: String, data: Dictionary) -> void:
 		if moved and not _by_itself(step,data): wrong(name,"goes on by itself after "+moved)
 		elif moved=="" and int(night.time/60.)!=minute: wrong(name,"ten idle minutes cost %d minutes of the night" % (int(night.time/60.)-minute))
 		if moved=="":
-			if night.goal()!=goal: wrong(name,"the goal was \"%s\" and is \"%s\"" % [goal,night.goal()])
+			# Whoever sits over the map for long reads the three sounds in the goal as well.
+			if night.goal()!=goal and not night.has("bus_told"): wrong(name,"the goal was \"%s\" and is \"%s\"" % [goal,night.goal()])
 			if night.ringing!=rings: wrong(name,"\"%s\" rang and \"%s\" does" % [rings,night.ringing])
 			if night.offered.keys()!=answers: wrong(name,"the answers have changed")
 	var steps := 0
