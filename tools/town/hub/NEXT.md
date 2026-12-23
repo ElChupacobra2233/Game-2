@@ -29,3 +29,11 @@ Left open at the stop, line room: at the right a fold of wool still hangs over t
 Sol, PLACES in waiting.gd; not found out whose it is). "reload" in the viewer does not take over changes of
 waiting.gd: start it again. Sol was moved and the kit's contact cards under the people are hidden, bot.gd has not
 been played since, so whether Sol can still be reached with the crosshair is open.
+
+Flashlight on the wall: it is to become the black knurled one from the hand. Node: Hub/HookBoard/Flashlight (hub.gd, where
+`torch` is made). The board stands at (1.150,1.47,3.976), turned by PI round y; the flashlight in it at
+(-.055,.134,.0465), turned (0,.22,.03) in radians. Its origin is the point where the ring hangs on the hook,
+the lens points down (-y). So the new one goes in as a child of HookBoard with the name Flashlight, its lanyard at that origin and
+its lens towards -y. hub.gd shows and hides it by that name, the touch body is a separate one and stays.
+
+The seated people next door sit on pine crates ("seat" in things.py).

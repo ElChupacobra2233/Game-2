@@ -325,13 +325,16 @@ def chair():
 
 
 def seat():
-    """The same chair for somebody under a blanket: nobody sees that its back is missing."""
+    """A slatted crate stood on end, for somebody under a blanket: it shows below the hem."""
     t = Thing("seat", .15, floor=0.)
-    for s in (-1, 1):
-        t.add("grey", tube(curve([(s*.170, .012, .200), (s*.170, .24, .100), (s*.165, .435, -.010)], 5), .0100, n=8, caps=True))
-        t.add("grey", tube(curve([(s*.150, .012, -.150), (s*.150, .22, -.030), (s*.150, .435, .090)], 5), .0100, n=8, caps=True))
-    top = lambda u, v: ((u-.5)*.330, .446-.008*np.sin(pi*u)*np.sin(pi*v), .150-v*.290)
-    t.add("grey", sheet(top, 8, 8, None, thick=.008, back=True, rim=.2))
+    w, h, d = .36, .440, .32
+    for sx in (-1, 1):
+        for sz in (-1, 1): t.add("pine", box(.030, h-.012, .030, .003).move(sx*(w/2-.027), h/2, sz*(d/2-.027)))
+    for y in (.050, .160, .270, .380):
+        for s in (-1, 1):
+            t.add("pine", box(w, .078, .011, .002).move(0, y, s*(d/2-.006)))
+            t.add("pine", box(.011, .078, d-.024, .002).move(s*(w/2-.006), y, 0))
+    for k in range(4): t.add("pine", box(w, .011, .072, .002).move(0, h, -d/2+.040+k*.080))
     return t
 
 
