@@ -25,18 +25,21 @@ What to do next always stands in the upper left corner. The clock only moves whe
 |---|---|---|
 | Walk, look | WASD, mouse | Left stick, right stick |
 | Use, pick up, put down | E or click | A |
-| Give an answer | 1–4, or wheel and click | D-pad up and down, A |
+| Give an answer | 1–4, or wheel and click | D-pad down, A |
 | Ask him | T | D-pad up |
 | Hear the call again | R | D-pad left |
 | Flashlight | F | Y |
 | Sit or stand at the desk | C | D-pad down |
-| Hurry, outside | Shift | Left stick press |
-| Look closer | Hold right click | LT |
-| Hang up, back | Esc | B |
+| Hurry, outside | Hold Shift | Hold the left stick down |
+| Bend down | Hold Ctrl | Hold the left stick down, inside |
+| Look closer | Hold right click | Hold LT |
+| Turn around | Mouse | Press the right stick |
+| Hang up, put away, step back | Esc | B |
 | Skip a line | Space | X |
 | What to do next | Tab | View |
-| Set or lift a pin on the map | Click | A |
-| Save, restore | F5, F9 | Pause menu |
+| Put a pin in the map, or take it out | Click | A |
+| Drive the truck | Hold W, look where to turn | Left stick, look where to turn |
+| Save the night, load it | F5, F9 | Pause menu |
 
 Keys can be changed in Settings. On a slow computer the 3D resolution goes down by itself and comes back when there is room. The first start takes longer, because every surface is drawn once before the title; any key skips that.
 
