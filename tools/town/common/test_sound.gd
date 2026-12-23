@@ -426,6 +426,30 @@ func _silence() -> void:
 	ear.back(1.)
 	_pass(3.)
 	check(_bed_of("rain_in_school")>.3,"The rain does not come back")
+	# "Is somebody coming?" And then there is only the rain on the windows.
+	for left in [false,true]:
+		_again({"place":"exchange","echo":.4,"rain":.8})
+		var hum: int = 9000
+		there.loop(hum,there.COMMON % "gutter",Vector3.INF,12.,0.)
+		_pass(3.)
+		check(there._loops[hum].now>.5,"The room of the exchange is silent before he asks")
+		ear.voice("t_line_seven_0","Owen","headset")
+		_pass(8.)
+		check(there._loops[hum].now<.01 and _bed_of("rain_in_school")>.3,"After line seven the room goes on")
+		ear.voice("t_line_seven_a_0","Owen","headset")
+		_pass(3.)
+		check(there._loops[hum].now<.01,"His okay brings the room back")
+		if left:
+			there.stop(hum)
+			there.hush()
+		else: ear.voice("t_exchange_sirens_0","Voice","headset")
+		_pass(12.)
+		check(there._still==0.,"The silence of the exchange goes with her")
+		if not left: check(there._loops[hum].now>.5,"The room does not come back with the sirens")
+		there.stop(hum)
+		_pass(4.)
+	for i in 6: there.siren(i)
+	check(_heard().filter(func(each): return each[0].begins_with("valley_siren")).size()==6,"Six sirens")
 	# At home, when the bolt has stayed: a clock that goes, and nothing else.
 	_again(HOME,{"finale":"still","pipe_fixed":true})
 	_pass(3.)

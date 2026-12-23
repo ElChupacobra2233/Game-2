@@ -616,6 +616,16 @@ def engine_start():
     return hall(x, .2, .18, 1500.)
 
 
+@sound("engine_dead", "the same starter and no engine: it turns, turns slower, and then there is only the click of the relay", None, -8.)
+def engine_dead():
+    x = d.zero(3.6)
+    crank(x, .0, .74, 5.2, 4.3)
+    crank(x, 1.02, .82, 4.0, 2.1, .24)
+    for at, strength in ((2.24, .32), (2.86, .26)):
+        struck(x, at, strength, [176, 402, 1290, 2210], .020, 260, 3800, 150., .2)
+    return hall(x, .2, .18, 1500.)
+
+
 @sound("engine_off", "the key: the engine runs on for a breath, shakes the truck and is gone; the hot pipe ticks in the rain", None, -7.)
 def engine_off():
     x = d.zero(5.)
@@ -659,6 +669,23 @@ def siren_rise():
     chop *= (turn/487)**1.5
     chop += .05*d.noise(t, 260, 1500)*(turn/487)**2
     return over_water(chop*d.contour(t, .8, .5, 1.)*d.ramp(t, .4, 1.6), 170, 1250, 3., .55)
+
+
+def valley(n):
+    """One of the six in the valley. Each has its own motor, and each stands farther down the river."""
+    far = n/5
+    t = d.ticks(10.)
+    top = (486, 451, 512, 428, 467, 399)[n]
+    turn = d.shape(t, [0., .6, 1.5, 2.9, 4.2, 6.3, 7.8, 10.], [40, 150, .69*top, .95*top, top, .97*top, .5*top, 90])
+    turn = turn*d.contour(t, 2.4, .993, 1.007)
+    x = np.tanh(2.2*np.sin(2*np.pi*np.cumsum(turn)/d.SR)) + (.30 - .2*far)*np.sin(4*np.pi*np.cumsum(turn)/d.SR + .6)
+    x = x*(turn/top)**1.5*d.contour(t, .7 + .6*far, .62 - .42*far, 1.)  # The wind takes more of it.
+    x = d.band(x*d.ramp(t, .5, 2.2), 170, 1350 - 830*far, 2 if n < 3 else 3)
+    return hall(d.wet(x, .31 + .2*far, .26 + .2*far), 2.6 + 2.2*far, .5 + .9*far, 1500. - 900.*far, .11 + .12*far)
+
+
+for number in range(6):
+    sound(f"valley_siren{number}", f"siren {number + 1} of the valley, {(.7, 1.4, 2.3, 3.6, 5.2, 7.5)[number]} kilometres away", None, -9. - 2.4*number)(lambda n=number: valley(n))
 
 
 @sound("bridge_crash", "timber and rails that go one after the other for four seconds, and then only the river", None, -7.)

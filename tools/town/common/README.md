@@ -21,6 +21,7 @@ first, then here.
 | a voice out of a thing | `mouth("intercom", at)`: from now on this channel speaks from there |
 | a scene beside what is being said | `voice(scene, at, channel)` |
 | silence, but for one thing | `town.sound.only("rain", 4.)`, `town.sound.back(6.)` |
+| the sirens of the valley | `town.sound.siren(n, at)`, n from 0 to 5, each farther off |
 | the wipers of the truck | `town.sound.beat()` at every stroke, or `play("wiper...")` |
 | the pipe to run along a wall | `town.sound.pipe.along(points)`, for the hub |
 
@@ -33,9 +34,11 @@ rain_in_school, rain_in_cells. Water: gutter, spout.
 Doors: door_wood_open, door_wood_shut, door_iron_open, door_iron_shut, door_screen_open,
 door_screen_shut, door_push, door_school_shut, bolt, gate, lock_turn.
 
-Truck, for the dark between two places: door, engine_start, engine_off. A file of the same
+Truck, for the dark between two places: door, engine_start, engine_off, and engine_dead for
+the truck that will not start. A file of the same
 name in `game/sound/town/ride/` wins. Small things: radio_key, radio_off, blanket_unfold,
-blanket_lay, cup_down, pipe_run0 to pipe_run3. Far off: bridge_bell, siren_rise, bridge_crash.
+blanket_lay, cup_down, pipe_run0 to pipe_run3. Far off: bridge_bell, siren_rise, bridge_crash,
+valley_siren0 to valley_siren5.
 
 **Voices.** Nobody has to say where a channel is, unless a thing in your place speaks.
 `phone` and `red` are at her ear, and on the red line every word is there very softly a third
@@ -49,7 +52,8 @@ two are never one beat (at least .2 s apart).
 **Silence.** `only(what, seconds)`: "rain", "clock", "pipe", the number that `loop()` gave
 you, or "" for nothing at all. What she does herself and what is said is heard as always.
 The last scene does it by itself: when the hands run to ten to seven only the clock is left,
-and in the black nothing.
+and in the black nothing. So does the exchange: after "Is somebody coming?" only the rain is
+left, until somebody else speaks. When she leaves a place, its silence ends.
 
 **In the dark.** `sound.travel("station>ride")` plays the way and returns the seconds that the
 screen has to stay black for it, 1 to 4.5.

@@ -618,6 +618,8 @@ func voice(id: String, who := "", channel := "", last := true) -> float:
 	_stop_detail()
 	stop_voice(who == "Voice")
 	var way: Dictionary = there.route(channel, recorded_for(id)) if channel != "" else {}
+	if id.begins_with("t_"):
+		there._after(id.trim_prefix("t_").left(id.trim_prefix("t_").rfind("_")))
 	if who == "Voice":
 		there.pipe.begins(id, way if way else there.route("phone"), last, said(id))
 	var path := take_path(id)

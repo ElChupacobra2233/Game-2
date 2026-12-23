@@ -298,6 +298,8 @@ func mouth(channel: String, at: Vector3) -> void: _mouths[channel] = at
 func beat() -> void: pipe.beat()
 
 func hush() -> void:
+	_asked = ""
+	if _fall>0.: back(1.5)	# Silence belongs to a place.
 	_mouths.clear()
 	_clocks = []
 	_sky = []
@@ -468,7 +470,25 @@ func bridge(seconds: float) -> void:
 			var player := strike(load(COMMON % row[1]),ACROSS if not away else Vector3.INF,row[2],9.)
 			if player: player.bus = bus("weather"))
 
+## The six sirens of the valley, 0 to 5, each farther off. From the high windows, if
+## the exchange says where they are.
+func siren(number: int, at := Vector3.INF) -> void:
+	var player := strike(load(COMMON % ("valley_siren%d" % clampi(number,0,5))),at,.8,9.)
+	player.bus = bus("weather")
+
 # Silence. --------------------------------------------------------------------
+
+## After these words only that is left, until somebody else speaks.
+const LEAVES := {"line_seven":"rain"}
+var _asked := ""
+
+func _after(scene: String) -> void:
+	if LEAVES.has(scene):
+		_asked = scene
+		only(LEAVES[scene],5.)
+	elif _asked!="" and not scene.begins_with(_asked):
+		_asked = ""
+		back(7.)
 
 ## Everything goes down but one thing: "rain", "clock", "pipe", a bed of the room
 ## ("hum"), or the number that loop() gave a place. "" leaves nothing at all.
