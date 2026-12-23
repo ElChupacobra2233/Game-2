@@ -2,6 +2,7 @@ shader_type spatial;
 // Painted plaster and beaded boards of the dispatch room, the flat faces of it.
 #include "res://world/room_light.gdshaderinc"
 #include "res://world/room_lay.gdshaderinc"
+#include "res://world/room_tide.gdshaderinc"
 uniform vec4 pigment = vec4(1.);
 uniform vec2 sheet = vec2(1.875);	// Metres covered by the sheet.
 uniform vec2 pin = vec2(0.,-2.85);	// Where its top left corner is fixed.
@@ -17,9 +18,10 @@ const float LIP = .0018;
 const float VEE = .0016;
 const vec3 OLIVE = vec3(.0650,.0680,.0485);	// What the paint is without its marks.
 const vec3 DRY = vec3(1.45,1.36,1.22);		// Boards that nobody walks past in a wet coat.
-const vec3 FADED = vec3(3.05,2.98,2.95);	// It gets the daylight of two windows in here.
+const vec3 FADED = vec3(2.52,3.02,2.86);	// It gets the daylight of two windows in here.
 const vec3 CREAM = vec3(.215,.182,.120);	// The coat of 1961.
 const vec3 PLASTER = vec3(.290,.272,.232);
+const vec3 CHASE = vec3(1.956,.115,-1.058);	// The cable chase: middle, half its width, its face.
 
 // Look into the V between two boards. The near side of it is out of sight
 // for anybody who looks along the wall.
@@ -80,14 +82,25 @@ void fragment() {
 		rough = max(rough,dull)+.06*wet;
 		colour *= FADED;
 		// Tar is yellow and lets the red through. Dirt is only dark.
-		vec3 tar = exp(-use.r*vec3(.16,.34,.86));
+		vec3 tar = exp(-use.r*vec3(.12,.24,.56));
 		colour *= tar*exp(-use.g*vec3(1.05,1.12,1.20));
 		rough += .10*use.g+.05*use.r;
+		// Two walls meet in a joint that was filled with paint and has opened again,
+		// and no brush gets into it. The corner of the chase is round and knocked about.
+		vec2 room = min(p.xz-vec2(-3.7,-1.7),vec2(3.7,4.)-p.xz);
+		float chase = abs(p.x-CHASE.x)-CHASE.y;
+		bool post = p.z<CHASE.z+.01 && abs(chase)<.01 && abs(g.x)>.7;
+		bool face = p.z>CHASE.z-.01 && p.z<CHASE.z+.01 && chase<.01;
+		float joint = post ? p.z+1.7 : face ? 9. : max(room.x,room.y);
+		if (side.z>.5 && !face) joint = min(joint,abs(chase));
+		float arris = post ? CHASE.z-p.z : face ? -chase : 9.;
+		float reach = length(vec2(length(dx),length(dy)));
+		vec3 tide = room_tide(p,length(vec2(dx.y,dy.y)));
 		// Where the wall has moved the coats have let go of one another. What is
 		// under them was never smoked on for long.
-		float reach = length(vec2(length(dx),length(dy)));
 		vec4 hold = textureGrad(film,at/vec2(2.9,.725)+side.xy*.37,dx/vec2(2.9,.725),dy/vec2(2.9,.725));
-		float weak = hold.g+.95*use.a-1.05+.03*pores.z;
+		float knocked = exp(-max(arris,0.)/.0075)*(.35+.65*tide_hum(p.y*11.+side.x*3.));
+		float weak = hold.g+.95*use.a+.62*knocked+.20*tide.z-1.05+.03*pores.z;
 		float off = smoothstep(-.004,.010+6.*reach,weak);
 		float rim = off*(1.-smoothstep(.012,.050+12.*reach,weak));
 		vec3 under = mix(CREAM*mix(vec3(1.),tar,.6),PLASTER*mix(vec3(1.),tar,.5),smoothstep(.17,.20,weak+.05*hold.r));
@@ -103,8 +116,30 @@ void fragment() {
 		// Past the end of a crack its two sides meet, and the distance jumps there
 		// eight times as fast as one can walk.
 		line *= 1.-smoothstep(2.,3.,60.*fwidth(use.b)/(1000.*reach+.001));
+		// The coats curl up along a crack and round every flake. Whatever light
+		// comes along the wall finds that edge, and the far side of it is dark.
+		float turned = dx.x*dy.y-dx.y*dy.x;
+		turned = abs(turned)>1e-12 ? 1./turned : 0.;
+		vec2 fall = vec2(dFdx(weak)*dy.y-dFdy(weak)*dx.y,dFdy(weak)*dx.x-dFdx(weak)*dy.x)*turned;
+		vec2 over = vec2(dFdx(use.b)*dy.y-dFdy(use.b)*dx.y,dFdy(use.b)*dx.x-dFdx(use.b)*dy.x)*turned;
+		float lip = (1.-smoothstep(1.2,3.6+700.*reach,away))*smoothstep(.055,.20,use.a)*min(1.,3./(1.+700.*reach));
+		slope += normalize(fall+vec2(1e-5,0.))*vec2(.55,-.55)*rim*(1.-smoothstep(.0035,.008,reach));
+		slope += normalize(over+vec2(1e-5,0.))*vec2(.42,-.42)*lip*(use.b>.5 ? 1. : -1.)*(1.-smoothstep(.0035,.008,reach));
+		// What stood in the water.
+		slope += tide_blisters(at,tide.z*(1.-off),reach);
+		colour *= mix(vec3(1.),vec3(.80,.77,.70),tide.y);
+		rough += .10*tide.y;
+		colour = mix(colour,SILT*(.86+.28*hold.r),.88*tide.x);
+		rough = mix(rough,.94,.8*tide.x);
+		float gap = 1.-smoothstep(.0007,.0016+.6*reach,joint+.0005*(hold.r*2.-1.));
+		colour *= 1.-.34*exp(-joint/.040)*(.72+.56*hold.r);
+		colour *= 1.-.72*gap*min(1.,.0032/(.0016+reach));
+		shut -= .5*line+.25*rim+.30*exp(-joint/.055);
 		colour *= 1.-.80*line;
-		shut -= .5*line+.25*rim;
+		if (arris<.02) {
+			vec3 beside = post ? vec3(0.,0.,1.) : vec3(sign(p.x-CHASE.x),0.,0.);
+			g = normalize(g+beside*.85*(1.-smoothstep(0.,.0070+.0020*hold.r,arris)));
+		}
 	}
 	if (boarded) colour *= DRY;
 	colour *= 1.+.10*pores.z;
