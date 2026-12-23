@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back;
+render_mode cull_back, ambient_light_disabled;
 // Stand-in until the finishes of the room kit are here. Lamps have a shoulder, so
 // that a white thing half a metre from the flashlight keeps its print.
 uniform vec4 tint : source_color = vec4(1.);
@@ -16,6 +16,7 @@ void fragment() {
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = .5;
+	EMISSION = ALBEDO*(1.-metal*.6)*vec3(.0105,.0120,.0135);		// what the night leaves in a room
 }
 
 void light() {

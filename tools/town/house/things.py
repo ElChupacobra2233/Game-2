@@ -453,7 +453,7 @@ def sofa():
         m = m.warp(soft)
         add(n, "brocade", m)
         size = size+.012
-        film = box(*size, r+.005, 3, cut=tuple(int(max(3, s/.052)) for s in size)).move(*(np.add(a, b)/2)).warp(soft)
+        film = box(*size, r+.005, 3, cut=tuple(int(max(3, s/.085)) for s in size)).move(*(np.add(a, b)/2)).warp(soft)
         film = film.warp(lambda p: p*1.+.0030*crease[0](p)[:, None]*np.array([.4, 1, .4])+.0012*np.abs(crease[1](p))[:, None]*np.array([.5, 1, .5]))
         add(n, "plastic", film)
     for z in (-3.02, -1.28):

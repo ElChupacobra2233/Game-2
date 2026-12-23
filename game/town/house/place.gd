@@ -3,6 +3,7 @@ extends "res://town/place.gd"
 ## Whoever comes in makes every sound she has already heard through the telephone.
 ## Nobody says so.
 
+const OpenAir := preload("res://town/open_air.gd")
 const FLOOR := .36			# two porch steps above the grass
 const UPPER := 2.94			# twelve risers of 21.5 cm above that
 const RISE := .215
@@ -31,6 +32,18 @@ const STOCKS := {
 	"plastic":["d6dad2",.07,0.,.16], "cotton":["c6bfae",.95,0.,1.], "gown":["8f8c86",.95,0.,1.], "knit":["474a4c",.97,0.,1.],
 	"shade":["14110f",.95,0.,1.], "hair":["7d7b77",.5,0.,1.], "slipper":["6f5a63",.95,0.,1.],
 	"platter":["ffffff",.16,0.,1.], "photo":["ffffff",.12,0.,1.], "label_white":["ffffff",.7,0.,1.], "label_yellow":["ffffff",.7,0.,1.]}
+
+# Stock of outside.glb: colour as on a screen, and what air/plain.gdshader knows.
+const WEATHERED := {
+	"siding":["bdbbae",{"rough":.62,"grain":.35}], "trim":["b4b2a5",{"rough":.55,"grain":.3}], "roof":["3b3a39",{"rough":.92}],
+	"boards":["8f9188",{"rough":.75,"grain":.7,"rain":.1}], "deck":["6a6c69",{"rough":.6,"grain":.8}], "stone":["6e6c66",{"rough":.9}],
+	"brick":["6b4a40",{"rough":.9}], "iron":["4a4d4c",{"rough":.5,"metal":.6}], "door":["3e4f47",{"rough":.4,"grain":.3,"rain":.2}],
+	"void":["060708",{"rough":.9,"rain":0.}]}
+# Fixed things, by where they can be seen from.
+const IN_KITCHEN := ["icebox","pan","drainboard","table","pillbox","white","yellow","cutter","glasses","oil","phone","mat"]
+const BEYOND := ["stairs","sofa","photographs","rods","chair","casing","drape_right"]
+const TRUCK := Vector3(0,0,17.72)
+const LENS := Vector3(.72,.93,-2.47)		# the good one
 
 # What has happened. Saved as it is.
 var did := {}
@@ -78,12 +91,17 @@ var _talk := -1				# he, behind her door
 var _mutter := -1			# and in the kitchen
 var _parts_of := {}			# fixture: its nodes in things.glb
 var _stock := {}
+var air := OpenAir.new()
+var _truck: Node3D
+var _things := {}				# Fixtures by name, for what is drawn from where
 var _other := 0.
 
 
 func build() -> void:
 	for i in WAY_DOWN.size()-1:
 		_length += WAY_DOWN[i].distance_to(WAY_DOWN[i+1])
+	add_child(air)
+	air.build(self)
 	var things: Node = load("res://town/house/things.glb").instantiate()
 	for node in things.find_children("*","MeshInstance3D",true,false):
 		_parts_of.get_or_add(String(node.name).get_slice("__",0),[]).append(node)
@@ -99,8 +117,12 @@ func build() -> void:
 	things.free()
 	room(Vector3(-.5,1.6,-3.9),Vector3(4.8,2.6,7.8),.3)
 	room(Vector3(-2.4,3.6,-1.6),Vector3(1.1,2.6,3.4),.35)
-	lamp(0,Vector3(.35,4.25,-.55),Vector3(1.0,.62,.30)*3.)		# her bedside lamp
-	lamp(1,Vector3(1.2,1.75,-5.),Vector3(1.0,.66,.36)*.9)		# the night light over the table
+	# What comes out of the house: her window, and the oil lamp through the screen
+	# door. The one good headlight of the truck looks at the front.
+	air.lamp(0,Vector3(.35,4.2,.30),Vector3(1.0,.62,.30)*1.5,Vector3(0,-.25,1.),Vector2(.0,.55),1.1,.7)
+	lamp(1,Vector3(.92,1.45,-8.02),Vector3(1.0,.60,.28)*.45,Vector3(0,-.25,-1.),Vector2(.0,.5),.3)
+	lamp(2,TRUCK+LENS,air.LOW_BEAM*.55,Vector3(0,-.02,-1.),Vector2.ZERO,1.,-1,.075,2.)
+	air._halo(2,TRUCK+LENS,1.4)
 	_hers = _bulb(self,Vector3(.35,4.25,-.55),"ffb060",1.6,6.)
 	_bulb(self,Vector3(1.2,1.75,-5.),"ffc080",.7,5.)
 	_gap = _bulb(self,Vector3(-2.2,3.3,-1.1),"ffb060",.25,2.2)		# what comes under her door
@@ -163,6 +185,7 @@ func _model(title: String, parent: Node3D = null, at := Vector3.ZERO) -> Node3D:
 		if STOCKS[kind][3]<1. or kind=="flame": node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(node)
 	dress(root)
+	if title in IN_KITCHEN or title in BEYOND: _things[title] = root
 	return root
 
 
@@ -205,25 +228,105 @@ func _block(from: Vector3, to: Vector3, colour := Color(.42,.42,.40), action := 
 
 
 func _outside() -> void:
-	surface(_block(Vector3(-11,-.3,-15),Vector3(11,0,18),Color(.10,.12,.09)),"mud")
-	for x in [.6,3.6]: _mass(Vector3(1.1,.01,12. if x<1. else 18.),Color(.23,.21,.19),Vector3(x,.006,9. if x<1. else -.5))
-	for wall in [[Vector3(-11,0,-15),Vector3(-10.8,1.4,18)],[Vector3(10.8,0,-15),Vector3(11,1.4,18)],
-			[Vector3(-11,0,-15),Vector3(11,1.4,-14.8)],[Vector3(-11,0,17.8),Vector3(11,1.4,18)]]:
-		_block(wall[0],wall[1],Color(.06,.08,.06))
+	var plain := PlaneMesh.new()
+	plain.size = Vector2(32,48)
+	air.ground(plain,"res://town/house/yard",{},"")
+	surface(_bar(Vector3(-16,-.3,-24),Vector3(16,0,24)),"mud")
+	# Under the trees, as far as the eye gets.
+	var floor_ := _mass(Vector3(150,.02,150),Color.BLACK,Vector3(0,-.05,0))
+	floor_.material_override = air.plain(Color("23251f"),{"rough":.95})
+	surface(_soft_floor(Vector3(-2.6,0,9.),Vector3(2.6,.004,21.)),"gravel")
+	for wall in [[Vector3(-11,0,-15),Vector3(-10.8,2.4,21)],[Vector3(10.8,0,-15),Vector3(11,2.4,21)],
+			[Vector3(-11,0,-15),Vector3(11,2.4,-14.8)],[Vector3(-11,0,20.8),Vector3(11,2.4,21)]]:
+		_bar(wall[0],wall[1])
+	var glb: Node = load("res://town/house/outside.glb").instantiate()
+	for part: MeshInstance3D in glb.find_children("*","MeshInstance3D",true,false):
+		var kind := String(part.name).get_slice("__",1)
+		var node := MeshInstance3D.new()
+		node.name = part.name
+		node.mesh = part.mesh
+		match kind:
+			"pane":
+				node.material_override = air.finish("glass",{"runs":"res://storm/pane_runs.png","rain":.5,"dirt":.16},1)
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			"blind": node.material_override = air.finish("glow",{"sheet":"res://town/house/blind.png","light":Vector3(1,.86,.7)*.9,"lamp":0,"dead":Vector3.ONE*.03})
+			_: node.material_override = air.plain(Color(WEATHERED[kind][0]),WEATHERED[kind][1])
+		if String(part.name).begins_with("roof__roof"): air.rain_on(part.mesh)
+		add_child(node)
+		dress(node)
+	glb.free()
+	air.roof(Vector3(-.56,2.8,1.2),Vector2(5.4,2.0))
+	air.roof(Vector3(0.,2.7,-7.8),Vector2(4.3,4.2))
+	air.roof(Vector3(-.56,5.4,-2.8),Vector2(5.5,6.6))
 	# Front porch, and the door nobody uses in the country.
-	surface(_block(Vector3(-3.05,0,.15),Vector3(1.95,FLOOR,1.9),Color(.35,.36,.35)),"wood")
-	surface(_block(Vector3(-.4,0,1.9),Vector3(1.4,FLOOR/2,2.25)),"wood")
-	for x in [-2.95,-.6,1.85]: _block(Vector3(x-.06,FLOOR,1.72),Vector3(x+.06,2.7,1.84),Color(.6,.6,.56))
-	_mass(Vector3(5.3,.1,2.),Color(.2,.2,.2),Vector3(-.55,2.76,1.))
-	_block(Vector3(-2.85,FLOOR,.13),Vector3(-1.97,2.4,.19),Color(.25,.32,.28),"front")
+	surface(_bar(Vector3(-3.05,0,.15),Vector3(1.95,FLOOR,1.9)),"wood")
+	surface(_bar(Vector3(-.4,0,1.9),Vector3(1.4,FLOOR/2,2.25)),"wood")
+	for x in [-2.95,-.6,1.85]: _bar(Vector3(x-.06,FLOOR,1.72),Vector3(x+.06,2.7,1.84))
+	_bar(Vector3(-2.95,FLOOR,1.74),Vector3(-.6,1.3,1.82))
+	for x in [-2.95,1.85]: _bar(Vector3(x-.04,FLOOR,.15),Vector3(x+.04,1.3,1.78))
+	_bar(Vector3(-2.85,FLOOR,.13),Vector3(-1.97,2.4,.19),"front")
 	# Back porch.
-	surface(_block(Vector3(-.4,0,-9.7),Vector3(1.95,FLOOR,-7.92),Color(.35,.36,.35)),"wood")
-	surface(_block(Vector3(1.95,0,-9.3),Vector3(2.3,FLOOR/2,-8.2)),"wood")
-	for p in [Vector2(-.3,-9.6),Vector2(1.85,-9.6)]: _block(Vector3(p.x-.05,FLOOR,p.y-.05),Vector3(p.x+.05,2.5,p.y+.05),Color(.6,.6,.56))
-	_mass(Vector3(2.5,.08,1.9),Color(.2,.2,.2),Vector3(.78,2.6,-8.8))
-	# The truck waits where the lane ends.
-	_block(Vector3(-1.,0,15),Vector3(1.,1.6,17.6),Color(.30,.31,.24))
-	exit(self,Vector3(0,.9,14.8),Vector3(2.,1.8,.5),"house>ride")
+	surface(_bar(Vector3(-.4,0,-9.7),Vector3(1.95,FLOOR,-7.92)),"wood")
+	surface(_bar(Vector3(1.95,0,-9.3),Vector3(2.3,FLOOR/2,-8.2)),"wood")
+	for p in [Vector2(-.3,-9.6),Vector2(1.85,-9.6)]: _bar(Vector3(p.x-.05,FLOOR,p.y-.05),Vector3(p.x+.05,2.5,p.y+.05))
+	_bar(Vector3(-.3,FLOOR,-9.64),Vector3(1.85,1.3,-9.56))
+	_bar(Vector3(-.34,FLOOR,-9.6),Vector3(-.26,1.3,-7.92))
+	_round_about()
+	# The truck waits where the lane ends, one headlight on the house.
+	_truck = load("res://storm/car_truck.glb").instantiate()
+	_truck.transform = Transform3D(Basis(Vector3.UP,PI),TRUCK)
+	add_child(_truck)
+	for part: MeshInstance3D in _truck.find_children("*","MeshInstance3D",true,false):
+		for i in part.mesh.get_surface_count():
+			var label: String = part.mesh.surface_get_material(i).resource_name
+			part.set_surface_override_material(i,air.finish("glass",{"runs":"res://storm/pane_runs.png","dirt":.12},1) if label=="Glass" else air.solid("res://storm/car_truck"))
+	var lens := QuadMesh.new()
+	lens.size = Vector2(.20,.13)
+	var lit := MeshInstance3D.new()
+	lit.mesh = lens
+	lit.material_override = air.finish("glow",{"light":Vector3(1.,.86,.62)*4.,"lamp":2})
+	lit.transform = Transform3D(Basis(Vector3.UP,PI),TRUCK+LENS+Vector3(0,0,.02))
+	add_child(lit)
+	dress(lit)
+	dress(_truck)
+	_bar(Vector3(-1.1,0,15.2),Vector3(1.1,2.4,20.2))
+	exit(self,Vector3(0,.9,14.95),Vector3(2.,1.8,.5),"house>ride")
+
+
+## What stands round the yard: fence, trees, the last pole of the line.
+func _round_about() -> void:
+	var post := []
+	for i in 14: post.append(Vector3(-10.7,0,20.-i*2.6))
+	air.fence(post)
+	post = []
+	for i in 14: post.append(Vector3(10.7,0,20.-i*2.6))
+	air.fence(post)
+	air.timber([Vector3(-13,0,26),Vector3(-13,0,-18)],16.,.10,.45)
+	air.timber([Vector3(-14,0,-17),Vector3(14,0,-17)],16.,.12,.35)
+	air.timber([Vector3(13,0,-18),Vector3(13,0,26)],16.,.10,.45)
+	# The lane goes off to the left behind the truck, so that no gap is left in the trees.
+	air.timber([Vector3(16,0,25),Vector3(2.8,0,25)],12.,.14,.4)
+	air.timber([Vector3(-2.8,0,25),Vector3(-16,0,25)],12.,.14,.4)
+	air.timber([Vector3(9,0,40),Vector3(-9,0,40)],14.,.16,.3)
+	air.brush([Vector3(16,0,23.2),Vector3(2.7,0,23.2)],4.,.6,.5)
+	air.brush([Vector3(-2.7,0,23.2),Vector3(-16,0,23.2)],4.,.6,.5)
+	air.brush([Vector3(5,0,30),Vector3(-5,0,30)],5.,.8,.4)
+	air.brush([Vector3(-11.2,0,22),Vector3(-11.2,0,-15)],4.,.6,.6)
+	air.brush([Vector3(-11,0,-15.2),Vector3(11,0,-15.2)],4.,.6,.5)
+	air.brush([Vector3(11.2,0,-15),Vector3(11.2,0,22)],4.,.6,.6)
+	air.tree("willow",Vector3(-8.2,0,-9.5),.9)
+	air.tree("alder",Vector3(8.6,0,-11.5),.8)
+	var near = air.pole(Vector3(-5.2,0,12.5),-PI/2)
+	var far = air.pole(Vector3(-5.2,0,34.),-PI/2)
+	air.wires([near,far])
+	air.wire(Vector3(-5.2,7.4,12.5),Vector3(-2.9,5.3,.35),.5)
+	air.mailbox(Vector3(3.4,0,13.6),-PI/2,"DUNN  40")
+	air.clearing(Vector3(0,0,2.),Vector2(40.,22.),PI/2.,14.,.3)
+	air.haze(1.,.2,0.,1.2)
+
+
+## A thin layer that only says how a step on it sounds.
+func _soft_floor(from: Vector3, to: Vector3) -> StaticBody3D: return _bar(from,to)
 
 
 func _shell() -> void:
@@ -254,8 +357,7 @@ func _shell() -> void:
 	_block(Vector3(-2.98,FLOOR,-5.74),Vector3(-1.86,5.4,-5.62),white)
 	_mass(Vector3(3.6,.12,4.),Color(.5,.5,.47),Vector3(0,2.80,-2.))
 	_mass(Vector3(3.6,.12,3.9),Color(.5,.5,.47),Vector3(0,2.80,-5.9))
-	_mass(Vector3(5.2,.1,6.1),Color(.16,.16,.17),Vector3(-.55,5.45,-2.85))
-	_mass(Vector3(3.9,.1,4.2),Color(.16,.16,.17),Vector3(0,2.95,-5.95))
+	_mass(Vector3(4.9,.05,5.8),Color(.5,.5,.47),Vector3(-.55,5.37,-2.85))
 
 
 func _stairs() -> void:
@@ -273,7 +375,7 @@ func _kitchen() -> void:
 	add_child(_screen)
 	for bar in [[Vector3(-.42,.05,0),Vector3(.84,.1,.03)],[Vector3(-.42,2.,0),Vector3(.84,.08,.03)],
 			[Vector3(-.03,1.02,0),Vector3(.06,2.04,.03)],[Vector3(-.81,1.02,0),Vector3(.06,2.04,.03)],[Vector3(-.42,.95,0),Vector3(.84,.07,.03)]]:
-		_mass(bar[1],Color(.5,.5,.46),bar[0],_screen)
+		_mass(bar[1],Color(.5,.5,.46),bar[0],_screen).material_override = air.plain(Color("a5a396"),{"rough":.6,"grain":.4,"rain":.2})
 	_screen_box = _hit(self,Vector3(.92,1.4,-7.9),Vector3(.88,2.06,.05),"screen")
 	# Icebox and what hangs on it.
 	_model("icebox")
@@ -718,6 +820,7 @@ func _set_alice() -> void:
 
 func frame(dt: float) -> void:
 	var at := here()
+	_sort(at)
 	_screen_door(at,dt)
 	_plate(at,dt)
 	_fifth(at)
@@ -752,6 +855,17 @@ func frame(dt: float) -> void:
 	if _still>60.:
 		_still = 0.
 		_nudge()
+
+
+## What is behind walls is not drawn: the truck from indoors, the rooms from the road.
+func _sort(at: Vector3) -> void:
+	var indoors := at.z<.1 and at.z>-7.95 and at.x>-3. and at.x<1.9
+	_truck.visible = not indoors and (at.z>-7.9 or at.x>2.7)
+	var door := indoors or at.z<-7.9 and at.x<4.2
+	if _things.icebox.visible!=door:
+		for title in IN_KITCHEN: _things[title].visible = door
+	if _things.sofa.visible!=indoors:
+		for title in BEYOND: _things[title].visible = indoors
 
 
 func _screen_door(at: Vector3, dt: float) -> void:

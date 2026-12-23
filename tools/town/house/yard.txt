@@ -1,0 +1,24 @@
+wait 1
+shot g1_arrive
+look 0,1.2,17
+shot g2_truck
+look -8,2,2
+shot g3_west
+go .6,3.6
+look -2.4,1.6,.2
+shot g4_porch
+look .35,4.2,.1
+shot g5_window
+go 3.6,2.9
+look 3.6,1.0,-8
+shot g6_path
+torch on
+wait .3
+shot g7_path_torch
+go 3.6,-8.8
+look .92,1.4,-7.9
+shot g8_back
+torch off
+wait .3
+shot g9_back_dark
+cost
