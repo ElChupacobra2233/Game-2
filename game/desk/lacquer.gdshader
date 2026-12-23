@@ -61,21 +61,26 @@ float switch_shadow(vec2 point) {
 	return mix(.16,1.,slit)*mix(.62,1.,open);
 }
 
-// Light fades where the pads of the fingers touch the handle. Distances in
-// local hand space prevent a transported shadow on the cradle.
-float coverage(vec3 point) {
-	vec4 x = vec4(-.0271,-.0076,.0082,.0229);
-	vec4 z = vec4(-.0108,-.0034,-.0071,-.0135);
-	vec4 dx = point.x-x;
-	vec4 dz = max(vec4(.0),point.z-z);
-	vec4 gap = sqrt(dx*dx+dz*dz);
-	float finger = min(min(gap.x,gap.y),min(gap.z,gap.w));
-	float thumb = max(.0,length(point.xz-vec2(-.023,.007))-.0035);
-	float proximity = 1.-smoothstep(.003,.018,min(thumb,finger));
-	float web = 1.-smoothstep(.023,.053,abs(point.x));
-	float behind = smoothstep(-.012,.012,point.y);
-	float fade = 1.-smoothstep(.026,.046,length(point.yz));
-	return mix(max(.588*proximity,.284*web),.687*web,behind)*fade;
+// The hand on the handle keeps the room from what lies under it. A digit is three rods between
+// its joints and its end, as they lie in the space of the hand, and the palm one over the
+// roots of the fingers. x is the light that is left, y how much of the hand the polish shows.
+uniform vec3 digits[20];
+
+vec2 coverage(vec3 point, vec3 n, vec3 r) {
+	float open = 1.;
+	float shown = 0.;
+	for (int i = 0; i<16; i++) {
+		int k = i/3*4+i%3;
+		vec3 a = digits[i<15 ? k : 0];
+		vec3 b = digits[i<15 ? k+1 : 12]-a;
+		float wide = i<15 ? .0101-.0013*float(i%3)+(i>11 ? .0019 : 0.) : .0135;
+		vec3 way = a+b*clamp(dot(point-a,b)/max(dot(b,b),.0000001),0.,1.)-point;
+		float d = max(length(way),wide);
+		open *= 1.-.93*max(dot(n,way),0.)*wide/(d*d);
+		float along = dot(way,r);
+		shown = max(shown,step(0.,along)*(1.-smoothstep(wide*.75,wide*1.3+.22*d,length(way-r*along))));
+	}
+	return vec2(open,shown);
 }
 
 void fragment() {
@@ -104,7 +109,12 @@ void fragment() {
 	float recess = 1.-form.b;
 	float well = bed ? switch_shadow(UV) : 1.;
 	float cavity = mix(1.,form.r,.55)*well*mix(1.,.62,smoothstep(.1,.8,recess));
-	if (clasp>0. && dot(fingers,fingers)<.005) cavity *= 1.-clasp*coverage(fingers);
+	if (clasp>0. && dot(fingers,fingers)<.011) {
+		mat3 turn = mat3(hand_space);
+		vec3 n = normalize(turn*room_normal);
+		vec2 hand = coverage(fingers,n,normalize(turn*reflect(-(INV_VIEW_MATRIX*vec4(VIEW,0.)).xyz,normalize(room_normal))));
+		cavity *= mix(1.,hand.x*(1.-.62*hand.y),clasp*(1.-smoothstep(.0085,.011,dot(fingers,fingers))));
+	}
 	cavity *= tap_shade(room_position);
 
 	vec3 coat = red ? vec3(.235,.0165,.0105) : vec3(.455,.365,.235);

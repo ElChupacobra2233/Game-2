@@ -79,6 +79,7 @@ class Fit:
 		self.loose = loose
 		self.touch, self.need = [], []
 		self.solid = None
+		self.firm = False		# A nail pressed by the next finger keeps its folds, the finger gives.
 		self.wrist = None
 		self.spared = None
 		self.skip = None	# Skin that has aims of its own.

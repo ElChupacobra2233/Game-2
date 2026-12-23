@@ -30,6 +30,7 @@ var _rig: Node3D
 var _hand: MeshInstance3D
 var _sleeve: MeshInstance3D
 var _materials := {}
+var _digits := Flesh.digits("red")
 
 func _ready() -> void:
 	visible = false
@@ -67,6 +68,7 @@ func _shape(model: PackedScene, pose: String) -> void:
 		var key: String = _hand.mesh.surface_get_material(i).resource_name
 		_hand.set_surface_override_material(i,_materials[key])
 		Flesh.hinge(_materials[key],pose)
+	_digits = Flesh.digits(pose)
 
 func fit(casting: float) -> void:
 	# The fingers wrap further around the smaller beige set. Keep the
@@ -88,6 +90,7 @@ func contact(finish: ShaderMaterial, amount: float) -> void:
 	# mirrors its grip, while the two cabinets can face different walls.
 	if amount>0.:
 		finish.set_shader_parameter("hand_space",_rig.global_transform.affine_inverse())
+		finish.set_shader_parameter("digits",_digits)
 	finish.set_shader_parameter("clasp",amount)
 
 func breathe(delta: float, lift: float, motion: float, danger: float, quiet: bool) -> void:

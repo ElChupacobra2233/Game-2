@@ -32,7 +32,7 @@ const vec3 SKIN_THROUGH = vec3(.62,.155,.055);
 const float SKIN_SHRINK = .0014;
 
 // How much of the lamp's light leaves by way of its shade.
-const float SKIN_BOWL = .45;
+const float SKIN_BOWL = 1.;
 
 varying vec3 skin_smooth;	// The round form, in view space.
 varying vec4 skin_flesh;	// Openness, cavity, what passes through, pressure on the bed.
@@ -299,9 +299,10 @@ void light() {
 			float a = room_rough*room_rough;
 			float bulb = room_facet(nh,min(1.,a+(torch ? .022 : .035)));
 			float bowl = room_facet(nh,min(1.,a+(torch ? .06 : .16)));
-			// A little grease lies over the dry skin.
-			float grease = room_facet(nh,min(1.,a*.34+(torch ? .022 : .05)));
-			float shape = min(mix(mix(bulb,bowl,.45),grease,.11),42.);
+			// A little grease lies over the dry skin. The small bright reflector
+			// of the torch picks out every spot of it.
+			float grease = room_facet(nh,min(1.,torch ? a*.26+.014 : a*.34+.05));
+			float shape = min(mix(mix(bulb,bowl,.45),grease,torch ? .22 : .13),42.);
 			float wall = .5/(lined*mix(nv,1.,a)+nv*mix(lined,1.,a));
 			float fresnel = room_mirror.r+(1.-room_mirror.r)*pow(1.-clamp(dot(LIGHT,h),0.,1.),5.);
 			sum += fresnel*shape*wall*lined*shade*skin_flesh.y*smoothstep(-.05,.18,round_);

@@ -23,8 +23,11 @@ class TuningStudy(Checks, TestCase):
 			self.assertGreater(int(np.sum(gap[side] < .46)), 2)
 		for v, *_ in self.hand.nails:
 			x, y, z = (v@WHEEL.T+AXLE).T
-			self.assertGreater(float(np.hypot(x, y).min()), 25.4)
-			self.assertGreater(float(z[np.hypot(x, y) < 44.].min(initial=9.)), -13.4)
+			r = np.hypot(x, y)
+			# Beside the collar or in front of it, a millimetre off the brass.
+			self.assertGreater(float(np.maximum(r-24.43, z+2.35).min()), .97)
+			self.assertGreater(float(np.maximum(r-19.4, z).min()), .97)
+			self.assertGreater(float(z[r < 44.].min(initial=9.)), -13.4)
 
 
 if __name__ == "__main__":
