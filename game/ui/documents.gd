@@ -88,6 +88,7 @@ var on_print:ShaderMaterial	# Of the marks that lie on the page.
 var opening:Rect2	# What of a page is left free by the tabs and the controls.
 var plane:Node2D	# The page with everything on it.
 var flags := {}	# The tabs beside it. How each lies behind the page, and on it.
+var heading:Label
 var leaning := false	# Close to the page, which then runs under the tabs.
 const PIVOT := Vector2(640,344.5)
 const HALF := 469.	# Of the width of a page. The shaders have it, too.
@@ -191,6 +192,7 @@ func close() -> void:
 	on_print = null
 	plane = null
 	flags.clear()
+	heading = null
 	leaning = false
 	ink = null
 	entry_ink = null
@@ -302,8 +304,8 @@ func _hold_light(dt:float) -> void:
 	aim = aim.lerp(to,1.-exp(-9.*dt))
 	_breath += dt
 	var come := smoothstep(0.,1.,company)
-	var other := Vector3(lerpf(.20,.53,come)+.004*sin(_breath*.83),
-		lerpf(.80,.43,come)+.006*sin(_breath*1.37),smoothstep(0.,.45,company))
+	var other := Vector3(lerpf(.16,.475,come)+.004*sin(_breath*.83),
+		lerpf(.92,.415,come)+.005*sin(_breath*1.37),smoothstep(0.,.45,company))
 	var own := Vector2(.0030*sin(_breath*.61),.0042*sin(_breath*1.19))
 	for mat in lit:
 		mat.set_shader_parameter("aim",aim)
@@ -353,6 +355,7 @@ func _frame() -> void:
 func _lean(near:bool) -> void:
 	if near==leaning: return
 	leaning = near
+	if heading: heading.visible = not near	# It stood in the air beside the map.
 	var order := flags.keys()
 	if near: order.reverse()
 	for piece:ColorRect in order:
@@ -565,7 +568,7 @@ func _county_tabs()->void:
 	# Turning the small inspection card over preserves the previous zoom.
 	road_flap=_tab("road_card","Road card\nD-pad ↑",Rect2(9,201,122,81),false,17)
 	if active!="map": return
-	label(self,"TRACE",Rect2(1157,119,102,34),15,AMBER,MONO,HORIZONTAL_ALIGNMENT_CENTER)
+	heading = label(self,"TRACE",Rect2(1157,119,102,34),15,AMBER,MONO,HORIZONTAL_ALIGNMENT_CENTER)
 	trace_controls={}
 	for i in TRACES.size():
 		var key:String=TRACES[i]

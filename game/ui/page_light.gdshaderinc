@@ -7,29 +7,41 @@
 global uniform vec4 room_power;	// Desk lamp, tubes, sky, exit light.
 global uniform vec4 storm_state;	// Its first number is the lightning.
 uniform vec2 aim = vec2(640.,345.);	// Where the flashlight points.
-uniform vec3 beside = vec3(.3,1.,0.);	// Somebody else's shadow. Crown and depth.
+uniform vec3 beside = vec3(.3,1.,0.);	// Somebody else's shadow. The middle of the head, and how deep.
 uniform vec2 breath = vec2(0.);	// Whoever reads never sits quite still.
 uniform float steady = 0.;	// 1 for a lamp that burns whatever the mains do.
-const float BULB_HIGH = 700.;	// Above the page, in the pixels of the layout.
+const float BULB_HIGH = 560.;	// Above the page, in the pixels of the layout.
 
-// Head and shoulders of somebody between the tubes and the page, far out of
-// focus. The place of the crown and the size are in page heights.
-float figure(vec2 p,vec2 crown,float size) {
-	vec2 q = (p-crown)/size;
-	float head = length((q-vec2(0.,.26))/vec2(.185,.26));
-	float body = length((q-vec2(0.,1.13))/vec2(.62,.58));
-	return max(1.-smoothstep(.76,1.20,head),1.-smoothstep(.88,1.12,body));
+// Somebody between the tubes and the page as the tubes see them: a head two
+// wide with its middle at the origin, the neck, the slope of the shoulders.
+float outline(vec2 q) {
+	float side = abs(q.x);
+	float head = length(q/vec2(1.-.17*smoothstep(-.3,1.3,q.y),1.27))-1.;
+	float neck = max(side-.53-.34*smoothstep(1.05,1.75,q.y),.3-q.y);
+	float body = max(.90*(1.60+.27*max(side-.45,0.)+.30*pow(max(side-1.8,0.),2.)-q.y),side-2.9);
+	float low = min(neck,body);
+	float h = clamp(.5+.5*(low-head)/.26,0.,1.);
+	return mix(low,head,h)-.26*h*(1.-h);
+}
+
+// There are two of them side by side in every fitting, and each one throws a
+// shadow of its own. SIZE is half the width of the head, in heights of the view.
+float shadow(vec2 p,vec2 head,float size,float lean,float soft) {
+	vec2 q = (p-head)/size;
+	q = vec2(q.x+lean*q.y,q.y-lean*q.x);
+	vec2 apart = vec2(.17,.03);
+	return .5*(2.-smoothstep(-soft,soft,outline(q-apart))-smoothstep(-soft,soft,outline(q+apart)));
 }
 
 // The reader's own. The tubes stand behind the chair, so it falls on the lower
-// half of the page: the back of a bent head, the neck, the slope of both shoulders.
+// half of the page.
 float own(vec2 p) {
-	vec2 q = p-vec2(.862,.765)-breath;
-	float head = length(q/vec2(.158,.178));
-	float body = length((q-vec2(.012,.442))/vec2(.60,.345));
-	float neck = length((q-vec2(.004,.16))/vec2(.105,.15));
-	float near = min(min(head,neck+.10),body);
-	return 1.-smoothstep(.52,1.42,near);
+	return shadow(p,vec2(.905,.742)+breath,.148,-.04,.36);
+}
+
+// Whoever stands behind that chair is taller, and bends over from the left.
+float other(vec2 p) {
+	return shadow(p,beside.xy,.158,.15,.23);
 }
 
 float blackout() {
@@ -50,9 +62,9 @@ Falling lights_at(vec2 here) {
 	vec2 d = here-DESK_LAMP.xy;
 	float near = BULB_HIGH*BULB_HIGH/(BULB_HIGH*BULB_HIGH+dot(d,d));
 	Falling light;
-	light.lamp = vec3(.446,.349,.226)*lamp*near*sqrt(near);
+	light.lamp = vec3(.430,.336,.217)*lamp*near*sqrt(near);
 	light.room = vec3(.028,.0200,.0126)*lamp;	// What comes back from the desk.
-	light.room += vec3(.100,.112,.099)*tubes*(1.-.86*own(p))*(1.-.97*beside.z*figure(p,beside.xy,1.15));
+	light.room += vec3(.168,.186,.163)*tubes*(1.-.68*own(p))*(1.-.96*beside.z*other(p));
 	light.room += vec3(.0050,.0070,.0105)+vec3(.012,.0016,.0010)*clamp(room_power.w/32.,0.,1.);
 	light.pane = vec3(.052,.075,.114)*flash*(1.10-.55*p.x)*(1.15-p.y);
 	float dark = blackout();
@@ -80,7 +92,7 @@ vec3 own_lamp(vec2 here) {
 	vec2 p = here/720.;
 	float tubes = clamp(room_power.y/26.,0.,1.2);
 	vec3 light = vec3(.64,.515,.345)*.88*near*sqrt(near)+vec3(.046,.033,.020)*.90;
-	light += vec3(.132,.150,.132)*tubes*(1.-.88*figure(p,vec2(1.06,.775),1.1));
+	light += vec3(.132,.150,.132)*tubes*(1.-.88*shadow(p,vec2(1.05,.88),.170,-.04,.40));
 	light += vec3(.010,.014,.021)+vec3(.040,.058,.088)*2.6*storm_state.x*(1.15-p.y);
 	return light+vec3(.012,.0016,.0010)*clamp(room_power.w/32.,0.,1.);
 }
