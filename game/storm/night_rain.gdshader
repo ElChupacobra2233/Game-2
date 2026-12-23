@@ -5,8 +5,9 @@ render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled;
 // It all follows from the clock and from numbers the mesh carries.
 //
 // A shutter stands open for a fortieth of a second, so a drop is a line of
-// fifteen or twenty centimetres, as faint as the drop is thin. Lightning is
-// over before a drop has moved. Then it is a short dash and as bright as the sky.
+// fifteen or twenty centimetres, as faint as the drop is thin. A stroke of
+// lightning finds it in one place, as bright as the sky, and goes out while the
+// drop falls on: a short scratch that begins at once and trails away downwards.
 #include "res://storm/night.gdshaderinc"
 #include "res://storm/gust.gdshaderinc"
 #include "res://storm/strike.gdshaderinc"
@@ -16,6 +17,7 @@ varying vec3 lit;
 varying float body;
 varying flat float frame;	// Column and row of a burst, or less than 0 for a line.
 varying flat float blur;
+varying flat float spark;	// How much of its light is the stroke's.
 
 // Where it rains: under the north window near and far, west, south, and round
 // the lamps of the lot. West and north edge, then east and south.
@@ -37,6 +39,7 @@ void vertex() {
 	float strength = 0.;
 	frame = -1.;
 	blur = 0.;
+	spark = flash;
 	if (kind<BOXES) {
 		speed = 9.65-10.3*exp(-.6*size);
 		float tall = TALL[kind];
@@ -109,12 +112,12 @@ void vertex() {
 		float soft = RAIN_IRIS*max(0.,1.-far/20.)*mix(1.,.5,flash);
 		float width = sqrt(wide*wide+1.7*pixel*pixel+soft*soft);
 		float open = speed*RAIN_SHUTTER;
-		float dash = .016+.034*fract(CUSTOM0.x*71.7);
+		float dash = .065+.070*fract(CUSTOM0.x*71.7);
 		float long_ = mix(open,min(open,dash),flash)+soft+pixel;
 		vec3 side = normalize(cross(fall,look));
 		p += side*(corner.x*width)-fall*(corner.y*long_);
 		float smear = min(.6,.785*wide/open*(kind==8 ? 3. : RAIN_STREAM));
-		body = strength*wide/width*mix(smear,.85,flash);
+		body = strength*wide/width*mix(smear,1.15,flash);
 	} else {
 		float width = max(size,2.2*pixel);
 		blur = log2(1.+.5*RAIN_IRIS*max(0.,1.-far/20.)*mix(1.,.6,flash)/size*96.);
@@ -141,7 +144,8 @@ void fragment() {
 	if (frame<-.5) {
 		vec2 off = uv*2.-1.;
 		float x = 1.-off.x*off.x;
-		shape = x*x*1.6*(1.-smoothstep(.62,1.,abs(off.y)));
+		shape = x*x*1.6*(1.-smoothstep(mix(.62,.70,spark),1.,abs(off.y)));
+		shape *= mix(1.,exp2(-3.3*(1.-uv.y)),spark);
 	} else {
 		vec2 at = vec2(mod(frame,8.),floor(frame/8.));
 		shape = textureLod(burst,(at+clamp(uv,vec2(.02),vec2(.98)))/8.,max(blur,log2(max(1.,length(dFdx(uv))*128.)))).r;

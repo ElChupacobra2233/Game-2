@@ -110,19 +110,25 @@ def panels(sheet):
 
 
 def metal(sheet):
-    # Four lanes of extrusion, each with its two grooves, dull with oxide.
-    p = Paint(1.80,.24,300.,711,"8d918e",.36)
+    # Four lanes of extrusion, each with its two shallow grooves, dull with oxide.
+    # What the die has drawn along it is still there under the chalk.
+    p = Paint(1.80,.24,300.,711,"8a8d89",.40)
     n,m = p.cloud(.4,.01,1.4,(.25,1.)),p.cloud(.02,.002,1.)
-    p.colour *= (.62+.5*n+.12*(m-.5))[...,None]
-    p.lay(smooth(.42,.75,p.cloud(.16,.004,1.3))*.55,"6b6a62",.62)
-    p.lay(smooth(.66,.8,p.cloud(.014,.002,.9))*.5,"b9bab4",.7)		# White bloom of the oxide
+    drawn = p.cloud(.02,.002,1.1,(18.,1.))
+    p.colour *= (.60+.48*n+.05*(m-.5)+.13*(drawn-.5))[...,None]
+    p.lay(smooth(.40,.80,p.cloud(.22,.006,1.5))*.50,"67665e",.62)
+    p.lay(smooth(.52,.95,p.cloud(.10,.004,1.4))*.30,"a6a7a0",.66)		# White bloom of the oxide
     for i in range(4):
-        for d in (.014,.046):
-            g = pen_line(p,[(0.,.06*i+d),(1.8,.06*i+d)],.0045)
-            p.lay(g,"101010",.7,None,-.003); p.cavity *= 1.-.8*g
-        p.lay(np.exp(-np.minimum(np.abs(p.Y-.06*i),np.abs(p.Y-.06*(i+1)))/.004)*.5,"c3c5c1",.26)
-    p.lay(p.scratch(60,.12,.0008,0.,.12,(80,220))*.5,"c4c6c2",.3)
-    p.lay(p.runs([(p.rng.random()*1.8,p.rng.random()*.24,p.rng.uniform(.2,.8)) for _ in range(20)],.05,.004)*.3,"2c2a24",.6)
+        for d,deep in ((.0145,.85),(.0455,.50)):
+            g = pen_line(p,[(0.,.06*i+d),(1.8,.06*i+d)],.0026)
+            dust = np.exp(-((p.Y-.06*i-d)/.0042)**2)
+            p.lay(dust*(.25+.6*n)*deep*.55,"3b3830",.62)
+            p.lay(g*deep,"24221e",.66,None,-.0016*deep); p.cavity *= 1.-.5*g*deep
+        # The edges have kept their dirt, only hands and hinges have cleaned some.
+        rim = np.exp(-np.minimum(np.abs(p.Y-.06*i),np.abs(p.Y-.06*(i+1)))/.0035)
+        p.lay(rim*(.55-.5*smooth(.55,.8,n)),"4c4b45",.52)
+    p.lay(p.scratch(60,.12,.0008,0.,.12,(80,220))*.35,"aeb0aa",.34)
+    p.lay(p.runs([(p.rng.random()*1.8,p.rng.random()*.24,p.rng.uniform(.2,.8)) for _ in range(26)],.05,.005)*.30,"322f27",.6)
     sheet.place("bar",p,1.)
     p = Paint(1.02,1.26,200.,712,"7b7e7a",.42)
     # Tread plate with the river's first cupful on it, needles and boot marks.
@@ -636,6 +642,35 @@ def trace(rows,where,sheet):
     return near,sodium.mean(-1)
 
 
+def boards(q):
+    """The middle of the flat piece each triangle belongs to, and for each piece
+    of two the corners: on the seam in the one and in the other, then the two
+    that lie across from it."""
+    t = q.reshape(-1,3,3)
+    flat = np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0])
+    flat /= np.linalg.norm(flat,axis=1,keepdims=True)
+    middle,halves,k = t.mean(1),[],0
+    while k<len(t)-1:
+        same = [(i,j) for i in range(3) for j in range(3) if np.abs(t[k,i]-t[k+1,j]).max()<1e-6]
+        if len(same)==2 and flat[k]@flat[k+1]>.9999:
+            (a,c),(b,d) = same
+            middle[k] = middle[k+1] = (t[k,a]+t[k,b])*.5
+            halves.append((3*k+a,3*k+b,3*k+3+c,3*k+3+d,3*k+3-a-b,3*k+6-c-d))
+            k += 1
+        k += 1
+    return middle,np.array(halves,int).reshape(-1,6)
+
+
+def level(light,halves):
+    """One slope of light over both halves of a board. Anything else shows the
+    seam between them as a ruled line from corner to corner."""
+    a,b,c,d,e,f = halves.T
+    one,two = (light[a]+light[c])*.5,(light[b]+light[d])*.5
+    twist = (one+two-light[e]-light[f])*.25
+    light[a] = light[c] = one-twist; light[b] = light[d] = two-twist
+    light[e] += twist; light[f] += twist
+
+
 TUBE = 2.2		# Radiance of the tube behind the signs, where the panel under it has one.
 
 
@@ -669,9 +704,11 @@ def main():
     for k in box.parts:
         q,n,t,uv,colour,data = rows[k]
         # The corners of a board lie under its frame. Ask a hand's breadth inside.
-        middle = q.reshape(-1,3,3).mean(1).repeat(3,0)-q
+        middle,halves = boards(q)
+        middle = middle.repeat(3,0)-q
         far = np.linalg.norm(middle,axis=1,keepdims=True)
         light,_ = shade.sky(q+shift[k]+middle*np.where(far>.12,np.minimum(.4,.07/np.maximum(far,1e-6)),0.),n,2.2,48)
+        level(light,halves)
         places = np.full((len(q),2),.0)
         if k in still: places = where[at:at+len(q)]; at += len(q)
         part = Loose(q,n,t,uv,np.c_[colour[:,:3],colour[:,3]*light],np.c_[places[:,0],1.-places[:,1]])

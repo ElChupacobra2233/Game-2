@@ -98,7 +98,7 @@ def flasher(m):
 
 def gauge(m):
     """The staff in feet. The plate is as wide and as tall as its picture."""
-    m.pose(LOT_GAUGE,turn(.054))
+    m.pose(LOT_GAUGE,turn(.054,-.018,.043))		# The plough has left it out of plumb.
     w,h = lot_paint.PLATE
     roll = .0045
     x = np.r_[-w*.5,-w*.5+roll*.4,np.linspace(-w*.5+roll,w*.5-roll,7),w*.5-roll*.4,w*.5]

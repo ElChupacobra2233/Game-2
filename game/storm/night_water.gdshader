@@ -154,7 +154,7 @@ void fragment() {
 	float texel = far/focal*.5;	// What one ray can tell apart.
 	// A pixel reaches much farther into the distance than to the side. What is
 	// lost between the rows there is sheen, not sparks.
-	float blur = texel*pow(clamp(far/high,1.,30.),.62);
+	float blur = 1.3*texel*pow(clamp(far/high,1.,30.),.62);
 	mat4 lens = PROJECTION_MATRIX*VIEW_MATRIX;
 	mat4 back = INV_VIEW_MATRIX*INV_PROJECTION_MATRIX;
 	vec3 up = vec3(0.,1.,0.);
@@ -227,8 +227,10 @@ void fragment() {
 	// The rain is rougher the more of its rings one can tell apart.
 	rough.w *= 1.+1.6*close;
 	vec4 amp = sqrt(rough);
-	vec4 lod = max(vec4(0.),log2(vec4(blur)/vec4(.025,.00703,.00199,.003125)));
-	float lost = .5*dot(rough,1.-flood_kept(blur));
+	// While the shutter is open the finest of them run on by half their length.
+	vec4 lod = max(vec4(0.),log2(blur*vec4(1.,1.,1.5,1.5)/vec4(.025,.00703,.00199,.003125)));
+	vec4 kept = vec4(flood_kept(blur).xy,flood_kept(1.5*blur).zw);
+	float lost = .5*dot(rough,1.-kept);
 	// Half of that still comes to the eye wave by wave, as level streaks.
 	float streak = sqrt(.9*lost);
 	lost = .5*lost+.0004;
@@ -238,7 +240,7 @@ void fragment() {
 	// the calmer that is.
 	float foot = 2.*texel*clamp(far/high,1.,30.);
 	float keep = 1./sqrt(1.+foot*foot/.0022);
-	float evened = (1.-keep*keep)*(.5*dot(rough.zw,flood_kept(blur).zw)+.56*streak*streak);
+	float evened = (1.-keep*keep)*(.5*dot(rough.zw,kept.zw)+.56*streak*streak);
 
 	// What stands in the water raises a rim, and sends waves back.
 	vec2 bend = vec2(0.);
@@ -303,9 +305,16 @@ void fragment() {
 			white += .55*min(1.,.0013/edge)*exp(-off*off)*close;
 		}
 	}
-	// The line where the water meets whatever stands up out of it here.
+	// The wall of a ring turns so fast that one pixel holds many slopes. Its light
+	// is a bent line then, and no row of dots.
+	vec2 bent_x = dFdx(bend);
+	vec2 bent_y = dFdy(bend);
+	lost += min(.22*(dot(bent_x,bent_x)+dot(bent_y,bent_y)),.03);
+	// The line where the water meets whatever stands up out of it here. It climbs
+	// higher in one place than beside it, or it would be a ruled one.
 	// The picture stands on its head in this renderer, and the projection says so.
-	float lift = max(1.2*far/focal,.0075);
+	float climb = .5+.5*sin(dot(p.xz,vec2(23.,-31.))+2.1*TIME+1.7*sin(dot(p.xz,vec2(61.,47.))-1.3*TIME));
+	float lift = max(1.2*far/focal,.0075)*(.6+2.*climb);
 	vec2 over = vec2(0.,sign(PROJECTION_MATRIX[1][1])*lift*focal/(far*VIEWPORT_SIZE.y));
 	vec4 above = back*vec4((SCREEN_UV+over)*2.-1.,textureLod(deep,SCREEN_UV+over,0.).r*2.-1.,1.);
 	vec3 wall = above.xyz/above.w;
@@ -362,14 +371,11 @@ void fragment() {
 	}
 	if (porch>0.) FLOOD_LAMP(PORCH_AT,PORCH_LAMP,porch*storm_state.y)
 	if (p.x<-3. && abs(p.z)<6.) {
-		// The panel looks down, so it is bright from the foot of the box and thin
-		// from the window.
-		vec3 down = normalize(BOX_PANEL-p);
-		FLOOD_LAMP(BOX_PANEL,BOX_COLD,.25*BOX_FACE*max(0.,down.y)*box_open(p))
-		// The number over the door stands on its head in front of the step.
+		// The number over the door stands on its head in front of the step. Of the
+		// panel in the box nothing gets past the glass that could show out here.
 		int number = lit;
-		FLOOD_LAMP(BOX_NUMBER,BOX_COLD,.24*BOX_SIGN*max(0.,normalize(p-BOX_NUMBER).x))
-		if (lit>number) edge[number].z = .0013;
+		FLOOD_LAMP(BOX_NUMBER,BOX_COLD,1.1*BOX_SIGN*max(0.,normalize(p-BOX_NUMBER).x))
+		if (lit>number) edge[number].z = .0026+.22*dot(rough.zw,kept.zw);
 		if (payphone>0.) FLOOD_LAMP(BOX_RINGER,BOX_AMBER,payphone)
 	}
 
@@ -429,6 +435,7 @@ void fragment() {
 	vec3 sum = vec3(0.);
 	vec3 glint = vec3(0.);
 	vec2 area = vec2(0.);
+	vec2 tips = vec2(0.);
 	for (int k=0; k<3; k++) {
 		vec2 corner = k==0 ? vec2(upper) : (k==1 ? vec2(1.,0.) : vec2(0.,1.));
 		float weight = k==0 ? abs(f.x+f.y-1.) : (k==1 ? mix(f.x,1.-f.y,upper) : mix(f.y,1.-f.x,upper));
@@ -500,6 +507,8 @@ void fragment() {
 		// thing is, the wider the ripples that no ray has seen tear it apart.
 		float off = found.z>0. ? found.z : 60.;
 		float torn = .9*calm*focal*off/(off+far);
+		// Crowns against the sky are so finely cut that this shows in them first.
+		torn *= 1.+1.4*smoothstep(.08,.26,r.y);
 		// The picture has one size only. Where those ripples would blur it, and
 		// beyond its edge, the wood and the sky over it are worked out. Or else each
 		// ray brings home another needle, and the water glitters like foil.
@@ -521,7 +530,8 @@ void fragment() {
 		vec3 body = matt*(1.-.72*here)*(night_dome(normalize(vec3(-soft.x,1.,-soft.y)))+max(level_-east*(soft.x+bend.x*catch_)-south*(soft.y+bend.y*catch_),level_*.10));
 		vec3 seen = (mirror*fresnel+body*(1.-fresnel)+PANES*(pane*catch_light(-dot(slope-.65*wind_,sill))))*show;
 		for (int i=0; i<lit; i++) {
-			vec2 miss = need[i]-slope;
+			// A sign is as wide as a ripple shows of it, and the finest leave it whole.
+			vec2 miss = need[i]-(edge[i].z>0. ? mix(slope,wave+bend,.7) : slope);
 			float past = 1.-smoothstep(0.,1.,(edge[i].x+dot(slope,vec2(1.1,-.7)))/edge[i].y);
 			// The middle of a glint is white hot, and its edge runs out over the slope.
 			float width = lost+edge[i].z;
@@ -529,14 +539,20 @@ void fragment() {
 			glint += power[i]*(weight*past*(1.8*exp(-1.5*off_)+.133*exp(-off_/6.))/(2.*NIGHT_PI*width));
 		}
 		sum += seen*weight;
+		tips += slope*weight;
 		area += vec2(show,max(turned(w.y-dot(w.xz,slope),sigma),1e-5))*weight;
 	}
 	vec3 seen = min(sum/area.x+glint/area.y,vec3(24.));
 	seen = mix(seen,(FOAM+.02)*light,clamp(foam*.55+white*.42+coil*.38,0.,.9));
 	// Water climbs a hair up whatever stands in it, and that edge finds a lamp or
 	// the sky wherever it is.
+	// It shows where a ripple leans it towards the eye, and is gone beside that.
+	// Three millimetres of it are less than a pixel from a few steps on. What it
+	// climbs hides the sky beyond, and of the sky overhead it returns very little.
 	vec2 front = normalize(v.xz);
-	seen += max(rim,0.)*(night_deck(normalize(vec3(-v.x,.22,-v.z)))*.24+max(level_*.5+east*front.x+south*front.y,vec3(0.))*.17+PANES*(pane*.12));
+	float wag = .5+.5*sin(dot(p.xz,vec2(83.,-59.))-3.1*TIME+2.6*sin(dot(p.xz,vec2(29.,43.))+1.7*TIME));
+	rim *= clamp(.08+1.15*wag*wag-6.*dot(tips,front),0.,1.6)*min(1.,.0032*focal/far);
+	seen += max(rim,0.)*(night_deck(normalize(vec3(.4*v.x,1.,.4*v.z)))*.08+max(level_*.5+east*front.x+south*front.y,vec3(0.))*.17+PANES*(pane*.12));
 	seen = mix(seen,BARK*light+night_deck(reflect(-v,up))*.02,clamp(litter*.9,0.,.9));
 	// Warm lamps on brown water. What is left of them in the dark is grey.
 	float warm = max(gate,(1.-smoothstep(-6.,-3.6,p.x))*smoothstep(-9.,-5.,p.z));
