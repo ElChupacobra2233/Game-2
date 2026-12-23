@@ -394,36 +394,22 @@ def frame():
 
 def lane():
     """The lane to Kit's house. Nobody printed it: it goes over the finished sheet
-    with the pen that wrote "you are here". Its strokes take their colours from
-    those of the print, so every dot beside them stays as it was."""
-    path = printshop.OUT/"map.png"
-    with Image.open(path) as im:
-        plate = im.copy()
-    page = Sheet(plate.size)
-    page.img = plate.convert("RGB")
-    pen = lambda width,*points: page.drag(points,BLUE,"ball",width)
-    pen(4,(1431,1341),(1443,1346),(1458,1346),(1473,1347),(1488,1352),(1505,1353),(1521,1357),(1535,1364),(1552,1367),(1567,1373),(1583,1381),(1601,1387))
-    pen(4,(1433,1343),(1445,1345),(1459,1348),(1474,1348),(1489,1352))     # The ball would not roll at first.
-    # The house, a line at a time.
-    pen(4,(1602,1366),(1603,1380),(1604,1396))
-    pen(4,(1594,1371),(1609,1356),(1624,1343))
-    pen(4,(1622,1342),(1636,1355),(1651,1371))
-    pen(4,(1645,1367),(1645,1381),(1644,1395))
-    pen(4,(1600,1395),(1622,1394),(1648,1396))
-    pen(3,(1617,1394),(1618,1380),(1623,1378),(1628,1381),(1628,1394))
-    page.label(1528,1304,"me",60,"kit",BLUE,angle=3)
-    pen(4,(1562,1314),(1579,1319),(1593,1330),(1601,1347))
-    pen(4,(1588,1340),(1602,1349),(1605,1332))
-    if plate.mode != "P":
-        page.img.save(path,compress_level=2)
-        return
-    dots,inks = np.array(plate),np.reshape(plate.getpalette(),(-1,3))
-    after = np.asarray(page.img)
-    wet = (after != np.asarray(plate.convert("RGB"))).any(2)
-    dots[wet] = np.square(after[wet][:,None].astype(int)-inks).sum(2).argmin(1)
-    signed = Image.frombytes("P",plate.size,dots.tobytes())
-    signed.putpalette(plate.getpalette())
-    signed.save(path,optimize=True)
+    with the pen that wrote "you are here"."""
+    def write(page):
+        pen = lambda width,*points: page.drag(points,BLUE,"ball",width)
+        pen(4,(1431,1341),(1443,1346),(1458,1346),(1473,1347),(1488,1352),(1505,1353),(1521,1357),(1535,1364),(1552,1367),(1567,1373),(1583,1381),(1601,1387))
+        pen(4,(1433,1343),(1445,1345),(1459,1348),(1474,1348),(1489,1352))     # The ball would not roll at first.
+        # The house, a line at a time.
+        pen(4,(1602,1366),(1603,1380),(1604,1396))
+        pen(4,(1594,1371),(1609,1356),(1624,1343))
+        pen(4,(1622,1342),(1636,1355),(1651,1371))
+        pen(4,(1645,1367),(1645,1381),(1644,1395))
+        pen(4,(1600,1395),(1622,1394),(1648,1396))
+        pen(3,(1617,1394),(1618,1380),(1623,1378),(1628,1381),(1628,1394))
+        page.label(1528,1304,"me",60,"kit",BLUE,angle=3)
+        pen(4,(1562,1314),(1579,1319),(1593,1330),(1601,1347))
+        pen(4,(1588,1340),(1602,1349),(1605,1332))
+    printshop.over("map",write)
 
 def render():
     terrain()

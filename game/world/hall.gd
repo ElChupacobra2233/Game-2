@@ -142,8 +142,8 @@ func flood(root: Node3D, wet: Array, shown: Array) -> Node:
 func drive(storm: Vector4, contact: Vector4, lamp: bool, duty: float, annex: float, dazzled := 0.) -> void:
 	var mains := storm.w>0.
 	var dim := 1.-DAZZLE*dazzled
-	var room := (LAMP*(ROOM.x if lamp and mains else 0.)+TUBES*ROOM.y*duty+STANDBY*(ROOM.z if duty<=0. else 0.))*dim
-	sources = Vector4(1.+(GLASS.y*storm.x+GLASS.z*storm.z)/GLASS.x,float(mains),float(lamp and mains),duty)
+	var room := (LAMP*(ROOM.x if lamp else 0.)+TUBES*ROOM.y*duty+STANDBY*(ROOM.z if duty<=0. else 0.))*dim
+	sources = Vector4(1.+(GLASS.y*storm.x+GLASS.z*storm.z)/GLASS.x,float(mains),float(lamp),duty)
 	var calm := (GLASS.x+GLASS.y*storm.x)*dim
 	var whole := calm+GLASS.z*storm.z
 	var next := Vector4(whole,CAGE*dim if mains else 0.,calm/whole,annex*dim)

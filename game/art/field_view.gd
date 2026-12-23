@@ -61,8 +61,8 @@ var stick:=Vector2.ZERO
 var wheel:=.0
 var keys:Dictionary={}
 var hotspots:Array[Rect2]=[]
-## The night that leaves the station has no crossings, and T asks the man on the
-## loudspeaker there. Both set by the host.
+## The night that leaves the station has no crossings and no tin bus, and T asks the
+## man on the loudspeaker there. Both set by the host.
 var crossings := true:
 	set(on):
 		crossings = on
@@ -105,7 +105,7 @@ func _arrange() -> void:
 	for i in range(WIDTHS.size()-1,-1,-1):
 		var width:float=WIDTHS[i]
 		if i==0: width=clampf(wide,width,172.)
-		if i==4 and not crossings: width=0.
+		if i in [1,4] and not crossings: width=0.
 		right-=width
 		hotspots.push_front(Rect2(15. if i==0 else right,11,width,42))
 	queue_redraw()
@@ -410,6 +410,7 @@ func _hit_bar(screen:Vector2) -> int:
 	return -1
 
 func _bus_hit(screen:Vector2) -> bool:
+	if not survey.bus.visible: return false
 	var local:=survey.bus.global_transform.affine_inverse()
 	var eye:=local*camera.project_ray_origin(screen)
 	var ray:=local.basis*camera.project_ray_normal(screen)
@@ -485,7 +486,7 @@ func _mouse(event:InputEventMouse) -> bool:
 ## marks as well, and then the bar says so.
 func _interact_key() -> int:
 	var use:int = settings.get("keys_map",{}).get("use",KEY_E)
-	return KEY_ENTER if use in [KEY_SPACE,KEY_Q,KEY_T,KEY_M,KEY_H] else use
+	return KEY_ENTER if use in [KEY_SPACE,KEY_Q,read_key,KEY_M,KEY_H] else use
 
 func handle(event:InputEvent) -> bool:
 	if not camera: return false
@@ -521,7 +522,7 @@ func handle(event:InputEvent) -> bool:
 	elif key==KEY_SPACE or pad==JOY_BUTTON_RIGHT_SHOULDER: _command("map")
 	elif crossings and (key==KEY_Q or pad==JOY_BUTTON_DPAD_UP): _command("crossings")
 	elif key==read_key or pad==JOY_BUTTON_Y: _command("text")
-	elif key==KEY_M or pad==JOY_BUTTON_X: _command("bus")
+	elif crossings and (key==KEY_M or pad==JOY_BUTTON_X): _command("bus")
 	elif key in [KEY_ENTER,KEY_KP_ENTER] or pad==JOY_BUTTON_A: _command("mark")
 	elif key in [KEY_EQUAL,KEY_PLUS,KEY_KP_ADD] or pad==JOY_BUTTON_DPAD_RIGHT: _zoom(.15)
 	elif key in [KEY_MINUS,KEY_KP_SUBTRACT] or pad==JOY_BUTTON_DPAD_LEFT: _zoom(-.15)
@@ -572,8 +573,11 @@ func _labels() -> Array:
 	var second:="X" if use_pad else "M"
 	var mark:=first+("  Place" if held else "  Mark")
 	var bus:=second+("  Drop bus" if held else "  Move bus")
-	if use_pad: return [mark,bus,"RS  Zoom","RB  Road index","↑  Crossings","Y  Read","B  Back"]
-	return [mark,bus,"Wheel  Zoom","Space  Index","Q  Crossings",Keys.name_of(read_key)+"  Read","Esc  Back"]
+	# In the new night Space first goes to whoever is speaking, so the button names no key.
+	var index:=("RB  " if use_pad else "")+"Wall map"
+	if crossings: index="RB  Road index" if use_pad else "Space  Index"
+	if use_pad: return [mark,bus,"RS  Zoom",index,"↑  Crossings","Y  Read","B  Back"]
+	return [mark,bus,"Wheel  Zoom",index,"Q  Crossings",Keys.name_of(read_key)+"  Read","Esc  Back"]
 
 func _draw() -> void:
 	if not camera: return

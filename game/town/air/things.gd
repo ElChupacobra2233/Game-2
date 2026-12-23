@@ -21,6 +21,9 @@ class Sheet:
 		return all.has(name)
 	static func patch(name: String) -> Array: return all[name] if has(name) else all["steel"]
 
+## The sheets go with the last place under the open sky.
+static func clear() -> void: _coat = null
+
 static func put(air, parent: Node3D, form: Form, label: String) -> MeshInstance3D:
 	# From afar the head lamps find a sign before they find the road.
 	if not _coat: _coat = air.solid(SHEETS,false,{"film_gain":9.})

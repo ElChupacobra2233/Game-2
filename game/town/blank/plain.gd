@@ -50,7 +50,7 @@ func use(what: String) -> bool:
 
 func goal() -> String: return "" if _about().has("things") else _step().get("goal","")
 
-## What there is to do now. For the test.
-func open_steps() -> Array:
+## What a player does here now, for the test of the whole night (tools/town/host/bot.gd).
+func solve() -> Array:
 	var step := {} if _about().has("things") else _step()
-	return [step.id] if step else []
+	return ["use "+step.id] if step else []
