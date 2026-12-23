@@ -12,6 +12,7 @@ uniform bool reduced = false;
 uniform float distortion = 0.045;
 uniform bool powerless = false;
 uniform bool desk = false;		// CAM 03: the lamp on the desk stops the lens down.
+uniform float gain = 1.55;		// How far the lens of any other camera is open.
 global uniform vec4 room_power;
 const float CELL = 1./640.;
 float hash(vec2 p) {
@@ -65,7 +66,7 @@ void fragment() {
 			// behind every edge.
 			float burn = smoothstep(mix(.60,.24,lit),mix(.95,.60,lit),.16*here+.17*(before+after)+.25*(left+right));
 			signal = max(signal+.16*cheap*(signal-left),0.);
-			lum = pow(signal*mix(mix(1.55,6.,dark),2.05,lit),mix(1.,1.38,lit))+burn*mix(.25,1.2,lit);
+			lum = pow(signal*mix(mix(gain,6.,dark),2.05,lit),mix(1.,1.38,lit))+burn*mix(.25,1.2,lit);
 			lum = 1.04*lum/pow(1.+lum*lum*lum,.33333);
 			lum += (noise-.47)*mix(mix(.105,.16,dark),.028,smoothstep(0.,.5,lum))*(reduced ? .62 : 1.);
 			lum += .05*tracking*noise;
@@ -78,7 +79,7 @@ void fragment() {
 		// The lamp on the desk in the glass of the set, and the grease it finds.
 		vec3 grime = texture(wear,glass*vec2(.83,.62)+.3).rgb;
 		vec2 q = (glass-vec2(.31,-.33))/vec2(.17,.105);
-		tube += vec3(1.,.80,.52)*clamp(room_power.x/.9,0.,1.2)*exp(-dot(q,q))*(.020+.050*smoothstep(.40,.78,grime.b));
+		tube += vec3(1.,.80,.52)*clamp(room_power.x/.9,0.,1.2)*exp(-dot(q,q))*(.014+.040*smoothstep(.40,.78,grime.b));
 		tube += vec3(.010,.012,.012)*smoothstep(.45,.75,grime.g);
 		seen = mix(seen,tube,shown);
 	}
