@@ -18,6 +18,7 @@ Plan in metres and what stands where: `game/town/school/plan.gd`. Rules, state a
                                          Lists: shots_out shots_near shots_hall shots_rooms shots_owen shots_carry
     tools/town/school/whole.sh ENDING    5 min   the whole night headless, the school real, the rest gray rooms
                                          SAVES as second word: a load at every step. EARLY=1, SECOND=1, UNTIL=house: see whole.gd
+    ENDING=shut FPS=30 tools/town/host/run.sh bot.gd 900    2 min   the shared bot, with solve.gd here for the school. The rest gray
     tools/town/school/memory.sh [PLACE]  25 s    every texture that is loaded, biggest first
     tools/town/school/listen.sh OUT      5 min   walks through the school in real time, records, common/hear.py judges
 

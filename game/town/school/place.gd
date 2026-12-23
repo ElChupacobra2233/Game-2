@@ -130,10 +130,12 @@ func _set_out() -> void:
 	elif not live and _hum>=0:
 		stop(_hum); _hum = -1
 
-func enter(_way: String) -> Dictionary:
+func enter(way: String) -> Dictionary:
+	# The truck is the only way here. Anybody else is on foot in the yard, before the front.
+	var truck := way=="ride>school"
 	if town.sound: town.sound.rain("rain_open","rain_in_school")
 	mouth("loudspeaker",SPEAKER); mouth("door",Plan.CUPBOARD[2]+Vector3(.3,0.,0.))
-	return {"at":Plan.TRUCK+Vector3(0,.02,-1.6),"yaw":0.,"pitch":0.}
+	return {"at":Plan.TRUCK+(Vector3(0,.02,-1.6) if truck else Vector3(0,.02,-2.2)),"yaw":0.,"pitch":0.}
 
 func use(id: String) -> bool:
 	_still = 0.
