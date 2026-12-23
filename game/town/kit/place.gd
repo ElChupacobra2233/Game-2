@@ -518,8 +518,7 @@ func goal() -> String:
 	return "Do what you heard yourself do. The gate first."
 
 func hints() -> Array:
-	if night.has("kit_done"): return []
-	if _on_landing(): return [""]
+	if night.has("kit_done") or _on_landing(): return [""]		# Only the pipe knocks.
 	return ["kitchen_1","kitchen_2"]
 
 # Every frame. -------------------------------------------------------------------
