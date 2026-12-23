@@ -1,5 +1,7 @@
 shader_type spatial;
 #define ROOM_OWN_VERTEX
+#define DESK_PANES 2.2
+#define DESK_HAZE .9
 #include "res://desk/desk_light.gdshaderinc"
 #include "res://desk/tap_shade.gdshaderinc"
 
@@ -107,9 +109,9 @@ void fragment() {
 	if (clasp>0. && dot(fingers,fingers)<.005) cavity *= 1.-clasp*coverage(fingers);
 	cavity *= tap_shade(room_position);
 
-	vec3 coat = red ? vec3(.235,.0165,.0105) : vec3(.455,.365,.235);
+	vec3 coat = red ? vec3(.136,.0172,.0117) : vec3(.455,.365,.235);
 	if (computer) coat = brown ? vec3(.125,.085,.045) : vec3(.36,.285,.175);
-	if (lead) coat = red ? vec3(.165,.0095,.0075) : vec3(.36,.245,.125);
+	if (lead) coat = red ? vec3(.116,.0146,.0102) : vec3(.36,.245,.125);
 	if (iron) coat = rim ? vec3(.36,.30,.20) : vec3(.055,.047,.038);
 	// Moulded colour is even. Ageing, not paint, gives it slow drifts.
 	coat *= (enamel && red) ? .90+.20*finish.g : .80+.42*finish.g;
@@ -119,9 +121,9 @@ void fragment() {
 	float exposure = finish.r+.12*curve+(red?.06:.03)*foot-.09*worn;
 	float chips = lead ? 0. : smoothstep(.57,.67,exposure);
 	float rub = lead ? 0. : smoothstep(.42,.62,exposure);
-	vec3 bare = red ? vec3(.30,.105,.065) : vec3(.30,.215,.125);
+	vec3 bare = red ? vec3(.26,.105,.075) : vec3(.30,.215,.125);
 	if (iron) bare = vec3(.34,.27,.17);
-	coat = mix(coat,bare,.50*chips+.06*rub);
+	coat = mix(coat,bare,(red ? .28 : .50)*chips+.06*rub);
 	// Dirt stays in the seams, lint and skin settle on what faces up.
 	float seam = smoothstep(.12,.9,recess);
 	coat *= mix(vec3(1.),vec3(.40,.32,.25),seam*.80);
@@ -131,15 +133,20 @@ void fragment() {
 	// Palms keep the handle clean and greasy. Nobody wipes behind the hook.
 	float grease = marks.grease*(grip ? .55+.65*worn : .85);
 	float film = clamp(.50*ring*(.45+.55*finish.b)+.30*seam+.38*nook*shelf,0.,.7);
-	coat = mix(coat,red?vec3(.185,.125,.090):vec3(.235,.185,.125),film*(enamel?.55:.30));
-	coat = mix(coat,coat*.90+vec3(.010,.007,.004),grease);
+	coat = mix(coat,red?vec3(.095,.040,.028):vec3(.235,.185,.125),film*(enamel?.45:.30));
 
 	float rough = lead ? .27 : (red ? .175 : .235);
 	if (computer) rough = brown ? .48 : .43;
 	if (iron) rough = rim ? .28 : .40;
-	rough += .13*(finish.b-.42)+.24*chips+.07*rub+.13*recess+.30*film;
-	rough += grease*((computer || iron) ? -.10 : .21)-.045*worn;
+	rough += (enamel ? .05 : .13)*(finish.b-.42)+.24*chips+.07*rub+.13*recess+.30*film;
+	// Grease has no colour of its own. It only takes the edge off a reflection.
+	rough += grease*((computer || iron) ? -.10 : .10)-.045*worn;
+	// Nobody has ever wiped the upright sides. They went dull with the dust.
+	if (enamel && !grip) rough += .22*smoothstep(.45,.85,length(room_normal.xz));
 	float dust = lead ? .010*(.4+marks.dust) : marks.dust*(.012+.085*shelf*(.40+.85*nook))*(1.-.80*worn)+.05*film*marks.dust;
+	// Under the receiver the slope is never wiped. Its dust lies evenly and
+	// thins out down to where the wrist rubs over the edge.
+	if (enamel && red && !grip) dust += .050*smoothstep(.030,.092,at.y)*smoothstep(.15,.6,shelf)*(.75+.5*finish.b)*(1.-.6*ring);
 
 	float height = (finish.a-.5)*(lead ? .000024 : (computer ? .00020 : .000050));
 	vec3 n = relief(NORMAL,VERTEX,height);

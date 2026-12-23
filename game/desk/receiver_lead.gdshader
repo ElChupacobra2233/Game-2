@@ -68,5 +68,5 @@ void vertex() {
 }
 
 void fragment() {
-	ROOM_SURFACE(red?vec3(.165,.0095,.0075):vec3(.36,.245,.125),.27,0.,occlusion,vec3(0.))
+	ROOM_SURFACE(red?vec3(.116,.0146,.0102):vec3(.36,.245,.125),.27,0.,occlusion,vec3(0.))
 }

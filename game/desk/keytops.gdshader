@@ -28,7 +28,9 @@ void fragment() {
 	vec3 plastic = red ? vec3(.815,.727,.587) : vec3(.672,.594,.468);
 	vec3 print = texture(logos,UV).rgb;
 	// The red set has plain caps of one colour, moulded right through.
-	if (red) print = mix(vec3(.045,.040,.034),plastic,smoothstep(.16,.44,print.g));
+	// The print is black on white in the sheet, so what a mip leaves of a thin
+	// stroke is its share of the pixel. Take it as that and nothing wears away.
+	if (red) print = mix(vec3(.045,.040,.034),plastic,smoothstep(.10,.72,print.g));
 	vec3 dye = room_linear(mix(plastic,print,pad)*(red?.94:.90));
 	// Which caps are used most shows in their colour, never in their print.
 	float busy = clamp(polish.b*1.5-.25,0.,1.);

@@ -23,6 +23,9 @@ const float DESK_LENS_SIZE = .08;
 const vec3 DESK_WOOD = vec3(.150,.078,.040);
 const vec3 DESK_BOND = vec3(.50,.45,.35);
 const vec3 DESK_GREY = vec3(.30,.255,.20);
+#ifndef DESK_HAZE
+#define DESK_HAZE .30
+#endif
 
 varying float desk_dust;		// Share of the face hidden by dust from here.
 varying vec3 desk_lines;		// Double angle and strength of the hair lines.
@@ -106,7 +109,7 @@ vec4 desk_near(vec3 p, vec3 n, vec3 r, float a, float tall) {
 	vec4 lamp = textureLod(room_faces,uv,0.);
 	vec4 share = textureLod(room_shares,uv,0.);
 	share = share*share*share*ROOM_FACE_SCALE;
-	lit += DESK_WOOD*(ROOM_LAMP*lamp.rgb*lamp.rgb*lamp.rgb*ROOM_FACE_LAMP*room_power.x
+	lit += DESK_WOOD*(ROOM_LAMP*lamp.rgb*lamp.rgb*lamp.rgb*ROOM_FACE_LAMP*room_power.x*room_pool(at).y
 			+ROOM_TUBES*room_power.y*share.x+ROOM_SKY*room_power.z*share.y+ROOM_EXIT*room_power.w*share.z
 			+ROOM_ALERT*room_glow.x*share.w);
 	return vec4(lit,on);
@@ -200,6 +203,11 @@ RoomSurface desk_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3
 				+room_polish(room_position,normalize(r-wide*.33),across_room,open,light.toward);
 		toward *= .33333;
 	}
+#ifdef DESK_PANES
+	// A polished moulding shows the panes as bright as the light they give, and
+	// its haze draws them out to a streak.
+	toward.z = toward.z*DESK_PANES+.45*light.toward.z;
+#endif
 	vec3 ruby = vec3(0.);
 	if (room_glow.x>4.) {
 		vec3 to = DESK_LENS-room_position;
@@ -279,6 +287,9 @@ void light() {
 			float bowl = room_facet(nh,min(1.,a+(torch ? .06 : .16)));
 			shape = min(mix(bulb,bowl,.42),42.);
 		}
+		// Thirty years of cloth and sleeves left a haze round every highlight. It
+		// is wide enough to tell the shape of a face that shows no lamp at all.
+		shape += DESK_HAZE*desk_sheen*room_facet(nh,.33);
 		// A hair line throws light in a fan across itself and none along.
 		// Only the lines that lie across the way to the lamp light up.
 		if (desk_sheen>0.) {
@@ -292,7 +303,15 @@ void light() {
 		}
 		float shade = .5/(max(lit,.02)*mix(nv,1.,a)+nv*mix(max(lit,.02),1.,a));
 		vec3 fresnel = room_mirror+(1.-room_mirror)*pow(1.-clamp(dot(to,h),0.,1.),5.);
-		vec3 sum = (room_base*.318309886+fresnel*shape*shade)*lit*(1.-desk_dust);
+		vec3 gloss = fresnel*shape*shade;
+		if (!torch) {
+			// The shade hides the bulb from what stands outside of the pool, but
+			// not the lit enamel of its mouth.
+			float pool = room_pool(room_position).x;
+			falling *= pool;
+			gloss *= mix(1.,1./pool,.35);
+		}
+		vec3 sum = (room_base*.318309886+gloss)*lit*(1.-desk_dust);
 		// A grain of dust has a lit side however low the lamp stands, and
 		// glows when the lamp is behind it.
 		float past = max(0.,-dot(to,VIEW));
