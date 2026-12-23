@@ -30,6 +30,7 @@ const WEATHERED := {
 	"void":["060708",{"rough":.9,"rain":0.}]}
 const CHART := Vector3(-1.415,1.56,-7.02)
 # Lamps of the rooms, as plan.py groups them.
+const People := preload("res://town/people/people.gd")
 enum {OIL,HER_LAMP,HEADLIGHT,NIGHT}
 const TRUCK := Vector3(0,0,17.72)
 const LENS := Vector3(.72,.93,-2.47)		# the good one
@@ -94,7 +95,8 @@ func build() -> void:
 	_kitchen()
 	_parlor()
 	_upstairs()
-	_alice = _set.get_node("alice")
+	# A hem and two slippers. There is no more of her.
+	_alice = People.hem(self,Vector3(-2.16,FLOOR+HEM*RISE,FOOT+(HEM-.5)*TREAD-.02),PI,{"solid":false})
 	_names()
 	room(Vector3(-.5,1.6,-3.9),Vector3(4.8,2.6,7.8),.3)
 	room(Vector3(-2.4,3.6,-1.6),Vector3(1.1,2.6,3.4),.35)
@@ -181,14 +183,18 @@ func _outside() -> void:
 		for i in part.mesh.get_surface_count():
 			var label: String = part.mesh.surface_get_material(i).resource_name
 			part.set_surface_override_material(i,air.finish("glass",{"runs":"res://storm/pane_runs.png","dirt":.12},1) if label=="Glass" else air.solid("res://storm/car_truck"))
-	var lens := QuadMesh.new()
-	lens.size = Vector2(.20,.13)
+	var lens := SphereMesh.new()
+	lens.radius = .075
+	lens.height = .15
+	lens.radial_segments = 20
+	lens.rings = 5
 	var lit := MeshInstance3D.new()
 	lit.mesh = lens
 	lit.material_override = air.finish("glow",{"light":Vector3(1.,.86,.62)*4.,"lamp":2})
-	lit.transform = Transform3D(Basis(Vector3.UP,PI),TRUCK+LENS+Vector3(0,0,.02))
+	lit.transform = Transform3D(Basis.from_scale(Vector3(1.,1.,.18)),TRUCK+LENS+Vector3(0,0,.02))
 	add_child(lit)
 	dress(lit)
+	air._halo(2,TRUCK+LENS,1.5)
 	dress(_truck)
 	_bar(Vector3(-1.1,0,15.2),Vector3(1.1,2.4,20.2))
 	exit(self,Vector3(0,.9,14.95),Vector3(2.,1.8,.5),"house>ride")

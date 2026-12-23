@@ -172,10 +172,10 @@ def table():
     n = "table"
     x0, x1, z0, z1, top = .72, 1.66, -5.25, -4.25, 1.10
     cx, cz = (x0+x1)/2, (z0+z1)/2
-    add(n, "laminate", plate(rounded(x1-x0, z1-z0, .07, 6), .028, .002).turn("x", -90).move(cx, top-.028, cz))
-    edge = np.array(rounded(x1-x0+.004, z1-z0+.004, .072, 6))
+    add(n, "laminate", plate(rounded(x1-x0, z1-z0, .07, 4), .028, .002).turn("x", -90).move(cx, top-.028, cz))
+    edge = np.array(rounded(x1-x0+.004, z1-z0+.004, .072, 4))
     ring = [(cx+a, top-.016, cz+b) for a, b in edge]
-    add(n, "chrome", tube(ring, .0035, .015, 8, closed=True, up=(0, 1, 0)).kept(.6))
+    add(n, "chrome", tube(ring, .0035, .015, 6, closed=True, up=(0, 1, 0)).kept(.6))
     for sx in (-1, 1):
         for sz in (-1, 1):
             a, b = cx+sx*.36, cz+sz*.39
@@ -185,7 +185,7 @@ def table():
     # Pillbox of seven days. Tonight's lid is the only one that is still shut.
     for i in range(7):
         x, z = .95+i*.03, -4.95
-        add("pillbox", "bluebox", block((x-.0145, top, z-.018), (x+.0145, top+.016, z+.018), .002, 2))
+        add("pillbox", "bluebox", block((x-.0145, top, z-.018), (x+.0145, top+.016, z+.018), .002))
         if i == 5: add("pillbox", "bluebox", block((x-.013, top+.016, z-.017), (x+.013, top+.0185, z+.017), .001).shade(1.15))
         else:
             lid = block((-.013, 0, -.034), (.013, .0022, 0), .001).turn("x", 68).move(x, top+.017, z-.017)
@@ -201,12 +201,12 @@ def table():
         m.uv = np.array([[(i/14, 1-j) for j in (0, 1)] for i in range(15)]).reshape(-1, 2)
         add(name, "label_"+name, m)
         rng = np.random.default_rng(len(name))
-        for _ in range(11):
+        for _ in range(9):
             a, r = rng.uniform(0, 2*pi), rng.uniform(0, .010)
-            t = lathe([(0, 0), (.004, 0), (.0045, .001), (.0045, .0022), (.004, .0032), (0, .0036)], 7).turn("x", rng.uniform(-60, 60))
+            t = lathe([(0, 0), (.004, 0), (.0045, .001), (.0045, .0022), (.004, .0032), (0, .0036)], 5).turn("x", rng.uniform(-60, 60))
             add(name, pill, t.move(x+r*sin(a), top+rng.uniform(.004, .022), z+r*cos(a)))
-    add("cutter", "bluebox", block((1.135, top, -4.765), (1.185, top+.018, -4.675), .004, 3))
-    add("cutter", "bluebox", block((-.024, 0, -.044), (.024, .009, .044), .004, 3).move(0, 0, .044).turn("x", -48).move(1.16, top+.019, -4.764).shade(1.1))
+    add("cutter", "bluebox", block((1.135, top, -4.765), (1.185, top+.018, -4.675), .004, 2))
+    add("cutter", "bluebox", block((-.024, 0, -.044), (.024, .009, .044), .004, 2).move(0, 0, .044).turn("x", -48).move(1.16, top+.019, -4.764).shade(1.1))
     add("cutter", "steel", block((1.158, top+.022, -4.75), (1.1595, top+.034, -4.72), .0002))
     for i, z in enumerate((-4.9, -4.8, -4.7)):
         name = "glass" if i == 1 else "glasses"
@@ -251,10 +251,10 @@ def phone():
         cup = lathe([(0, -.002), (.026, -.002), (.030, .002), (.030, .012), (.022, .022), (.0, .026)], 26, .002, 2, axis="x").move(-.022, 0, 0).turn("z", -12*s).move(0, .092*s, 0)
         add(r, "ivory", cup)
         for k in range(6): add(r, "void", lathe([(0, .0003), (.0018, .0003)], 6, axis="x").turn("z", 180).move(-.0243, .092*s+.010*cos(k*pi/3), .010*sin(k*pi/3)))
-    add("cord_down", "ivory", coil([(0, 0, 0), (.004, -.02, 0), (.002, -.30, 0), (0, -.60, 0), (0, -.625, 0)], 78))
+    add("cord_down", "ivory", coil([(0, 0, 0), (.004, -.02, 0), (.002, -.30, 0), (0, -.60, 0), (0, -.625, 0)], 60))
     # Its own origin is where the cord leaves the set. The receiver hangs by its mouthpiece.
     hang = [(x+.05, y-.115, z-.045), (x+.055, y-.35, z-.05), (x+.06, y-.60, z-.02), (x+.055, y-.36, z+.02), (x+.07, y-.13, z+.005)]
-    add("cord_up", "ivory", coil(hang, 112))
+    add("cord_up", "ivory", coil(hang, 84))
 
 
 def coil(points, turns):

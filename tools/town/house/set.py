@@ -261,28 +261,28 @@ def shelf():
     for y in (1.86, 2.16):
         k.add("paint", lay(block((e-.19, y, z0), (e, y+.022, z1), .004), "z"))
         for z in (z0+.08, z1-.08):
-            k.add("iron", tube(curve([(e-.16, y-.004, z), (e-.09, y-.03, z), (e-.012, y-.12, z)], 6), .0045, n=7, caps=True), block((e-.006, y-.15, z-.010), (e, y, z+.010), .001))
-    can = lambda r, h: lathe([(0, 0), (r, 0), (r, h), (0, h)], 28, .003)
+            k.add("iron", tube(curve([(e-.16, y-.004, z), (e-.09, y-.03, z), (e-.012, y-.12, z)], 3), .0045, n=5, caps=True), block((e-.006, y-.15, z-.010), (e, y, z+.010), .001))
+    can = lambda r, h: lathe([(0, 0), (r, 0), (r, h), (0, h)], 18, .003)
     for x, z, r, h in ((e-.10, z0+.12, .062, .165), (e-.10, z0+.27, .052, .135)):
-        k.add("enamel_green", can(r, h).move(x, 1.882, z)); k.add("steel", lathe([(0, h), (r+.002, h), (r+.002, h+.016), (r-.01, h+.021), (0, h+.021)], 28, .002).move(x, 1.882, z))
-        side = lathe([(r+.0006, h*.12), (r+.0006, h*.88)], 28, .0001)
+        k.add("enamel_green", can(r, h).move(x, 1.882, z)); k.add("steel", lathe([(0, h), (r+.002, h), (r+.002, h+.016), (r-.01, h+.021), (0, h+.021)], 18).move(x, 1.882, z))
+        side = lathe([(r+.0006, h*.12), (r+.0006, h*.88)], 18, .0001)
         k.add("print", pages.wrap(side, "tin", 180-90).move(x, 1.882, z))
     rng = np.random.default_rng(3)
     for i in range(4):				# jars
         z = z0+.45+i*.095
         r, h = rng.uniform(.030, .037), rng.uniform(.085, .12)
-        k.add("clear_glass", lathe([(0, .002), (r, .002), (r, h*.82), (r*.78, h*.92), (r*.78, h)], 24, .003).move(e-.085, 1.882, z))
-        k.add(("red_wax", "linen", "walnut", "card")[i], lathe([(0, .004), (r-.003, .004), (r-.003, h*rng.uniform(.3, .75)), (0, h*.6)], 18).move(e-.085, 1.882, z))
-        k.add("zinc", lathe([(0, h+.012), (r*.82, h+.012), (r*.82, h-.004)][::-1], 22, .001).move(e-.085, 1.882, z))
+        k.add("clear_glass", lathe([(0, .002), (r, .002), (r, h*.82), (r*.78, h*.92), (r*.78, h)], 14).move(e-.085, 1.882, z))
+        k.add(("red_wax", "linen", "walnut", "card")[i], lathe([(0, .004), (r-.003, .004), (r-.003, h*rng.uniform(.3, .75)), (0, h*.6)], 10).move(e-.085, 1.882, z))
+        k.add("zinc", lathe([(0, h+.012), (r*.82, h+.012), (r*.82, h-.004)][::-1], 14).move(e-.085, 1.882, z))
     for i in range(6):				# plates on edge, cups on hooks
         k.add("porcelain", lathe([(0, 0), (.055, .001), (.062, .006), (.108, .017), (.110, .019), (.060, .009), (0, .004)], 18).turn("z", 80).move(e-.055-.012*(i % 2), 2.182+.112, z0+.13+i*.125) if i < 4 else lathe([(0, 0), (.028, 0), (.040, .045), (.043, .072), (.040, .070), (.034, .01), (0, .006)], 14).move(e-.09, 2.182, z0+.13+i*.125))
     for i in range(5):
         z = z0+.13+i*.15
         if i == 3: continue			# One hook is empty.
-        cup = lathe([(0, 0), (.026, 0), (.038, .040), (.041, .068), (.038, .066), (.032, .008), (0, .005)], 16).turn("x", 62).move(e-.10, 1.770, z)
-        k.add("porcelain", cup, tube(curve([(e-.10, 1.785, z+.062), (e-.10, 1.822, z+.056), (e-.10, 1.812, z+.020)], 5), .0035, n=7))
-        k.add("brass", tube(curve([(e-.10, 1.860, z+.045), (e-.10, 1.815, z+.045), (e-.10, 1.812, z+.060), (e-.10, 1.826, z+.066)], 4), .0014, n=5))
-    k.add("brass", tube(curve([(e-.10, 1.860, z0+.625), (e-.10, 1.815, z0+.625), (e-.10, 1.812, z0+.640), (e-.10, 1.826, z0+.646)], 4), .0014, n=5))
+        cup = lathe([(0, 0), (.026, 0), (.038, .040), (.041, .068), (.038, .066), (.032, .008), (0, .005)], 12).turn("x", 62).move(e-.10, 1.770, z)
+        k.add("porcelain", cup, tube(curve([(e-.10, 1.785, z+.062), (e-.10, 1.822, z+.056), (e-.10, 1.812, z+.020)], 4), .0035, n=5))
+        k.add("brass", tube(curve([(e-.10, 1.860, z+.045), (e-.10, 1.815, z+.045), (e-.10, 1.812, z+.060), (e-.10, 1.826, z+.066)], 2), .0014, n=4))
+    k.add("brass", tube(curve([(e-.10, 1.860, z0+.625), (e-.10, 1.815, z0+.625), (e-.10, 1.812, z0+.640), (e-.10, 1.826, z0+.646)], 2), .0014, n=4))
 
 
 def hooks():
@@ -481,12 +481,6 @@ def furniture():
     hang = shop.fixture("receiver", (-1.745, 1.505, -6.15), moves=True)
     bring("cord_down", hang)
     bring("receiver", hang, lambda m: m.turn("x", 180).turn("y", 40).move(-.022, -.725, 0))
-    # A hem and two slippers. There is no more of her.
-    hem = shop.fixture("alice", (-2.16, FLOOR+5*RISE, FOOT+4.5*TREAD-.02), moves=True, casts=False)
-    for kind in ("gown", "slipper"):
-        for m in things.fixtures["alice"][kind]:
-            keep = m.p[m.t].mean(1)[:, 1] < .82
-            hem.add(kind, Mesh(m.p, m.n, m.t[keep], m.e, m.uv, m.tone))
     shop.fixture("given", (-2.02, UPPER+.0005, -1.1), moves=True, casts=False).add("pill_white", plate([(.0045*cos(a), .0045*sin(a)) for a in np.linspace(0, pi, 12)], .0036, .0006).turn("x", -90))
 
 
