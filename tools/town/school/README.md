@@ -26,7 +26,7 @@ Video memory: 235 MB together with the walking tool. The share of the place alon
 
 ## Limits today
 
-- Nobody has listened to the sounds, and the moments that hang on the length of a recording (the beam that comes back after the last "Here.") are set by guess.
+- Nobody has listened to the sounds. The beam comes back after 3.9 s, set by the length of the recording.
 - The step is not heavier with Owen on her back and he does not breathe: see WISHES.md.
 - Owen himself and the telephone are the school's own until `game/town/people/` has them.
 - play.sh leaves the station out. It starts with the pin set.

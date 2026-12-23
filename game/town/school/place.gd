@@ -361,7 +361,7 @@ func _hang(share: float) -> void:
 func cue(sound_id: String) -> bool:
 	var from := {"chair_far":Vector3(-9.,.2,-3.6),"chair_right":Vector3(3.,.2,-3.6),"chair_up":Vector3(-1.,3.4,0.),
 		"here_left":Plan.BOY+Vector3(0.,.4,0.),"here_last":Vector3(-12.6,.7,-.9)}
-	if sound_id=="here_last": _down = 2.2	# Then he takes the light back.
+	if sound_id=="here_last": _down = 3.9	# The recording has 3.4 s. Then he takes the light back.
 	if sound_id not in from: return false
 	if not ResourceLoader.exists("res://sound/town/school/%s.ogg"%sound_id):
 		# It is among the recordings, and comes from there and not out of the box on the wall.
