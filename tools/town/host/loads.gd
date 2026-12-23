@@ -1,0 +1,139 @@
+extends "bot.gd"
+## Every way to load a save that a player has: Continue on the title, the key for
+## quick load on the title and in the night, the pause menu, and the last retry
+## point. Each has to bring back the same step in the same place. Before that the
+## first call, for what the key for using does while she holds the receiver.
+func run():
+	g = load("res://main.tscn").instantiate(); root.add_child(g)
+	while not g.ui_ready: await process_frame
+	g._command("night")
+	night = g.shift
+	await secs(1.)
+	await _receiver()
+	for i in 3:
+		await quiet()
+		await act(night._step())
+		await frames(6)
+	await quiet()
+	await key(KEY_F5)
+	await frames(4)
+	var here := _here()
+	note("saved at "+here)
+	g._title()
+	await frames(20)
+	note("title: "+str(g.menu.actions.map(func(b): return b.get_meta("command",""))))
+	g._command("night_continue")
+	await _same(here,"Continue")
+	g._title()
+	await frames(20)
+	await key(KEY_F9)
+	await frames(4)
+	if g.menu.active=="confirm":
+		g._command("yes|load")
+		await _same(here,"the key on the title")
+	else:
+		note("the key for loading does nothing on the title")
+		g._command("night_continue")
+		await frames(20)
+		night = g.shift
+	await quiet()
+	await act(night._step())
+	await frames(10)
+	await quiet()
+	if _here()==here: fail("the night does not go on after a load")
+	await key(KEY_F9)
+	await frames(4)
+	g._command("yes|load")
+	await _same(here,"the key in the night")
+	g._pause()
+	await frames(4)
+	g._command("yes|load")
+	await _same(here,"the pause menu")
+	g._command("yes|retry")
+	await frames(20)
+	night = g.shift
+	if not g.open_town or g.mode!="play": fail("no night after the retry point")
+	note("retry point: "+_here())
+	# A damaged file is passed over, and where nothing can be read nothing is offered.
+	_damage("town_auto")
+	g._title()
+	await frames(20)
+	g._command("night_continue")
+	await frames(20)
+	if not g.open_town or not g.in_game: fail("Continue does nothing when only the newest save is damaged")
+	else: note("Continue past a damaged save: "+_here())
+	g._title()
+	_damage("town_")
+	g._title()
+	await frames(20)
+	if g.menu.actions.any(func(b): return b.get_meta("command","")=="night_continue"): fail("Continue is offered, and no save can be read")
+	note("end: fails %d" % fails)
+	g._shut()
+	await create_timer(2.).timeout
+## This key uses what is named and nothing else. It hangs up only on the phone itself
+## and only when nobody speaks, and it is never offered for two things at a time.
+func _receiver():
+	await _until(func(): return g.shift.ringing!="")
+	await secs(.5)
+	await use("beige")
+	if g.items.receiver!="beige": fail("the receiver was not lifted")
+	await secs(1.2)
+	if not g.dialogue.busy(): fail("he says nothing on the first call")
+	if g.hud.prompt_bg.visible: fail("on the phone he speaks from stands '%s'" % g.hud.prompt.text)
+	await key(KEY_E)
+	await frames(3)
+	if g.items.receiver!="beige": fail("the key for using cuts him off on his phone")
+	g.player.face(2.4,0.)
+	await frames(6)
+	await key(KEY_E)
+	await frames(3)
+	if g.items.receiver!="beige": fail("the key for using cuts him off when it points at nothing")
+	if not "Hang up" in g.hud.hook.text: fail("nothing says how to hang up: '%s'" % g.hud.hook.text)
+	note("low on the right: "+g.hud.hook.text)
+	await key(KEY_ESCAPE)
+	await frames(3)
+	if g.items.receiver!="" or g.mode!="play": fail("Esc does not hang up")
+	# Lifted again before he can ring: a dial tone, and then he is through at once.
+	g.use("beige")
+	await frames(4)
+	if g.modal!="dial": fail("no dial tone before anybody calls")
+	await _until(func(): return g.dialogue.busy())
+	if not g.dialogue.busy() or g.modal!="": fail("he calls while she holds the receiver, and is not through")
+	else: note("through at once, she held it already")
+	await secs(1.)
+	await key(KEY_ESCAPE)
+	await frames(3)
+	var from := Time.get_ticks_msec()
+	await _until(func(): return g.shift.ringing=="beige")
+	if g.shift.ringing!="beige": fail("he does not ring again")
+	else: note("he rings again after %.1f s" % ((Time.get_ticks_msec()-from)/1000.))
+	await use("beige")
+	for i in 12:
+		await quiet()
+		if _waits("use:speaker"): break
+		await act(g.shift._step())
+		await frames(4)
+	if await reach("speaker"):
+		await frames(4)
+		if "Hang up" in g.hud.hook.text or not "SPEAKER" in g.hud.prompt.text:
+			fail("at the SPEAKER key stand '%s' and '%s'" % [g.hud.prompt.text,g.hud.hook.text])
+	else: fail("cannot reach the SPEAKER key")
+func _until(so: Callable):
+	var from := Time.get_ticks_msec()
+	while not so.call() and Time.get_ticks_msec()-from<12000: await process_frame
+func _damage(what: String):
+	for file in DirAccess.get_files_at("user://"):
+		if file.begins_with(what) and ".hwh" in file:
+			var broken := FileAccess.open("user://"+file,FileAccess.WRITE)
+			broken.store_string("not a save")
+func _waits(event: String) -> bool:
+	var step: Array = g.shift._step()
+	return step.size()>2 and str(step[2])==event
+
+func _here() -> String: return "%s:%s at %s" % [night.state.list,night.state.step,night.state.place]
+func _same(here: String, how: String):
+	await frames(20)
+	night = g.shift
+	if not g.open_town or not g.in_game: fail(how+" does not load the night")
+	elif _here()!=here: fail("%s brings %s and not %s" % [how,_here(),here])
+	else: note(how+": "+_here())

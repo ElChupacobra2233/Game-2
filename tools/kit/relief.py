@@ -62,7 +62,7 @@ def _layer(k, seed):
         q = middle+skin_*max(f, .02)
         p[:, i] = np.stack([at*(1-pull/half)+shift, q[:, 1], q[:, 0]], 1)
     uv = np.stack([np.broadcast_to(x[None]+.31, p.shape[:2]), np.broadcast_to(v[:, None], p.shape[:2])], -1)
-    return grid(p, uv, closed=(True, False))
+    return outwards(grid(p, uv, closed=(True, False)))
 
 
 def blanket(seed=65):

@@ -167,7 +167,14 @@ const vec3 AIR_TORCH = vec3(1.,1.13,1.40);	// Whiter than indoors, where the eye
 vec3 air_torch(vec3 p) {
 	float d = distance(p,torch_at.xyz);
 	float far = min(d,11.);
-	return torch_falling(p)*AIR_TORCH*((1.1+.50*far*far)*(1.-smoothstep(12.,34.,d)));
+	// Round its beam a mirror throws a wide weak light. Outdoors that is the
+	// ground a step ahead of the feet.
+	vec3 to = p-torch_at.xyz;
+	float along = max(dot(to,torch_along.xyz),.001);
+	float aside = length(to-torch_along.xyz*along)/along;
+	float round_ = .075*smoothstep(1.06,.25,aside)*(1.-smoothstep(3.,9.,d));
+	vec3 falls = torch_falling(p)+TORCH_COLOUR*(torch_at.w*round_/((d+TORCH_NEAR)*(d+TORCH_NEAR)));
+	return falls*AIR_TORCH*((1.1+.50*far*far)*(1.-smoothstep(12.,34.,d)));
 }
 
 // The flashlight goes on where the renderer's lamp ends. There it has no shadow.
@@ -210,7 +217,7 @@ float air_beads(float near, float facing) {
 // What film returns of so much light. A sign that blinds is still one that can
 // be read, so its paint keeps its differences.
 vec3 air_sign(vec3 film, float most, vec3 light) {
-	return film*light/(1.+.62*most*max(light.r,max(light.g,light.b)));
+	return film*light/(1.+.95*most*max(light.r,max(light.g,light.b)));
 }
 
 struct AirLit {
@@ -413,6 +420,8 @@ void light() {
 		}
 		vec3 falls = air_torch(air_point)*(shade*air_clear_*air_clear_);
 		sum = sum*falls*NIGHT_PI+air_sign(air_film,air_most,falls*air_beads(1.-dot(LIGHT,VIEW),facing));
+		// Yellow stays yellow, however near the lamp comes to a sign.
+		if (air_most>8.) sum /= 1.+.55*max(sum.r,max(sum.g,sum.b));
 		// The eye that gained in the dark gains here as well.
 		sum *= 1.+AIR_EYES*exp(-9.*max(sum.g,max(sum.r,sum.b))-3.1*max(air_seen.g,max(air_seen.r,air_seen.b)));
 		// This renderer adds a lamp with shadows after it has turned the light into

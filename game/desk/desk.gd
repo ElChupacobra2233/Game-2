@@ -408,7 +408,11 @@ func _phone(kind: String, side: float) -> void:
 	# shadows are enabled or not. An 8 mm coil aliases in the room map.
 	fixed_cord.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var cable_yaw := Basis(Vector3.UP,-.632 if side>0. else .851)
-	var plug := cable_yaw * Vector3(-.138,-.027,0.)
+	# Both receivers lie with the ear piece towards the middle of the desk, where
+	# the thumb of the hand that takes them comes down. So the red one is turned
+	# round on its set.
+	var axis := cable_yaw*Basis(Vector3.UP,PI) if side>0. else cable_yaw
+	var plug := axis * Vector3(-.138,-.027,0.)
 	var hull: CollisionShape3D = _receiver_shapes[kind.to_lower()]
 	if side<0.:
 		body.scale = IVORY_CASE
@@ -436,12 +440,12 @@ func _phone(kind: String, side: float) -> void:
 	_phones[kind.to_lower()] = {
 		"hook":hook,"closed":hook.position,"body":body, "handset":handset, "hull":hull, "side":side, "cord":fixed_cord,
 		"lead":lead, "rest":handset.transform, "home":body.position,
-		"axis":cable_yaw, "plug":plug, "casting":body.scale.x,
-		"seat":.0,"reach":.0,"arm":null,"clasp":.0,"lift":0.0,"way":0.0,"about":Vector3.ZERO, "led":_mats[kind+"Ring"], "glow":glow, "skew":0.0
+		"axis":axis, "plug":plug, "casting":body.scale.x,
+		"seat":.0,"reach":.0,"arm":null,"clasp":.0,"lift":0.0,"about":Vector3.ZERO, "led":_mats[kind+"Ring"], "glow":glow, "skew":0.0
 	}
 	if side>0.:
 		add_child(held)
-		held.bind(handset,cable_yaw)
+		held.bind(handset,axis)
 
 func sync(state: Dictionary) -> void:
 	held.soft = state.get("focus",true)
@@ -820,9 +824,8 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float, re
 			hull.transform = Transform3D(angle.orthonormalized(),p.body.scale*(axis.inverse()*rest.origin))
 		if p.handset.transform != rest:
 			p.handset.transform = rest
-		p.way = 0.
 		return
-	var prior := _way(p)
+	var prior := smoothstep(0.,1.,p.lift)
 	p.lift = move_toward(p.lift, 1. if picked else 0., (delta-reaching)*2.47*(1.23 if _hands else 1.))
 	var camera := get_viewport().get_camera_3d()
 	var handset: MeshInstance3D = p.handset
@@ -835,7 +838,6 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float, re
 		if _hands and not picked:
 			p.seat = .151
 		handset.transform = rest
-		p.way = 0.
 		return
 	var near_right := camera.project_position(get_viewport().get_visible_rect().size*Vector2(.90,.745),.362)
 	var basis := camera.global_basis * Basis(Vector3.BACK,-1.14) * Basis(Vector3.RIGHT,.4)
@@ -874,18 +876,16 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float, re
 	basis = (basis*(p.axis as Basis).inverse()).scaled(Vector3.ONE*p.casting)
 	var t := smoothstep(0.,1.,p.lift)
 	var move: Transform3D = p.body.global_transform * rest
-	var turn := _way(p)
-	p.way = turn
-	move.origin = move.origin.lerp(near_right,turn)
-	if turn>=1.:
+	move.origin = move.origin.lerp(near_right,t)
+	if t>=1.:
 		move.basis=basis
-	elif turn>.0:
+	elif t>.0:
 		# Continue from the last actual pose. Resolving a new shortest arc
 		# from the cradle each frame flips sides when the operator turns.
 		if _hands and p.arm!=null and not (_dialer.focused and p.side<0.):
 			move.basis = p.arm.bring(p,handset.global_basis,basis if picked else move.basis,prior,picked)
 		else:
-			var fraction:float = (turn-prior)/maxf(1.-prior,.0000001) if picked else (prior-turn)/maxf(prior,.0000001)
+			var fraction:float = (t-prior)/maxf(1.-prior,.0000001) if picked else (prior-t)/maxf(prior,.0000001)
 			var end:=Transform3D(basis,near_right) if picked else move
 			move.basis=handset.global_transform.interpolate_with(end,clampf(fraction,.0,1.)).basis
 	move.origin.y += (.119 if _hands else .224)*sin(PI*t)
@@ -912,13 +912,6 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float, re
 	(_mats.RedLacquer if p.side>0. else _mats.IvoryResin).set_shader_parameter("aloft",t)
 	var exit: Vector3 = -(handset.global_basis*(p.axis as Basis).x)
 	p.lead.stretch(to_local(handset.to_global(p.plug)),_coffee.rim,exit,-camera.global_basis.x,t)
-
-## How far the receiver is between its hook and the ear. The red one turns right
-## round on the way: it clears the horns first and then keeps an even pace.
-static func _way(p: Dictionary) -> float:
-	if p.side<0.: return smoothstep(0.,1.,p.lift)
-	var x := maxf(0.,p.lift-.16)/.84
-	return lerpf(smoothstep(0.,1.,x),x,2.4*x*(1.-x))
 
 ## The receiver in the hand on that side, in the space of the lens.
 static func _at_ear(side: float) -> Basis:

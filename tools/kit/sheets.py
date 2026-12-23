@@ -685,15 +685,15 @@ def blanket():
 def chenille():
     """Tufted bedspread: soft rows of tufts on cotton."""
     s = Sheet(.64, .64, 1024, 1024, 19570602)
-    p = .032
-    u = (s.x + .0014 * s.noise(.2, .02, 1.2)) % p - p / 2
-    row = np.exp(-(u / .0062)**4)
-    beat = .5 + .5 * np.sin(2 * pi * s.y / .0080 + s.rng.random(20)[np.broadcast_to((s.x // p).astype(int), s.shape) % 20] * 6)
+    p = .020
+    u = (s.x + .0012 * s.noise(.2, .02, 1.2)) % p - p / 2
+    row = np.exp(-(u / .0058)**2)
+    beat = .5 + .5 * np.sin(2 * pi * s.y / .0080 + s.rng.random(32)[np.broadcast_to((s.x // p).astype(int), s.shape) % 32] * 6)
     nap = s.noise(.0022, .0010, .3)
-    h = row * (.0042 + .0012 * beat + .0009 * nap) + nap * .00012
-    c = flat(s, 'a89478') * (1. + .06 * nap + .05 * s.noise(.3, .03, 1.5))[..., None]
-    c = c * (.62 + .38 * row * (.7 + .3 * beat))[..., None]
-    save(OUT/'chenille', s, c, np.full(s.shape, .97, F), h.astype(F), np.clip(.45 + .55 * row, 0, 1))
+    h = row * (.0024 + .0007 * beat + .0006 * nap) + nap * .00012
+    c = flat(s, 'a29077') * (1. + .06 * nap + .06 * s.noise(.3, .03, 1.5))[..., None]
+    c = c * (.84 + .16 * row * (.7 + .3 * beat))[..., None]
+    save(OUT/'chenille', s, c, np.full(s.shape, .97, F), h.astype(F), np.clip(.70 + .30 * row, 0, 1))
 
 
 def curtain():

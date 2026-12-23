@@ -46,6 +46,9 @@ def checksums(folder, prefix):
 
 
 def guide(read, rev, edition, binary):
+    if edition == "town":
+        body = read("docs/town/PLAY.txt").decode().replace("{executable}", binary) + f"\nRevision {rev}\n"
+        return body.replace("\r\n", "\n").encode()
     title = "Demo   /   The Wrong Time" if edition == "demo" else "Extended shift   /   Includes the opening demo"
     body = read("docs/PLAY.txt").decode().replace("{executable}", binary).replace("{edition}", title)
     body += f"\nRevision {rev}\n"
@@ -55,6 +58,10 @@ def guide(read, rev, edition, binary):
 
 
 def resources(read, edition):
+    if edition == "town":
+        # The probe inside the pack counts the lines and their recordings itself.
+        return ["res://" + path + "=" + hashlib.sha256(read("game/" + path)).hexdigest()
+                for path in ("sim/lines.json", "town/lines.json")], 0
     scripts = ["sim/lines.json", "sound/coda.json"]
     documents = ["art/transcripts.json"]
     if edition == "extended":
@@ -130,7 +137,8 @@ def run_engine(engine, cwd, timeout, args, marker=None):
 
 def audit(opts):
     rev = git("rev-parse", "--verify", "--end-of-options", opts.ref + "^{commit}").decode().strip()
-    prefix = f"HighWaterHotline-{opts.edition.title()}-{rev[:8]}"
+    town = opts.edition == "town"
+    prefix = "HighWaterHotline-" + ("" if town else opts.edition.title() + "-") + ("draft-" if opts.draft else "") + rev[:8]
     folder = opts.out.resolve()
     sums = checksums(folder, prefix)
     engine = shutil.which(opts.engine)
@@ -170,10 +178,16 @@ def audit(opts):
         audio = root / "test_audio.gd"
         audio.write_bytes(read("tools/audio/test_audio.gd"))
         probe = Path(__file__).with_name("packed_shift.gd").resolve()
+        if town:
+            probe = ROOT / "tools/town/qa/pack_probe.gd"
         for platform in PLATFORMS:
             print("Host editor checking the", platform, "pack", flush=True)
             work = root / platform
             args = ["--main-pack", work / PACK, "-s"]
+            if town:
+                run_engine(engine, work, opts.timeout, [*args, probe, "--", *(["draft"] if opts.draft else []), *signatures],
+                           r"^PACK  ok ")
+                continue
             run_engine(engine, work, opts.timeout, [*args, probe, "--", *campaign, *signatures],
                        rf"^EDITION {opts.edition.title()} / 0 failures$")
             run_engine(engine, work, opts.timeout, [*args, audio, "--", *campaign],
@@ -184,7 +198,8 @@ def audit(opts):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ref", required=True)
-    parser.add_argument("--edition", choices=("demo", "extended"), required=True)
+    parser.add_argument("--edition", choices=("town", "demo", "extended"), required=True)
+    parser.add_argument("--draft", action="store_true", help="town only: a private trial, as in tools/package.py")
     parser.add_argument("--out", type=Path, default=ROOT / "build/packages")
     parser.add_argument("--engine", default="godot")
     parser.add_argument("--timeout", type=int, default=1800, help="seconds per host Godot process")

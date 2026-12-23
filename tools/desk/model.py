@@ -179,9 +179,10 @@ def thinned(p,error,bend):
         keep.append(j)
     return p[keep]
 
-def rope(points,radius,base,sides=8,sub=1,loose=0.):
+def rope(points,radius,base,sides=8,sub=1,loose=0.,along=None):
     """Parallel transport keeps the cable mesh smooth through bends. loose is how
-    far a laid cable may cut a corner, in metres."""
+    far a laid cable may cut a corner, in metres. along is a number for each of
+    the points, which the mesh keeps in the first texture coordinate."""
     p = np.array(points)
     sides = turns(radius,sides,2*pi,3 if radius<1.47*fine else 4)
     lead = fine and sub>1
@@ -201,7 +202,8 @@ def rope(points,radius,base,sides=8,sub=1,loose=0.):
     v=np.cross(u,tangent)
     a = 2*pi*np.arange(sides)/sides
     n=u[:,None,:]*np.cos(a)[None,:,None]+v[:,None,:]*np.sin(a)[None,:,None]
-    surface(p[:,None,:]+radius*n,n,joins(len(p),sides),base)
+    uv = None if along is None else np.stack((np.repeat(along,sides),np.zeros(len(p)*sides)),axis=1)
+    surface(p[:,None,:]+radius*n,n,joins(len(p),sides),base,uv)
     if lead:
         mat = base[1] if isinstance(base,tuple) else 'Enamel'
         leads.add((current,mat,len(objects[current][mat])-1))

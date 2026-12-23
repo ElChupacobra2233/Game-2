@@ -34,9 +34,9 @@ CORNER = .16			# Metres between two corners that keep light.
 
 
 class Fixture:
-    def __init__(self, shop, name, at, yaw, moves, casts, states, parent, corner, density):
+    def __init__(self, shop, name, at, yaw, moves, casts, states, parent, corner, density, seen=True):
         self.shop, self.name, self.at, self.yaw, self.moves, self.casts = shop, name, tuple(map(float, at)), yaw, moves, casts
-        self.states, self.parent, self.corner, self.density, self.parts = states, parent, corner, density, {}
+        self.states, self.parent, self.corner, self.density, self.parts, self.seen = states, parent, corner, density, {}, seen
 
     def add(self, stock, *meshes):
         """Put shapes in, all of one stock. Gives the fixture back, so calls can follow."""
@@ -49,6 +49,24 @@ class Fixture:
         return self.shop.fixtures[self.parent].world(mesh) if self.parent else mesh
 
 
+def other(path):
+    """The shapes in a model file of somebody else, as one mesh."""
+    data = Path(path).read_bytes()
+    size = struct.unpack("<I", data[12:16])[0]
+    told, rest = json.loads(data[20:20+size]), data[28+size:]
+    kinds = {5126: "<f4", 5125: "<u4", 5123: "<u2", 5121: "u1"}
+    def read(i):
+        a = told["accessors"][i]; v = told["bufferViews"][a["bufferView"]]
+        wide = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[a["type"]]
+        return np.frombuffer(rest, kinds[a["componentType"]], a["count"]*wide, v.get("byteOffset", 0)+a.get("byteOffset", 0)).reshape(-1, wide)
+    parts = []
+    for node in told["nodes"]:
+        if "mesh" not in node: continue
+        for p in told["meshes"][node["mesh"]]["primitives"]:
+            parts.append(Mesh(read(p["attributes"]["POSITION"])+np.array(node.get("translation", [0, 0, 0])), read(p["attributes"]["NORMAL"]), read(p["indices"]).reshape(-1, 3)))
+    return join(parts)
+
+
 class Shop:
     def __init__(self, place, density=128.):
         self.place, self.density = place, density
@@ -59,12 +77,13 @@ class Shop:
         self.stocks[name] = what
         return name
 
-    def fixture(self, name, at=(0, 0, 0), yaw=0., moves=False, casts=True, states=None, parent=None, corner=CORNER, density=None):
+    def fixture(self, name, at=(0, 0, 0), yaw=0., moves=False, casts=True, states=None, parent=None, corner=CORNER, density=None, seen=True):
         """states: names of the states of the place in which it is there, None for all.
         casts=False: throws no traced shade, for things that are carried away. corner: metres
-        between two corners that keep light. density: pixels of light for each metre."""
+        between two corners that keep light. density: pixels of light for each metre.
+        seen=False: only shades the traced light, like a person whose model comes later."""
         if name in self.fixtures: return self.fixtures[name]
-        fx = Fixture(self, name, at, yaw, moves, casts, (states,) if isinstance(states, str) else states, parent, corner, density or self.density)
+        fx = Fixture(self, name, at, yaw, moves, casts, (states,) if isinstance(states, str) else states, parent, corner, density or self.density, seen)
         self.fixtures[name] = fx
         return fx
 
@@ -73,7 +92,8 @@ class Shop:
     def _surfaces(self):
         """Node, finish and mesh of everything in the numbers of the place, with its light places."""
         groups = {}
-        for fx in self.fixtures.values():
+        # Whoever is not seen comes last, so that the numbers of the rest stay when they change.
+        for fx in sorted(self.fixtures.values(), key=lambda fx: not fx.seen):
             node = fx.name if fx.moves else "still" if not fx.states else "still_"+"_".join(fx.states)
             for stock, parts in fx.parts.items():
                 if not parts: continue
@@ -92,7 +112,7 @@ class Shop:
                 what = self.stocks[stock]
                 size = .5*np.linalg.norm(np.cross(mesh.p[mesh.t[:, 1]]-mesh.p[mesh.t[:, 0]], mesh.p[mesh.t[:, 2]]-mesh.p[mesh.t[:, 0]]), axis=1)
                 mesh = Mesh(mesh.p, mesh.n, mesh.t[size > 1e-10], mesh.e, mesh.uv, mesh.tone)
-                flat, own = light_charts.divide(mesh.p, mesh.t, mesh.n, fx.density) if what["kind"] in ("laid", "part", "print") else ([], np.full(len(mesh.t), -1))
+                flat, own = light_charts.divide(mesh.p, mesh.t, mesh.n, fx.density) if fx.seen and what["kind"] in ("laid", "part", "print") else ([], np.full(len(mesh.t), -1))
                 split = []
                 for number, chart in enumerate(flat):
                     split.append((_some(mesh, own == number), len(all_charts)+number))
@@ -116,7 +136,7 @@ class Shop:
             piece["owner"] = np.full(len(pick), ids.index(piece["stock"]))
             count += len(pick)
             piece["uv2"] = np.stack([-(piece["first"]+1.), np.zeros(len(m.p))], 1)
-        self._write(name, pieces, known)
+        self._write(name, [p for p in pieces if p["fx"].seen], known)
         points = np.concatenate(points) if points else np.zeros((0, 6))
         # For the tracer.
         P, N, T, S, UV, F, C, M, base = [], [], [], [], [], [], [], [], 0
@@ -140,14 +160,15 @@ class Shop:
         for piece in pieces:
             if piece["chart"] >= 0: chart_mask[piece["chart"]] |= mask(piece["fx"])
             else: np.bitwise_or.at(point_mask, piece["first"], mask(piece["fx"]))
-        digest = hashlib.sha1(np.concatenate([np.round(np.concatenate(UV), 5).ravel(), np.round(np.concatenate(P), 4).ravel()]).tobytes()).hexdigest()[:10]
+        there = [p for p in pieces if p["fx"].seen]
+        digest = hashlib.sha1(np.concatenate([np.round(np.concatenate([p["uv2"] for p in there]), 5).ravel(), np.round(np.concatenate([p["mesh"].p for p in there]), 4).ravel()]).tobytes()).hexdigest()[:10]
         np.savez(work/"model.npz", p=np.concatenate(P), n=np.concatenate(N), t=np.concatenate(T), stock=np.concatenate(S), uv2=np.concatenate(UV), first=np.concatenate(F),
                  chart=np.concatenate(C), mask=np.concatenate(M), table=table, points=points, owner=owner, sheet=np.array(sheet), states=np.array(states or [""]),
                  corner=np.array([c.corner for c in all_charts]).reshape(-1, 3), right=np.array([c.right for c in all_charts]).reshape(-1, 3),
                  down=np.array([c.down for c in all_charts]).reshape(-1, 3), out=np.array([c.out for c in all_charts]).reshape(-1, 3),
                  size=np.array([c.size for c in all_charts]).reshape(-1, 2), shape=np.array([c.shape for c in all_charts]).reshape(-1, 2),
                  at=np.array([c.at for c in all_charts]).reshape(-1, 2), chart_stock=chart_stock, chart_mask=chart_mask, point_mask=point_mask, digest=digest)
-        total = sum(len(p["mesh"].t) for p in pieces)
+        total = sum(len(p["mesh"].t) for p in pieces if p["fx"].seen)
         self.total = total
         if not quiet:
             worst = {}

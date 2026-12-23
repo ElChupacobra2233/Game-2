@@ -46,6 +46,9 @@ var _told := {}
 var _step := ""
 var _state := 0
 var _on_speaker := false
+var _aimless := 0.
+var _asked := ""
+var _said := {}
 var _glass := -1.
 var _bolt := 0.
 var _bolt_to := 0.
@@ -87,6 +90,7 @@ func bind(owner) -> void:
 
 ## The station has its hub only in this night.
 func show(on: bool) -> void:
+	if main.storm.has_method("empty_lot"): main.storm.empty_lot(on)
 	for each: Node3D in [hub,plain]:
 		if not each: continue
 		each.visible = on
@@ -231,7 +235,6 @@ func go(way: String) -> void:
 	if main.player.seated: main.player.get_up()
 	main._mouse()
 	main._sync()
-	if not main.sound.has_method("travel"): main.sound.fx("latch")
 	town.go(way)
 
 func _arrived(place: String) -> void:
@@ -255,6 +258,7 @@ func _chair(down: bool) -> void:
 func frame(dt: float) -> void:
 	var night = main.shift
 	night.tick(dt)
+	if night.ringing!="" and night.ringing==main.items.receiver and not town.away(): _through()
 	main.dialogue.tick(dt)
 	town.frame(dt)
 	var now: int = night.state.hash()
@@ -268,6 +272,37 @@ func frame(dt: float) -> void:
 	_watch(dt)
 	_answers(dt)
 	asked = maxf(0.,asked-dt)
+	if town.away() and OS.is_debug_build(): _mind(dt)
+
+## For whoever builds a place. The goal of the story stands on the screen as long as
+## the place has none of its own. The log says it when both have none, and when the
+## story waits for a word that is nowhere in the scripts of the place.
+func _mind(dt: float) -> void:
+	var night = main.shift
+	var step: Array = night._step() if night.has_method("_step") and night.state.list!="" else []
+	var idle: bool = main.modal=="" and not town.travelling and not main.dialogue.busy() and goal()==""
+	_aimless = _aimless+dt if idle and not (step and step[0] in ["wait","until","say"]) else 0.
+	if _aimless>12.: _complain("Nothing tells her what to do in '%s' at %s:%s." % [town.where,night.state.get("list",""),night.state.get("step","")])
+	if step.is_empty() or step[0]!="ask" or _asked==str(step[2])+town.where: return
+	_asked = str(step[2])+town.where
+	if not town.place.get_script().resource_path.begins_with("res://town/%s/" % town.where): return
+	var words := []
+	for event: String in str(step[2]).split("|"):
+		if event.begins_with("place:"): words.append(event.trim_prefix("place:"))
+	if words and not words.any(_says): _complain("'%s' never says '%s', and the story waits for it." % [town.where,"' or '".join(words)])
+
+## Whether a script in the folder of the place she is in has this word at all.
+func _says(word_: String) -> bool:
+	var folder := "res://town/%s/" % town.where
+	if not FileAccess.file_exists(folder+"place.gd"): return true
+	for file in DirAccess.get_files_at(folder):
+		if file.ends_with(".gd") and '"%s"' % word_ in FileAccess.get_file_as_string(folder+file): return true
+	return false
+
+func _complain(what: String) -> void:
+	if _said.has(what): return
+	_said[what] = true
+	push_error(what)
 
 ## What the room is told besides what main.gd tells it.
 func state(out: Dictionary) -> void:
@@ -276,6 +311,8 @@ func state(out: Dictionary) -> void:
 		var room: Dictionary = town.place.inside(town.place.here())
 		out.grounds = town.place.grounds()
 		out.echo = .12 if town.place.drives() else room.get("echo",-1.)
+	if main.shift.has_method("second_hand"): out.second_hand = main.shift.second_hand()
+	if "dawn" in main.shift: out.dawn = main.shift.dawn
 	out.threshold_age = _glass
 	out.bolt_turn = -.5*PI*smoothstep(0.,1.,_bolt)
 
@@ -407,11 +444,24 @@ func _lift(line: String) -> void:
 	main.sound.fx("pickup",line)
 	if rings or line=="red":
 		night.act(line)
-		if main.dialogue.busy(): main.dialogue.gap = 1./REACH_SPEED
+		# The receiver has to be at her ear before anybody speaks.
+		if main.dialogue.busy(): main.dialogue.gap = 1./REACH_SPEED+.35
 		elif not rings: main.hud.message("[ Open line ]",1.9)
 	else:
 		main._open_dial("")
 		main.sound.fx("dial")
+
+## Somebody calls while she already holds this receiver, with a dial tone or half a
+## number: he is through at once. The phone cannot ring in her hand.
+func _through() -> void:
+	if main.modal=="dial":
+		main._leave_device()
+		main.console.exit()
+		main.modal = ""
+		main._mouse()
+	main.items.number = ""
+	main.sound.fx("click")
+	main.shift.act(main.items.receiver)
 
 ## She puts the receiver down. What came out of it ends there, the story sees to
 ## that. A loudspeaker or the radio goes on speaking.
@@ -440,6 +490,7 @@ func word(id: String) -> String:
 	if hub and "words" in hub and hub.words.has(id): return hub.words[id]
 	if id in STILL: return ""
 	if id in ["red","beige"]:
+		if main.items.receiver==id: return "Hang up"
 		return "Answer the %s phone" % id if main.shift.ringing==id else "%s phone" % id.capitalize()
 	return WORDS.get(id,main.hud.VERBS.get(id,id.capitalize()))
 
@@ -457,11 +508,11 @@ func effect(id: String) -> bool:
 		"bolt":
 			# Nobody sees the door move. The bolt is heard, then it stands open.
 			_bolt_to = 1.
-			main.sound.fx("bolt" if main.sound.has_method("travel") else "handle")
+			main.sound.fx("bolt")
 			town.blink(1.3)
 		"bridge":
 			if main.storm.has_method("bridge_goes"): main.storm.bridge_goes(9.)
-			elif main.sound.has_method("bridge_goes"): main.sound.bridge_goes()
+			main.sound.bridge_goes(9.)
 		_: main.sound.fx(id)
 	return true
 
@@ -536,16 +587,25 @@ func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool
 		if town.away():
 			main.use(player.target)
 			return true
-		if main.items.receiver!="" and player.target=="speaker":
-			main.use("speaker")
+		if main.items.receiver!="":
+			# This key never hangs up by accident, there is another one for that.
+			var at := _with_receiver(player.target)
+			if at=="speaker": main.use("speaker")
+			elif at!="": main._close()
 			return true
 	return false
+
+## What she can use while she holds a receiver: the SPEAKER key, and the phone it
+## came from as soon as nobody speaks out of it.
+func _with_receiver(at: String) -> String:
+	if at=="speaker" or (at==main.items.receiver and not main.dialogue.busy()): return at
+	return ""
 
 ## At the desk he hears her anyway. Out there it takes the radio.
 func _call_him() -> void:
 	if town.away():
 		if not main.shift.state.get("radio",false): return
-		main.sound.fx("static")
+		main.sound.fx("radio_key")
 	main.shift.help()
 
 # The picture. -----------------------------------------------------------------
@@ -554,13 +614,23 @@ func goal() -> String:
 	var here: String = town.goal() if town.away() else ""
 	return here if here!="" else main.shift.goal()
 
+## The new keys under the goal. When he waits for the light it is the key of that.
+func _keys() -> Array:
+	var night = main.shift
+	var ids: Array = night.keys() if night.has_method("keys") else []
+	if not main.player.torch.visible and night.has_method("_step"):
+		var step: Array = night._step()
+		if step.size()>2 and step[0]=="ask" and str(step[2])=="did:torch": return ["light"]+ids
+	return ids
+
 func picture(dt: float) -> void:
 	var player = main.player
 	var hud = main.hud
 	var free: bool = main.modal=="" and not town.travelling and not player.cinematic
 	var at: String = player.target if free and not player.turning else ""
-	if main.items.receiver!="" and at!="speaker": at = ""
+	var down: bool = main.items.receiver!=""
+	if down: at = _with_receiver(at)
 	var ringing: String = main.shift.ringing if not town.away() and main.items.receiver!=main.shift.ringing else ""
-	hud.night_frame(dt,{"id":at,"word":word(at),"fresh":fresh(at),"receiver":main.items.receiver,"ringing":ringing,
-		"goal":goal(),"guide":main.prefs.guide,"stay":main.prefs.stay,"asked":asked,"free":free,"modal":main.modal,
+	hud.night_frame(dt,{"id":at,"word":word(at),"fresh":fresh(at) or (down and at!=""),"receiver":main.items.receiver,"ringing":ringing,
+		"goal":goal(),"keys":_keys(),"guide":main.prefs.guide,"stay":main.prefs.stay,"asked":asked,"free":free,"modal":main.modal,
 		"answers":answers(),"picked":picked,"speaking":main.dialogue.busy(),"shape":player.target_shape,"dark":town.shade})

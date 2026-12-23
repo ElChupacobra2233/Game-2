@@ -17,6 +17,10 @@ python3 tools/qa/samplers.py
 # original order and the shared profile.
 jobs=${HWH_QA_JOBS:-1}
 limit=${HWH_QA_TIMEOUT:-600}
+# These stages play the old nights. More than half of them start the game and use its
+# title or its saves, and the title offers the new night by now (host.gd, leads).
+# The new night has its own stages in tools/town/qa. HWH_OLD_NIGHTS= shows them its title.
+export HWH_OLD_NIGHTS=${HWH_OLD_NIGHTS-1}
 for setting in "$jobs" "$limit"; do
   if [[ ! "$setting" =~ ^[1-9][0-9]*$ ]]; then
     echo "HWH_QA_JOBS and HWH_QA_TIMEOUT must be positive numbers" >&2

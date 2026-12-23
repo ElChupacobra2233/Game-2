@@ -4,15 +4,16 @@ uniform sampler2D below : hint_screen_texture, repeat_disable, filter_linear;
 uniform sampler2D deep : hint_depth_texture, repeat_disable, filter_nearest;
 
 // Blur is how far apart, in metres for each metre of the way, neighbouring parts
-// of the water look. It is averaged, not scattered.
-vec4 air_met(vec2 at, float way, float far, float blur, mat4 lens) {
+// of the water look. It is averaged, not scattered. Limit is the depth of the water
+// and which way it grows: what stands before the water is not in the mirror.
+vec4 air_met(vec2 at, float way, float far, float blur, mat4 lens, vec2 limit) {
 	vec2 rim = smoothstep(vec2(0.),vec2(.06),.5-abs(at-.5));
 	float wide = blur*way/max(.5,far)*lens[1][1]*.5;
 	vec3 sum = min(night_linear(textureLod(below,at,0.).rgb),vec3(3.))*2.;
 	float all = 2.;
 	for (int i=0; i<6; i++) {
 		vec2 to = at+vec2(.35*sin(float(i)*2.4),(float(i)-2.5)*.4)*wide;
-		if (abs(to.x-.5)>.499 || abs(to.y-.5)>.499) continue;
+		if (abs(to.x-.5)>.499 || abs(to.y-.5)>.499 || (textureLod(deep,to,0.).r-limit.x)*limit.y<0.) continue;
 		sum += min(night_linear(textureLod(below,to,0.).rgb),vec3(3.));
 		all += 1.;
 	}
@@ -21,6 +22,9 @@ vec4 air_met(vec2 at, float way, float far, float blur, mat4 lens) {
 
 // What a ray that leaves the water meets in the picture. Alpha is how sure that is.
 vec4 air_meet(vec3 p, vec3 ray, vec3 eye, mat4 lens, mat4 back, float blur) {
+	vec4 here = lens*vec4(mix(eye,p,.97),1.);
+	vec4 behind = lens*vec4(mix(eye,p,1.3),1.);
+	vec2 limit = vec2(here.z/here.w*.5+.5,sign(behind.z/behind.w-here.z/here.w));
 	float t = .25;
 	float before = 0.;
 	vec2 last = vec2(-1.);
@@ -46,10 +50,14 @@ vec4 air_meet(vec3 p, vec3 ray, vec3 eye, mat4 lens, mat4 back, float blur) {
 				clip = lens*vec4(p+ray*m,1.);
 				at = clip.xy/clip.w*.5+.5;
 				hit = back*vec4(at*2.-1.,textureLod(deep,at,0.).r*2.-1.,1.);
-				if (distance(eye,p+ray*m)>distance(eye,hit.xyz/hit.w)) b = m;
+				stands = distance(eye,hit.xyz/hit.w);
+				// A sign before the water is not what the ray meets on its way.
+				if (distance(eye,p+ray*m)>stands && stands>was-.06-.03*was) b = m;
 				else a = m;
 			}
-			return air_met(at,b,distance(eye,p)+b,blur,lens);
+			clip = lens*vec4(p+ray*b,1.);
+			at = clip.xy/clip.w*.5+.5;
+			return air_met(at,b,distance(eye,p)+b,blur,lens,limit);
 		}
 		before = t;
 		t *= 1.48;
@@ -61,7 +69,9 @@ vec4 air_meet(vec3 p, vec3 ray, vec3 eye, mat4 lens, mat4 back, float blur) {
 	if (clip.w<=.02) return vec4(0.);
 	vec2 at = clip.xy/clip.w*.5+.5;
 	if (abs(at.x-.5)>.499 || abs(at.y-.5)>.499) return vec4(0.);
-	return air_met(at,1.,1.,blur,lens);
+	// What stands before the water hides the sky from the eye, not from the water.
+	if ((textureLod(deep,at,0.).r-limit.x)*limit.y<0.) return vec4(0.);
+	return air_met(at,1.,1.,blur,lens,limit);
 }
 
 

@@ -292,7 +292,8 @@ func cue_of(id: String) -> String: return _rows.get(id,{}).get("cue","")
 ## What a line is heard through, "" for old recordings.
 func channel_of(id: String) -> String:
 	for entry in works.saying:
-		if id in takes(entry.scene): return _channel(entry.scene)
+		for row in _clips.get(entry.scene,[]):
+			if row.id==id: return row.get("channel",_channel(entry.scene))
 	return _rows.get(id,{}).get("channel","")
 
 func _channel(scene: String) -> String: return _clips[scene][0].get("channel","") if knows(scene) else ""

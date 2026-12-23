@@ -60,9 +60,10 @@ func lead_position(t: float, base: Vector3, shift: Vector3, red: bool, plug: Vec
 	var support := (1.-smoothstep(.5292,.5812,absf(p.z)))*(1.-smoothstep(1.33,1.375,absf(p.x)))
 	var resting := .77286 if red else .76931
 	p.y += maxf(0.,resting-p.y)*support*(1.-smoothstep(.88,1.,t))
-	var casing := 1.-smoothstep(.103,.174,absf(p.x-(.314 if red else -.686)))
-	var below := 1.-smoothstep(.847,.939,p.y)
-	p.z += maxf(0.,(.493 if red else .065)-p.z)*casing*below*smoothstep(.18,.46,t)*(1.-smoothstep(.72,1.,t))*open
+	if not red:
+		var casing := 1.-smoothstep(.103,.174,absf(p.x+.686))
+		var below := 1.-smoothstep(.847,.939,p.y)
+		p.z += maxf(0.,.065-p.z)*casing*below*smoothstep(.18,.46,t)*(1.-smoothstep(.72,1.,t))*open
 	if p.x>-.23 and p.y<1.07 and p.z<.46:
 		var d: Vector3 = p-coffee.rim
 		var front := smoothstep(-.369,-.158,d.z)*(1.-smoothstep(.082,.284,absf(d.x)))
@@ -70,15 +71,13 @@ func lead_position(t: float, base: Vector3, shift: Vector3, red: bool, plug: Vec
 		p.z += maxf(0.,.121-d.z)*front*low*(1.-smoothstep(.84,1.,t))
 		var lip := 1.-smoothstep(.081,.124,Vector2(d.x,p.z-coffee.rim.z).length())
 		p.y += maxf(.0,coffee.rim.y+.024-p.y)*lip*(1.-smoothstep(.962,1.,t))
-	if red and t>.045 and t<.995 and p.y<.904:
+	if red and t>.045 and t<.995 and p.y<.93:
 		var local := Basis(Vector3.UP,.632)*(p-Vector3(.314,.7605,.349))
-		var edge := maxf(absf(local.x)-.095,absf(local.z-.010)-.120)
-		var span := lerpf(.106,.046,smoothstep(.0,.069,local.z))
-		var touch := (1.-smoothstep(.013,span,edge))*smoothstep(.0007,.0032,Vector2(p.x-base.x,p.z-base.z).length())
-		touch *= smoothstep(.045,.099,t)*(1.-smoothstep(.943,.995,t))
-		var across := 1.-smoothstep(.053,.092,absf(local.x))
-		var roof := .7605+minf(.115,maxf(.047,.106-.471*local.z))+.015+across*.009
-		p.y += maxf(.0,roof-p.y)*touch
+		var above := local.y-clampf(.106-.471*local.z,.047,.115)
+		var aside := maxf(0.,minf(.112-local.x,.147-local.z))*(1.-smoothstep(.016,.051,above))
+		aside *= smoothstep(-.170,-.112,local.x)*smoothstep(-.190,-.128,local.z)
+		aside *= smoothstep(.045,.099,t)*(1.-smoothstep(.943,.995,t))
+		p += Basis(Vector3.UP,-.632)*Vector3(aside,0.,aside)
 	if p.x<.04 and p.y<.86 and p.z>-.04 and t>.025 and t<.99:
 		var stock := paper_height(p,red)
 		p.y += maxf(.0,stock-p.y)*smoothstep(.025,.08,t)*(1.-smoothstep(.955,.99,t))
@@ -141,10 +140,10 @@ func check_pickup(state: Dictionary, side: String, where: Vector3) -> void:
 			var t := float(j)/128.
 			var p := lead_position(t,wire[j],plug-pin,red,plug,outlet,amount)
 			cord = minf(cord,clearance(p,.0125 if red else .011))
-			# A low approach from the right pulls the rubber across
-			# the sloped plate. Allow for the teeth of the cradle too.
+			# On the way to the chair the rubber passes the front right
+			# corner of the set. Allow for the teeth of the cradle too.
 			if red and j>4:
-				var local: Vector3 = yaw.inverse()*phone.body.to_local(p)
+				var local: Vector3 = mount.inverse()*phone.body.to_local(p)
 				var coil := smoothstep(.040,.072,t)*(1.-smoothstep(.861,.893,t))
 				clearance_to_set = minf(clearance_to_set,red_plate_gap(local,.00384+.00848*coil))
 			if j==128:

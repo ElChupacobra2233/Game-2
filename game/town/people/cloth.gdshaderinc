@@ -10,13 +10,13 @@
 // tools/town/people makes all of it and describes the sheets.
 uniform sampler2D weave : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_white;	// Colour, and in alpha how rough. One tile.
 uniform sampler2D thread : filter_linear_mipmap_anisotropic, repeat_enable, hint_normal;		// Its slopes, how sunk, how high.
-uniform sampler2D folds : filter_linear_mipmap_anisotropic, repeat_disable, hint_normal;		// One for the figure: slopes, how deep in a fold, wear.
+uniform sampler2D folds : filter_linear_mipmap_anisotropic, repeat_enable, hint_normal;		// Creases that stay in cloth: slopes, how sunk, how high.
 uniform vec2 tile = vec2(.5);			// Metres of one repeat of the weave.
-uniform vec4 lay = vec4(1.,1.,0.,0.);	// From metres to the sheet of the folds: size and place.
+uniform vec4 lay = vec4(1.,1.,0.,0.);	// From metres to the sheet of the creases: size and place.
 uniform vec3 dye = vec3(1.);			// Linear.
 uniform float rough = 1.;
 uniform float deep = 1.;				// Of the threads.
-uniform float steep = 1.;				// Slope that fills the sheet of the folds.
+uniform float steep = 0.;				// Of the creases.
 uniform float fuzz = .45;				// Pale rim of wool.
 uniform float wet = 0.;
 uniform bool sees = false;				// CUSTOM0 to 2 are filled.
@@ -64,7 +64,7 @@ Cloth cloth_read(vec2 uv, vec4 tint) {
 	c.rough = clamp(yarn.a*rough,.05,1.);
 	// Threads finer than a pixel must not crawl.
 	c.slope = (form.rg*2.-1.)*deep+(fold.rg*2.-1.)*steep;
-	c.cavity = fold.b;
-	c.worn = fold.a;
+	c.cavity = mix(1.,fold.b,min(1.,steep*2.));
+	c.worn = fold.a*min(1.,steep*2.);
 	return c;
 }

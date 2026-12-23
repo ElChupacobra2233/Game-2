@@ -18,6 +18,6 @@ void fragment() {
 	NORMAL = normalize(n+(across*c.slope.x+up*c.slope.y)*side);
 	float damp = wet;
 	vec3 colour = c.colour*mix(1.,.46,damp);
-	float grit = mix(c.rough,.42,damp*.7);
+	float grit = mix(c.rough,min(c.rough*.62,.42),damp);
 	PLACE_SURFACE(colour,grit,0.,c.cavity*COLOR.a,vec3(0.))
 }
