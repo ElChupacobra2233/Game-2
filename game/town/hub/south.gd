@@ -149,7 +149,7 @@ func _glint() -> void:
 	var light := OmniLight3D.new()
 	light.name = "Glint"
 	light.light_color = Color(.80,.90,1.)
-	light.light_energy = .055
+	light.light_energy = .60
 	light.omni_range = .42
 	light.omni_attenuation = 1.2
 	light.light_cull_mask = 64

@@ -45,8 +45,14 @@ var _shade: ShaderMaterial
 var _wool: MeshInstance3D
 var _glow := OmniLight3D.new()
 var _warm := OmniLight3D.new()	# On the hems of the blankets.
-var _sill := OmniLight3D.new()
 var _boots: Node3D
+var heads := {}
+var _strip: MeshInstance3D
+var _strip_stuff: ShaderMaterial
+var _looked := false
+var _since := 99.
+var _next := -1.
+var _made := 0
 var _time := 0.
 var _shown := ""
 var _lean := 0.
@@ -86,14 +92,20 @@ func _folded(parent: Node3D, at: Vector3, turn: float, model := "blanket") -> No
 ## After the first rescue one can tell from the hall that somebody is in there:
 ## warm light over the sill, and beside the door a pair of small wet boots.
 func _door_light() -> void:
-	add_child(_sill)
-	_sill.name = "OverTheSill"
-	_sill.position = Vector3(1.02,.30,5.42)
-	_sill.light_color = Color(1.,.58,.24)
-	_sill.omni_range = 1.9
-	_sill.omni_attenuation = 1.3
-	_sill.light_cull_mask = 64
-	_sill.shadow_enabled = false
+	# The hall takes no lamps, all its light is baked: so the light is laid on the
+	# tiles as it falls through the open part of the doorway.
+	_strip_stuff = ShaderMaterial.new()
+	_strip_stuff.shader = preload("res://town/hub/spill.gdshader")
+	_strip = MeshInstance3D.new()
+	_strip.name = "OverTheSill"
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(1.30,1.70)
+	_strip.mesh = plane
+	_strip.material_override = _strip_stuff
+	_strip.layers = 64
+	_strip.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_strip)
+	_strip.position = Vector3(.245,.0022,5.40)
 	if hub._things.has("boots"):
 		_boots = hub.put(self,"boots",Vector3(.775,.001,5.98),-1.35)
 		hub.ending.hall(_boots)
@@ -146,6 +158,22 @@ func _person(key: String, at: Vector3, degrees: float, chair: bool, lying := fal
 	_rest[node] = node.rotation.y
 	return node
 
+## Whoever sits here can be asked something. The host knows what they say, and
+## that they say it once. `heads` tells where it comes from.
+const NAMED := {"owen":"Owen","alice":"Alice","ora":"Ora","sol":"Sol","dell":"Dell","lyle":"Lyle"}
+var _asks := {}
+func _askable(key: String, chair: bool, lying: bool) -> void:
+	var node: Node3D = _folk[key]
+	var id := key.get_slice("_",0)
+	var size := Vector3(.95,.32,.50) if lying else Vector3(.56,1.05,.56)
+	var body: StaticBody3D = hub.touch(node,id,Vector3(0,TOP+.16 if lying else .74,0),size)
+	var head := Marker3D.new()
+	head.name = "Head"
+	node.add_child(head)
+	head.position = Vector3(-.55,TOP+.14,0.) if lying else Vector3(0.,1.20 if chair else 1.02,.04)
+	_asks[node] = [id,body,head]
+	hub.words[id] = NAMED[id]
+
 func _people() -> void:
 	_person("owen_asleep",COT+Vector3.UP*TOP,0.,false,true)
 	var cup: Node3D = hub.put(self,"cup_full",Vector3(1.99,0.,6.12),2.1,true)
@@ -159,6 +187,9 @@ func _people() -> void:
 	for i in 7:
 		hub.put(row,"cup_down",Vector3(TABLE.x-.112+.112*(i%3),.711,4.375+.105*(i/3)) if i<6 else Vector3(TABLE.x+.125,.711,4.595),1.3*i,true)
 	row.name = "Cups"
+	_askable("owen_asleep",false,true)
+	_askable("owen_up",false,false)
+	for id in PLACES: _askable(id,PLACES[id][2],false)
 	_folk["ora_cups"] = row
 	# Whoever opens finds these where the people were.
 	_blankets = hub._at(self,Vector3.ZERO)
@@ -191,6 +222,32 @@ func _shift(dt: float) -> void:
 	_turns += 1
 	var one: Node3D = there[(_turns*5+2)%there.size()]
 	one.rotation.y = _rest[one]+deg_to_rad([7.,-6.,4.,-9.][_turns%4])
+
+## A second or two after she has turned away from the doorway, something is put
+## down in there or drawn round somebody. At most once a minute, never while she looks.
+const STIRS := ["blanket_unfold","cup_down","blanket_lay","chair_right"]
+func _stir(dt: float) -> void:
+	_since += dt
+	var eye := get_viewport().get_camera_3d()
+	if not eye or heads.is_empty() or not hub.host or hub.host.town.away(): return
+	var way := Vector3(1.6,1.2,5.4)-eye.global_position
+	var looks := way.length()<4.5 and way.normalized().dot(-eye.global_basis.z)>.55
+	if looks:
+		_looked = true
+		_next = -1.
+		return
+	if _looked:
+		_looked = false
+		if _since>60.: _next = 1.1+.4*(_made%3)
+	if _next<0.: return
+	_next -= dt
+	if _next>0.: return
+	_next = -1.
+	_since = 0.
+	var ids := heads.keys()
+	var there = hub.host.main.sound.there
+	there.strike(load(there.COMMON % STIRS[_made%STIRS.size()]),heads[ids[(_made*5+1)%ids.size()]]-Vector3.UP*.4,.16)
+	_made += 1
 
 func _vapour(cup: Node3D) -> void:
 	var part := MeshInstance3D.new()
@@ -270,10 +327,16 @@ func sync(state: Dictionary) -> void:
 	_folk.owen_asleep.visible = here and (morning or count<6)
 	_folk.owen_up.visible = here and not morning and count>=6
 	_folk.owen_cup.visible = here
+	for node in _asks:
+		var on: bool = node.visible
+		_asks[node][1].collision_layer = 2 if on else 0
+		if on: heads[_asks[node][0]] = _asks[node][2].global_position
+	for id in heads.keys():
+		if id not in guests or empty or gap: heads.erase(id)
 	_blankets.visible = empty
 	_wool.visible = gap
 	_glow.light_energy = .0 if gap else .10
-	_sill.light_energy = .10 if count>0 and not gap and not empty else 0.
+	_strip.visible = count>0 and not gap and not empty
 	if _boots: _boots.visible = here
 	_warm.light_energy = .16 if count>0 and not gap and not empty else 0.
 	_shade.set_shader_parameter("lit",Vector3.ZERO if gap else Vector3(.62,.36,.13))
@@ -292,6 +355,7 @@ func _look(bed: Node3D, how: String) -> void:
 func frame(dt: float) -> void:
 	_time += dt
 	_shift(dt)
+	_stir(dt)
 	# The bar of an old heater is never quite the same.
 	_bar.set_shader_parameter("lit",Vector3.ZERO if _wool.visible or _blankets.visible else Vector3(2.4,.50,.075)*(.94+.06*sin(_time*1.7)*sin(_time*.61)))
 	# The station sets the door every frame, so this does it after the station.

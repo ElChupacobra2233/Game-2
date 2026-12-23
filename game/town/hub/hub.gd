@@ -51,6 +51,7 @@ var _pressed := false
 var _burn := 0.
 var _turning := 0.
 var _prints := false
+## What the screen calls the things of the hub, id -> words.
 var _pads := {}
 var _log: Node3D
 var _log_home: Transform3D
@@ -234,13 +235,13 @@ func _desk() -> void:
 
 func _hooks() -> void:
 	var board := put(self,"hook_board",Vector3(1.150,1.47,3.976),PI,false,"board")
-	stuff(SOLID,false,"board").set_shader_parameter("gain",2.5)
+	stuff(SOLID,false,"board").set_shader_parameter("gain",3.6)
 	board.name = "HookBoard"
 	var torch := put(board,"flashlight",Vector3(-.055,.134,.0465),0.,false,"hook")
 	torch.rotation = Vector3(0,.22,.03)
 	touch(board,"flashlight",Vector3(-.055,.05,.05),Vector3(.09,.27,.09))
 	var radio := put(board,"handset",Vector3(.052,-.107,.044),0.,false,"hook")
-	stuff(SOLID,false,"hook").set_shader_parameter("gain",2.6)
+	stuff(SOLID,false,"hook").set_shader_parameter("gain",3.6)
 	radio.name = "Handset"
 	touch(board,"handset",Vector3(.052,.02,.05),Vector3(.09,.30,.08))
 	# The charger burns red while the radio stands in it: a point to be seen from
@@ -307,6 +308,9 @@ func sync(state: Dictionary) -> void:
 	waiting.sync(state)
 	ending.sync(state)
 	south.sync(state)
+
+## Where the voice of somebody next door comes from. INF when nobody of that name is in.
+func head(id: String) -> Vector3: return waiting.heads.get(id,Vector3.INF)
 
 func use(id: String) -> bool:
 	match id:
