@@ -33,7 +33,7 @@ class Telephone(TestCase):
         for red in [True, False]:
             with model.node("test_coil"):
                 telephone.spring(red, ("ffffff", "lead"))
-            points, normals, _, _, _ = model.objects["test_coil"]["lead"][0]
+            points, normals, _, place, _ = model.objects["test_coil"]["lead"][0]
             centre = points.reshape((-1, telephone.SIDES, 3)).mean(axis=1)
             np.testing.assert_allclose(centre[0], telephone.RED_JACK if red else telephone.BEIGE_JACK, atol=.0001)
             np.testing.assert_allclose(centre[-1], [.138 if red else -.138, .079, -.069], atol=.0001)
@@ -44,6 +44,10 @@ class Telephone(TestCase):
                 np.linalg.norm(points.reshape((-1, telephone.SIDES, 3)) - centre[:, None], axis=2),
                 .00384 if red else .00346, atol=.00002
             )
+            # A receiver that rises by itself lifts whole turns, by their way along the cord.
+            way = place.reshape((-1, telephone.SIDES, 2))[:, :, 0]
+            self.assertTrue(np.all(way == way[:, :1]) and np.all(np.diff(way[:, 0]) > 0.))
+            self.assertEqual((way[0, 0], way[-1, 0]), (0., 1.))
             # Both instruments use a separate articulated lead when off hook.
             # The desk lead has to end inside the moulded strain relief. The
             # red receiver lies the other way round.
