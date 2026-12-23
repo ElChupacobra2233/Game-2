@@ -167,8 +167,12 @@ void fragment() {
 	if (flash>.06) {
 		// The capped flash of the reduced setting never gets this far.
 		vec3 chance = fract(strike*vec3(.61803,.38197,.75488)+vec3(.5,.5,.75));
-		vec2 fork = textureLod(sky,at/1.6+.5+(chance.xy-.5)*vec2(.060,.026),lod).ba;
-		bolt = -log(1.-.98*(chance.z<.5 ? fork.x : fork.y))*smoothstep(.06,.34,flash);
+		// The channel is far brighter than anything a drop could throw aside, so
+		// it stays one line right across the wet glass.
+		vec2 line = (m+mix(look,through,.82)*.42)/1.6+.5+(chance.xy-.5)*vec2(.060,.026);
+		vec2 fork = textureLod(sky,line,max(0.,lod-1.5)).ba;
+		bolt = -log(1.-.98*(chance.z<.5 ? fork.x : fork.y));
+		bolt = (.32*bolt+1.15*bolt*bolt)*smoothstep(.06,.34,flash);
 	}
 
 	// Rain between the step and the cloud.
@@ -210,8 +214,10 @@ void fragment() {
 	float press = skin.b*touch*raised;
 
 	float weather = .72+.40*storm.x;
-	float beyond = calm*weather*(1.+.55*streaks)+lit*flash*.36+bolt*2.7;
-	float overhead = .22*weather+.62*flash;
+	// Thick cloud. No part of it is much brighter than the next.
+	float sky_glow = calm*1.30/(1.+2.6*calm);
+	float beyond = sky_glow*weather*(1.+.55*streaks)+lit*flash*.17+bolt*2.7;
+	float overhead = .22*weather+.40*flash;
 	// The film is not quite clear, and warm skin leaves breath on cold glass.
 	vec2 warm = (m-vec2(-.223,.064))/vec2(.118,.128);
 	float mist = .50*exp(-dot(warm,warm)*(1.25-.7*track.a))*contact.z*smoothstep(.15,.90,1.-contact.y);
@@ -228,13 +234,17 @@ void fragment() {
 
 	// What the drops gather comes from the whole sky and is paler than the
 	// cloud right behind them. Water on the sill sees past whoever is there.
-	float sill = .45*smoothstep(.364,.372,m.y);
-	float spark = open*1.36*mix(.165+sill,.76,around)*mix(mix(.07,.55,sunk)+sill,1.,block)*(1.-press);
+	// It stands there in drops, with dry gasket between them.
+	float sill = .32*smoothstep(.364,.372,m.y)*smoothstep(.42,.60,textureLod(rain,vec2(m.x*3.1+.17,.31),2.).a);
+	float spark = open*1.36*mix(.050+.10*smoothstep(.9,2.2,open)+sill,.76,around)*mix(mix(.07,.55,sunk)+sill,1.,block)*(1.-press);
 	spark += skin.a*touch*raised*3.2*(1.-sunk);
 	// Each finds the brightest cloud near where it hangs, and lightning
 	// blows out what is behind the coat before the drops in front of it.
 	float nearby = smoothstep(.02,.42,calm);
 	float glare = smoothstep(.1,.5,flash);
+	// What has crept under the gasket hardly shows.
+	vec2 rim = smoothstep(vec2(.362),vec2(.374),abs(m));
+	spark *= 1.-.75*max(rim.x,m.y<0. ? rim.y : 0.);
 	spark *= overhead*mix(1.-.36*glare,mix(.66-.10*glare,2.35,nearby),around);
 	if (!FRONT_FACING) {	// from the step there is only a dark hall
 		light = .55*milk*overhead;
