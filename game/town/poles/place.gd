@@ -7,7 +7,7 @@ extends "res://town/place.gd"
 ##	exchange  x 98 ──pole──pole──pole──pole──pole──pole──pole──  x -98  station
 
 const OpenAir := preload("res://town/open_air.gd")
-const Things := preload("res://town/air/things.gd")
+const Plain := preload("res://town/ride/plain.gd")
 const Batch := preload("res://storm/batch.gd")
 const DEEP := -.34			# The road lies this far below the water.
 const FIRST := 24.			# Metres along the road to the first pole that counts,
@@ -59,7 +59,7 @@ func _along(i: int) -> float: return FIRST+i*SPAN
 
 func _box(at: Vector3, size: Vector3, colour: Color, label: String, values := {}) -> void:
 	var it := Batch.new(); it.box(Vector3.ZERO,size,colour)
-	Things.add(air,self,it.mesh(),label,{"rough":.9}.merged(values,true),at)
+	Plain.add(air,self,it.mesh(),label,{"rough":.9}.merged(values,true),at)
 
 ## Behind her: brick, a door that has shut, no light.
 func _exchange() -> void:
@@ -87,7 +87,7 @@ func _station() -> void:
 	for k in 7: trim.box(Vector3(x+.045,HOME.y+.56-k*.065,HOME.z),Vector3(.02,.045,1.95),Color(.30,.27,.20))
 	trim.rod(Vector3(x-9.,3.,2.6),Vector3(x-9.,13.5,2.6),.07,pale,8,.03)					# The mast
 	for y: float in [7.,9.6,12.2]: trim.box(Vector3(x-9.,y,2.6),Vector3(.05,.05,2.2-.12*y),pale)
-	Things.add(air,self,trim.mesh(),"Trim",{"rough":.6})
+	Plain.add(air,self,trim.mesh(),"Trim",{"rough":.6})
 	for z: float in [-8.6,1.9]: _box(Vector3(x+.01,HOME.y,z),Vector3(.03,1.2,1.5),Color(.02,.025,.03),"Dark window",{"rough":.15})
 	var pane := QuadMesh.new(); pane.size = Vector2(2.,1.2)
 	var it := MeshInstance3D.new(); it.mesh = pane; it.name = "Window"; it.layers = LAYER
@@ -97,7 +97,7 @@ func _station() -> void:
 	it.rotation.y = PI/2.
 	air.lamp(7,HOME+Vector3(.5,0.,0.),OpenAir.BULB*3.,Vector3(1.,-.12,0.),Vector2(-1.2,-1.),1.)
 	# Woods all round it, or the water would run to the edge of the world.
-	air.timber([Vector3(-104.,-.4,-24.),Vector3(-128.,-.4,-22.),Vector3(-140.,-.4,-4.),Vector3(-138.,-.4,14.),Vector3(-104.,-.4,24.)],18.,.09,.4)
+	air.timber([Vector3(-100.,-.4,21.),Vector3(-122.,-.4,20.),Vector3(-129.,-.4,8.),Vector3(-129.,-.4,-10.),Vector3(-122.,-.4,-21.),Vector3(-100.,-.4,-22.)],18.,.09,.4)
 
 func enter(_door: String) -> Dictionary: return {"at":road.beside(10.,1.6)+Vector3.UP*.03,"yaw":PI/2.,"pitch":-.02}
 

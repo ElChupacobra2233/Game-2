@@ -22,7 +22,7 @@ The truck and the ring road. Code in `game/town/ride/`, sounds in `game/sound/to
 
 ## Cost
 
-Measured with `cost`: 113,000 to 127,000 triangles, 32 to 89 draws, 241 MB of video memory with everything of the tool. A new piece of road is laid over several frames; before that the longest took 17 ms on this machine. The time after the change was not measured.
+Measured with `cost`: 113,000 to 127,000 triangles, 32 to 89 draws, 253 MB of video memory with everything of the tool. A new piece of road is laid over several frames; before that the longest took 17 ms on this machine. The time after the change was not measured.
 
 ## Limits
 

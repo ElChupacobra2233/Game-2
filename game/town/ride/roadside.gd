@@ -5,6 +5,7 @@ extends Node3D
 
 const Air := preload("res://town/ride/air.gd")
 const Things := preload("res://town/air/things.gd")
+const Plain := preload("res://town/ride/plain.gd")
 const People := preload("res://town/people/people.gd")
 const Batch := preload("res://storm/batch.gd")
 const MOUTH := 16.		# metres of each road that belong to the crossing
@@ -268,25 +269,25 @@ func _board(rows: Array) -> Node3D:
 	var tall: float = rows.size()*row+.12
 	var low := 1.05
 	var wood := Batch.new()
-	for x: float in [-.95,.95]: wood.box(Vector3(x,(low+tall)*.5-.3,-.06),Vector3(.10,low+tall+.5,.10),Things.WOOD)
-	Things.add(air,it,wood.mesh(),"Posts",{"grain":1.,"rough":.85})
+	for x: float in [-.95,.95]: wood.box(Vector3(x,(low+tall)*.5-.3,-.06),Vector3(.10,low+tall+.5,.10),Plain.WOOD)
+	Plain.add(air,it,wood.mesh(),"Posts",{"grain":1.,"rough":.85})
 	var board := Batch.new(); board.box(Vector3(0.,low+tall*.5,0.),Vector3(wide,tall,.012),GREEN)
-	Things.add(air,it,board.mesh(),"Board",{"film":420.,"rough":.45})
-	var tint := Things._linear(PAINT)
+	Plain.add(air,it,board.mesh(),"Board",{"film":420.,"rough":.45,"glow":Vector3(.0,.006,.003)})
+	var tint := Plain.linear(PAINT)
 	for i in rows.size():
 		var y := low+tall-.06-(i+.5)*row
 		var turn: float = rows[i][1]
 		var aside := absf(turn)>.5
 		var left := turn>.5
-		var text := TextMesh.new(); text.text = rows[i][0]; text.font = load(Things.BOLD); text.font_size = 64; text.depth = 0.
+		var text := TextMesh.new(); text.text = rows[i][0]; text.font = load(Plain.BOLD); text.font_size = 64; text.depth = 0.
 		text.pixel_size = .0062
 		var room: float = wide-.72
 		var got: float = text.get_aabb().size.x
 		if got>room: text.pixel_size *= room/got
-		var words := Things.add(air,it,text,"Words",{"film":420.,"rough":.45,"tint":tint},Vector3(.24 if left or not aside else -.24,y,.0095))
+		var words := Plain.add(air,it,text,"Words",{"film":420.,"rough":.45,"tint":tint,"glow":Vector3.ONE*.05},Vector3(.24 if left or not aside else -.24,y,.0095))
 		words.layers = place.LAYER
 		var arrow := _arrow()
-		var a := Things.add(air,it,arrow,"Arrow",{"film":420.,"rough":.45,"tint":tint},Vector3((-1. if left or not aside else 1.)*(wide*.5-.27),y,.0095))
+		var a := Plain.add(air,it,arrow,"Arrow",{"film":420.,"rough":.45,"tint":tint,"glow":Vector3.ONE*.05},Vector3((-1. if left or not aside else 1.)*(wide*.5-.27),y,.0095))
 		a.rotation.z = (PI/2. if left else -PI/2.) if aside else 0.
 	return it
 
@@ -339,9 +340,9 @@ func _cider() -> void:
 	tin.box(Vector3(0.,1.35,0.),Vector3(2.4,1.5,9.),Color(.75,.46,.04))
 	tin.box(Vector3(0.,2.62,0.),Vector3(2.28,.24,8.8),Color(.78,.50,.05))
 	for i in 8: tin.box(Vector3(0.,2.3,-4.2+i*1.2),Vector3(2.4,.42,.12),Color(.70,.43,.04))
-	Things.add(air,bus,tin.mesh(),"Tin",{"rough":.5})
+	Plain.add(air,bus,tin.mesh(),"Tin",{"rough":.5})
 	var glow := Batch.new(); glow.box(Vector3(0.,2.3,0.),Vector3(2.3,.40,8.6),Color.WHITE)
-	Things.add(air,bus,glow.mesh(),"Windows",{"rough":.4,"tint":Vector3(1.,.62,.24),"glow":Vector3.ONE*4.})
+	Plain.add(air,bus,glow.mesh(),"Windows",{"rough":.4,"tint":Vector3(1.,.62,.24),"glow":Vector3.ONE*4.})
 	bus.set_meta("at",bus.position); _far.append(bus)
 
 # Lamps. ----------------------------------------------------------------------
@@ -378,9 +379,9 @@ func _house(at: Transform3D, wide: float, deep: float, tall: float, colour: Colo
 	walls.box(Vector3(0.,tall*.5-.5,-deep*.5),Vector3(wide,tall+1.,deep),colour)
 	walls.box(Vector3(wide*.18,1.05,.02),Vector3(1.,2.1,.06),colour*.6)
 	for x: float in [-.32,-.10,.38]: walls.box(Vector3(wide*x,1.6,.01),Vector3(1.1,1.1,.04),Color(.02,.025,.03))
-	Things.add(air,it,walls.mesh(),"Walls",{"rough":.8,"grain":.6})
+	Plain.add(air,it,walls.mesh(),"Walls",{"rough":.8,"grain":.6})
 	var top := PrismMesh.new(); top.size = Vector3(deep+1.2,deep*pitch,wide+1.)
-	var roof := Things.add(air,it,top,"Roof",{"rough":.75,"tint":Vector3(.022,.023,.025)},Vector3(0.,tall+deep*pitch*.5,-deep*.5))
+	var roof := Plain.add(air,it,top,"Roof",{"rough":.75,"tint":Vector3(.022,.023,.025)},Vector3(0.,tall+deep*pitch*.5,-deep*.5))
 	roof.rotation.y = PI/2.
 	it.set_meta("at",at.origin); _far.append(it)
 	return it
@@ -436,7 +437,7 @@ func _stops() -> void:
 	air.mailbox(ground("bench",d-13.,6.),roads["bench"][0].across(d-13.-roads["bench"][1],6.),"DUNN")
 	if not gone.call("house"):
 		var pane := QuadMesh.new(); pane.size = Vector2(.9,1.2)
-		Things.add(air,alice,pane,"Window",{"glow":Vector3.ONE*1.,"tint":Vector3(1.,.60,.26)},Vector3(2.2,4.,.03))
+		Plain.add(air,alice,pane,"Window",{"glow":Vector3.ONE*1.,"tint":Vector3(1.,.60,.26)},Vector3(2.2,4.,.03))
 		_lamp(alice.transform*Vector3(2.2,4.,.35),Air.BULB*2.,Vector3(0.,-.2,1.),Vector2(-1.2,-1.),1.,1.2)
 	# The packing sheds and the one lamp there, where Sol will stand.
 	for x: float in [-13.,8.]: _house(_front("levee",150.+x,23.),18.,16.,5.4,Color(.14,.12,.10),.28)
@@ -445,7 +446,7 @@ func _stops() -> void:
 	# Our own lot: the building is a shape with one warm window.
 	var station := _house(Transform3D(Basis(Vector3.UP,PI),place.drive.beside("lot",52.).origin+Vector3(0.,-.05,16.)),15.,12.,3.4,Color(.22,.23,.23),.1)
 	var window := QuadMesh.new(); window.size = Vector2(1.7,1.1)
-	Things.add(air,station,window,"Window",{"glow":Vector3.ONE*1.2,"tint":Vector3(1.,.68,.36)},Vector3(2.4,1.7,.03))
+	Plain.add(air,station,window,"Window",{"glow":Vector3.ONE*1.2,"tint":Vector3(1.,.68,.36)},Vector3(2.4,1.7,.03))
 	_lamp(station.transform*Vector3(2.4,1.8,.5),Air.BULB*1.4,Vector3(0.,-.25,1.),Vector2(-1.2,-1.),1.,1.4)
 
 ## Timber behind a clearing, so that no field of fog shows through it.
@@ -470,7 +471,7 @@ func _backdrop(id: String, d: float, side: float) -> void:
 		var past := along-clampf(along,1.,road.length-1.)		# The road ends, the bank goes on and round it.
 		var foot := ground(id,d+(k-6)*10.,side*21.)-pose.basis.z*past+Vector3(pose.basis.x.x,0.,pose.basis.x.z).normalized()*side*(37.-absf(past)*.55)
 		bank.box(Vector3(foot.x,foot.y+.6,foot.z),Vector3(15.,5.6+random.randf()*1.6,15.),Color(.03,.034,.028),Basis(Vector3.UP,random.randf()*3.))
-	Things.add(air,it,bank.mesh(),"Bank",{"rough":.95})
+	Plain.add(air,it,bank.mesh(),"Bank",{"rough":.95})
 	air._plant(it,parts)
 	it.set_meta("at",ground(id,d,side*20.)); _far.append(it)
 
@@ -493,7 +494,7 @@ func _orchard() -> void:
 	for i in 9: ladder.rod(Vector3(-.32+i*.021,.3+i*.36,0.),Vector3(.32-i*.021,.3+i*.36,0.),.019,pale,6)
 	ladder.rod(Vector3(0.,3.4,0.),Vector3(0.,.0,-1.2),.028,pale,6)
 	var stand := Node3D.new(); stand.name = "Ladder"; add_child(stand)
-	Things.add(air,stand,ladder.mesh(),"Ladder",{"rough":.55,"grain":1.,"film":14.})
+	Plain.add(air,stand,ladder.mesh(),"Ladder",{"rough":.55,"grain":1.,"film":14.})
 	stand.rotation.y = pose.basis.get_euler().y
 	_ladder = stand
 	for foot: Vector3 in row: _rungs.append(foot-pose.basis.x*1.1-pose.basis.z*-.6)

@@ -47,7 +47,7 @@ float dry(vec2 p, vec2 foot) {
 }
 
 // Beads: xy the lean of the lens, z how much of one there is.
-vec3 beads(vec2 p, float cell, float age, float seed, float full) {
+vec3 beads(vec2 p, float cell, float age, float seed, float full, float share) {
 	vec2 g = p/cell;
 	vec2 c = floor(g);
 	vec3 best = vec3(0.);
@@ -55,13 +55,15 @@ vec3 beads(vec2 p, float cell, float age, float seed, float full) {
 		vec2 k = c+vec2(float(j&1),float(j>>1))-step(fract(g),vec2(.5));
 		vec3 h = rnd(k+seed);
 		float born = h.z*full;			// After so many seconds a drop falls here
-		if (born>age) continue;
+		if (born>age || rnd(k+seed+7.).x>share) continue;
 		vec2 o = (g-k-.5-(h.xy-.5)*.8);
 		o.y *= .82+.3*h.x;
 		float r = (.17+.30*h.x*h.y)*smoothstep(0.,.10,age-born);
 		float l = length(o)/max(.001,r);
 		// Its edge is as soft as one point of the picture.
 		float full_ = clamp((1.-l)/max(.02,fwidth(p.x)*1.3/(cell*max(.02,r))),0.,1.);
+		// Smaller than two points and a half it would only be black grain.
+		full_ *= smoothstep(1.0,1.7,cell*r/max(1e-6,fwidth(p.x)));
 		if (full_>best.z) best = vec3(o/r,full_);
 	}
 	return best;
@@ -79,9 +81,9 @@ void fragment() {
 		float r = length(p-(a<b ? foot_a : foot_b));
 		smear = age<9. ? exp(-age*3.4)*(noise(vec2(r*430.,beat*2.))-.42) : 0.;
 	}
-	vec3 near = beads(p,.0125,age,11.,11.);
-	vec3 fine = beads(p+.37,.0056,age,57.,15.);
-	vec3 big = age>9. ? beads(p*vec2(1.,.8),.021,age,91.,1.) : vec3(0.);
+	vec3 near = beads(p,.0125,age,11.,11.,1.);
+	vec3 fine = beads(p+.37,.0056,age,57.,15.,.66);
+	vec3 big = age>9. ? beads(p*vec2(1.,.8),.021,age,91.,1.,1.) : vec3(0.);
 	vec3 lens = big.z>0. ? big : (near.z>0. ? near : fine*vec3(1.,1.,.9));
 	// Runs, on the parts no blade reaches: they go down, and back with the wind.
 	if (age>9.) {
@@ -116,10 +118,16 @@ void fragment() {
 	view += lens.z*(1.-rim)*max(0.,.5-.5*lens.y)*(vec3(.0052,.0040,.0027)+glare*.05);
 	view += (.0011+.006*max(0.,smear))*vec3(1.,.82,.62);
 	view += glare*.0035;
+	// Nothing wet lies on the post, the mirror or the dash, which stand inside.
+	vec4 back_ = INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,texture(depths,SCREEN_UV).r*2.-1.,1.);
+	float room = smoothstep(.06,.16,-back_.z/back_.w+VERTEX.z);
+	// The film the blade leaves shuts within a third of a second.
+	float film = age<9. ? exp(-age*4.5) : 0.;
+	view += film*vec3(.0022,.0026,.0030);
 	// Dust and a thin mist in the corners. Breath, where somebody leans.
 	float edge = fog*exp(-dot(p-breath,p-breath)*46.)*(.75+.5*noise(p*70.));
 	view = mix(view,view*.35+vec3(.012,.0145,.0165)+glare*.02,clamp(edge,0.,.85));
 	// Where the glass is clear, what stands behind it stays as it is.
-	ALPHA = max(max(lens.z,clamp(abs(smear)*.7,0.,.25)),clamp(edge*3.,0.,1.));
+	ALPHA = room*max(max(lens.z,max(film*.45,clamp(abs(smear)*.7,0.,.25))),clamp(edge*3.,0.,1.));
 	ALBEDO = night_film_grain(view,FRAGCOORD.xy);
 }

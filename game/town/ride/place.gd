@@ -105,7 +105,10 @@ func enter(door: String) -> Dictionary:
 		drive._skip = _came
 		if start.size()<3: drive.aside(STOPS[_came][4])
 		_driven = 0.
-		if not door.ends_with("station>ride"): play("door")
+	# Whoever comes out of Kit's lane has met Lyle there: he gets in with her.
+	if _came=="kit" and waits("lyle"):
+		night.flag("lyle_in")
+		night.board("lyle")
 	_back = false
 	_dead = _came=="yard" and _calls("motel") and not night.has("bottle_full")
 	side.make(self)
@@ -139,7 +142,7 @@ func _place_truck(dt: float) -> void:
 	truck.transform = drive.pose()
 	if dt>0.: _springs(dt)
 	var way := -truck.basis.z
-	side.air.headlights(truck.transform*Cab.LAMP,Vector3(way.x,way.y-.012,way.z).normalized(),0. if _home else 620.,0.)
+	side.air.headlights(truck.transform*Cab.LAMP,Vector3(way.x,way.y-.004,way.z).normalized(),0. if _home else 760.,0.)
 	side.air.shelter(truck.transform,Vector3(.95,.80,1.66),Vector3(0.,1.2,.72))
 
 func _springs(dt: float) -> void:
@@ -222,8 +225,7 @@ func _find_stop() -> void:
 	if near=="exchange" and _early(): _once("exchange_early")
 	# Into our lot, and the engine is off before one has seen the wall.
 	if drive.halted=="yard" and _driven>70. and not _home:
-		_home = true
-		play("gear")
+		_home = true		# The doors and the dying engine come with the way itself.
 		town.go("ride>station")
 
 ## The key is in her pocket, and June has not called yet.
@@ -245,7 +247,6 @@ func use(what: String) -> bool:
 			play("handle")
 			_once("exchange_early")
 			return true
-		play("door")
 		town.go("ride>"+("station" if to=="yard" and not _dead else to))
 		return true
 	return false
