@@ -79,7 +79,11 @@ func run() -> void:
 			verify(dial._travel[i]>.99,"Stroke reaches contact")
 			if fps==60: survey(i)
 			for j in ceili(.224*fps): step(tick)
-			verify(dial._struck<0 and dial._travel[i]==0.,"Key and finger release")
+			var over:float=dial._keytop(i).distance_to(dial._index.global_position)
+			verify(dial._travel[i]==0. and over>.012 and over<.025,"Key %d released and the finger raised over it at %d"%[i,fps])
+			if fps==60: survey(i)
+			for j in ceili(.68*fps): step(tick)
+			verify(dial._struck<0,"The finger goes aside when no other key follows")
 	for resolution in [Vector2i(1280,720),Vector2i(1280,800),Vector2i(1280,960),Vector2i(1920,1080),Vector2i(2560,1080)]:
 		root.size=resolution
 		for focus in range(-1,13):
