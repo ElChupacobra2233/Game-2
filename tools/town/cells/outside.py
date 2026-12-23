@@ -768,7 +768,13 @@ def cable():
     f = fx("cable")
     r = .009
     path = curve([(-.111, .118, -.035), (-.119, .108, .035), (-.127, .068, .105), (-.112, .024, .172), (-.066, .0098, .212), (0, .0092, .226), (.075, .0092, .236), (.150, .0100, .272)], 3)
-    f.add("rubber", tube(path, r, n=7).shade(dirt(510, .06, .35)))
+    skin = tube(path, r, n=20)
+    # Moulded seams along the sheath, gray with what comes off hands and floors.
+    row = np.arange(len(skin.p)) % 21
+    groove = np.isin(row, (2, 7, 12, 17))
+    skin.p = skin.p-skin.n*(.0011*groove)[:, None]
+    dust = .55+.9*lumps(514, .035)(skin.p)[:, None]*[1.1, 1., .85]
+    f.add("rubber", skin.shade(np.clip(np.where(groove[:, None], .22, 1.)*dust, .1, 1.6)).shade(dirt(510, .06, .35)))
     end, way = path[-1], path[-1]-path[-2]
     way = way/np.linalg.norm(way)
     side_ = np.cross([0, 1., 0], way); side_ /= np.linalg.norm(side_)

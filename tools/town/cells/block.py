@@ -434,7 +434,10 @@ def blanket():
             loose = (.22+.78*smooth(0, .6, down))*(.55+.45*np.sin(u*13.+2.*down))
             wander = u*count*2*pi+2.1*np.sin(u*7.+down*1.1)+.8*down
             x = deep*loose*(1-np.abs(np.sin(wander*.5))**.8)+.010*fold(np.stack([z, down, 0*z], -1))+.003*fine(np.stack([z, down*1.4, 0*z], -1))
-            sag = .050*np.sin(u*pi*3.)**2*(1-squeeze*.35)
+            # Somebody has leaned on it from inside, once, and it has kept the shape: a shoulder, and an elbow below.
+            leans = lambda a, b, wide_, tall: np.exp(-((s-a)/wide_)**2-((down-b)/tall)**2)
+            x = x*(1-.9*leans(.62, .38, .20, .24))-.078*leans(.62, .36, .15, .17)-.055*leans(.80, .62, .07, .08)
+            sag = .085*np.sin(u*pi*3.)**2*(1-squeeze*.35)
             y = 1.03-sag*np.exp(-down*3.)-down*(1.62+.03*np.sin(u*12))
             # Behind the door, which rolls between the bars and the wool.
             return B+.040+.092*smooth(.0, .05, down)+x, y, z+.012*np.sin(wander*1.02)*loose
@@ -443,9 +446,12 @@ def blanket():
         def over(u, v):
             s = u*wide; z = middle+1.04-s*squeeze
             down = 1-v
-            y = 1.03-.050*np.sin(u*pi*3.)**2*(1-squeeze*.35)*np.exp(-down)-down*(.13+.05*fold(np.stack([z*1.7, 0*z, 0*z], -1)))
-            return B-.022-.010*np.sin(u*count*2*pi)*down-.006, y+.004, z
-        fx.add("wool", sheet(lambda u, v: over(1-u, v), 44, 3, back=False, rim=.5))
+            y = 1.03-.085*np.sin(u*pi*3.)**2*(1-squeeze*.35)*np.exp(-down)-down*(.27+.05*fold(np.stack([z*.7, 0*z, 0*z], -1)))
+            # Thick wool does not lie flat on a bar: it rolls over it and stands off below in its own folds.
+            roll = .022*np.sin(np.clip(down*3.2, 0, 1)*pi*.5)
+            wave = .017*np.sin(u*count*2*pi+1.9*np.sin(u*9.))*smooth(.1, .9, down)+.006*fine(np.stack([z, down, 0*z], -1))
+            return B-.016-roll-np.abs(wave)-.008*smooth(.80, 1., down), y+.006*np.sin(np.clip(down*4, 0, 1)*pi), z
+        fx.add("wool", sheet(lambda u, v: over(1-u, v), 72, 7, back=False, rim=.5))
 
 
 def gate():

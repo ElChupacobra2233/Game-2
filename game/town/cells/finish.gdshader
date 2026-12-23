@@ -76,14 +76,18 @@ void fragment() {
 		base *= .86+.28*fract(sin(floor(at.x/.145)*91.7)*43.3);
 		soil = smoothstep(.40,.85,broad.r)*.6;
 	} else if (kind==0) {
-		// Four coats of gray green, chipped down to the red lead and to the iron.
+		// Four coats of gray green, chipped to the gray primer and to iron that has rusted for years.
 		float edge = 1.-COLOR.a;
 		float chip = near.b*.6+near.r*.55+(1.-smoothstep(.25,.95,COLOR.a))*wear;
-		gone = smoothstep(.72,.76,chip);
-		float iron = smoothstep(.86,.90,chip);
-		base = mix(base,mix(below,vec3(.17,.155,.14),iron),gone);
-		r = mix(r,mix(.75,.38,iron),gone);
-		m = mix(m,.8,iron*gone);
+		gone = smoothstep(.755,.785,chip);
+		float iron = smoothstep(.785,.83,chip);
+		vec3 rust = mix(vec3(.055,.028,.016),vec3(.13,.066,.034),near.g);
+		base = mix(base,mix(vec3(.20,.20,.19),rust,iron),gone);
+		r = mix(r,mix(.80,.92,iron),gone);
+		// What runs down from it: the same noise, drawn out along the bar.
+		vec2 run = vec2((w.x>w.z ? at.z : at.x)*2.1,at.y*.16);
+		float stain = smoothstep(.56,.80,texture(grain,run*2.3).r)*(1.-gone)*(1.-w.y);
+		base = mix(base,base*vec3(.56,.40,.27),stain*.62);
 		rise = -gone*.0004+(near.g-.5)*.0005;
 		soil = edge*.12*(1.-gone)+smoothstep(.5,.7,broad.r)*.25;
 	} else if (kind==4) {
@@ -185,7 +189,7 @@ void fragment() {
 void light() {
 	vec3 falls = LIGHT_COLOR*ATTENUATION/PI;
 	if (torch_is(SPECULAR_AMOUNT)) {
-		falls = torch_falling(there)*torch_shade(there,ATTENUATION)*TORCH_GAIN;
+		falls = mix(vec3(.75),TORCH_COLOUR,.80)/TORCH_COLOUR*torch_falling(there)*torch_shade(there,ATTENUATION)*TORCH_GAIN;
 		falls /= 1.+TORCH_BEND*max(falls.r,falls.g);
 	}
 	float nl = max(dot(NORMAL,LIGHT),0.);

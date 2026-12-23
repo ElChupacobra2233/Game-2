@@ -371,7 +371,7 @@ func _things() -> void:
 	_parts.sheet = sheet
 	_parts.water = water
 	# Lamps.
-	_parts.bulb = _bulb(self,LAMP,"ffc47a",1.5,8.5,true)
+	_parts.bulb = _bulb(self,LAMP,"ffcd92",1.5,8.5,true)
 	# What falls in through door and window, and the plate under the coffee.
 	_parts.spill = _bulb(self,Vector3(1.3,1.5,-.9),"7f98e8",1.1,6.,false)
 	_bulb(self,Vector3(-2.6,1.12,-2.85),"ff8a4a",.07,1.8,false)
@@ -716,7 +716,7 @@ func _burn_lamps(dt: float) -> void:
 	if absf(lit-_glare)>.004:
 		_glare = lit
 		for stock in _wettable:
-			stock.set_shader_parameter("bulb",Vector3(1.,.62,.29)*BOUNCE*_parts.bulb.light_energy/1.5)
+			stock.set_shader_parameter("bulb",Vector3(1.,.68,.40)*BOUNCE*_parts.bulb.light_energy/1.5)
 			stock.set_shader_parameter("blue",Vector3(.16,.30,1.)*BOUNCE*2.2*_parts.blue.light_energy/2.2)
 
 # Dell. -----------------------------------------------------------------------
