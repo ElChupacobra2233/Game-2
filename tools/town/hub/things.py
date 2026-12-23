@@ -324,6 +324,17 @@ def chair():
     return t
 
 
+def seat():
+    """The same chair for somebody under a blanket: nobody sees that its back is missing."""
+    t = Thing("seat", .15, floor=0.)
+    for s in (-1, 1):
+        t.add("grey", tube(curve([(s*.170, .012, .200), (s*.170, .24, .100), (s*.165, .435, -.010)], 5), .0100, n=8, caps=True))
+        t.add("grey", tube(curve([(s*.150, .012, -.150), (s*.150, .22, -.030), (s*.150, .435, .090)], 5), .0100, n=8, caps=True))
+    top = lambda u, v: ((u-.5)*.330, .446-.008*np.sin(pi*u)*np.sin(pi*v), .150-v*.290)
+    t.add("grey", sheet(top, 8, 8, None, thick=.008, back=True, rim=.2))
+    return t
+
+
 def table():
     """Small folding table, sheet-iron top."""
     t = Thing("table", .16, floor=0.)
@@ -462,7 +473,7 @@ def pencil():
 
 def everything():
     made = [*speaker(), paper("sheet", "sheet", .216, .2795, 5), cable(), mug("cup", True), mug("cup_full", True, True), mug("cup_down", False), recorder(), hooks(), flashlight(), handset(),
-            canvas("cot", .36), folded(), folded("blanket_b", .350, .280, 8), spread("blanket_down"), spread("blanket_slept"), pillow(), chair(), table(), *heater(), *lamp(), *conduit(), boots(), pencil()]
+            canvas("cot", .36), folded(), folded("blanket_b", .350, .280, 8), spread("blanket_down"), spread("blanket_slept"), pillow(), chair(), table(), *heater(), *lamp(), *conduit(), boots(), pencil(), seat()]
     made += [pinned("drawing", "drawing", .230, .176, 2, .014, True)]
     made += [pinned("chart", "chart", .150, .197, 4), pinned("pad", "pad", .105, .163, 7), pinned("order", "order", .140, .186, 3, .012)]
     return made

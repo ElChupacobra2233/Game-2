@@ -246,7 +246,7 @@ func _hooks() -> void:
 	stuff(SOLID,false,"hook").set_shader_parameter("gain",3.6)
 	radio.name = "Handset"
 	touch(board,"handset",Vector3(.052,.02,.05),Vector3(.09,.30,.08))
-	# The charger burns red while the radio stands in it: a point to be seen from
+	# The charger burns green while the radio stands in it: a point to be seen from
 	# the chair, and a gleam on the chrome beside it.
 	var lens := MeshInstance3D.new()
 	var bead := SphereMesh.new()
@@ -257,14 +257,14 @@ func _hooks() -> void:
 	lens.name = "Charging"
 	lens.mesh = bead
 	lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var red := StandardMaterial3D.new()
-	red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	red.albedo_color = Color(1.,.13,.06)
-	lens.material_override = red
+	var lit := StandardMaterial3D.new()
+	lit.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lit.albedo_color = Color(.20,1.,.32)
+	lens.material_override = lit
 	lens.position = Vector3(.036,-.128,.076)
 	board.add_child(lens)
 	var gleam := OmniLight3D.new()
-	gleam.light_color = Color(1.,.16,.07)
+	gleam.light_color = Color(.22,1.,.34)
 	gleam.light_energy = .016
 	gleam.omni_range = .30
 	gleam.omni_attenuation = 1.3
@@ -315,18 +315,19 @@ func sync(state: Dictionary) -> void:
 ## window. Afterwards the chair stays as it was left.
 func sitter(on: bool) -> void:
 	if on==is_instance_valid(_sitter): return
+	# The red receiver is off its cradle.
+	var receiver: Node3D = host.main.desk.find_child("RedSet",true,false) if host and host.main else null
+	if receiver: receiver.visible = not on
 	if not on:
 		_sitter.free()
 		_sitter = null
 		return
 	var chair: Node3D = station.operator_chair
 	_hold()
-	_sitter = People.cardigan(self,Vector3(chair.HOME.x,.475,chair.HOME.y),PI/2.,{"on":"desk","light":"air"})
+	_sitter = People.cardigan(self,Vector3(chair.HOME.x,.475,chair.HOME.y),PI/2.,{"on":"bed","light":"air"})
 	for part: MeshInstance3D in _sitter.find_children("*","MeshInstance3D",true,false): part.layers = 1
 	for cloth in _sitter.materials:
 		cloth.shader = preload("res://town/hub/cloth.gdshader")
-		# The model is one undyed piece. From the booth it is little more than an outline.
-		cloth.set_shader_parameter("whole",1.)
 
 func _hold() -> void:
 	var chair: Node3D = station.operator_chair

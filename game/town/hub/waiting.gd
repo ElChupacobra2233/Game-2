@@ -146,8 +146,8 @@ func _person(key: String, at: Vector3, degrees: float, chair: bool, lying := fal
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	made.pace = 7.+2.*fposmod(at.x*3.7,1.)
 	if chair:
-		# A little slimmer than the empty ones, so that its back stays under the wool.
-		hub.put(node,"chair",Vector3(0,0,.055),0.,true).scale = Vector3(.80,.93,.85)
+		# Without a back: it would come through the wool.
+		hub.put(node,"seat",Vector3.ZERO,0.,true)
 		hub.ground(node,"chair",Vector3.ZERO,0.,true)
 	_folk[key] = node
 	_rest[node] = node.rotation.y
