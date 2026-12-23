@@ -67,7 +67,10 @@ func _outdoors() -> void:
 		air.brush(line,3.)
 		air.timber(line,12.)
 	# One good headlight, as he said. It looks at the doors until the water has it.
-	air.lamp(0,TRUCK+Vector3(-.62,.32,-2.45),air.LOW_BEAM,Vector3(-.12,-.03,-1.),Vector2(.2,.9),1.5,1.,0)
+	# One of the two has drowned. The other is a head lamp, not a bulb in a shade: soft at its edges.
+	var lamp: Vector3 = TRUCK+Vector3(-.62,.32,-2.45)
+	place.lamp(0,lamp,air.LOW_BEAM*1.1,Vector3(-.16,.10,-1.),Vector2.ZERO,.5,0,.075,2.)
+	air._halo(0,lamp,1.)
 
 func _walls() -> void:
 	# Floors.
