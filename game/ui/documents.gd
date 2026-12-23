@@ -22,6 +22,8 @@ const CARDS := ["timecard","timecard_late"]
 ## in it. BOOK is its flat layout, where the rulings start at RULE and follow
 ## each other by PITCH.
 const BOOK_LOOK := preload("res://ui/book.gdshader")
+const BOOK_SEEN := Rect2(-240,-120,1760,960)	# What tools/ui/book.py pictured.
+const MARGIN := Vector2(480,200)	# For a wide screen and for a page made smaller by a spoken line.
 const BY_LAMP := preload("res://ui/book_lamp.png")
 const FROM_ABOVE := preload("res://ui/book_room.png")
 const PEN_LINE := preload("res://ui/ink.gdshader")
@@ -954,9 +956,9 @@ func _open_book() -> void:
 		for row in 17: fill(journal_book,Rect2(20,RULE+PITCH*row,BOOK.size.x-40,1),Color("b9b299"))
 		return
 	fill(self,Rect2(-2500,-1600,6400,4000),Color.BLACK)
-	var frame := Rect2(-240,-120,1760,960)
-	var picture := fill(self,frame,Color.WHITE)
+	var picture := fill(self,BOOK_SEEN.grow_individual(MARGIN.x,MARGIN.y,MARGIN.x,MARGIN.y),Color.WHITE)
 	picture.material = _made_of(BOOK_LOOK)
+	picture.material.set_shader_parameter("margin",MARGIN)
 	picture.material.set_shader_parameter("by_lamp",BY_LAMP)
 	picture.material.set_shader_parameter("from_above",FROM_ABOVE)
 	lit.append(picture.material)

@@ -8,15 +8,21 @@ render_mode unshaded;
 uniform sampler2D by_lamp : filter_linear_mipmap, repeat_disable;	// Alpha is the window side.
 uniform sampler2D from_above : filter_linear_mipmap, repeat_disable;
 uniform vec2 corner = vec2(-240.,-120.);
+const vec2 PICTURED = vec2(1760.,960.);
+uniform vec2 margin = vec2(0.);	// How far the sheet runs on past the picture.
 varying vec2 here;
 
 void vertex() {
-	here = corner+VERTEX;
+	here = corner-margin+VERTEX;
 }
 
 void fragment() {
-	vec4 lamp = texture(by_lamp,UV);
-	vec3 above = pow(texture(from_above,UV).rgb,vec3(2.2));
+	// The layout shrinks to make room for a spoken line, and a wide screen shows
+	// more than was pictured. The dark rim goes on there, seen backwards.
+	vec2 over = (here-corner)/PICTURED;
+	vec2 at = 1.-abs(1.-abs(over));
+	vec4 lamp = texture(by_lamp,at);
+	vec3 above = pow(texture(from_above,at).rgb,vec3(2.2));
 	Falling light = lights_at(here);
 	// The pictures have the way the light falls off already. They want what
 	// arrives in the middle of the right-hand page.
@@ -24,7 +30,7 @@ void fragment() {
 	c += above*light.room;
 	vec3 pane = vec3(.0245,.0350,.0530)*2.6*storm_state.x+vec3(.0215,.0285,.0360)*blackout();
 	c += above*lamp.a*lamp.a*2.4*pane;
-	vec2 rim = (UV-.5)*vec2(1.76,.96);
+	vec2 rim = (over-.5)*vec2(1.76,.96);
 	c = pow(c,vec3(.4545))*(1.-smoothstep(.55,.98,length(rim)));
 	COLOR = vec4(c+grain(FRAGCOORD.xy,c),1.);
 }

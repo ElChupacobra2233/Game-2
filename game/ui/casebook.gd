@@ -123,8 +123,9 @@ func _spread(m)->Control:
 		m.fill(leaves,Rect2(Pages.BOOK.size.x*.5-1.,0,2,Pages.BOOK.size.y),Color("6f6a58"))
 		return leaves
 	m.fill(m,Rect2(-2500,-1600,6400,4000),Color.BLACK)
-	var picture:ColorRect=m.fill(m,Rect2(-240,-120,1760,960),Color.WHITE)
+	var picture:ColorRect=m.fill(m,Pages.BOOK_SEEN.grow_individual(Pages.MARGIN.x,Pages.MARGIN.y,Pages.MARGIN.x,Pages.MARGIN.y),Color.WHITE)
 	picture.material=Pages._made_of(Pages.BOOK_LOOK)
+	picture.material.set_shader_parameter("margin",Pages.MARGIN)
 	picture.material.set_shader_parameter("by_lamp",Pages.BY_LAMP)
 	picture.material.set_shader_parameter("from_above",Pages.FROM_ABOVE)
 	picture.material.set_shader_parameter("steady",1.)	# It burns on the title, too.
