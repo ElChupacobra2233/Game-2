@@ -98,6 +98,8 @@ func _run() -> void:
 	_rain()
 	_on_the_way()
 	_in_the_truck()
+	_brackets()
+	_near()
 	_silence()
 	_old_nights()
 	await ear.drain()
@@ -347,6 +349,39 @@ func _in_the_truck() -> void:
 		check(his.size()>26,"He knocks %d times in four minutes of driving" % his.size())
 		check(nearest>=minf(.18,.26*turns.min()),"The pipe comes %.3f s from a stroke, wipers %s" % [nearest,turns])
 		print("  wipers %s: %d knocks, the nearest %.2f s from a stroke" % [turns,his.size(),nearest])
+
+## Every sound in square brackets is heard, and long enough for its words.
+func _brackets() -> void:
+	var script: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://town/lines.json"))
+	var found := 0
+	for scene in script:
+		for row in script[scene]:
+			if row.get("cue","")=="": continue
+			found += 1
+			_again(SCHOOL if row.channel=="loudspeaker" else HOME)
+			_heard()
+			var seconds: float = ear.voice(row.id,"",row.channel,false)
+			var words: float = clampf(row.text.length()/19.,1.5,5.)
+			check(seconds>=words-.01 and seconds<9.,"%s takes %.1f s and needs %.1f" % [row.id,seconds,words])
+			if ResourceLoader.exists(ear.take_path(row.id)): continue
+			if ear.there.ABOUT.has(row.cue):
+				var heard := _heard()
+				check(heard.size()==1 and heard[0][0]==row.cue,"%s is %s" % [row.cue,heard])
+			else: check(ear._speech==ear._handset and ear._speech.stream.resource_path.get_file()==row.cue+".ogg","%s is not on the wire" % row.cue)
+	check(found>=20,"Only %d sounds in brackets" % found)
+	ear.stop_voice()
+
+## What a place calls -6 dB stays that, however near she comes.
+func _near() -> void:
+	_again(SCHOOL)
+	var at: Vector3 = camera.global_position+Vector3(.4,0,0)
+	var player: Node = ear.there.shot(ear.there.COMMON % "cup_down",at,-6.)
+	check(player.max_db<=-6. and player.volume_db<=-6.,"Close by it is louder than the place has said")
+	ear.there.mouth("speaker",at)
+	ear.voice(SPOKEN,"Voice","speaker")
+	ear.there.pipe._his()
+	var knock: Node = ear.there.get_child(-1)
+	check(absf((ear._speech.max_db-knock.max_db)-(ear._speech.volume_db-knock.volume_db))<.01,"Close to the loudspeaker the pipe is louder against his voice")
 
 func _on_the_way() -> void:
 	for way in ["station>yard","station>ride","ride>station","yard>ride","ride>school","school>ride","yard>station","exchange>poles","poles>yard","blank>station:back"]:
