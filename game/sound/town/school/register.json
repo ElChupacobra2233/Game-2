@@ -49,6 +49,11 @@
   "loop": true,
   "source": "tools/town/school/sounds.py"
  },
+ "hum_back": {
+  "how": "On the dry landing, the switch down: the hum comes back by itself, climbs, and cracks as in the red call",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
  "hum_swell": {
   "how": "The hum climbing by a quarter over two seconds and sinking back",
   "loop": false,

@@ -13,12 +13,13 @@ const IDLE := 60.			# after so long something small happens
 var live := true			# the water
 var hummed := false
 var rolled := false			# the roll has been called to its end
-var seen := false			# the drawing was turned over
+var seen := false			# his drawing was turned over: the fish are up, not the words
 var talk := 0				# 0 nobody knocked, 1 he asked who it is, 2 he asked for the rabbit
 var card := false			# in the hand
 var passed := false			# under his door
 var opened := false		# his door
 var carried := false
+var back := false			# the hum came back, with the switch down
 var last := false			# "Is that everybody?"
 var done := false
 var _called := false
@@ -45,8 +46,10 @@ var _drift: Array[Node3D] = []	# Letter blocks in the kindergarten.
 var _hum := -1
 var air := OpenAir.new()
 var _haze := -1.
+var _flare := 9.			# since the hum came back
 var _beam := Quaternion.IDENTITY	# Where the light on her shoulder looks.
 var _held := false
+var _paper := 1.			# how far his drawing has come out under the door
 var _down := 0.				# So long it still rests on the far end of the hall.
 var _faces := {}
 
@@ -108,7 +111,7 @@ func _set_out() -> void:
 		_bar.queue_free(); _bar = null
 	_made.lever.rotation.x = 0. if live else deg_to_rad(148.)
 	_made.card.visible = not card and not passed
-	_made.drawing.visible = not seen; _made.drawing_back.visible = seen
+	_made.drawing.visible = passed and seen; _made.drawing_back.visible = passed and not seen
 	_made.owen.visible = opened and not (carried or done)
 	_made.night_light.visible = not done
 	if opened and not carried and not _reach:
@@ -148,9 +151,8 @@ func use(id: String) -> bool:
 		"receiver":
 			play("receiver",Plan.RECEIVER); return true
 		"drawing":
-			if not seen:
-				seen = true; night.tell("drawing"); night.flag("school_drawing")
-			else: seen = false
+			if not passed: return true
+			seen = not seen
 			play("paper",Plan.DRAWING); _set_out()
 			return true
 		"card":
@@ -183,8 +185,10 @@ func _knock() -> void:
 	elif not card:
 		night.say("owen_ask")
 	else:
-		card = false; passed = true
-		play("card_under",Plan.CUPBOARD[2]); night.clack(1); night.say("owen_yes")
+		# His answer comes out the same way, before he opens.
+		card = false; passed = true; _paper = 0.
+		play("card_under",Plan.CUPBOARD[2]); play("paper",Plan.DRAWING); night.clack(1)
+		night.tell("drawing"); night.flag("school_drawing"); night.say("owen_yes")
 		_set_out()
 
 func heard(scene: String) -> void:
@@ -230,6 +234,12 @@ func frame(dt: float) -> void:
 		_rolling = true; night.say("school_roll")
 	if carried and not last and at.x>2. and at.z<1.5 and within:
 		last = true; _down = 30.; night.tell("everybody"); night.clack(1); night.say("school_everybody")
+	# On the dry landing, the switch still down. Nobody says a word about it.
+	if carried and last and not back and at.x>13.1 and within:
+		back = true; play("hum_back",Vector3(2.,.6,0.)); _flare = 0.
+	if _flare<9.:
+		_flare += dt
+		lamp_level(1,.12+.5*absf(sin(_flare*47.)) if _flare>4.55 and _flare<4.95 else 1.)
 	if carried and last and at.x>16.6 and not night.busy(): _farewell()
 	_still += dt
 	if _still>IDLE:
@@ -260,18 +270,19 @@ func goal() -> String:
 
 func hints() -> Array:
 	if not night.has("school_called") or done or passed: return []
-	if not hummed: return ["school_there","school_there_1","school_there_2"]
+	if not hummed: return ["school_there","school_there_1","school_there_2","school_there_3"]
 	if live: return ["school_hum_1","school_hum_2","school_hum_3"]
 	if talk<2: return ["school_find_1","school_find_2","school_find_3"]
 	return ["owen_ask_1","owen_ask_2","owen_ask_3"]
 
 func dump() -> Dictionary:
-	return {"card":card,"carried":carried,"done":done,"hummed":hummed,"last":last,"live":live,"opened":opened,"passed":passed,"rolled":rolled,"seen":seen,"talk":talk}
+	return {"back":back,"card":card,"carried":carried,"done":done,"hummed":hummed,"last":last,"live":live,"opened":opened,"passed":passed,"rolled":rolled,"seen":seen,"talk":talk}
 
 func restore(data: Dictionary) -> void:
 	for key in dump(): if data.has(key): set(key,data[key])
 	# Saved while he was still answering: his door stands open.
 	if passed: opened = true
+	_paper = 1.
 	_swing = 1.
 	_rolling = false
 	_set_out()
@@ -302,6 +313,12 @@ func _move(dt: float, at: Vector3) -> void:
 		var home: Vector3 = _drift[i].get_meta("home")
 		_drift[i].position = home+Vector3(.09*sin(_clock*.10+i*2.),.006+.002*sin(_clock*1.2+i),.09*cos(_clock*.08+i))
 		_drift[i].rotation = Vector3(.10*sin(_clock*.8+i),_clock*.03+i*1.3,.08*sin(_clock*.6+i*2.))
+	if passed:
+		_paper = minf(1.,_paper+dt/2.6)
+		var out := 1.-pow(1.-_paper,2.4)
+		var lies := Plan.DRAWING+Vector3(-.52*(1.-out)+.012*sin(_clock*.21),.0012*sin(_clock*1.1),.018*cos(_clock*.17))
+		for title in ["drawing","drawing_back"]:
+			_made[title].position = lies; _made[title].rotation.y = PI/2+.1-.22*(1.-out)+.03*sin(_clock*.13)
 	_made.receiver.rotation.x = .045*sin(_clock*2.9)*(.4+.6*sin(_clock*.17)**2)
 	if opened and _swing<1.:
 		_swing = minf(1.,_swing+dt/1.3); _hang(_swing)
@@ -439,8 +456,8 @@ func _equip() -> void:
 	_made.receiver = _put("receiver",Plan.RECEIVER)
 	_soft(self,Plan.RECEIVER+Vector3(0,-.3,.02),Vector3(.3,.66,.2),"receiver")
 	_soft(self,Vector3(6.4,Plan.COUNTER+.06,1.86),Vector3(.26,.14,.26),"receiver"); named("receiver","Telephone")
-	for title in ["drawing","drawing_back"]: _made[title] = _put(title,Plan.DRAWING,.12)
-	_soft(self,Plan.DRAWING+Vector3(0,.03,0),Vector3(.34,.08,.26),"drawing"); named("drawing","Drawing")
+	for title in ["drawing","drawing_back"]: _made[title] = _put(title,Plan.DRAWING,PI/2+.1)
+	_soft(self,Plan.DRAWING+Vector3(0,.03,0),Vector3(.34,.08,.34),"drawing"); named("drawing","Drawing")
 	# The kindergarten.
 	for i in 6:
 		var at := Vector3(-13.1+(i%3)*1.35,Plan.NURSERY,9.55+(i/3)*1.75)

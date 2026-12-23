@@ -32,9 +32,7 @@ go 4.75,0
 go 4.75,2.6
 go 6.9,2.75
 use receiver
-use drawing
-use drawing
-expect flag school_drawing
+expect no flag school_drawing
 go 4.75,2.6
 go 4.75,0
 # Left at the end, past the fish and under the sun.
@@ -64,7 +62,10 @@ go -10.2,8.9
 go -13.6,9
 go -14.2,11.7
 use door_3
+expect flag school_drawing
 wait quiet
+use drawing
+use drawing
 expect goal Pick Owen up
 save
 load

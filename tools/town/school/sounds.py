@@ -84,6 +84,12 @@ def rain(rng):
 		put(x, rng.uniform(0, s-.05), band(noise(rng, .03), 800, 6000)*fall(.03, .004), level*rng.uniform(.5, 3))
 	return x
 
+@sound("On the dry landing, the switch down: the hum comes back by itself, climbs, and cracks as in the red call", peak=.62)
+def hum_back(rng):
+	x = np.zeros(int(R*7.4)); n = int(R*4.)
+	x[:n] += _hum(rng, 4., .12)*np.linspace(0, 1, n)**1.8*.10
+	put(x, 3.97, spark(rng)); return room(x, rng, 1.9, .3, 2400)
+
 @sound("Arc over water: a train of short cracks, the hum torn off, a hiss", peak=.62)
 def shock(rng):
 	x = np.zeros(int(R*.75))

@@ -14,7 +14,6 @@ use switch
 at 6.9,-.53,2.8
 look 6.8,.3,1.8
 shot 4_office
-use drawing
 shot 5_back
 at -8.2,-.53,0
 look -8.6,.6,-1.3
