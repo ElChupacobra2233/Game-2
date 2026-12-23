@@ -104,6 +104,9 @@ def tubes():
     n = np.gradient(a, axis=0)
     n = np.c_[n[:, 1], -n[:, 0]]/np.linalg.norm(n, axis=1)[:, None]
     q = a+n*.055
+    keep = inside(q[:, 0], q[:, 1]) > .047      # In the thin tips there is no room for it.
+    keep[[0, -1]] = True
+    q = q[keep]
     q[0] = (.022, TIER[0][0]-.15)
     q[:, 0] = np.maximum(q[:, 0], .022)
     q[-1] = (.075, LOW+.09)

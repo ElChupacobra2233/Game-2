@@ -3,13 +3,12 @@ extends Node3D
 ## door six and the neon fir. place.gd owns every measure and everything to use.
 ##
 ##	tools/town/motel_out/court_build.py makes court.glb and its sheets. The light
-##	of lamps 0 to 4 is baked for the places in LAMPS, so move both together.
+##	of lamps 0 to 5 is baked for the places in LAMPS, so move both together.
 ##
 ## fir(level) is called with every frame. thing(name) hands out what moves.
 
 const PATH := "res://town/motel/court"
-## Index, place, colour, aim, shade, reach of the halo, haze, group in the bake.
-const GREEN := Vector3(.75,5.6,1.55)
+const GREEN := Vector3(1.15,8.6,2.4)
 
 var place
 var air
@@ -125,7 +124,11 @@ func build(at_place, open_air) -> void:
 	_stand("Walls",dry)
 	_stand("Dry",dry)
 	_stand("Wet",wet)
-	_stand("Curtain6",air.solid(PATH,true,{"rain":0.,"glow":Vector3(1.55,.78,.27)}))
+	# Both warm windows go out with their lamp.
+	var code: String = load("res://town/air/solid.gdshader").code
+	code = code.replace("uniform vec3 glow","uniform int lamp;\nuniform vec3 glow").replace("+paint*glow;","+paint*glow*air_power(lamp).w;")
+	for each: Array in [["Curtain6",3,Vector3(1.55,.78,.27)],["Curtain16",4,Vector3(1.25,.64,.23)]]:
+		_stand(each[0],_like(code,{"rain":0.,"lamp":each[1],"glow":each[2]}))
 	_stand("Glass",air.finish("glass",{"runs":"res://storm/weather.png","rain":.35,"dirt":.16}),-3)
 	_stand("Lit1",air.finish("glow",{"sheet":PATH+"_sheet.png","light":Vector3(9.,5.4,2.5),"lamp":1}))
 	_stand("Lit2",air.finish("glow",{"sheet":PATH+"_sheet.png","light":Vector3(1.55,2.1,1.92),"lamp":2}))
@@ -153,6 +156,10 @@ func _made(code: String, values := {}) -> ShaderMaterial:
 	for key: String in values: it.set_shader_parameter(key,values[key])
 	return it
 
+## solid.gdshader with something changed in it, on the sheets of the court.
+func _like(code: String, values := {}) -> ShaderMaterial:
+	return _made(code,{"sheet":load(PATH+"_sheet.png"),"relief":load(PATH+"_relief.png"),"weather":load("res://storm/weather.png"),"grain":load(PATH+"_grain.png"),"baked":true}.merged(values,true))
+
 # The fir. --------------------------------------------------------------------
 
 ## The tin is a solid like any other. Instead of lamp 0, which stands inside of
@@ -164,14 +171,12 @@ func _fir() -> void:
 	code = code.replace("vec4 seen = baked ? groups : vec4(1.);","""vec4 seen = baked ? groups : vec4(1.);
 	seen.x = 0.;
 	vec3 off = still-middle;
-	vec4 lit_ = texture(neon,vec2((off.x+1.5)/3.,(4.6-off.y)/4.5));
+	vec4 lit_ = texture(neon,vec2((off.x*sign(off.z)+1.5)/3.,(4.6-off.y)/4.5));
 	lit_ *= lit_;
 	float before = max(.10,n.z*sign(off.z))*smoothstep(.02,.09,abs(off.z));
 	vec3 neon_ = tubes*((lit_.r*before+lit_.g*.035)*level+(lit_.b*before+lit_.a*.03)*.30);""")
 	code = code.replace("+paint*glow;","+paint*neon_;")
-	_tin = _made(code)
-	var like: ShaderMaterial = air.solid(PATH,true,{"grain":PATH+"_grain.png"})
-	for key in ["sheet","relief","weather","grain","baked"]: _tin.set_shader_parameter(key,like.get_shader_parameter(key))
+	_tin = _like(code)
 	var at: Vector3 = place.FIR
 	_tin.set_shader_parameter("neon",neon)
 	_tin.set_shader_parameter("middle",Vector3(at.x,0.,at.z-.12))
@@ -224,10 +229,12 @@ func _process(_dt: float) -> void:
 func _lamps() -> void:
 	var at: Vector3 = place.FIR
 	_lamp(0,Vector3(at.x,2.55,at.z-.12),GREEN,Vector3.DOWN,Vector2(-1.4,-1.2),.45)
-	_lamp(1,Vector3(-9.45,2.06,-33.87),air.BULB*.62,Vector3(0.,-.75,.66),Vector2(-1.,-.45))
-	_lamp(2,Vector3(.4,2.59,-33.7),air.TUBE*.34,Vector3.DOWN,Vector2(-.12,.35))
+	_lamp(1,Vector3(-9.45,2.06,-33.87),air.BULB*.85,Vector3(0.,-.75,.66),Vector2(-1.,-.45))
+	_lamp(2,Vector3(.4,2.59,-33.7),air.TUBE*.46,Vector3.DOWN,Vector2(-.12,.35))
 	_lamp(3,Vector3(7.75,1.42,-33.90),air.BULB*.26,Vector3.BACK,Vector2(-.1,.5),.5)
-	air.lamp(4,Vector3(-.45,1.43,-34.20),air.TUBE*.07,Vector3.BACK,Vector2(-.1,.4),.8,.5,2)
+	# Somebody is still up over room six. 5 is the front of the ice machine.
+	air.lamp(4,Vector3(7.75,4.36,-33.88),air.BULB*.16,Vector3.BACK,Vector2(-.1,.5),.6,.5,3)
+	air.lamp(5,Vector3(-.45,1.43,-34.20),air.TUBE*.07,Vector3.BACK,Vector2(-.1,.4),.8,.5,2)
 
 func _lamp(index: int, at: Vector3, colour: Vector3, aim: Vector3, shade: Vector2, haze := 1.) -> void:
 	place.lamp(index,at,colour,aim,shade,haze)

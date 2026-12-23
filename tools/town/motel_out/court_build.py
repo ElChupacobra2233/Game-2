@@ -32,9 +32,10 @@ HOOKS = (3, 1, 8, 5, 9, 4, 2, 7)
 POSTS = (-15.55, -12., -8.4, -4.8, -1.2, 1.2, 4.8, 8.4, 12., 15.55)
 LAMP1 = (-9.45, 2.08, FACE+.13)
 LAMP3 = (7.75, 1.42, FACE+.10)
+LAMP4 = (7.75, 4.36, FACE+.12)        # The one warm window upstairs, over door six.
 LAMPS = [dict(at=(FIR[0], y, MID+z), group=0, size=.15) for y in (1.9, 2.6, 3.2) for z in (-.5, .5)]+[
     dict(at=LAMP1, group=1, size=.06)]+[dict(at=(x, 2.6, FACE+.3), group=2, size=.05) for x in (-.1, .4, .9)]+[
-    dict(at=(-.45, 1.43, FACE-.2), group=2, size=.1, power=.4), dict(at=LAMP3, group=3, size=.12)]
+    dict(at=(-.45, 1.43, FACE-.2), group=2, size=.1, power=.4), dict(at=LAMP3, group=3, size=.12), dict(at=LAMP4, group=3, size=.12)]
 X, Y, Z = np.eye(3)
 PAINT, WOOD, RAW, STONE = .125, .25, .375, .5     # The close grain of court_grain.png.
 rng = np.random.default_rng(1958)
@@ -212,7 +213,7 @@ def window(m, glass, cloth, c, y0, y1, upper, warm=None):
     for a, b, dz in ((x0+.03, c-.01, -.014), (c+.02, x1-.03, .006)):
         glass.flat((a, y0+.035, z+dz), X, Y, b-a, y1-y0-.07, "milk")
     # The curtain, in two halves that do not quite meet.
-    n = 26 if upper else 72
+    n = 26 if upper and warm is None else 72
     gap = .006 if warm is None else .012
     for a, b, k in ((x0, c-gap+.01, 0), (c+gap+.01, x1, 1)):
         s = np.linspace(a, b, n//2)
@@ -251,12 +252,11 @@ def knob(m, at, s, fine=True, z=1.):
 def door(m, d, y0, n, leaf=True):
     s = side(d)
     m.data = (PAINT, 0.)
-    m.tone = (.74, .80, .74)
     upper = y0 > 1.
-    for a in (-.475, .475): m.bar((d+a, y0, FACE-.092), (d+a, y0+2.10, FACE-.092), .05, .216, "iron", up=X, round_=.005)
-    m.bar((d-.45, y0+2.075, FACE-.092), (d+.45, y0+2.075, FACE-.092), .216, .05, "iron", round_=.005)
-    for a in (-.444, .444): m.bar((d+a, y0, FACE-.025), (d+a, y0+2.05, FACE-.025), .012, .022, "iron", up=X, round_=.002)
-    m.bar((d-.45, y0+2.044, FACE-.025), (d+.45, y0+2.044, FACE-.025), .022, .012, "iron", round_=.002)
+    for a in (-.475, .475): m.bar((d+a, y0, FACE-.092), (d+a, y0+2.10, FACE-.092), .05, .216, "cream", up=X, round_=.005)
+    m.bar((d-.45, y0+2.075, FACE-.092), (d+.45, y0+2.075, FACE-.092), .216, .05, "cream", round_=.005)
+    for a in (-.444, .444): m.bar((d+a, y0, FACE-.025), (d+a, y0+2.05, FACE-.025), .012, .022, "cream", up=X, round_=.002)
+    m.bar((d-.45, y0+2.044, FACE-.025), (d+.45, y0+2.044, FACE-.025), .022, .012, "cream", round_=.002)
     m.tone = (1., 1., 1.)
     m.data = (0., .6)
     m.bar((d-.45, y0+.006, FACE-.05), (d+.45, y0+.006, FACE-.05), .13, .013, "alu", round_=.004)
@@ -314,14 +314,14 @@ def wall_lamp(m, lit, d, y0, on=False):
     if y0 < 1.: m.pipe([(x, y+.075, FACE+.012), (x, 2.60, FACE+.012)], .0095, "zinc", 7, caps=False)
 
 
-def building(dry, wet, glass, curtain6, lit1):
+def building(dry, wet, glass, curtain6, curtain16, lit1):
     lower_wall(dry)
     upper_wall(dry)
     for i, d in enumerate(DOORS):
         c = d+side(d)*1.15
         six = i == 5
         window(dry, glass, curtain6 if six else dry, c, 4*P.COURSE, 10*P.COURSE, False, (c+.22, 1.12) if six else None)
-        window(dry, glass, dry, c, UPPER+4*1.45/7, UPPER+10*1.45/7, True)
+        window(dry, glass, curtain16 if six else dry, c, UPPER+4*1.45/7, UPPER+10*1.45/7, True, (c-.18, UPPER+1.25) if six else None)
         door(dry, d, 0., i+1, not six)
         door(dry, d, UPPER, i+11)
         wall_lamp(dry, lit1, d, 0., i == 1)
@@ -672,13 +672,13 @@ def sign(m, tube):
                 a, b = q[0], q[-1]
                 r = F.RADIUS*(.8 if group else 1.)
                 line = np.vstack([[(a[0], a[1], s*(face+.012)), (a[0], a[1], s*(z-.012))], np.c_[q, np.full(len(q), s*z)], [(b[0], b[1], s*(z-.012)), (b[0], b[1], s*(face+.012))]])
-                line = line*[1., 1., 1.]
+                line = line*[s, 1., 1.]        # Both faces read from left to right.
                 tube.tone = (float(group), 0., 0.)
                 tube.pipe(line, r, "milk", 6, caps=False)
-                for e in (a, b): m.pipe([(e[0], e[1], s*(face-.002)), (e[0], e[1], s*(face+.022))], .0115, "black", 7)
+                for e in (a, b): m.pipe([(s*e[0], e[1], s*(face-.002)), (s*e[0], e[1], s*(face+.022))], .0115, "black", 7)
                 for t in np.arange(.22, way[-1]-.1, .42):
                     c = np.array([np.interp(t, way, q[:, 0]), np.interp(t, way, q[:, 1])])
-                    m.pipe([(c[0], c[1], s*(face-.001)), (c[0], c[1], s*(z-r))], .0035, "milk", 5, caps=False)
+                    m.pipe([(s*c[0], c[1], s*(face-.001)), (s*c[0], c[1], s*(z-r))], .0035, "milk", 5, caps=False)
 
 
 def tone(p):
@@ -731,6 +731,14 @@ def bake(path, things):
     box = np.array([(x+a, y, z+c) for a in (-1.75, 1.75) for y in (0., 2.45) for c in (-.21, -5.4)])
     shadow.add(box, np.array([(0, 1, 2), (1, 3, 2), (4, 6, 5), (5, 6, 7), (2, 3, 6), (3, 7, 6), (1, 5, 3), (3, 5, 7), (0, 2, 4), (2, 6, 4)]))
     shade.bake_corners(glb, parts, shadow, LAMPS, 160, 10)
+    # The bake knows one bounce of nothing. Under the gallery the wet yard and the
+    # boards overhead give back a good part of the night.
+    for q in parts:
+        if q["name"] not in ("Walls", "Dry"): continue
+        i = q["prim"]["attributes"]["COLOR_0"]
+        c = glb.read(i)
+        c[:, 3] = 1.-(1.-c[:, 3])**1.9
+        q["prim"]["attributes"]["COLOR_0"] = glb.store(shade.share(c), "VEC4", True)
     slim(glb)
     glb.write(path)
     print(path.name, sum(len(q["faces"]) for q in parts), "triangles,", round(path.stat().st_size/1e6, 2), "MB")
@@ -742,10 +750,10 @@ def main():
         s.save(TO/"court")
         P.grain(TO/"court_grain.png")
         Image.fromarray(np.round(F.light()*255.).astype(np.uint8), "RGBA").save(TO/"court_neon.png")
-    names = ("Walls", "Dry", "Wet", "Sign", "Tubes", "Glass", "Curtain6", "Lit1", "Lit2", "Leaf")
+    names = ("Walls", "Dry", "Wet", "Sign", "Tubes", "Glass", "Curtain6", "Curtain16", "Lit1", "Lit2", "Leaf")
     m = {n: Works(s) for n in names}
     m["Dry"].walls = m["Walls"]
-    building(m["Dry"], m["Wet"], m["Glass"], m["Curtain6"], m["Lit1"])
+    building(m["Dry"], m["Wet"], m["Glass"], m["Curtain6"], m["Curtain16"], m["Lit1"])
     gallery(m["Dry"], m["Wet"])
     strip(m["Dry"])
     stair(m["Wet"])
