@@ -72,7 +72,7 @@ func _dump() -> void:
 			if key=="" and shown is Stock: key = "plain_"+String(item.name)
 			if key=="" and shown is ShaderMaterial: key = "shader_"+shown.shader.resource_path.get_file().get_basename()
 			if key=="" and shown is StandardMaterial3D: key = "plain_"+String(item.name)
-			if key.begins_with("shader_") and key.trim_prefix("shader_") in ["coffee","corona","lead_contact","dial_glass","level_glass","kit_window","carafe"]: continue
+			if key.begins_with("shader_") and key.trim_prefix("shader_") in ["coffee","corona","lead_contact","dial_glass","level_glass","kit_window","kit_door","carafe"]: continue
 			if chair: key = "chair_"+key
 			elif item.layers&8: key = "cart_"+key
 			else: key = "desk_"+key

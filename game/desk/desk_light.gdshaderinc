@@ -124,19 +124,20 @@ vec4 desk_near(vec3 p, vec3 n, vec3 r, float a, float tall) {
 #ifdef DESK_TOP
 // What stands on the wood stands in its varnish too: a dark shape before the
 // window, and by the lamp the near side of a mug. Middle, half size, the
-// cosine and sine of its turn, height, and how much light its side gives back.
+// cosine and sine of its turn, height, how far its near face falls back on the
+// way up from a foot 2 cm high, and how much light its side gives back.
 // The first of them is the mug, which is not always where it was put.
-struct DeskThing { vec4 place; vec3 turn; vec3 colour; };
+struct DeskThing { vec4 place; vec4 turn; vec3 colour; };
 uniform vec2 desk_cup = vec2(.174,-.038);
 const DeskThing DESK_THINGS[8] = DeskThing[8](
-	DeskThing(vec4(.174,-.038,.040,.040),vec3(1.,0.,.100),vec3(.34,.27,.18)),
-	DeskThing(vec4(.3075,.3575,.093,.112),vec3(.8069,-.5907,.085),vec3(.10,.0125,.0085)),
-	DeskThing(vec4(.373,-.168,.133,.111),vec3(.9918,-.1277,.066),vec3(.055,.040,.026)),
-	DeskThing(vec4(-.035,-.318,.192,.138),vec3(.9988,-.0480,.113),vec3(.030,.028,.024)),
-	DeskThing(vec4(-.526,-.305,.160,.155),vec3(.8309,.5564,.420),vec3(.30,.25,.17)),
-	DeskThing(vec4(-.038,-.072,.058,.058),vec3(1.,0.,.022),vec3(.020,.019,.017)),
-	DeskThing(vec4(.691,-.140,.098,.098),vec3(1.,0.,.026),vec3(.050,.040,.026)),
-	DeskThing(vec4(1.174,-.044,.036,.036),vec3(1.,0.,.100),vec3(.10,.085,.065)));
+	DeskThing(vec4(.174,-.038,.040,.040),vec4(1.,0.,.100,0.),vec3(.34,.27,.18)),
+	DeskThing(vec4(.3075,.3575,.093,.112),vec4(.8069,-.5907,.085,2.1),vec3(.10,.0125,.0085)),
+	DeskThing(vec4(.373,-.168,.133,.111),vec4(.9918,-.1277,.066,0.),vec3(.055,.040,.026)),
+	DeskThing(vec4(-.035,-.318,.192,.138),vec4(.9988,-.0480,.113,0.),vec3(.030,.028,.024)),
+	DeskThing(vec4(-.526,-.305,.160,.155),vec4(.8309,.5564,.420,0.),vec3(.30,.25,.17)),
+	DeskThing(vec4(-.038,-.072,.058,.058),vec4(1.,0.,.022,0.),vec3(.020,.019,.017)),
+	DeskThing(vec4(.691,-.140,.098,.098),vec4(1.,0.,.026,0.),vec3(.050,.040,.026)),
+	DeskThing(vec4(1.174,-.044,.036,.036),vec4(1.,0.,.100,0.),vec3(.10,.085,.065)));
 
 vec4 desk_stands(vec3 p, vec3 r, float a) {
 	float flat_run = max(length(r.xz),.02);
@@ -150,12 +151,16 @@ vec4 desk_stands(vec3 p, vec3 r, float a) {
 		vec2 u = thing.turn.xy;
 		// Seen along the line of sight a box is as wide as its corners reach.
 		vec2 lie = abs(vec2(dot(d,vec2(u.x,-u.y)),dot(d,vec2(u.y,u.x))));
-		float half_width = lie.y*thing.place.z+lie.x*thing.place.w;
+		float reach = min(thing.place.z/max(lie.x,.001),thing.place.w/max(lie.y,.001));
+		float back = thing.turn.w*clamp(max(dot(to,d)-reach,0.)*climb-.02,0.,.045);
+		to -= vec2(u.y,u.x)*back*.5;
+		vec2 size = thing.place.zw-vec2(0.,back*.5);
+		float half_width = lie.y*size.x+lie.x*size.y;
 		float front = dot(to,d);
 		float side = abs(to.x*d.y-to.y*d.x);
-		float reach = min(thing.place.z/max(lie.x,.001),thing.place.w/max(lie.y,.001));
+		reach = min(size.x/max(lie.x,.001),size.y/max(lie.y,.001));
 		float run = max(front-reach,0.);
-		float soft = .0022+1.1*a*run;
+		float soft = .0022+1.8*a*run;
 		float cover = (1.-smoothstep(half_width-soft,half_width+soft,side))
 				*(1.-smoothstep(thing.turn.z-soft,thing.turn.z+soft,run*climb))*step(0.,front);
 		seen += thing.colour*cover*open;
@@ -261,6 +266,11 @@ RoomSurface desk_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3
 	// The face of the tube is etched. What is close to it stays clear, and a
 	// sign on the far wall is only a haze.
 	across_room = max(across_room,.36);
+#endif
+#ifdef DESK_SATIN
+	// A moulding is never flat. What it shows of a lamp across the room has a
+	// soft edge, but water on it is flat.
+	across_room = max(across_room,DESK_SATIN*(1.-desk_wet));
 #endif
 	float open = smoothstep(.1,.75,light.contact);
 	vec4 toward = room_polish(room_position,r,across_room,open,light.toward);

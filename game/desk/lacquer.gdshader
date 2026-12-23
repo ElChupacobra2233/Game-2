@@ -3,6 +3,7 @@ shader_type spatial;
 #define DESK_PANES 2.2
 #define DESK_HAZE .9
 #define DESK_WET
+#define DESK_SATIN .27
 #include "res://desk/desk_light.gdshaderinc"
 #include "res://desk/tap_shade.gdshaderinc"
 
@@ -280,7 +281,7 @@ void fragment() {
 	// The sides look down on lit wood all night. The dye lies deep enough to
 	// give even that back in red.
 	float dye = red && enamel && !grip ? smoothstep(.45,.85,length(room_normal.xz)) : 0.;
-	coat *= mix(vec3(1.),vec3(1.05,.58,1.),dye);
+	coat *= mix(vec3(1.),vec3(1.05,.45,1.6),dye);
 	NORMAL = n;
 	DESK_SURFACE(coat,clamp(rough,desk_wet>.5 ? .055 : .10,.95),iron?(rim?.72:.25):.75*dye,cavity,vec3(0.),marks,dust,(lead ? 0. : (computer ? .35 : .85)),(grip ? .16 : .11))
 }
