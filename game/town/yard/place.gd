@@ -48,6 +48,7 @@ var _rings: Array[Vector4] = []	# Of her last steps in the water.
 var _stir := 0.
 var _foot := 1.
 var _swing := 0.
+var _hush := 0.	# How far the lamps out here have sunk while he talks to her.
 var _steam := 0.	# On the glass of the box, from her breath.
 var _standing: Node3D	# What she can use of the bottle she has set down.
 var _was := "?"		# The end as it was shown last.
@@ -89,7 +90,8 @@ func build() -> void:
 
 func enter(way: String) -> Dictionary:
 	if way.begins_with("ride"):
-		return {"at":Vector3(7.0,ASPHALT+.01,-3.6),"yaw":1.15,"pitch":-.03}
+		var truck := Transform3D(Basis(Vector3.UP,Ground.TRUCK_YAW),Ground.TRUCK)
+		return {"at":truck*Vector3(1.46,.01,1.98),"yaw":wrapf(Ground.TRUCK_YAW+2.12,-PI,PI),"pitch":-.03}
 	if way.begins_with("poles"):
 		return {"at":Vector3(-11.8,ASPHALT+.01,-6.2),"yaw":-2.2,"pitch":0.}
 	return {"at":Vector3(0.,Ground.LANDING+.01,9.1),"yaw":PI,"pitch":-.05}
@@ -133,7 +135,7 @@ func use(what: String) -> bool:
 			night.tell("south_door")
 		"yard>ride":
 			var locked: bool = not _state("truck_key",false) or _state("finale","")!=""
-			play("truck_locked" if locked else "truck_door",Vector3(8.0,.4,-4.9))
+			play("truck_locked" if locked else "truck_door",_cab_at)
 			if locked: return true
 			if _wanted() or _with=="down":
 				night.say("ride_no_bottle")
@@ -229,6 +231,7 @@ func frame(dt: float) -> void:
 	_look(dt)
 	if weather.has_method("tonight"): weather.tonight(night.state.get("flags",{}))
 	if _carries() and player.torch.visible: _set_down()
+	shell.sitter.turned = _seen or not _state("box","") in ["ringing","lifted"]
 	shell.frame(dt,_state("pipe_fixed",false),_shed,_sees_desk())
 	_still += dt
 	if _still>60.:
@@ -284,6 +287,8 @@ func _phone(dt: float) -> void:
 	var inside := Vector2(eye().x+7.55,eye().z-1.22).length()<.62
 	_steam = move_toward(_steam,1. if inside else 0.,dt/(45. if inside else 160.))
 	var with := {"steam":snappedf(_steam,.02),"ring":ring,"flood":clampf(night.water,0.,1.),"door":smoothstep(0.,1.,_door)*.96}
+	_hush = move_toward(_hush,1. if _state("box","")=="lifted" else 0.,dt/2.)
+	with.hush = 1.-.42*snappedf(smoothstep(0.,1.,_hush),.01)
 	if off and _hangs: with.receiver = Transform3D(Basis(Vector3.RIGHT,PI)*Basis(Vector3.UP,.3*sin(_swing*.6)),HOOK+Vector3(.03*sin(_swing*2.1),-.52,.06))
 	elif off:
 		# It lies at the ear, out of sight, and the cord runs there.

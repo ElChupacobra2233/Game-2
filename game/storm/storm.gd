@@ -165,6 +165,7 @@ func empty_lot(on: bool) -> void:
 	for node in _reserve: node.visible = not on
 	_yard.booth._shell.set_shader_parameter("cleared",on)
 	if not on: truck_taken(false)
+	_park(on)
 	far_side(on)	# From 23:47 on the lamps of the bridge burn over there.
 	for s: float in [-1.,1.]:
 		var lamp: Vector3 = Vector3(0.,-90.,0.) if on else County.frame()*(County.STOP*Vector3(s,1.,1.))
@@ -598,6 +599,26 @@ func tonight(flags: Dictionary) -> void:
 	if _far and _far.age>=0.: return
 	if lit!=(_far!=null and _far.burns()): far_side(lit)
 
+## Moves the county truck and what the flood shows of it.
+func _park(lot: bool) -> void:
+	const Truck := preload("res://storm/car_truck.gd")
+	var was := Transform3D(Basis(Vector3.UP,Truck.YAW),Truck.PARK)
+	var new := Transform3D(Basis(Vector3.UP,Truck.LOT_YAW),Truck.LOT)
+	var by := new*was.affine_inverse() if lot else was*new.affine_inverse()
+	for node: Node3D in _truck:
+		if node in _twins:
+			var upright := Transform3D(Basis.from_scale(Vector3(1.,-1.,1.))*node.basis,Vector3(node.position.x,_twins[node],node.position.z))
+			upright = by*upright
+			_twins[node] = upright.origin.y
+			node.transform = Transform3D(Basis.from_scale(Vector3(1.,-1.,1.))*upright.basis,Vector3(upright.origin.x,node.position.y,upright.origin.z))
+		else: node.transform = by*node.transform
+	for i in _service_truck.get_surface_override_material_count():
+		for body: MeshInstance3D in [_service_truck]+_truck.filter(func(node: Node) -> bool: return node is MeshInstance3D):
+			var coat: ShaderMaterial = body.get_surface_override_material(i)
+			coat.set_shader_parameter("car_lot",3 if lot else 0)
+			coat.set_shader_parameter("parked",1. if lot else 0.)
+	Flood.fill(self)
+
 ## The water has taken the truck on her way to the exchange.
 func truck_taken(on: bool) -> void:
 	if on==_taken: return
@@ -713,7 +734,8 @@ func _set_flash(intensity: float) -> void:
 
 ## Everything outside that is lit by storm/night.gdshaderinc reads this.
 func _night() -> void:
-	Night.feed(_flash,maxf(_electricity,0.),maxf(_storm,0.),_water_level)
+	# "hush" takes the lamps of the yard back, and the windows of the station stay.
+	Night.feed(_flash,maxf(_electricity,0.)*float(_visit.get("hush",1.)),maxf(_storm,0.),_water_level)
 
 ## Start a lightning event. Optional sighting is one-shot per visit.
 func strike(reveal := false) -> void:
@@ -801,7 +823,7 @@ func _frame(cam: Camera3D) -> void:
 	var show := _return_due() or not (inside or blocked)
 	# Standalone exterior tools have no interior walls. When the
 	# in-room monitor captures, its lens may see around the jamb.
-	var service := show or not is_instance_valid(_return_view) or not _jamb.is_point_over(p)
+	var service := show or _empty or not is_instance_valid(_return_view) or not _jamb.is_point_over(p)
 	if _service_truck.visible!=service:
 		_service_truck.visible = service
 	# In the lens of the south door the eye rests on the desk as well, and

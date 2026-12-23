@@ -51,12 +51,16 @@ func run() -> void:
 	await seconds(1.)
 	night.state.torch = true
 	night.state.radio = true
+	night.state.box = "ringing"
 	to_step("handover",["set","way","station>yard"])
+	await until(func() -> bool: return not town.travelling)	# The night opens its eyes.
 	game.host.go("station>yard")
 	check(await until(func() -> bool: return town.where=="yard" and not town.travelling),"The door leads out")
 	check(await until(func() -> bool: return "phone booth" in goal()),"Answer the call box")
 	check(game.storm._empty,"No other car stands in the lot")
 	check(game.storm._far!=null and game.storm._far.burns()!=night.has("bus_saved"),"The lamps of the bridge are as the story has them")
+	check(game.storm._service_truck.global_position.distance_to(town.place.ground.truck.global_position)<.05,"The truck stands where one can touch it")
+	check(not town.place.shell.sitter.turned,"The chair has its back to the window")
 	check(town.place.shell.station.led,"The loose pipe follows the common one")
 	town.use("booth_door")
 	await stand(Vector3(-7.5,-.21,1.22),Vector3(-8.0,.9,1.35))
@@ -65,6 +69,7 @@ func run() -> void:
 	await until(func() -> bool: return not night.busy(),40.)
 	await stand(Vector3(-7.5,-.21,1.22),Vector3(-3.72,1.69,.24))
 	check(await until(func() -> bool: return "coin" in goal(),20.),"She has seen her window")
+	check(await until(func() -> bool: return is_equal_approx(town.place.shell.sitter._yaw(),PI*.5),8.),"The chair has turned to her")
 	var saved: Dictionary = game._snapshot(true)
 	check(game._valid_save(saved,"town"),"The yard can be saved")
 	town.use("coin")

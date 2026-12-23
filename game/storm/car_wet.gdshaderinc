@@ -20,7 +20,7 @@ varying vec3 car_side;		// The normal there.
 varying vec3 car_ax;		// Its axes in the yard.
 varying vec3 car_az;
 
-#define CAR_VERTEX car_still = VERTEX; car_side = NORMAL; car_lit = CUSTOM0; NIGHT_VERTEX \
+#define CAR_VERTEX car_still = VERTEX; car_side = NORMAL; car_lit = car_lot>0 ? vec4(smoothstep(-.25,.45,VERTEX.y+.25*NORMAL.y)) : CUSTOM0; NIGHT_VERTEX \
 	{ \
 		float over = determinant(mat3(MODEL_MATRIX))<0. ? -1. : 1.; \
 		car_right = (mat3(MODEL_MATRIX)*TANGENT)*vec3(1.,over,1.); \
@@ -29,7 +29,11 @@ varying vec3 car_az;
 		car_az = MODEL_MATRIX[2].xyz; \
 	}
 
-const int CAR_LAMPS[3] = {0,2,4};
+const int CAR_LAMPS[6] = {0,2,4,1,3,4};
+// Which three of the lamps reach it: 0 where the generators have looked them up,
+// 3 in the west lot. There car_lit is all ones, and what it shades itself is guessed.
+uniform int car_lot = 0;
+uniform float parked = 0.;	// Its parking lights are on.
 const float CAR_RAIN = 2.;	// One over the width of the drops' picture.
 
 // What a ray that leaves the car at p meets.
@@ -50,8 +54,8 @@ vec3 car_matt(vec3 p, vec3 n, float open, vec4 lit) {
 	vec3 sum = night_dome(n)*open;
 	for (int i=0; i<3; i++) {
 		float share;
-		vec3 l = night_toward(CAR_LAMPS[i],p,share);
-		sum += NIGHT_LAMP[CAR_LAMPS[i]]*(share*lit[i]*max(0.,dot(n,l))/NIGHT_PI);
+		vec3 l = night_toward(CAR_LAMPS[i+car_lot],p,share);
+		sum += NIGHT_LAMP[CAR_LAMPS[i+car_lot]]*(share*lit[i]*max(0.,dot(n,l))/NIGHT_PI);
 	}
 	if (night_hand()>0.) {
 		vec3 came;
@@ -69,7 +73,7 @@ vec3 car_gloss(vec3 p, vec3 n, vec3 v, float rough, vec3 f0, vec4 lit) {
 	vec3 sum = vec3(0.);
 	for (int i=0; i<3; i++) {
 		float share;
-		vec3 l = night_toward(CAR_LAMPS[i],p,share);
+		vec3 l = night_toward(CAR_LAMPS[i+car_lot],p,share);
 		float ndl = dot(n,l);
 		if (ndl<=0. || share*lit[i]<=0.) continue;
 		vec3 h = normalize(l+v);
@@ -78,7 +82,7 @@ vec3 car_gloss(vec3 p, vec3 n, vec3 v, float rough, vec3 f0, vec4 lit) {
 		float k = a*.5;
 		float shape = a2/(NIGHT_PI*d*d)*.25/((ndl*(1.-k)+k)*(ndv*(1.-k)+k));
 		vec3 f = f0+(1.-f0)*pow(clamp(1.-dot(h,v),0.,1.),5.);
-		sum += NIGHT_LAMP[CAR_LAMPS[i]]*f*(shape*share*lit[i]*ndl);
+		sum += NIGHT_LAMP[CAR_LAMPS[i+car_lot]]*f*(shape*share*lit[i]*ndl);
 	}
 	return min(sum,vec3(18.))+night_held(p,n,v,vec3(0.),rough,f0);
 }

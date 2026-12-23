@@ -141,6 +141,25 @@ float stripes(vec2 ground, float wear) {
 	return paint*step(abs(cross_lot),7.14)*step(row,2.703)*smoothstep(.30,.62,wear);
 }
 
+// The way from the south steps to the call box, for whoever has to wade it: two
+// worn lines, bars between them, and the pale kerb along the house. x is paint, y is stone.
+vec2 footway(vec2 ground, float wear) {
+	vec2 a = ground-vec2(-1.6,11.3);
+	vec2 b = ground-vec2(-5.35,9.3);
+	vec2 u = normalize(vec2(-3.75,-2.));
+	vec2 one = vec2(dot(a,u),dot(a,vec2(-u.y,u.x)));
+	vec2 two = vec2(9.3-ground.y,ground.x+5.35);
+	bool first = one.x<4.25;
+	vec2 on = first ? one : two;
+	float inside = step(first ? 0. : -.3,on.x)*step(on.x,first ? 4.25 : 7.3);
+	float line = 1.-smoothstep(.045,.065,abs(abs(on.y)-.62));
+	float bar = (1.-smoothstep(.19,.21,abs(fract(on.x/.95)-.5)*.95))*step(abs(on.y),.50);
+	vec2 past = max(vec2(-3.86,-1.86)-ground,ground-vec2(4.92,8.14));
+	float off = max(past.x,past.y);
+	float kerb = smoothstep(.40,.42,off)*(1.-smoothstep(.56,.58,off))*step(.03,abs(fract((past.x>past.y ? ground.y : ground.x)/.9)-.5));
+	return vec2(max(line,bar)*inside*smoothstep(.22,.55,wear),kerb);
+}
+
 // What a ray off the water would find in the mirrored picture if it went so far:
 // place in the picture, and how far off the thing there really is. Something
 // that stands in front of the water is not in the mirror, and counts as less
@@ -447,6 +466,11 @@ void fragment() {
 		vec4 stain = texture(weather,ground*.61);
 		float clear = exp(-MURK*depth*2.5);
 		matt = mix(SILT*(1.-.55*clear),mix(ASPHALT,PAINT,stripes(ground,stain.r*.6+stain.b*.5)),clear);
+		if (abroad>0.) {
+			vec2 way = footway(ground,stain.r*.6+stain.b*.5);
+			clear = exp(-MURK*depth*.9);	// Painted anew last summer, and it is meant to be seen.
+			matt = mix(matt,mix(PAINT*1.5,vec3(.085,.080,.070),step(way.x,way.y)),max(way.x,way.y)*clear);
+		}
 	}
 
 	matt *= 1.-.45*still;

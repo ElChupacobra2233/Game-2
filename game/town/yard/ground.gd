@@ -11,9 +11,9 @@ extends RefCounted
 ##	        shed      landing  tank
 ##	   ───────────── gate ───────────   z 15.1
 
-# Where the county truck stands, as in storm/car_truck.gd.
-const TRUCK := Vector3(7.81,-.61,-5.92)
-const TRUCK_YAW := -.973
+# Where the county truck stands, as in storm/car_truck.gd (LOT).
+const TRUCK := Vector3(-10.6,-.61,6.6)
+const TRUCK_YAW := .95
 const ASPHALT := -.61
 const LANDING := -.046
 const EDGE := 10.24

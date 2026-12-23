@@ -8,8 +8,11 @@ const AT := Vector3(-.115,0.,.9)	# Where the dispatcher of world/station.gd sits
 const LEFT := Vector2(-.13,.96)	# The chair as she finds it when she comes back in.
 # Seen from outside the sill hides all but the top of it. So as long as she is out
 # there it stands higher, before the lit map, and its back catches the desk lamp.
-const SHOWN := Vector2(-1.10,.80)
-const LIFT := .37
+const SHOWN := Vector2(-2.05,.86)
+const LIFT := .49
+# While he talks to her she sees it from the back first, and then it comes round to
+# the window: a little, a halt, and the rest. It waits for her eyes.
+const ROUND := 4.2
 const TURN := 2.3	# Radians a second, when somebody has just got up from it.
 
 const Roller := preload("res://world/roller.gd")
@@ -21,6 +24,8 @@ var figure: Node3D
 var gone := false	# She has looked away once, and the chair was empty after that.
 var _glow: OmniLight3D
 var _chair: Node3D	# Hers, in the real room. None without the station.
+var turned := true	# It has come round to the window, or nobody is to see it do so.
+var _come := ROUND
 var _mode := ""
 var _seen := 0.
 var _away := 0.
@@ -49,7 +54,7 @@ func show(mode: String) -> void:
 		figure.rotation.y = -1.22
 		_empty(gone and mode=="sits")
 		figure.visitor(0.)
-	if mode=="chair": _stand(SHOWN,PI*.5,LIFT)
+	if mode=="chair": _stand(SHOWN,_yaw(),LIFT)
 	_hide(there)
 	_draw_blinds(there)
 
@@ -65,6 +70,13 @@ func _stand(at: Vector2, yaw: float, lift := 0.) -> void:
 	_chair._place(0.)
 	_chair.position.y = lift
 	_shine(lift>0.)
+
+func _yaw() -> float:
+	if _come<=0.: return -PI*.5
+	var first := .30*smoothstep(0.,1.3,_come)
+	return -PI*.5+PI*(first+.70*smoothstep(1.9,ROUND,_come))
+
+func comes() -> bool: return _mode=="chair" and turned and _come<ROUND
 
 ## What the desk lamp would give to the side that faces the window.
 func _shine(on: bool) -> void:
@@ -117,7 +129,10 @@ func _empty(on: bool) -> void:
 ## Looking is whether her eyes are on the place where it sits.
 func frame(dt: float, looking: bool) -> void:
 	# The chair minds its own floor (world/task_chair.gd advance()).
-	if _mode=="chair" and _chair and _chair._initialized and (_chair.position.y!=LIFT or _chair._loose!=SHOWN): _stand(SHOWN,PI*.5,LIFT)
+	if _mode=="chair":
+		if not turned: _come = 0.
+		elif looking: _come = minf(ROUND,_come+dt)
+		if _chair and _chair._initialized and (_chair.position.y!=LIFT or _chair._loose!=SHOWN or absf(angle_difference(_chair._yaw,_yaw()))>.0005): _stand(SHOWN,_yaw(),LIFT)
 	if _mode not in ["sits","rings"] or not figure: return
 	if _mode=="rings":
 		if looking or _clock>0.: _clock += dt

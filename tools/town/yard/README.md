@@ -10,7 +10,7 @@ shed, and what can be done.
 | `ground.gd` | every wall, step and ramp. The call box is entered: its floor is 36 cm up, and only from there one sees over the sill to the desk |
 | `shell.gd` | puts together what stands there |
 | `station.*` | the outside of the station, from `station.py` and `station_paint.py` |
-| `sitter.gd` | her window: the chair that faces it, somebody at her desk, the chair that is empty at the second look |
+| `sitter.gd` | her window: the chair that turns to it while she looks, somebody at her desk, the chair that is empty at the second look |
 | `game/sound/town/yard/` | from `sounds.py`, needs the package `soundfile` |
 
 In `storm.gd` for whoever is outside: `visit()` (box, door, receiver), `tread()` (rings round the legs),

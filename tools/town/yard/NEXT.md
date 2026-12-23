@@ -13,3 +13,10 @@ rooms (`bot.sh`): shut, open and out play to the title without a fault.
 A whole night with a save and a load at every step (`SAVES=1 ENDING=out`) passes too. After that came: the chair in the window
 (`sitter.gd` SHOWN, LIFT), the pipe that follows the common one, `storm.tonight()`. They have been through the walks, `whole.gd`
 (20 checks), `test_storm` and `test_far_side`, not through `verify.sh`.
+
+After the new order of the opening (911171c): the county truck stands in the west lot in this night (`storm/car_truck.gd` LOT,
+`storm.gd _park`), with her parking lights on, in sight of the south steps. The old night keeps her where she was. The chair in the
+window has its back to the glass until he says so, and comes round while she looks (`sitter.gd turned`, ROUND). The lamps of the yard
+sink by two fifths as long as she has the receiver (`hush`). Painted way and kerb show through the water (`night_water.gdshader
+footway`). The key hangs out of the coin return. Checked: the walks, `whole.gd` (23 checks), `test_storm`, `test_far_side`, one whole
+night with the ending out. Not through `verify.sh`.

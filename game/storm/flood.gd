@@ -33,6 +33,7 @@ static func fill(world: Node3D) -> void:
 		half.append(Vector4(thing[1].size.x*.5,thing[1].size.y*.5,pose.basis.x.x,-pose.basis.x.z))
 	water.set_shader_parameter("stand_at",at)
 	water.set_shader_parameter("stand_half",half)
+	water.remove_meta("stand_half")
 
 ## Without the truck there is nothing in front of the east lamp.
 static func shade_truck(water: ShaderMaterial, on: bool) -> void:
