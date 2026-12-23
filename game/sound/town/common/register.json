@@ -119,6 +119,11 @@
   "loop": false,
   "seconds": 0.807
  },
+ "engine_dead": {
+  "made": "the same starter and no engine: it turns, turns slower, and then there is only the click of the relay",
+  "loop": false,
+  "seconds": 3.076
+ },
  "engine_off": {
   "made": "the key: the engine runs on for a breath, shakes the truck and is gone; the hot pipe ticks in the rain",
   "loop": false,
@@ -373,5 +378,35 @@
   "made": "three light knocks of a pawl that does not let go, and the coil behind it",
   "loop": false,
   "seconds": 0.224
+ },
+ "valley_siren0": {
+  "made": "siren 1 of the valley, 0.7 kilometres away",
+  "loop": false,
+  "seconds": 10.945
+ },
+ "valley_siren1": {
+  "made": "siren 2 of the valley, 1.4 kilometres away",
+  "loop": false,
+  "seconds": 11.414
+ },
+ "valley_siren2": {
+  "made": "siren 3 of the valley, 2.3 kilometres away",
+  "loop": false,
+  "seconds": 12.03
+ },
+ "valley_siren3": {
+  "made": "siren 4 of the valley, 3.6 kilometres away",
+  "loop": false,
+  "seconds": 12.347
+ },
+ "valley_siren4": {
+  "made": "siren 5 of the valley, 5.2 kilometres away",
+  "loop": false,
+  "seconds": 12.649
+ },
+ "valley_siren5": {
+  "made": "siren 6 of the valley, 7.5 kilometres away",
+  "loop": false,
+  "seconds": 13.257
  }
 }

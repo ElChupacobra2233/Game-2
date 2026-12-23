@@ -2269,15 +2269,15 @@
     "text": "There's somebody ahead of me. I'll hold."
   },
   "t_line_ahead_4_0": {
-    "frames": 56019,
-    "made": "20dc0a036023dc9e132bb4d771c53c32882d7a5e892988035db331b5329f0a18",
+    "frames": 56788,
+    "made": "0d5a25b67279c9828c561288e7dcf9ff12313e55169af6cbe105f512efcb0c42",
     "rests": [
       [
-        1.196,
-        1.493
+        1.234,
+        1.536
       ]
     ],
-    "said": 2.062,
+    "said": 2.105,
     "speaker": "Joe",
     "text": "There's somebody ahead of me. I'll hold."
   },
@@ -2346,9 +2346,9 @@
   },
   "t_line_hold_4_0": {
     "frames": 41280,
-    "made": "7614b472dcc65b7fd3a344bbf0daab9f5bbf442accecbf5b8dd5d3ea4d7edd93",
+    "made": "a9f8064cfb23ab5a78f4250abe5a97bd80e4a0b7de6c2ac6c7c307e5070cd243",
     "rests": [],
-    "said": 0.762,
+    "said": 0.923,
     "speaker": "Joe",
     "text": "I'll hold."
   },
@@ -2369,19 +2369,19 @@
     "text": "I'll hold."
   },
   "t_line_joe_0": {
-    "frames": 90022,
-    "made": "74bb2fc07e03e1c400686a02c66ae9e96e46e71a36846eb20a63139d203732dd",
+    "frames": 95454,
+    "made": "c15a230b95799e1f54b3a60b3b1f8b5a5a947878f21121796e9de06c6198b016",
     "rests": [
       [
-        0.711,
-        1.138
+        0.847,
+        1.224
       ],
       [
-        2.05,
-        2.464
+        2.26,
+        2.639
       ]
     ],
-    "said": 3.525,
+    "said": 3.783,
     "speaker": "Joe",
     "text": "Joe Lim. There's six of us. Did the others get through?"
   },
@@ -2463,9 +2463,9 @@
   },
   "t_line_thanks_4_0": {
     "frames": 41280,
-    "made": "7119f41cf5084c662a1f008d1ff80aed3b77a6a75c5e48078e49c44e4ffd29f4",
+    "made": "6a134d52699819aa4f6a292dffe16a468c9e5de2311be57f4c8d15e065d7f1fb",
     "rests": [],
-    "said": 1.084,
+    "said": 1.187,
     "speaker": "Joe",
     "text": "I'll tell the others."
   },

@@ -664,6 +664,7 @@ detect_3d/compress_to=0
 
 def picture_sidecar(path, mode=2, mip=False, slices=None):
     """How a picture is imported: 2 packed for the graphics card, 0 and 3 as it is."""
+    if not Path(path).resolve().is_relative_to(ROOT/"game"): return
     side = Path(str(path)+".import")
     res = "res://"+str(Path(path).resolve().relative_to(ROOT/"game"))
     old = side.read_text() if side.exists() else ""
@@ -787,7 +788,8 @@ if __name__ == "__main__":
     ask.add_argument("place"); ask.add_argument("--draft", action="store_true"); ask.add_argument("--middle", action="store_true")
     ask.add_argument("--state", default=""); ask.add_argument("--threads", type=int, default=2)
     ask.add_argument("--wear", action="store_true", help="only grime, damp and wear again")
+    ask.add_argument("--out", help="a folder outside the game, while others work with the light that is there")
     a = ask.parse_args()
     if a.wear: raise SystemExit(rewear(a.place, a.state))
     dose = dict(DRAFT if a.draft else MIDDLE if a.middle else FINE, name="draft" if a.draft else "middle" if a.middle else "fine")
-    bake(a.place, dose, a.threads, a.state)
+    bake(a.place, dose, a.threads, a.state, Path(a.out).resolve() if a.out else None)

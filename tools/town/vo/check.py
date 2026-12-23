@@ -1,6 +1,6 @@
 """Is this still the cast of the game? Speaks shipped lines again and compares them with the shipped files.
 
-    venv/bin/python check.py                      the eleven lines in README.md
+    venv/bin/python check.py                      eleven lines of Kit, June, Ora and You
     venv/bin/python check.py weather_0 motel_2    any others
 
 The new files land in proof/. Lines that were cut by hand from a private master are left out,

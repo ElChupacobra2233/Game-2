@@ -52,11 +52,11 @@ CAST = {
     "Woman": (.90, {"af_nicole": .58, "af_aoede": .42}),
     "Child": (.92, {"af_heart": .46, "af_nicole": .22, "af_sky": .32}),
     "Tomas": (.92, {"em_alex": .38, "am_michael": .36, "am_echo": .26}),
-    "Joe": (1.04, {"am_puck": .44, "am_adam": .34, "am_liam": .22}),
+    "Joe": (1.06, {"am_liam": .60, "am_adam": .40}),
     "Manny": (.94, {"am_onyx": .44, "em_santa": .31, "am_michael": .25}),
 }
 # How much smaller the mouth and throat are than those of the reader.
-SIZE = {"Owen": 1.17, "Child": 1.17, "Alice": 1.03, "Joe": 1.05, "Manny": .95}
+SIZE = {"Owen": 1.17, "Child": 1.17, "Alice": 1.03, "Joe": 1.15, "Manny": .95}
 actors.ACTORS.update({who: (speed / SIZE.get(who, 1.), blend) for who, (speed, blend) in CAST.items()})
 
 # What the reader gets wrong, spelled the way it has to sound.

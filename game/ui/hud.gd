@@ -300,7 +300,7 @@ func _goal_line(dt:float,text:String,stays:bool,ahead:bool,clear_:bool) -> void:
 	solid_back.visible = solid_back.get_meta("enabled",false) and maxf(quiet_goal.modulate.a,front_goal.modulate.a)>.05
 	solid_back.modulate.a = maxf(quiet_goal.modulate.a,front_goal.modulate.a)
 
-const KEY_WORDS := {"help":"Ask him","replay":"Hear the call again"}
+const KEY_WORDS := {"help":"Ask him","replay":"Hear the call again","light":"Flashlight"}
 
 ## The keys that are new to her stand under the goal, as they are on the keyboard
 ## or on the controller.
@@ -387,7 +387,10 @@ func night_frame(dt:float,d:Dictionary) -> void:
 	hint.text = "L  Move     R  Look     A  Use" if use_pad else "%s  Move     Mouse  Look     %s or click  Use" % [keys.walk,keys.use]
 	hook.visible = d.free and d.dark<.4
 	var skip:String = "X  Skip" if use_pad else keys.skip+"  Skip"
-	if d.receiver!="": hook.text = ("B  Hang up" if use_pad else keys.use+"  Hang up")+("   "+skip if d.speaking else "")
+	if d.receiver!="":
+		# Nothing about hanging up while something else can be used, and never the same key.
+		var down:String = "" if d.word!="" else ("B  Hang up" if use_pad else "Esc  Hang up")
+		hook.text = down+("   " if down!="" and d.speaking else "")+(skip if d.speaking else "")
 	else: hook.text = skip if caption_bg.visible else ""
 	if caption_bg.visible: place_caption()
 	if prompt_bg.visible and d.id in ["notes","photo"]: _beside_paper(d.shape,d.speaking)
