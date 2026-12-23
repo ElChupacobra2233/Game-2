@@ -24,22 +24,22 @@ NODES = {
 ROADS = [
 	("first", "st", "sheriff", [(-333,120,.5),(-354,20,.8)]),
 	("north", "sheriff", "sc", [(-344,-180,1.2),(-322,-270,1.4)]),
-	("school", "sc", "school", [(-332,-378,1.5)]),
-	("highway", "sc", "xr", [(-220,-376,1.8),(-90,-352,2.4),(60,-374,2.),(190,-340,1.6)]),
+	("school", "sc", "school", [(-332,-378,-.2)]),
+	("highway", "sc", "xr", [(-220,-376,1.8),(-90,-352,2.4),(60,-374,2.),(180,-342,-.2)]),
 	("cider", "xr", "cider", [(320,-334,.6),(352,-342,-1.4)]),
 	("packing", "xr", "sheds", [(322,-282,.9)]),
 	("levee", "sheds", "exchange", [(342,-130,.5),(318,-20,.9),(338,90,.6)]),
 	("orchard", "exchange", "kj", [(300,226,.4),(180,238,.7)]),
 	("poles", "kj", "st", [(-40,236,.4),(-150,222,.6),(-250,206,.4)]),
-	("lane", "kj", "kit", [(66,300,.6),(84,370,.4)]),
+	("lane", "kj", "kit", [(66,300,.5),(82,362,-.2)]),
 	("bench", "st", "bench", [(-352,262,.6),(-440,322,2.2),(-560,372,4.8)]),
 	("lot", "st", "lot", []),
 ]
 RIVER = np.array([(452,-600),(428,-420),(420,-300),(436,-120),(428,60),(440,250),(330,390),(180,452),(60,486),(-120,560),(-300,680)],float)
 
-def curve(points: np.ndarray) -> np.ndarray:
+def curve(points: np.ndarray, before=None, after=None) -> np.ndarray:
 	"""Centripetal enough for a road: Catmull-Rom, then evenly resampled."""
-	p = np.vstack([2*points[0]-points[1],points,2*points[-1]-points[-2]])
+	p = np.vstack([2*points[0]-points[1] if before is None else before,points,2*points[-1]-points[-2] if after is None else after])
 	t = np.linspace(0,1,80,endpoint=False)[:,None]
 	parts = []
 	for a,b,c,d in zip(p,p[1:],p[2:],p[3:]):
@@ -63,8 +63,12 @@ def nearest(spots: np.ndarray, line: np.ndarray):
 
 def main():
 	roads = {}
+	full = {name:[NODES[a],*between,NODES[b]] for name,a,b,between in ROADS}
+	# Where a road goes on under another name it must not have a kink.
+	joined = {"first":(None,"north"),"north":("first",None),"packing":(None,"levee"),"levee":("packing","orchard"),"orchard":("levee",None)}
 	for name,a,b,between in ROADS:
-		line = curve(np.array([NODES[a],*between,NODES[b]],float))
+		before,after = joined.get(name,(None,None))
+		line = curve(np.array(full[name],float),before and full[before][-2],after and full[after][1])
 		roads[name] = {"from":a,"to":b,"line":[[round(float(v),3) for v in (x,y,z)] for x,z,y in line]}
 	xs = WEST+CELL*np.arange(WIDE+1); zs = NORTH+CELL*np.arange(DEEP+1)
 	spots = np.stack(np.meshgrid(xs,zs),-1).reshape(-1,2)

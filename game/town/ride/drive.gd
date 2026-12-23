@@ -6,6 +6,7 @@ extends RefCounted
 
 const LANE := 1.75
 const CORNER := 12.		# metres a crossing takes out of each road that meets there
+const SEAM := 3.
 const TOP := 13.9		# 50 km/h
 const KNOWN := 17.5		# on a road driven twice already
 const PULL := 2.6
@@ -66,7 +67,8 @@ func beside(id: String, d: float, right := 0.) -> Transform3D:
 	return Transform3D(Basis.looking_at(flat),p[0]+flat.cross(Vector3.UP)*right)
 
 func _ends(id: String, node: String) -> float:
-	return CORNER if links[node].size()>1 and length(id)>2.5*CORNER else 0.
+	# Where only two roads meet, a stop lies beside the road, not a crossing.
+	return CORNER if links[node].size()>2 else SEAM if links[node].size()==2 else 0.
 
 func _lane(id: String, w: int) -> PackedVector3Array:
 	var r: Dictionary = roads[id]
@@ -115,7 +117,7 @@ func choose(look: float, side: float) -> Array:
 	var least := INF
 	for link in links[node]:
 		if link[0]==road: continue
-		var out: Vector3 = beside(link[0],CORNER if link[1]>0 else length(link[0])-CORNER).basis.z*-link[1]
+		var out: Vector3 = beside(link[0],_ends(link[0],node) if link[1]>0 else length(link[0])-_ends(link[0],node)).basis.z*-link[1]
 		var off := absf(angle_difference(want,_yaw(out)))
 		if off<least: least = off; best = [link[0],link[1],angle_difference(heading,_yaw(out))]
 	return best
@@ -124,7 +126,7 @@ func choose(look: float, side: float) -> Array:
 func _room() -> Vector2:
 	if turning>0: return Vector2(far[-1]-s,0.)
 	var left := far[-1]-s
-	if corner: return Vector2(left,5.5+3.*float(absf(_bend)<.6))
+	if corner: return Vector2(left,TOP if absf(_bend)<.3 else 5.5+3.*float(absf(_bend)<.6))
 	if closed.has(road):
 		var c: float = closed[road]
 		var d := c-where() if way>0 else where()-c
@@ -142,7 +144,7 @@ func _corner_speed() -> float:
 func steer(forward: float, side: float, look: float, dt: float) -> void:
 	_next = [] if corner or turning>0 else choose(look,side)
 	if turning>0: return _manoeuvre(forward,dt)
-	if forward>0. and speed<.4 and absf(look)>2.1 and not corner:
+	if forward>0. and speed<.4 and absf(look)>2.1 and (not corner or far[-1]<4.*SEAM):
 		_begin_turn(-1. if look<0. else 1.)
 		return
 	var room := _room()
@@ -260,9 +262,8 @@ func pose() -> Transform3D: return Transform3D(Basis.looking_at(head),at)
 
 func dump() -> Dictionary:
 	# In a corner or half way round, a save begins at the start of the road it leads to.
-	return {"road":road,"way":way,"at":where(),"known":known.duplicate(),"odometer":odometer}
+	return {"at":where(),"odometer":odometer,"road":road,"way":way}
 
 func restore(data: Dictionary) -> void:
-	known = data.get("known",{}).duplicate()
 	odometer = float(data.get("odometer",0.))
 	if roads.has(data.get("road","")): place(data.road,int(data.way),float(data.at))
