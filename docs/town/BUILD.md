@@ -20,9 +20,12 @@ Read this whole file before you touch anything. `DESIGN.md` beside it says what 
 | `game/town/lines.json` | every spoken line, made from `night.txt` by `tools/town/lines.py` | lead. Send wishes, do not edit it |
 | `game/town/night_air.gdshaderinc`, `open_air.gd`, `game/town/air/`, `tools/town/air/`, `tools/kit/shade.py` | light and finishes for everything outdoors | open air |
 | `tools/kit/`, `game/town/place_light.*`, `game/town/relief/` | the workshop for rooms; blanket and cup | room kit |
+| `game/town/people/`, `tools/town/people/` | **everybody who can be seen**, in all places and in the station; the truck from outside with its one lamp; the wall telephone whose receiver can hang by its cord. Nobody else makes a figure | people |
+| `game/sound/sound.gd`, `game/sound/town/common/`, `tools/town/common/` | the sounds every place shares (rain outside and heard from inside, steps by surface, wading, truck doors and engine, folding a blanket), his voice with the knock behind it, and what a door, a telephone, a loudspeaker or a hall does to a voice | sound |
+| the south door with both its faces, `game/world/threshold.gd` | shut, open, the pane from inside and from outside | builder of `hub` |
 | `game/town/<place>/`, `tools/town/<place>/`, `game/sound/town/<place>/` | scripts, shaders, models, pictures, sounds of one place, and the Python that makes them | builder of that place |
 | `game/storm/`, `tools/storm/` | the old ground, lot, truck, call box and sky round the station | builder of `yard` |
-| `game/main.gd`, `game/ui/*`, `game/desk/*`, `game/dispatcher.gd`, `game/project.godot`, `game/sound/sound.gd`, `game/world/*`, `tools/qa/*` | shared | core only. A builder who needs a change there writes it into `tools/town/<place>/WISHES.md` with the exact lines, and works round it meanwhile |
+| `game/main.gd`, `game/ui/*`, `game/desk/*`, `game/dispatcher.gd`, `game/project.godot`, the rest of `game/world/*`, `tools/qa/*` | shared | core only. A builder who needs a change there writes it into `tools/town/<place>/WISHES.md` with the exact lines, and works round it meanwhile |
 
 Never touch a file you do not own. That is the whole trick that lets fourteen people work at once.
 
@@ -30,8 +33,8 @@ Never touch a file you do not own. That is the whole trick that lets fourteen pe
 
 | id | What | You come in by | You leave by |
 |---|---|---|---|
-| `yard` | the real ground round the station (`grounds()` is true, stands at the world's own origin) and the medics' shed | `station>yard`, `ride>yard`, `poles>yard` | `yard>station`, `yard>ride` |
-| `ride` | the truck on the ring road | `yard>ride`, `school>ride`, `house>ride`, `motel>ride`, `cells>ride`, `kit>ride`, `exchange>ride` | the same names the other way round, `ride>school` and so on |
+| `yard` | the real ground round the station (`grounds()` is true, stands at the world's own origin) and the medics' shed | `station>yard`, `poles>yard` | `yard>station`, `yard>ride` |
+| `ride` | the truck on the ring road. It ends in the hall of the station, `ride>station` | `yard>ride`, `station>ride`, `school>ride`, `house>ride`, `motel>ride`, `cells>ride`, `kit>ride`, `exchange>ride` | the same names the other way round, `ride>school` and so on |
 | `poles` | the walk home along the telephone poles | `exchange>poles` | `poles>yard` |
 | `school`, `house`, `motel`, `cells`, `kit` | the five places of the middle | `ride>…` | `…>ride` |
 | `exchange` | the old exchange | `ride>exchange` | `exchange>poles`, before its hour `exchange>ride` |
@@ -96,7 +99,7 @@ The minimum everywhere is the photograph in the owner's head: a flooded corridor
 - **Darkness is the material.** The power is out nearly everywhere. Two or three weak lamps per place, each with a reason to be there, and the player's flashlight, which throws real shadows. One warm lamp burns where the person is. That lamp is the only signpost, and it must be visible from the entrance.
 - Black is not empty: in every direction something faint has to be there, a wet edge, a reflection, a tree against the sky.
 - Saturated red belongs to the red line, emergency lamps and exit signs. Nothing else.
-- People: only from behind, as a shape, behind wet glass, under a blanket or far away. No faces. No gore.
+- People: only from behind, as a shape, behind wet glass, under a blanket or far away. No faces. No gore. **They come from `game/town/people/`, nobody makes his own.** Nobody is ever seen walking, and nobody can be walked round: their front is toward a wall, a window or a light in the player's eyes. One hears them move, and when one looks they are still. When somebody comes along it goes black, two truck doors slam, and they sit in the truck.
 - Real sizes, real makes of 1997 and before, wear where hands and boots have been. Text on things is read by players: every sign, label and paper is spelled right and belongs to Bellwether, Washington.
 - Hands of the player are never shown in the places. Things are taken, turned and put down by themselves, with the right sound and weight. (The owner has seen enough bad hands.)
 - Budgets for one place: 160,000 triangles, 45 MB of files, 60 MB of video memory, 500 draws, no more than 13 textures in a solid finish and 9 in a blended one.

@@ -73,6 +73,18 @@ town_wood_way={
 - (L) Places tell the story: yard `box_lift`, `window_seen`, `truck_key`, `pipe`, `south_door`. Everything else in a place is its own business.
 - (L) place.gd gets `cue(sound_id) -> bool` (a bracketed sound of a scene is due; true = the place plays it itself at its spot) and `voice(scene, at, channel)` (a recorded scene from a point of the place, beside the running dialogue).
 
+- (L) 18:40: every `say(scene)` ends in exactly one `heard:<scene>`, also when it is skipped, replaced or cut off because a receiver was lifted. Only hanging up while the scene comes out of that receiver (channel `phone` or `red`) sends `hangup` alone. What comes out of speaker, radio or the room goes on when she hangs up. Reason: a step of the story that waits for a sentence must never wait for ever.
+- (L) 18:40: `hints()` of a place may be `[""]`: he is silent there, key T brings only the knock (`effect("pipe")`). The same happens in the story where there is neither hint nor goal.
+- (L) 18:40: `ring(set, "again")` only rings, after the player has hung up too soon. The story goes on where it stopped.
+
+- (L) 18:45, fewer black screens: the story sets `state.way` to `station>yard` only for the first walk to the truck, for the bottle and in the endings, else to `station>ride`. The ride comes home by `ride>station` straight into the hall (black, engine off, a truck door, boots in water, the bolt). `ride>yard` is no longer needed.
+- (L) 18:45: while a call is waiting the bolt stays shut (`state.way` is "", `use:door` gets `door_later`).
+- (L) 18:45: `bottle_full` is a flag of the night, set by the yard when the full bottle has been taken. Without it the door leads to the yard as long as the motel waits.
+- (L) 18:45: somebody else may hold the flashlight: `place.light_at` (a Transform3D local to the place, or null). While it is set the lamp hangs there instead of in the player's hand; -z is the way it shines. The place writes it every frame. Owen holds it on the player's back in the school, Ora behind the player on the walkway. The light key does nothing meanwhile.
+- (L) 18:45: a voice in square brackets ("Here.", `here_left`, `here_last`) is speech and is recorded with the other lines. The place only puts it where it belongs.
+- (L) 18:45: the south door is never seen to move. Bolt, black on its sound, then it stands open against the wall.
+- (L) 18:45: at home, after the first rescue, only two cots stand in the line room. In the last scene its door is open a hand's width and the gap is filled with gray wool; cord 0009 hangs out of it and is pulled from the hall.
+
 ## Host, second round (core, 18:30 UTC)
 - (C) Loading a save: `restore(data.shift)`, then `restored_speech(queue, log) -> Array` returns the lines that shall go on (`[]` for none), then `act("begin")`. `host.queued(scene)` is true while a line of that scene is spoken or waits, so that `begin` need not say it a second time. Reason: a save in the middle of a scene.
 - (C) A scene that has come to its end reaches the place through the host: the story calls `host.heard(scene)` right where it makes `heard:<scene>` for itself (also for scenes made of old recordings, `= bus_saved_0`). Reason: only the story knows which line was the last.
