@@ -53,6 +53,7 @@ var s := {"key":"","seen":"","gate":false,"iron":0,"turned":false,"out":false,"c
 	"clacks":0,"said":[],"dell":0.,"three":false}
 var air := OpenAir.new()
 var _falling := false
+var _knock_in := 3.
 var _far := []			# What only somebody outdoors sees,
 var _deep := []			# and what only somebody near the gate sees.
 var _parts := {}		# Everything that moves, by name.
@@ -109,6 +110,7 @@ func enter(_door_: String) -> Dictionary:
 	_door = 1. if s.iron==0 and not _shut_up() else 0.
 	_river = river()
 	_show()
+	if over(): _parts.dell.visible = false
 	return {"at":Vector3(1.3,YARD+.01,7.4),"yaw":0.,"pitch":-.02}
 
 ## The models, and what they are made of.
@@ -420,7 +422,7 @@ func use(what: String) -> bool:
 
 func _use_front() -> void:
 	# From inside it always opens, or nobody could leave with the cable in the hand.
-	if _shut_up() and here().z>.2:
+	if _shut_up() and here().z>.2 and not back():
 		play("gate_wrong",FRONT+Vector3(-.9,1.,0.),-8.)
 		if not called(): _after(1.6,func() -> void: play("answer_pipe",Vector3(-2.,.7,-9.),-16.))
 		return
@@ -574,7 +576,12 @@ func looked(what: String) -> void:
 
 # Every frame. ----------------------------------------------------------------
 
-func river() -> float: return LEVELS[clampi(int(s.clacks)-1,0,4)]
+## Somebody who comes back after Dell has been brought home finds the river at the
+## landing, no lamp, and the gray blanket before the cell that was Dell's.
+const LATE := -.20
+func back() -> bool: return over() and not "dell" in night.state.aboard
+
+func river() -> float: return LATE if back() else LEVELS[clampi(int(s.clacks)-1,0,4)]
 
 func frame(dt: float) -> void:
 	for job in _todo.duplicate():
@@ -591,6 +598,7 @@ func frame(dt: float) -> void:
 		if feet.z<-12. and "lock" in s.said: _speak_of_three()
 		_wait_for_somebody(feet,dt)
 	_move_doors(feet,dt)
+	if back(): _behind_it(feet,dt)
 	_hide(feet)
 	_river = move_toward(_river,river(),dt*.075)
 	_wash(feet)
@@ -663,6 +671,14 @@ func _hide(feet: Vector3) -> void:
 		for it: Node3D in _deep: it.visible = down
 		for it: Node3D in _doors: it.visible = down
 
+## Something knocks behind the blanket, slowly. Not while anybody stands before it.
+func _behind_it(feet: Vector3, dt: float) -> void:
+	_knock_in -= dt
+	if feet.distance_to(Vector3(-1.4,LOW,CELLS[1]))<2.6: _knock_in = maxf(_knock_in,4.)
+	if _knock_in>0. or feet.z>-.5: return
+	_knock_in = 6.5
+	play("knock_pipe",Vector3(.2,.1,CELLS[1]),-9.)
+
 func _move_doors(feet: Vector3, dt: float) -> void:
 	_pushed = maxf(0.,_pushed-dt)
 	var near := absf(feet.x-1.45)<.8 and feet.z<1.7 and feet.z>-.5
@@ -693,7 +709,8 @@ func _move_doors(feet: Vector3, dt: float) -> void:
 		_doors[i].position.z = CELLS[i]-.75+pow(_rolled[i],1.5)*ROLL
 	_iron = move_toward(_iron,1. if s.turned else 0.,dt/2.44)
 	if s.iron==2: _parts.iron.basis = Basis(Vector3.BACK,-_iron*TAU*.75)*Basis(Vector3.UP,PI)
-	_aside = move_toward(_aside,1. if s.three else 0.,dt*.9)
+	var again := back()
+	_aside = 0. if again else move_toward(_aside,1. if s.three else 0.,dt*.9)
 	var pulled := smoothstep(0.,1.,_aside)
 	_parts.blanket.visible = pulled<.55
 	_parts.aside.visible = not _parts.blanket.visible
@@ -701,9 +718,14 @@ func _move_doors(feet: Vector3, dt: float) -> void:
 	var pivot: float = CELLS[2]+1.04
 	var narrow := 1.-pulled*.7
 	_parts.blanket.scale.z = narrow
-	_parts.blanket.position.z = pivot*(1.-narrow)
+	_parts.blanket.position.z = pivot*(1.-narrow)+(CELLS[1]-CELLS[2] if again else 0.)
 	_parts.aside.scale.z = narrow/.3
 	_parts.aside.position.z = pivot*(1.-narrow/.3)
+
+## Glass that is out is dull and dark.
+func _burn_glass(glass: StandardMaterial3D, colour: Color, energy: float, level_: float) -> void:
+	glass.albedo_color = Color("14161a").lerp(colour,clampf(level_,0.,1.))
+	glass.emission_energy_multiplier = energy*level_
 
 func _burn_lamps(dt: float) -> void:
 	_flicker = maxf(0.,_flicker-dt)
@@ -712,6 +734,10 @@ func _burn_lamps(dt: float) -> void:
 	_burns = 0. if over() else 1.
 	_parts.bulb.light_energy = 1.5*_burns*(1. if s.clacks<4 else dip)
 	_parts.blue.light_energy = (0. if over() else 2.2)*dip
+	var shines: float = _parts.blue.light_energy/2.2
+	lamp_level(0,shines)
+	_burn_glass(_mat.blue,Color("5a86ff"),3.2,shines)
+	_burn_glass(_mat.glow,Color("ffc27a"),2.6,_parts.bulb.light_energy/1.5)
 	_parts.spill.light_energy = 1.1*_parts.blue.light_energy/2.2*(.35+.65*_door)
 	var lit: float = _parts.bulb.light_energy/1.5+_parts.blue.light_energy*10.
 	if absf(lit-_glare)>.004:
@@ -836,6 +862,7 @@ func _usable(thing: CollisionObject3D, on: bool) -> void:
 
 func goal() -> String:
 	if not called(): return "Go back to the truck. Nobody opens."
+	if back(): return ""
 	if over(): return "Take Dell back to the station."
 	if s.out: return "Take the cable end from the counter."
 	if s.turned: return "Wait for Dell."

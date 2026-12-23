@@ -26,6 +26,19 @@ func _tick() -> void:
 	desk.tick(1./60.)
 	town.frame(1./60.)
 
+## "home": everybody aboard has been brought to the station, and she comes here again.
+## The night itself is told only that; the way there and back is not played.
+func _do(command: String) -> void:
+	if command!="home":
+		await super(command)
+		return
+	print("      home")
+	town.go("cells>ride")
+	await _until_there()
+	night.state.aboard.clear()
+	town.go("ride>cells")
+	await _until_there()
+
 func _end() -> void:
 	print("REAL  asked for: ",", ".join(desk.asked))
 	print("REAL  flags: ",night.state.flags.keys()," aboard: ",night.state.aboard," place: ",night.state.place)

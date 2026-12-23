@@ -10,5 +10,7 @@
 6. Close up: the brim of the hat, the rims of the mugs, the flanges of the reel are angular.
 7. The flashlight is the beam of the game with `TORCH_GAIN` and `TORCH_BEND` in `finish.gdshader`. If the lead brings
    a common one for rooms, take that.
-8. Coming back later (water higher, lamp out, one thing changed): not begun, last of all.
+8. Coming back later: once Dell is home the river stands at -.20, both lamps are out, the gray blanket hangs before
+   cell two and something knocks behind it. `back.txt` plays it, with `real.gd` only. The keys and the reel stay as
+   they were left. The desk may still offer `tape_cells`; nothing here speaks it.
 9. Run with the real `night.gd` from arrival to the truck. Not run: the whole game, a way through the station and the ride, a real graphics card, loudspeakers, a second pair of eyes.
