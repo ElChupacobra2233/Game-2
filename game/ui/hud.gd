@@ -14,7 +14,7 @@ var keys:Dictionary = preload("res://controls.gd").names({})
 var keep_task := false
 var solid_back:ColorRect
 var prompt:Label
-var dot:ColorRect
+var dot:Dot
 var alert:Label
 var objective:Label
 var bell:Label
@@ -54,6 +54,8 @@ var impacts:Array[ColorRect]
 # For the night that leaves the station: what to do now, once small in the
 # corner and once in front, and the answers she can give.
 const CORNER := Vector2(43,28)
+const RIGHT_OF_PANEL := 452.	# The flat keypad stands where the goal would be.
+var _real_keypad := false	# The phone fills the picture. Its display and its keys stay in sight.
 const ROW := 40.
 const AHEAD := 4.
 var near := 0.
@@ -80,6 +82,7 @@ var _answers := {}
 var _picked := -2
 var _pad_answers := false
 var _direct := true	# A takes a single answer at once: nothing else is under her eyes.
+var _taught := []	# The first two lists of answers say which keys choose one.
 var _floor := 651.	# Where captions stand on.
 
 # Keep the seated sightline to the clock clear. The paper reader uses
@@ -87,9 +90,40 @@ var _floor := 651.	# Where captions stand on.
 const BELL_DESK := Vector2(686,30)
 const BELL_PAPER := Vector2(933,-3)
 
+## The middle of the picture. The dark rim keeps it in sight on white paper and on the
+## pale phone, and a ring goes round it over whatever can be used.
+class Dot extends Control:
+	const LIGHT := Color("fff5d6")
+	const RIM := Color("050b0b")
+	var core := 3.
+	var ring := 0.
+
+	func grow_to(radius:float) -> void:
+		core = radius
+		size = Vector2.ONE*(radius+1.5)*2.
+		position = Vector2(640.,360.)-size*.5
+		queue_redraw()
+
+	func over(something:bool,dt:float) -> void:
+		var to := move_toward(ring,1. if something else 0.,dt*8.)
+		if to==ring: return
+		ring = to
+		queue_redraw()
+
+	func _draw() -> void:
+		var at := size*.5
+		draw_circle(at,core+1.5,Color(RIM,.8),true,-1.,true)
+		draw_circle(at,core,LIGHT,true,-1.,true)
+		if ring<=0.: return
+		draw_circle(at,core+6.,Color(RIM,.7*ring),false,4.,true)
+		draw_circle(at,core+6.,Color(LIGHT,ring),false,core*.6,true)
+
 func _ready() -> void:
 	super()
-	dot = fill(self,Rect2(638,358,4,4),Color("fff5d6cc"))
+	dot = Dot.new()
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dot)
+	dot.grow_to(3.)
 	prompt_bg = card(self,Rect2(490,396,300,40),Color("091010da"),2,4)
 	prompt = label(prompt_bg,"",Rect2(0,0,300,40),18,CREAM,BOLD,HORIZONTAL_ALIGNMENT_CENTER)
 	alert = label(self,"",Rect2(154,89,972,60),21,AMBER,BOLD,HORIZONTAL_ALIGNMENT_CENTER,true)
@@ -140,7 +174,7 @@ func _ready() -> void:
 	plate.visible=false
 	strip_back = card(self,Rect2(STRIP.position-Vector2(16,14),Vector2(STRIP.size.x+24.,100.)),Color("0b1213e6"),3,6)
 	strip_back.visible = false
-	pin_words = label(self,"",Rect2(STRIP.position,Vector2(STRIP.size.x,20)),19,AMBER,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	pin_words = label(self,"",Rect2(STRIP.position,Vector2(STRIP.size.x,20)),16,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	pin_words.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	pin_words.visible = false
 	quiet_goal = label(self,"",Rect2(CORNER,Vector2(560,60)),16,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
@@ -155,6 +189,7 @@ func _ready() -> void:
 		each.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(each)
 		answer_box = each
+	answer_box.visible = false
 
 func on_plate(entry,enabled:bool)->void:
 	plate.visible=enabled
@@ -176,20 +211,19 @@ func controls(labels:Dictionary,strong:bool,stay:bool,speech_size:=23) -> void:
 	prompt.add_theme_font_size_override("font_size",21 if strong else 18)
 	prompt_bg.add_theme_stylebox_override("panel",flat(Color("030909") if strong else Color("091010da"),2,1))
 	_place_prompt(prompt_id)
-	var dot_size:=6 if strong else 4
-	dot.position=Vector2(640,360)-Vector2.ONE*dot_size*.5
-	dot.size=Vector2.ONE*dot_size
+	dot.grow_to(4. if strong else 3.)
 
 func _grow(speech_size:int) -> void:
 	_grown = maxf(1.,speech_size/23.)
 	quiet_goal.add_theme_font_size_override("font_size",roundi(16*_grown))
 	front_goal.add_theme_font_size_override("font_size",maxi(25,speech_size))
-	pin_words.add_theme_font_size_override("font_size",roundi(19*_grown))
+	pin_words.add_theme_font_size_override("font_size",roundi(16*_grown))
 	# Over a page there is one strip free for the sounds, and beside it the bell.
 	alert.add_theme_font_size_override("font_size",clampi(speech_size-2,21,28))
 	bell.add_theme_font_size_override("font_size",mini(roundi(18*_grown),21))
 	_row_shows = "none"
 	_first_shows = "none"
+	_picked = -2
 
 func _key_hint() -> void:
 	# Full-size type, even when the walking keys all have long names.
@@ -253,7 +287,7 @@ func caption(who:String,text:String,fs:int) -> void:
 		place_caption.call_deferred()
 
 func set_caption_width() -> void:
-	var width := 572.0 if instrument in ["call","dial","radio","cabinet","door"] else 1136.0
+	var width := 572.0 if instrument in ["call","dial","radio","cabinet","door"] and not _real_keypad else 1136.0
 	var fs := speech.get_theme_font_size("font_size")
 	speech.custom_minimum_size.x = clampf(BOLD.get_string_size(speech.text,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x+12,280,width)
 
@@ -261,10 +295,11 @@ func place_caption() -> void:
 	set_caption_width()
 	caption_bg.reset_size()
 	var base := _floor
-	if reading and not answer_box.visible: base = 716.0
+	# Under an open map or book its own line of keys stands where captions stand otherwise.
+	if (reading or _beside) and not answer_box.visible: base = 716.0
 	if instrument in ["remote","feeds"]: base = 513.0
-	if instrument in ["patch","telemetry","base"]: base = 710.0
-	var center := 942 if instrument in ["call","dial","radio","cabinet","door"] else 640
+	if instrument in ["patch","telemetry","base"] or _real_keypad: base = 710.0
+	var center := 942 if instrument in ["call","dial","radio","cabinet","door"] and not _real_keypad else 640
 	if instrument=="call" and left_receiver: center=338
 	caption_bg.position = Vector2(center-caption_bg.size.x/2,base-caption_bg.size.y).round()
 
@@ -306,12 +341,13 @@ func opening_night(first := true) -> void:
 	shown_task = ""
 	near = 0.
 	task_timer = 0.
+	_taught.clear()
 
 ## A goal may name a key: "Turn on the light. {light}"
 func with_keys(text:String) -> String:
 	if not "{" in text: return text
-	var pad := {"walk":"Left stick","look":"Right stick","rise":"Left stick","use":"A","light":"Y","help":"D-pad up","replay":"D-pad left","goal":"View","lower":"Left stick","seat":"D-pad down","skip":"X","hurry":"Left stick"}
-	var typed := {"walk":keys.walk,"look":"Mouse","rise":keys.walk,"use":keys.use,"light":keys.light,"help":keys.get("help","T"),"replay":keys.turn,"goal":keys.log,"lower":keys.lower,"seat":keys.seat,"skip":keys.skip,"hurry":keys.get("hurry","Shift")}
+	var pad := {"walk":"Left stick","look":"Right stick","rise":"Left stick","use":"A","light":"Y","help":"D-pad up","replay":"D-pad left","goal":"View","lower":"Left stick","seat":"D-pad down","skip":"X","hurry":"Left stick","away":"B","hang":"B","back":"B"}
+	var typed := {"walk":keys.walk,"look":"Mouse","rise":keys.walk,"use":keys.use,"light":keys.light,"help":keys.get("help","T"),"replay":keys.turn,"goal":keys.log,"lower":keys.lower,"seat":keys.seat,"skip":keys.skip,"hurry":keys.get("hurry","Shift"),"away":"Esc","hang":"Esc","back":"Esc"}
 	return text.format(pad if use_pad else typed)
 
 func _goal_line(dt:float,text:String,stays:bool,ahead:bool,clear_:bool) -> void:
@@ -345,34 +381,45 @@ func _back_goal() -> void:
 		if each.modulate.a<=.05: continue
 		var end := lines_end(each)
 		var wide := each.get_theme_font("font").get_multiline_string_size(each.text,HORIZONTAL_ALIGNMENT_LEFT,each.size.x,each.get_theme_font_size("font_size")).x
-		var part := Rect2(CORNER.x,each.position.y*2.+each.size.y-end,wide,0.)
+		var part := Rect2(each.position.x,each.position.y*2.+each.size.y-end,wide,0.)
 		part.end.y = end
 		_goal_parts = [part.merge(_goal_parts[0]) if not _goal_parts.is_empty() else part]
-	if _goal_parts.is_empty(): return
 	if key_row.modulate.a>.02: _goal_parts.append(Rect2(key_row.position,Vector2(_row_wide,_row_high)))
-	if not solid_back.get_meta("enabled",false): return
+	if _goal_parts.is_empty() or not solid_back.get_meta("enabled",false): return
 	var all := _goal_parts[0].merge(_goal_parts.back()).grow_individual(13.,8.,15.,10.)
 	_goal_parts = [all]
 	solid_back.visible = true
 	solid_back.position = all.position
 	solid_back.size = all.size
-	solid_back.modulate.a = maxf(quiet_goal.modulate.a,front_goal.modulate.a)
+	solid_back.modulate.a = maxf(key_row.modulate.a,maxf(quiet_goal.modulate.a,front_goal.modulate.a))
 
 ## A sound is told in the middle at the top, or below the goal where that reaches so far.
-func _sound_height() -> float:
+## At the real keypad it stands to the right of the goal.
+func _place_sound(top:float) -> void:
+	var left := 154.
+	var right := 1126.
+	if _real_keypad:
+		for part in _goal_parts: left = maxf(left,part.end.x+24.)
+		right = 1240.
+	alert.position.x = left
+	alert.size.x = right-left
 	var words := BOLD.get_multiline_string_size(alert.text,HORIZONTAL_ALIGNMENT_LEFT,alert.size.x,alert.get_theme_font_size("font_size"))
 	var above := (alert.size.y-words.y)*.5
-	var y := 89.+above
+	var y := maxf(6.,top+above)
 	for part in _goal_parts:
-		if part.intersects(Rect2(640.-words.x*.5,y,words.x,words.y)): y = part.end.y+6.
-	return y-above
+		if part.intersects(Rect2((left+right-words.x)*.5,y,words.x,words.y)): y = part.end.y+6.
+	alert.position.y = y-above
 
-const KEY_WORDS := {"help":"Ask him","replay":"Hear the call again","light":"Flashlight","rise":"Stand up","seat":"Sit down",
-	"walk":"Walk","look":"Look","use":"Use"}
+const KEY_WORDS := {"help":"Ask Kit","replay":"Hear the call again","light":"Flashlight","rise":"Stand up","seat":"Sit down",
+	"walk":"Walk","look":"Look","use":"Use what you look at","away":"Put it down","hang":"Hang up","back":"Step back"}
+const WAYS_OUT := {"map":"away","directory":"away","dial":"hang","window":"back"}
 
 ## The keys that are new to her stand under the goal, as they are on the keyboard
-## or on the controller.
-func _key_hints(dt:float,ids:Array) -> void:
+## or on the controller. The way out of what is open is the last of them, and it stands
+## there without a goal, too.
+func _key_hints(dt:float,ids:Array,way_out:String) -> void:
+	var goal := front_goal.modulate.a if _beside else maxf(quiet_goal.modulate.a,front_goal.modulate.a)
+	ids = (ids if goal>.02 else [])+([way_out] if way_out!="" else [])
 	var shows := "%s %s %s %s" % [ids,use_pad,keys,_beside]
 	if shows!=_row_shows:
 		_row_shows = shows
@@ -380,15 +427,17 @@ func _key_hints(dt:float,ids:Array) -> void:
 		if _beside and takes.x>STRIP.size.x: takes = _caps(key_row,ids,STRIP.size.x)
 		_row_high = maxf(roundf(22.*_grown),takes.y)
 		_row_wide = takes.x
+	if way_out!="": goal = 1.
 	if _beside:
-		key_row.modulate.a = 0. if ids.is_empty() else front_goal.modulate.a
+		key_row.modulate.a = 0. if ids.is_empty() else goal
 		return
 	# Below whichever of the two lines can still be seen. It goes down at once and
 	# comes up only when the large one is gone.
-	var under := lines_end(front_goal if front_goal.modulate.a>.02 else quiet_goal)+8.
+	var above := front_goal if front_goal.modulate.a>.02 else quiet_goal
+	var under := lines_end(above)+8. if above.modulate.a>.02 else CORNER.y
 	_row_y = under if under>_row_y or key_row.modulate.a<=0. else move_toward(_row_y,under,dt*220.)
-	key_row.position = Vector2(CORNER.x+1.,roundf(_row_y))
-	key_row.modulate.a = 0. if ids.is_empty() else maxf(quiet_goal.modulate.a,front_goal.modulate.a)*(1. if solid_back.get_meta("enabled",false) else .92)
+	key_row.position = Vector2(quiet_goal.position.x+1.,roundf(_row_y))
+	key_row.modulate.a = 0. if ids.is_empty() else goal*(1. if solid_back.get_meta("enabled",false) else .92)
 
 ## Keys as they are on the keyboard or the controller, with what they do. In a row, or
 ## one below the other when there is only so much room. Returns how large it is.
@@ -429,15 +478,16 @@ func _stand_beside(paper:bool) -> void:
 	key_row.modulate.a = 0.
 	_row_y = 0.
 
-func _down_the_strip(map:bool,listed:bool) -> void:
+## The goal, the keys, and how a pin is placed as long as one is wanted.
+func _down_the_strip(pins:bool,listed:bool) -> void:
 	strip_back.visible = _beside
-	pin_words.visible = _beside and map
+	pin_words.visible = _beside and pins
 	if not _beside: return
 	var y := STRIP.position.y
 	if front_goal.modulate.a>0.: y = lines_end(front_goal)+9.
 	key_row.position = Vector2(STRIP.position.x+1.,y)
 	if key_row.modulate.a>0.: y += _row_high+14.
-	if map:
+	if pins:
 		pin_words.text = ("Choose a place in the list to put a pin in it." if listed else
 			"Move the ring with the left stick. A puts a pin there." if use_pad else "Click a place on the map to put a pin in it.")
 		pin_words.position = Vector2(STRIP.position.x,y)
@@ -471,6 +521,16 @@ func _answer_rows(list:Dictionary,picked:int,direct:bool) -> void:
 		for id in list: wide = maxf(wide,BOLD.get_string_size(str(list[id]),HORIZONTAL_ALIGNMENT_LEFT,-1,21).x)
 		wide = clampf(wide+92.,300.,900.)
 		var top := 690.-ROW*list.size()
+		if not list.is_empty() and list not in _taught and _taught.size()<2: _taught.append(list.duplicate())
+		var says := _how(list.size(),direct) if list in _taught else ""
+		_floor = 651. if list.is_empty() else top-12.
+		if says!="":
+			var high := roundf(22.*_grown)
+			_floor -= high
+			if solid_back.get_meta("enabled",false):
+				var broad := BODY.get_string_size(says,HORIZONTAL_ALIGNMENT_LEFT,-1,roundi(16*_grown)).x+28.
+				fill(answer_box,Rect2(roundf(640.-broad*.5),top-high-4.,roundf(broad),high),Color("030909"))
+			shadow(label(answer_box,says,Rect2(340,top-high-3.,600,high),roundi(16*_grown),CREAM,BODY,HORIZONTAL_ALIGNMENT_CENTER))
 		var i := 0
 		for id in list:
 			var lit := i==picked
@@ -482,24 +542,33 @@ func _answer_rows(list:Dictionary,picked:int,direct:bool) -> void:
 				label(row,"A" if lit or (direct and list.size()==1) else "↓",Rect2(wide-62,5,50,26),16,AMBER,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
 			i += 1
 	answer_box.visible = not list.is_empty()
-	_floor = 651. if list.is_empty() else 690.-ROW*list.size()-12.
+
+## "Press 1, 2 or 3", or what it is on a controller.
+func _how(many:int,direct:bool) -> String:
+	if use_pad: return "Press A" if many==1 and direct else "Press ↓, then A"
+	var row := range(1,many+1).map(func(i): return str(i))
+	var last:String = row.pop_back()
+	return "Press "+(", ".join(row)+" or " if row else "")+last
 
 ## The same for the night that leaves the station. What d holds is in town/host.gd.
 func night_frame(dt:float,d:Dictionary) -> void:
 	_stand_beside(d.modal in ["map","directory"])
+	_real_keypad = d.modal=="dial" and not d.get("panel",true)
+	quiet_goal.position.x = RIGHT_OF_PANEL if d.modal=="dial" and d.get("panel",false) else CORNER.x
+	if not _beside: front_goal.position.x = quiet_goal.position.x
 	var clear_:bool = d.dark<.4 and (d.free or _beside or d.modal in ["atlas","window","dial"])
 	objective.visible = false
 	_goal_line(dt,d.goal,d.guide,d.asked>0. or (d.guide and d.stay),clear_)
-	_key_hints(dt,d.keys)
+	_key_hints(dt,d.keys,WAYS_OUT.get(d.modal,"") if d.dark<.4 else "")
 	_back_goal()
-	_down_the_strip(d.modal=="map",d.get("listed",false))
+	_down_the_strip(d.modal=="map" and d.get("pins",true),d.get("listed",false))
 	_first_keys(d.get("first",[]),d.free and d.dark<.4 and d.answers.is_empty())
 	_answer_rows(d.answers if d.dark<.4 else {},d.picked,d.get("direct",true))
 	if d.free:
 		if not caption_bg.visible: intro_timer = maxf(0.,intro_timer-dt)
 		help_timer = maxf(0.,help_timer-dt)
 	alert_timer = maxf(0.,alert_timer-dt)
-	alert.position.y = _sound_height() if d.free else (57. if instrument=="atlas" else -9.)
+	_place_sound(89. if d.free else 57. if d.modal=="atlas" else -9.)
 	alert.visible = alert_timer>0. and d.dark<.4
 	alert.modulate.a = minf(alert_timer*2.,1.)
 	intro.visible = d.free and intro_timer>0. and not caption_bg.visible
@@ -509,6 +578,7 @@ func night_frame(dt:float,d:Dictionary) -> void:
 	bell.visible = d.dark<.4 and (d.free or alert_timer<=0.)
 	dot.visible = d.free
 	dot.modulate.a = 1.
+	dot.over(d.free and d.word!="",dt)
 	prompt_bg.modulate.a = 1.
 	prompt_bg.visible = d.free and d.word!=""
 	if prompt_bg.visible:

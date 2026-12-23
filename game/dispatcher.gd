@@ -50,6 +50,7 @@ var _inspecting := false	# What is pressed, whatever it did.
 var _lowering := false
 var _afoot := false	# The last tick could walk. The press that closes a page does nothing else.
 var tether := false
+var lets_go := true	# The right mouse button puts the receiver down.
 var lead := SHORT
 var _tied := false
 var _slack := SHORT
@@ -331,7 +332,7 @@ func _bend() -> void:
 	var inspect := mouse or Input.get_joy_axis(device,JOY_AXIS_TRIGGER_LEFT)>pulled
 	var pressed := Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_STICK)
 	var lower:bool = Input.is_physical_key_pressed(keys.lower) or pressed and not outdoors
-	var rush:bool = outdoors and not driven and (pressed or Input.is_physical_key_pressed(KEY_SHIFT) and keys.lower!=KEY_SHIFT)
+	var rush:bool = outdoors and not driven and (pressed or Input.is_physical_key_pressed(keys.get("hurry",KEY_SHIFT)))
 	if holds: hurrying = rush
 	elif rush and not _rushing: hurrying = not hurrying
 	elif not outdoors: hurrying = false
@@ -342,8 +343,8 @@ func _bend() -> void:
 			crouch = lower
 	else:
 		if walking and _afoot:
-			# With a receiver in hand the right button hangs up.
-			if inspect and not _inspecting and not (mouse and _tied): zoom = not zoom
+			# With a receiver in hand the right button hangs up, in the old nights.
+			if inspect and not _inspecting and not (mouse and _tied and lets_go): zoom = not zoom
 			if lower and not _lowering: crouch = not crouch
 		else: zoom = false
 		# Nothing shows it in the chair, and the night would wait for it.

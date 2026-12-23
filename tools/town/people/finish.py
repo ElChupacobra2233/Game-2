@@ -31,6 +31,7 @@ class Part:
         s.tint = np.array(np.broadcast_to(np.asarray(tint, float), (len(s.p), 3)))
         s.t = grain(s) if t is None else t
         s.breath = np.zeros((len(s.p), 3))
+        s.edge = np.zeros((len(s.p), 2))        # see glb.py
 
     def turned(s, m, at=(0, 0, 0), about=(0, 0, 0)):
         q = Part.__new__(Part); q.__dict__.update(s.__dict__)
@@ -43,7 +44,7 @@ def join(*parts):
     parts = [q for q in parts if q is not None]
     k = np.cumsum([0] + [len(q.p) for q in parts])
     o = Part.__new__(Part)
-    for a in ('p', 'n', 'uv', 'tint', 't', 'breath'):
+    for a in ('p', 'n', 'uv', 'tint', 't', 'breath', 'edge'):
         setattr(o, a, np.concatenate([getattr(q, a) for q in parts]))
     o.f = np.concatenate([q.f + i for q, i in zip(parts, k)])
     return o
@@ -196,12 +197,29 @@ def slab(at, half):
     return s[np.array(f)]
 
 
+def soiled(q, much):
+    """darkens a part where its own folds shut it in"""
+    o = np.asarray(visible([q], (), .30)[0][0], float).reshape(len(q.p), -1).mean(1)
+    _, same = np.unique((q.p / 1e-4).round().astype(np.int64), axis=0, return_inverse=True)
+    same = same.ravel(); k = same.max() + 1
+    o = np.bincount(same, o, k) / np.bincount(same, minlength=k)
+    e = np.concatenate([same[q.f[:, [0, 1]]], same[q.f[:, [1, 2]]], same[q.f[:, [2, 0]]]])
+    for _ in range(2):
+        w = np.bincount(e[:, 0], minlength=k) + np.bincount(e[:, 1], minlength=k)
+        o = .5 * o + .5 * (np.bincount(e[:, 0], o[e[:, 1]], k) + np.bincount(e[:, 1], o[e[:, 0]], k)) / np.maximum(w, 1)
+    o = np.clip(o / np.percentile(o, 85), 0, 1)[same]
+    q.tint = q.tint * (1 - much * (1 - o))[:, None]
+
+
 def write(name, things, ground=(), far=.9, hide=()):
     """things: (node, stuff, part). hide: parts that only keep light away"""
     parts = [t[2] for t in things]
     light = visible(parts + list(hide), ground, far)
     m = Model()
+    for q in parts:
+        if getattr(q, 'dirt', 0.):  # what lies deep in a garment's own folds is darker for good
+            soiled(q, q.dirt)
     for (node, stuff, q, *at), (open_, see) in zip(things, light):
-        m.add(node, stuff, q.p, q.n, q.f, t=q.t, uv=q.uv, tint=q.tint, open_=open_, see=see, breath=q.breath, at=at[0] if at else (0, 0, 0))
+        m.add(node, stuff, q.p, q.n, q.f, t=q.t, uv=q.uv, tint=q.tint, open_=open_, see=see, breath=q.breath, at=at[0] if at else (0, 0, 0), edge=q.edge)
     m.write(OUT / (name + '.glb'))
     return m

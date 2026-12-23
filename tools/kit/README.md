@@ -17,7 +17,12 @@ Between 3 and 4, `py tools/kit/peek.py school 1,1.5,2 0,.8,0 out.png [--state= -
 in seconds: eye, point looked at, picture. What is red there is seen from behind and has to be turned round.
 
 Change the model, and steps 3 to 6 follow again: the light belongs to exactly that model. `--middle` lies
-between draft and keeps. Commit `.import` and `.uid` files, never `build/` or `.godot/`.
+between draft and keeps (room six: 1 min for each state on a quiet machine, 5 on a busy one). If only `wear()` in the plan
+has changed, `py tools/kit/light.py school --wear` renews grime, damp and wear in seconds. Commit `.import`
+and `.uid` files, never `build/` or `.godot/`.
+
+Model and light always go into a shared tree together. While others work there, build and trace in a copy of
+your own (tools, `game/`, `build/town/school`), import it there, and copy everything over at the end.
 
 In `place.gd`:
 
@@ -46,15 +51,18 @@ colliders on walls, floor and large things.
 `Shop.fixture(name, at, yaw, moves=False)` is a thing, `.add(stock, shapes...)` gives it matter. What stands
 still becomes one mesh; with `moves=True` it is a node with its pivot at `at`. Nobody unwraps anything: flat
 faces from about 5 by 5 cm get a place on the light sheet, everything else keeps its light in its corners.
-Walls must look into the room (`wall`, `quad`, `panel`), solid things outwards, and nothing may stand with
-its back to the player: cloth and paper are seen from both sides, the rest is not.
+Walls must look into the room (`wall`, `quad`, `panel`), solid things outwards (`outwards(mesh)` turns them),
+and nothing may stand with its back to the player: cloth and paper are seen from both sides, the rest is not.
 
 `corner=` of a fixture sets the metres between two corners that keep light (.16; .5 for plain furniture saves
-half the triangles), `density=` the pixels of light for each metre. `casts=False` is for things that are
+half the triangles). `Shop("school", density=72.)` sets the pixels of light for each metre (128 without it):
+where all shadows are soft 72 looks the same and takes a third of the memory. Wear has half of that: a
+floor with footprints is a fixture of its own with `density=144.`. `casts=False` is for things that are
 carried off, `seen=False` for somebody whose model comes later: they only shade the traced light.
 `other(path)` reads the shapes of any GLB. Without a script a picture shows the model as it is; with
 `const STAGE := "res://town/school/hall.gd"` in `views.gd` it shows a room with a script of its own, and
-`"do":[["open",true,0.]]` of a view calls it.
+`"do":[["open",true,0.]]` of a view calls it. `tools/town/motel/check.gd` shows how to run through everything
+that such a room can do, without a window, in a few seconds.
 
 Cloth: `curtain(wide, high, full, pleats)` of `cloth.py` hangs one, `piece()` and `drape(cloth, pins, solid)`
 lay any other. The solver takes 5 to 20 s once and is kept in `build/town/cloth`.
@@ -86,9 +94,13 @@ fasteners, `conduit cable coil outlet switchplate strap fix put` in `shop.py`; t
 
 160,000 triangles, 45 MB of files, 60 MB of pictures in memory (one finish of `sheets.py` takes 3 to 7),
 500 draws, at most 13 pictures in a solid finish and 9 in a blended one (light and flashlight take 7).
+`py tools/kit/weigh.py school` counts pictures, files and triangles. What helps: a lower `density`, no finish
+of its own for a floor behind a half-shut door (`part` colours will do), one plain cloth for two things in two tints.
 
 ## Known rough edges
 
 - Draft light is blotchy on large walls. `--middle` and the final dose are not.
 - Things that move throw no shadow of traced light where they go, only that of the flashlight.
 - One picture for reflections per place, taken at `VIEW`: in a second room polished things mirror the first.
+- `clear` is a pale solid plastic. What one looks through is `glass()`: lenses, tumblers, panes.
+- The haze of the game lies on solid finishes only. A blended one needs `fog_disabled`, or it turns blue.

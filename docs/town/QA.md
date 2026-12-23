@@ -13,8 +13,8 @@ fails.
 
 | | Stages | |
 |---|---|---|
-| KEEP | 34 | still true as it is |
-| ADAPT | 56 | the subject stays, the test has to change |
+| KEEP | 33 | still true as it is |
+| ADAPT | 57 | the subject stays, the test has to change |
 | RETIRE | 141 | only about the old nights |
 
 The title offers the new night as soon as `night.gd` is there, and 128 of the old
@@ -198,7 +198,7 @@ that the town has its own lines. The other two stay.
     python3 tools/town/qa/run.py [NAME ...]
 
 runs all of them that need no picture, one after the other, each with a profile of its
-own. It takes five to ten minutes. The engine's own test (`tools/town/test_story.gd`)
+own. It takes ten minutes on a busy computer. The engine's own test (`tools/town/test_story.gd`)
 and the map's (`tools/map/town_pins.gd`) are stages there too.
 
 Each ends with one line, `NAME  ok` or `NAME  NOT OK`, and the exit code follows it.
@@ -289,8 +289,8 @@ brought a part of its own yet (26 MB).
 
 These are compiled in (`preload`) by scripts that `main.gd` still brings along for the
 old nights. Leaving one out now would keep the game from starting. When the old nights
-go out of `main.gd`, take their folders out of the list `OLD` in `pack_list.py`, and
-look at what the tool then finds that nobody asks for: `epilogue` (7.7 MB), `watch`
+go out of `main.gd`, start `pack_list.py` again and look at what it then finds that
+nobody asks for. It should be `epilogue` (7.7 MB), `watch`
 (4.5), the camera receiver and the report in `ui`, the ledger in `desk/dub` (2.1), the
 time cards and the ticket in `art` (13.1, they hang in the hall and may have to stay).
 `sound/campaign/score` (4.4) and `sound/line` (4.2) are loaded by name. Whether the new
@@ -309,6 +309,61 @@ night plays any of them has not been checked, so they stay in.
    recording, the nine places are there and none is a gray room, the title offers the
    new night. With `--draft` missing recordings and gray rooms are only counted.
 
-`start_pack.sh` then unpacks the Linux archive as a player would and starts the program
-itself with an empty profile. The Windows program cannot be started on this machine
-without Wine, and that was not tried for the new edition.
+`start_pack.sh` then unpacks an archive as a player would and starts the program itself
+with an empty profile, the Windows one under Wine. It has to come to the title, begin the
+night, answer the first call and leave without an error. Both drafts of d60fb1d did,
+without a picture.
+
+## 4. The day the nine places are joined
+
+Work in a checkout of its own, from its top folder, in this order. The times are those of
+23 December on four cores that ten others were using too.
+
+    R=/tmp/claude-0/s/060405121853/scratchpad/town/kit/room.sh
+
+`$R MB COMMAND` waits until the computer has that much memory free and 900 MB more, and
+lets only one big program start at a time. On a computer that nobody else is using leave
+`$R MB` out. Never run two whole games at once.
+
+| | Command | Time | What has to come out |
+|---|---|---|---|
+| 1 | `git merge-tree --write-tree --name-only HEAD COMMIT`, then `git merge --no-edit COMMIT`, once for each place | seconds | The first prints a single line if nothing collides. Each place touches only its own folders |
+| 2 | `cp -a OTHER_CHECKOUT/game/.godot game/`, then `$R 1000 godot --headless --path game --import` | 1 min | No `ERROR`. Without the copied cache it imports everything anew. That takes far longer and was not tried |
+| 3 | `$R 1000 python3 tools/town/qa/run.py` | 10 min | `TOWN  ok  10 of 10 stages passed` |
+| 4 | `python3 tools/town/qa/story.py --release --list` | 15 s | `STORY  ok`: no scene that nobody says, no line without a recording, no gray room |
+| 5 | `$R 1500 python3 tools/town/qa/places.py --release --look`, with a display | 1.5 min for the trial road, and 1 to 3 for the look, for each place | `PLACES  ok  9 places looked at` |
+| 6 | `$R 1300 python3 tools/town/qa/whole.py --plain` | 12 min | `WHOLE  ok  3 of 3 endings`. These are gray rooms: if this fails, it is the story or the host |
+| 7 | `$R 1300 python3 tools/town/qa/whole.py` | not run yet | The same with the real places. The player needs `open_steps()` in each of them, which gives the ids to use in their order. Without it he gets stuck there, and that says nothing against the place |
+| 8 | `$R 1500 python3 tools/package.py --edition town --ref HEAD --tested --imported game/.godot` | 4 min, 5 GB on the disk | Two archives and their checksums in `build/packages`. It refuses missing import notes, silent scenes and gray rooms |
+| 9 | `$R 1300 python3 tools/qa/package_audit.py --edition town --ref HEAD` | 1.5 min | `Verified Linux and Windows packages town` |
+| 10 | `$R 1300 python3 tools/town/qa/whole.py --pack build/packages/HighWaterHotline-COMMIT-Linux-x64.zip` | 12 min | `WHOLE  ok  3 of 3 endings inside ...`. The pack in the Windows archive was the same, bit for bit |
+| 11 | `env -u DISPLAY $R 1400 tools/town/qa/start_pack.sh build/packages/HighWaterHotline-COMMIT-Linux-x64.zip`, then the same with `-Windows-x64.zip` | .5 to 3.5 min, 1.5 min | `START  ok` twice. The program itself comes to the title, begins the night and answers the first call |
+| 12 | `Xvfb :57 -screen 0 1280x720x24 &`, then `DISPLAY=:57 SIZE=1280x720 PICTURE=$PWD/build/title.png $R 4500 tools/town/qa/start_pack.sh` with the Windows archive | not run yet | `START  ok`, and what it showed last in `build/title.png` |
+
+A good hour if nothing fails, and the places on top. For a trial with gray rooms leave
+`--release` out in 4 and 5 and give `--draft` to 8 and 9. The archives are then called
+`HighWaterHotline-draft-COMMIT-...`. That is how it went on 23 December with d60fb1d, from
+6 to 11.
+
+A picture of every step of the night is made by the host builder's `tools/town/host/shots.gd`
+from a run of his `bot.gd` with `KEEPS=1`; its head says how.
+
+## 5. What is still open
+
+- Nobody has seen the new night on a real graphics card or under a real Windows. How long
+  the black lasts there on the first way to a place, and how many pictures a second it
+  makes, has to be measured by a person with such a computer.
+- All whole nights were played without a picture, with what is said skipped, and through
+  gray rooms. They prove the story, the host and the download, not the places.
+- Of the old stages only `shift_recovery` and `rehearsal` have been run since the new
+  night came in. Both pass, the first with `HWH_OLD_NIGHTS=1`, which `verify.sh` and
+  `stages.py` set by themselves.
+- When the old nights go out of `main.gd`: delete the 141 stages marked RETIRE in section 1
+  and change the 57 marked ADAPT, take `HWH_OLD_NIGHTS` out of `host.gd`, `verify.sh` and
+  `stages.py`, the editions "demo" and "extended" out of `package.py`, `package_audit.py`
+  and `tools/audio/inventory.py`, and start `pack_list.py` again.
+- `tools/qa/native.py`, which plays the packed old game with a picture, does not know the
+  new title.
+- Raw on the graphics card are still `room_faces`, `room_shares` and `room_small` (20 MB)
+  and `pane_runs`. They hold numbers, and BC7 shifts them by up to nine steps where the
+  original is calm.

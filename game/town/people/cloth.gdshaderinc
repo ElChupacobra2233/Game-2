@@ -2,6 +2,7 @@
 // differ in the light they stand in.
 //
 //	UV		metres of cloth, as the piece was cut
+//	UV2		metres to the nearest borders of a whole blanket, for its stripe. 0: none
 //	COLOR	a tint, and in alpha how open it is there: 1 on a shoulder, .2 in a fold
 //	CUSTOM0 to CUSTOM2.x	which way the light can come from, nine numbers for
 //			cloth_sees(). Without them light comes from everywhere.
@@ -20,6 +21,7 @@ uniform float steep = 0.;				// Of the creases.
 uniform float fuzz = .45;				// Pale rim of wool.
 uniform float wet = 0.;
 uniform bool sees = false;				// CUSTOM0 to 2 are filled.
+uniform vec3 stripe = vec3(1.);			// What the woven stripes do to the dye. 1: there are none.
 uniform float breath = 0.;				// 0 breathed out, 1 in.
 
 varying vec3 cloth_across;
@@ -55,12 +57,22 @@ vec3 cloth_linear(vec3 c) {
 	return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));
 }
 
-Cloth cloth_read(vec2 uv, vec4 tint) {
+// A broad stripe and a narrow one beside it, a hand's width inside the border, as on the
+// blankets of town/relief.
+float cloth_stripe(float inside) {
+	float soft = max(fwidth(inside),.0012);
+	vec2 far = abs(vec2(inside-.115,inside-.164))-vec2(.017,.006);
+	vec2 on = 1.-smoothstep(vec2(-soft),vec2(soft),far);
+	return max(on.x,on.y*.8);
+}
+
+Cloth cloth_read(vec2 uv, vec4 tint, vec2 border) {
 	Cloth c;
 	vec4 yarn = texture(weave,uv/tile);
 	vec4 form = texture(thread,uv/tile);
 	vec4 fold = texture(folds,uv*lay.xy+lay.zw);
 	c.colour = cloth_linear(yarn.rgb)*cloth_linear(tint.rgb)*dye;
+	c.colour *= mix(vec3(1.),stripe,max(cloth_stripe(border.x),cloth_stripe(border.y)));
 	c.rough = clamp(yarn.a*rough,.05,1.);
 	// Threads finer than a pixel must not crawl.
 	c.slope = (form.rg*2.-1.)*deep+(fold.rg*2.-1.)*steep;

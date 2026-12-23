@@ -5,6 +5,7 @@ const Keys := preload("res://controls.gd")
 const Menu := preload("res://ui/menu.gd")
 const Documents := preload("res://ui/documents.gd")
 const Screen := preload("res://ui/hud.gd")
+const Keypad := preload("res://ui/console.gd")
 const PREFS := {"dead_zone":.16,"limit":0,"drawn":0,"contrast":false,"stay":false,"master":0.86,"speech":1.0,"ambience":0.82,
 	"effects":1.0,"sensitivity":1.0,"invert":false,"look_speed":1.0,"field":63.0,"sway":0.72,"brightness":1.05,"subtitles":true,
 	"caption_size":23,"guide":true,"flash_reduce":false,"reflections":true,"hq_glass":false,"physical":true,"hands":true,
@@ -25,12 +26,13 @@ var large := false	# Caption size 34
 var screen := Screen.new()
 var menu := Menu.new()
 var documents := Documents.new()
+var keypad := Keypad.new()
 var prefs := PREFS.duplicate()
 var keys := Keys.names(Keys.STANDARD)
 
 func _ready() -> void:
 	prefs.keys_map = Keys.STANDARD.duplicate()
-	for page in [documents,screen,menu]: add_child(page)
+	for page in [documents,keypad,screen,menu]: add_child(page)
 
 func all() -> Array:
 	return ["title","title_open","pause","pause_first","settings0","settings1","settings2","settings3","settings4","capture","help0","help1",
@@ -38,11 +40,12 @@ func all() -> Array:
 
 ## What stands on the screen while she plays.
 func screens() -> Array:
-	return ["goal","goal_long","goal_small","sounds","window","answers","map","book"]
+	return ["goal","goal_long","goal_small","sounds","window","outside","answers","one_answer","map","map_no_pin","map_no_goal","book","dial","dial_said","keypad","keypad_said"]
 
 func open(id: String) -> void:
 	menu.clear()
 	documents.close()
+	keypad.exit()
 	screen.visible = id in screens()
 	menu.open_town = tonight
 	documents.open_town = tonight
@@ -66,23 +69,34 @@ func open(id: String) -> void:
 		"over": menu.confirm("night","Start over? The night you are in is lost.","Begin the night")
 		"discard": menu.confirm("discard","The night could not be saved. Quit anyway? What you did since the last save is lost.","Quit anyway")
 		"notebook","said": documents.journal("",LOG,GOAL,"00:03:00",false,["archive","map","directory","photo"],SAID,id=="said")
-		"map","book":
+		"dial","dial_said":
+			keypad.dial()
+			keypad.digits = "21"
+			keypad.update_digits()
+		"map","map_no_pin","map_no_goal","book":
+			documents.pins_wanted = id=="map"
 			var low := 62.+2.5*(34 if large else 23)
 			documents.reserve(low,(640.-28.)*low/720.+10.)
-			documents.document("map" if id=="map" else "directory",[])
+			documents.document("directory" if id=="book" else "map",[])
 	if screen.visible: show_screen(id)
 
 ## The same dictionary as town/host.gd hands over, two seconds long.
-func show_screen(id: String) -> void:
+func show_screen(id: String, captions := true) -> void:
 	screen.use_pad = pad
 	screen.controls(keys,plain,true,34 if large else 23)
-	screen.reading = id in ["map","book"]
-	screen.caption("Kit" if id in ["window","answers"] else "",SPOKEN if id in ["window","answers"] else "",34 if large else 23)
-	screen.message("[ A door, somewhere above you. ]" if id=="sounds" else "",9.)
+	var modal: String = {"book":"directory","dial":"dial","keypad":"dial","outside":"window"}.get(id.trim_suffix("_said"),"map" if id.begins_with("map") else "")
+	var answers: Dictionary = {"answers":{"a":"A bell, and a siren, twice.","b":"I heard apples."},"one_answer":{"a":"Yes. My first."}}.get(id,{})
+	var speaking := id in ["window","answers","one_answer","dial_said","keypad_said"]
+	screen.reading = modal in ["map","directory"]
+	screen.instrument = modal
+	screen.caption("Kit" if speaking else "",SPOKEN if captions and speaking else "",34 if large else 23)
+	var heard: bool = id in ["sounds","dial","keypad","outside"]
+	screen.message("[ A door, somewhere above you. ]" if heard else "",9. if heard else 0.)
 	var d := {"id":"window" if id=="window" else "red" if id=="answers" else "","word":"Look outside" if id=="window" else "Red telephone" if id=="answers" else "","fresh":true,
-		"receiver":"","ringing":"beige" if id=="sounds" else "","goal":LONG if id in ["goal_long","goal_small"] else GOAL,"keys":["replay","help"],"first":[],
-		"listed":false,"skips":true,"guide":true,"stay":id!="goal_small","asked":0.,"free":id not in ["map","book"],"modal":{"map":"map","book":"directory"}.get(id,""),
-		"answers":{"a":"A bell, and a siren, twice.","b":"I heard apples."} if id=="answers" else {},"picked":-1,"speaking":id in ["window","answers"],"shape":null,"dark":0.}
+		"receiver":"beige" if modal=="dial" else "","ringing":"beige" if id=="sounds" else "red" if id in ["dial_said","keypad_said"] else "","goal":"" if id=="map_no_goal" else LONG if id in ["goal_long","goal_small"] else GOAL,
+		"keys":[] if id=="map_no_goal" or (pad and modal=="dial") else ["replay","help"],"first":["walk","look","use"] if id=="goal" else [],
+		"listed":false,"pins":id=="map","panel":id.begins_with("dial"),"skips":true,"guide":true,"stay":id!="goal_small","asked":0.,"free":modal=="","modal":modal,
+		"answers":answers,"picked":-1,"direct":true,"speaking":speaking,"shape":null,"dark":0.}
 	screen.shown_task = ""
 	for i in 420: screen.night_frame(1./60.,d)
 

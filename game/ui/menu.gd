@@ -104,6 +104,18 @@ func night(open:bool) -> void:
 	label(self,"HEADPHONES RECOMMENDED",Rect2(80,658,430,26),15,PALE,MONO)
 	focus_first()
 
+## The version that ends at the south door says so.
+func part_over() -> void:
+	clear()
+	active = "part"
+	var sheet := Rect2(300,213,680,294)
+	behind(sheet,.45)
+	var p := card(self,sheet,DARK)
+	label(p,"This is as far as this version goes.",Rect2(40,32,600,44),29,CREAM,BOLD)
+	label(p,"Outside are the yard, the truck and six people who are still waiting. They come with the next version.",Rect2(40,90,600,96),22,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	button(p,"back","Back to the title",Rect2(424,218,216,46),"primary",20,true)
+	focus_first()
+
 func _spot() -> Button:
 	# Shares the Settings row, clear of both lists of shifts.
 	return actions[1] if actions.size()>1 else first
@@ -317,7 +329,7 @@ func _help_tonight(k:Dictionary) -> void:
 		["Hurry, outside",["",hold,k.hurry],["",hold+" down","L"]],
 		["Bend down",["",hold,k.lower],["",hold+" down","L","inside"]],
 		["Turn around",["Mouse"],["","Press","R"]],
-		["Drive the truck",["","Hold",k.forward,"and look where to turn"],["L","stick, and look"]],
+		["Drive the truck",["",hold,k.forward,"and look where to turn"],["L","stick, and look"]],
 		["Erase a digit",["Backspace"],["LB"]],
 		["Read a paper as plain text",["V"],["Y"]],
 		["Bring a paper closer",["Wheel","or","+","","–"],["LB","","RB"]],

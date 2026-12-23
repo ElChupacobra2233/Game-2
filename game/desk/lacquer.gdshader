@@ -13,6 +13,7 @@ varying float panes;
 #include "res://desk/desk_light.gdshaderinc"
 #include "res://desk/tap_shade.gdshaderinc"
 #include "res://desk/hand_shade.gdshaderinc"
+#include "res://desk/lamp_beside.gdshaderinc"
 
 // Moulded shells: both telephones, the terminal, their leads and the cast
 // trim of the radio. The vertex carries contact in red, exposed curvature in
@@ -279,6 +280,17 @@ void fragment() {
 	// A bevel shows the lamp in the lamp's own colour.
 	float dye = red && enamel && !grip ? smoothstep(.45,.85,length(room_normal.xz))*(1.-smoothstep(.12,.40,curve)) : 0.;
 	coat *= mix(vec3(1.),vec3(1.05,.45,1.6),dye);
+	// In the hand it hangs beside the lamp: a soft sheen where that would be seen in it.
+	vec3 lamplit = vec3(0.);
+	if (beside>0. && aloft>0. && enamel) {
+		mat3 out_ = mat3(INV_VIEW_MATRIX);
+		vec3 way = out_*n, eye = out_*VIEW, right = INV_VIEW_MATRIX[0].xyz;
+		vec3 lamp = normalize(normalize(BESIDE_SHADE-room_position)-.55*right);
+		float seen = max(dot(reflect(-eye,way),lamp),0.);
+		float slant = .04+.96*pow(1.-clamp(dot(way,eye),0.,1.),5.);
+		lamplit = aloft*cavity*(coat*beside_light(room_position,way,way,right)
+				+beside_on(room_position)*BESIDE_GLOW*slant*(1.1*pow(seen,7.)+3.*pow(seen,40.)));
+	}
 	NORMAL = n;
-	DESK_SURFACE(coat,clamp(rough,desk_wet>.5 ? .055 : .10,.95),iron?(rim?.72:.25):.75*dye,cavity,vec3(0.),marks,dust,(lead ? 0. : (computer ? .35 : .85)),(grip ? .16 : .11))
+	DESK_SURFACE(coat,clamp(rough,desk_wet>.5 ? .055 : .10,.95),iron?(rim?.72:.25):.75*dye,cavity,lamplit,marks,dust,(lead ? 0. : (computer ? .35 : .85)),(grip ? .16 : .11))
 }

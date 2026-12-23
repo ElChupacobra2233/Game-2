@@ -62,7 +62,7 @@ def calendar(c):
         x, y = 10+(i % 7)*33.43, 236+(i//7)*27
         c.text(x+3, y+3, str(day), 5.2, SANS)
         if day < 15: c.line(x+8, y+23, x+28, y+7, .7, "28324a")
-        if day in (4, 11, 18, 25): c.hand(x+16, y+11, "O2", 5.5, "28324a")
+        if day in (4, 11, 18, 25): c.hand(x+14, y+9.5, "O2", 8.5, "1f2a48", shake=.3, weight=2)
     c.hole(127, 5, 2.2); c.damp(40, 380, 60, strength=.35); c.age(.55)
 
 
@@ -97,11 +97,11 @@ def dial(c):
     for i in range(31):
         a = (225-270*i/30)*pi/180
         r = 17.5 if i % 10 == 0 else 19 if i % 5 == 0 else 20.4
-        c.line(26+r*cos(a), 26-r*sin(a), 26+22.4*cos(a), 26-22.4*sin(a), .55 if i % 5 == 0 else .3)
+        c.line(26+r*cos(a), 26-r*sin(a), 26+22.6*cos(a), 26-22.6*sin(a), .95 if i % 10 == 0 else .7 if i % 5 == 0 else .4)
     for k, words in enumerate(("0", "1000", "2000", "3000")):
         a = (225-270*k/3)*pi/180
-        c.text(26+13.2*cos(a), 26-13.2*sin(a), words, 2.7, BOLD, anchor="mm")
-    c.text(26, 17.5, "OXYGEN", 2.4, BOLD, "2f5a3c", anchor="mm"); c.text(26, 34.5, "PSI", 2.4, BOLD, anchor="mm"); c.text(26, 39.5, "USE NO OIL", 1.8, BOLD, anchor="mm")
+        c.text(26+12.9*cos(a), 26-12.9*sin(a), words, 3.7, BOLD, anchor="mm")
+    c.text(26, 30.6, "OXYGEN", 2.1, BOLD, "2f5a3c", anchor="mm"); c.text(26, 40.0, "PSI", 3.0, BOLD, anchor="mm"); c.text(26, 44.4, "USE NO OIL", 1.8, BOLD, anchor="mm")
     c.age(.25)
 
 
