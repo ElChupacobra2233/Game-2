@@ -506,6 +506,8 @@ def make(name):
 	see_n = openness(p, n, f, extra, np_+nn*.5, nn)
 	out = dict(p=p, n=n, f=f, see=see, thin=thin, loose=loose, share=share, at=r["at"], uv=r["uv"], t=r["t"], rest=p0,
 		nail=dict(p=np_, n=nn, uv=plates["uv"], f=plates["f"], see=see_n, share=share_n, digit=plates["digit"]))
+	# The hand on the wheel lets go in sight. Then nothing lies on its fingers.
+	if name == "pinch": out["wide"] = past_horn(p, n, f, extra, horn)
 	if name in ("red", "beige"):
 		give, way, q, m = opened(name, p0, n0, p, share, pose, arm, part)
 		give_n, way_n, qn, mn = opened(name, plates["p"], plates["n"], np_, share_n, pose, arm)

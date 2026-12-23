@@ -175,6 +175,7 @@ func advance(delta: float, axes: Basis, center: Vector3, keys: Array[MeshInstanc
 	var axis := _rest.z.lerp(tangent,.62).normalized()
 	_sleeve.basis = Basis(Quaternion(_rest.z,axis))*_rest
 	_wrist(_rest.z)
+	for key in ["Palm","Nail"]: _materials[key].set_shader_parameter("held",smoothstep(.985,1.,force) if pinching else 1.)
 	_cover(smoothstep(.0,.6,force) if pinching else .0,Transform3D(axes,center-axes.z*.0133))
 	var forearm := _sleeve.global_basis.inverse()*(elbow-joint)-Vector3.BACK*.062
 	var dir := forearm.normalized()

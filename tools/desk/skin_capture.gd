@@ -5,6 +5,7 @@ extends SceneTree
 ## usage: … -s ../tools/desk/skin_capture.gd -- --dir=OUT pose[+option…] …
 ## options: wide (the whole picture) w=METRES d=X_Y_Z f=FRAMES into the reach
 ## f=0…11 names the switch for the pose strike
+## f=1 and more shows key and wheel letting go, in steps of 1/240 s
 ## at=X_Y_Z (what to lean towards, in millimetres of the model)
 ## nolamp notubes dark flash torch noshadow local (print the eye in the space of the hand)
 const Atmosphere := preload("res://world/atmosphere.gd")
@@ -87,6 +88,7 @@ func pose(id: String, frames := 0) -> Array:
 			desk._vhf._touch(1 if id=="key" else 4)
 			# The finger rests on the switch for a twentieth of a second.
 			while desk._vhf._reach.age<desk._vhf._reach.LAND+.01: step(1,1./240.)
+			step(frames,1./240.)
 			return [desk._vhf._reach._hand,Vector3(.045,.02,-.01),.17]
 		"pencil":
 			look(Vector3(-.438,1.294,1.245),Vector3(-.451,-.218,0.),28.875)
