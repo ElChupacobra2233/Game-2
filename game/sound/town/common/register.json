@@ -1,8 +1,28 @@
 {
+ "blanket_lay": {
+  "made": "folded wool is put down on canvas",
+  "loop": false,
+  "seconds": 0.669
+ },
+ "blanket_unfold": {
+  "made": "a heavy wool blanket: taken up, opened twice in the air, laid down",
+  "loop": false,
+  "seconds": 2.6
+ },
  "bolt": {
   "made": "the bolt of the south door: a square bar of iron leaves its staple, runs the length of a hand and stops",
   "loop": false,
   "seconds": 1.235
+ },
+ "bridge_bell": {
+  "made": "the bell of a rail crossing a kilometre away, fourteen strokes, the wind takes two of them",
+  "loop": false,
+  "seconds": 9.037
+ },
+ "bridge_crash": {
+  "made": "timber and rails that go one after the other for four seconds, and then only the river",
+  "loop": false,
+  "seconds": 8.98
  },
  "clack_far0": {
   "made": "tools/audio/town.py clack, through two walls: no edge, more of the case, and the corridor after it",
@@ -33,6 +53,11 @@
   "made": "the same clack from across the water: a low knock and its return from the hills",
   "loop": false,
   "seconds": 2.482
+ },
+ "cup_down": {
+  "made": "a china cup is set down upside down on wool, its rim first",
+  "loop": false,
+  "seconds": 0.327
  },
  "door_iron_open": {
   "made": "a lever the length of a hand, a steel leaf that comes away from its frame, a dry hinge",
@@ -129,6 +154,16 @@
   "loop": false,
   "seconds": 1.392
  },
+ "radio_key": {
+  "made": "her thumb on the key of the radio: a rubber cap, a contact, the carrier opens for a moment",
+  "loop": false,
+  "seconds": 0.328
+ },
+ "radio_off": {
+  "made": "the key comes up, and the carrier falls shut",
+  "loop": false,
+  "seconds": 0.171
+ },
  "rain_car": {
   "made": "the roof of a car from inside: thin steel over a small closed room, no treble",
   "loop": true,
@@ -168,6 +203,11 @@
   "made": "a tin roof close overhead, open rain beyond its edge, a row of drops along the gutter",
   "loop": true,
   "seconds": 24.0
+ },
+ "siren_rise": {
+  "made": "a fire siren with one motor: it winds up, holds, and runs down, a kilometre away",
+  "loop": false,
+  "seconds": 9.963
  },
  "spout": {
   "made": "a pipe that empties into deep water: a steady pour, bubbles below it",

@@ -31,7 +31,6 @@ var on := false		# Only in the night that leaves the station.
 var fixed := false	# The real one is back in its clip.
 var box := false	# She holds the receiver of the call box.
 var still := false	# "All right." Nothing else answers any more.
-var at := Vector3.INF	# Where the real one is, if the yard says so.
 var _he := false
 var _way := {}
 var _scene := ""
@@ -151,9 +150,12 @@ func _walls(dt: float) -> void:
 
 func _real() -> void:
 	if ear._rain<=.36 or ear._muted or ear._silence>0. or ear._brief_quiet: return
-	var where: Vector3 = at if at!=Vector3.INF and ear.there.yard else ear.GUTTER
+	var much: float = ear.there.left("pipe")
+	if much<.05: return
+	var given: Vector3 = ear.there.spot("pipe")
+	var where: Vector3 = given if given!=Vector3.INF else ear.GUTTER
 	# From the yard it is not behind a pane of glass.
-	ear._shot(REAL,REAL_GAIN*(2.4 if ear.there.yard else 1.)*randf_range(.82,1.1),where,2.5,1.,"weather")
+	ear._shot(REAL,much*REAL_GAIN*(2.4 if ear.there.yard else 1.)*randf_range(.82,1.1),where,2.5,1.,"weather")
 	struck.emit("real",where)
 
 func _his() -> void:
