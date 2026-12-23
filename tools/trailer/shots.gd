@@ -58,7 +58,7 @@ func setup() -> void:
 	slate.fill(title,Rect2(-2000,-2000,5200,4600),Color("070c10ed"))
 	logo = slate.picture(title,preload("res://ui/title.png"),Rect2(346,157,588,325))
 	logo.pivot_offset = logo.size/2
-	sub = slate.label(title,"T H E   W R O N G   T I M E     /     P L A Y A B L E   P R E V I E W",Rect2(90,510,1100,50),22,slate.CREAM,slate.MONO,HORIZONTAL_ALIGNMENT_CENTER)
+	sub = slate.label(title,"T H E   W R O N G   T I M E",Rect2(90,510,1100,50),22,slate.CREAM,slate.MONO,HORIZONTAL_ALIGNMENT_CENTER)
 	slate.visible = true
 	root.gui_disable_input = true	# No pointer rests on a row of the terminal.
 	# The yard is out of focus from the desk, so a slow machine may draw it smaller.
