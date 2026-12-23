@@ -12,8 +12,8 @@ const SURFACE = preload("res://fixtures/burnished.gdshader")
 const OPAL = preload("res://fixtures/opal.gdshader")
 const FINISH := {
     # metal, roughness, wear, role
-    "Brass":[.92,.30,.72,0], "Edge":[.94,.22,.45,4],
-    "Bronze":[.78,.34,1.22,0], "Steel":[.90,.28,.84,0],
+    "Brass":[.86,.38,1.0,0], "Edge":[.80,.36,.9,0],
+    "Bronze":[.78,.34,1.22,0], "Steel":[.84,.34,.84,0],
     "Rubber":[0.,.62,.38,0], "Japan":[.04,.24,.72,0],
     "Ceramic":[0.,.30,.42,0], "Reflector":[0.,.34,.50,1],
     "Opal":[0.,.31,.03,0], "Live":[0.,.23,.04,2]
