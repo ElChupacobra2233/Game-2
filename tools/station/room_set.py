@@ -1889,7 +1889,9 @@ def shelter(rays=128, reach=.12):
         # A single point buried under a screw would draw a dark star over the whole panel.
         i, j = m.t.ravel(), np.roll(m.t, -1, 1).ravel()
         near = (np.bincount(i, a[j], len(a))+np.bincount(j, a[i], len(a)))/np.maximum(np.bincount(i, None, len(a))+np.bincount(j, None, len(a)), 1)
-        a = np.maximum(np.maximum(a, (.48 if fx.name.startswith(FLAT) else .66)*near), getattr(m, "least", 0.))
+        flat = fx.name.startswith(FLAT)
+        a = np.maximum(np.maximum(a, (.48 if flat else .66)*near), getattr(m, "least", 0.))
+        if flat: a = np.minimum(a/.93, 1)
         # Light also creeps round corners, so nothing goes fully dark.
         m.tone = m.tone*(np.clip(.10+.95*a, 0, 1)**(1/2.2))[:, None]
 
@@ -1987,7 +1989,7 @@ def export():
             before[name, kind], far = len(m.t), FAR.get(name, 1.)
             # The near shadow of a pull is all that models a flat front, so it is kept with care.
             flat = name.startswith(FLAT)
-            m.t = thin(m.p, m.t, [(m.n, min(.5, .30*far)), (m.tone, .034 if flat else .10*min(far, 1.4)), (m.e, .22*min(far, 1.6) if hard else .5), (m.uv, .008*far if hard else .0007),
+            m.t = thin(m.p, m.t, [(m.n, min(.5, .30*far)), (m.tone, .050 if flat else .10*min(far, 1.4)), (m.e, .22*min(far, 1.6) if hard else .5), (m.uv, .008*far if hard else .0007),
                                   (m.second[:, 0], .001), (m.second[:, 1], .07 if flat or name == "switch" else .2), (stay, .001)], (.0006 if hard else .0003)*far)
             ready[name, kind] = m
     seen, total = unseen(ready), 0

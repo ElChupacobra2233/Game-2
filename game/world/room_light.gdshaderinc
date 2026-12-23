@@ -243,10 +243,10 @@ RoomLight room_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 	vec3 inside = abs((p-ROOM_FINE_ORIGIN)/ROOM_FINE_SPAN-.5)*ROOM_FINE_SPAN;
 	vec3 margin = (.5*ROOM_FINE_SPAN-inside)/.06;
 	float fine = clamp(min(margin.x,min(margin.y+.35,margin.z)),0.,1.);
-	RoomLight light;
 #ifdef ROOM_FAR
 	fine = 0.;
 #endif
+	RoomLight light;
 	if (fine>0.) {
 		light = room_volume(true,p,g,n,r,turn,turn_red);
 		if (fine<1.) {

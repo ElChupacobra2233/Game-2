@@ -74,8 +74,8 @@ void fragment() {
 		float q = shell_tone(colour)/shell_tone(OLIVE);
 		colour *= q<1. ? mix(1.,q,.55)/max(q,.2) : 1.;
 		// What had come off by the time of the second coat was painted over with it.
-		// Only the step of the old edge shows, unless the wall is loose there again.
-		float filled = smoothstep(1.35,2.,q)*(1.-smoothstep(.02,.14,use.a));
+		// Only the step of the old edge shows. What is loose today comes further down.
+		float filled = smoothstep(1.15,1.32,q);
 		colour = mix(colour,OLIVE*1.04,filled);
 		rough = mix(rough,min(rough,.52),filled);
 		slope *= 1.-.9*wet;
