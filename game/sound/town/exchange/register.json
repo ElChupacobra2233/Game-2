@@ -13,7 +13,7 @@
  "door_open": {
   "seconds": 2.75,
   "loop": false,
-  "peak": 0.58,
+  "peak": 0.572,
   "rms_db": -21.4,
   "gain_db": 0,
   "what": "Swollen leaf lets go, groans round, drags a limb of the apple tree",
@@ -46,8 +46,8 @@
  "headset_off": {
   "seconds": 0.72,
   "loop": false,
-  "peak": 0.583,
-  "rms_db": -24.6,
+  "peak": 0.601,
+  "rms_db": -24.7,
   "gain_db": 0,
   "what": "Headset laid on the oak shelf",
   "where": "the lit position of the board",
@@ -57,8 +57,8 @@
  "paper_up": {
   "seconds": 0.56,
   "loop": false,
-  "peak": 0.664,
-  "rms_db": -26.0,
+  "peak": 0.691,
+  "rms_db": -25.9,
   "gain_db": 0,
   "what": "Old ledger sheet leaves the shelf",
   "where": "the lit position of the board",
@@ -68,8 +68,8 @@
  "paper_down": {
   "seconds": 0.48,
   "loop": false,
-  "peak": 0.477,
-  "rms_db": -25.0,
+  "peak": 0.463,
+  "rms_db": -25.1,
   "gain_db": 0,
   "what": "Old ledger sheet laid back",
   "where": "the lit position of the board",
@@ -79,8 +79,8 @@
  "relay": {
   "seconds": 0.13,
   "loop": false,
-  "peak": 0.598,
-  "rms_db": -25.8,
+  "peak": 0.608,
+  "rms_db": -25.9,
   "gain_db": 0,
   "what": "One dry click of a relay",
   "where": "the lit position of the board",
@@ -90,7 +90,7 @@
  "plug_in": {
   "seconds": 0.95,
   "loop": false,
-  "peak": 0.697,
+  "peak": 0.693,
   "rms_db": -24.1,
   "gain_db": 0,
   "what": "Brass tip, ring and sleeve into the jack, crackle of the line",
@@ -101,7 +101,7 @@
  "plug_out": {
   "seconds": 0.78,
   "loop": false,
-  "peak": 0.643,
+  "peak": 0.639,
   "rms_db": -24.0,
   "gain_db": 0,
   "what": "Plug pulled, its weight takes the cord home",
@@ -123,8 +123,8 @@
  "cut_cord": {
   "seconds": 1.75,
   "loop": false,
-  "peak": 0.602,
-  "rms_db": -26.8,
+  "peak": 0.623,
+  "rms_db": -26.7,
   "gain_db": 0,
   "what": "Dead cord 0009 swings against the panel",
   "where": "the cord 0009",
@@ -134,7 +134,7 @@
  "wet_cloth": {
   "seconds": 2.25,
   "loop": false,
-  "peak": 0.561,
+  "peak": 0.516,
   "rms_db": -24.1,
   "gain_db": 0,
   "what": "Rubbered raincoat, heavy with water, then drops",
@@ -156,7 +156,7 @@
  "clock_case": {
   "seconds": 2.1,
   "loop": false,
-  "peak": 0.691,
+  "peak": 0.692,
   "rms_db": -23.4,
   "gain_db": 0,
   "what": "Knuckles on oak, glass, the gong spring hums",
@@ -167,7 +167,7 @@
  "lamp_on": {
   "seconds": 0.62,
   "loop": false,
-  "peak": 0.696,
+  "peak": 0.724,
   "rms_db": -26.9,
   "gain_db": 0,
   "what": "Relay behind the panel and a filament that rings",
@@ -178,7 +178,7 @@
  "key_free": {
   "seconds": 0.85,
   "loop": false,
-  "peak": 0.677,
+  "peak": 0.686,
   "rms_db": -23.4,
   "gain_db": 0,
   "what": "The lock bar drops out behind the plate",
@@ -189,7 +189,7 @@
  "key_stuck": {
   "seconds": 0.72,
   "loop": false,
-  "peak": 0.679,
+  "peak": 0.666,
   "rms_db": -23.1,
   "gain_db": 0,
   "what": "Brass key against its stop, twice",
@@ -200,7 +200,7 @@
  "key_turn": {
   "seconds": 2.75,
   "loop": false,
-  "peak": 0.693,
+  "peak": 0.711,
   "rms_db": -21.5,
   "gain_db": 2,
   "what": "Large brass switch, then 17 relays down the room and a contactor",
@@ -288,7 +288,7 @@
  "board_hum": {
   "seconds": 24.0,
   "loop": true,
-  "peak": 0.257,
+  "peak": 0.258,
   "rms_db": -24.9,
   "gain_db": -6,
   "what": "All six held lines in one, for use instead of line_open_1..6",
@@ -299,7 +299,7 @@
  "drip": {
   "seconds": 19.0,
   "loop": true,
-  "peak": 0.357,
+  "peak": 0.361,
   "rms_db": -30.8,
   "gain_db": 0,
   "what": "The raincoat drips on boards, irregular",
@@ -310,7 +310,7 @@
  "lamp_buzz": {
   "seconds": 9.0,
   "loop": true,
-  "peak": 0.135,
+  "peak": 0.132,
   "rms_db": -26.0,
   "gain_db": -12,
   "what": "Lamp of sixty watts in an enamel shade",
@@ -321,8 +321,8 @@
  "rain_window": {
   "seconds": 21.0,
   "loop": true,
-  "peak": 0.45,
-  "rms_db": -20.9,
+  "peak": 0.452,
+  "rms_db": -20.8,
   "gain_db": -6,
   "what": "Rain on tall panes, runs off the putty",
   "where": "the valley windows and the front windows",
@@ -332,7 +332,7 @@
  "flood_lot": {
   "seconds": 26.0,
   "loop": true,
-  "peak": 0.404,
+  "peak": 0.396,
   "rms_db": -21.1,
   "gain_db": -4,
   "what": "Black water round steps, tree and truck",
@@ -343,7 +343,7 @@
  "valley_awake": {
   "seconds": 42.0,
   "loop": true,
-  "peak": 0.422,
+  "peak": 0.421,
   "rms_db": -27.0,
   "gain_db": -4,
   "what": "Very far voices without words, dogs, car doors",

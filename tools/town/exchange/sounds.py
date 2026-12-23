@@ -770,6 +770,12 @@ def catalogue():
     return every
 
 
+def rounded(x):
+    """All sounds of the game end at 12 kHz. What goes on above that is heard as a cut."""
+    f = np.fft.rfftfreq(len(x), 1/SR)
+    return np.fft.irfft(np.fft.rfft(x)*(.5+.5*np.cos(np.pi*np.clip((f-7000)/4800, 0, 1))), len(x))
+
+
 def build(only):
     register = {}
     listed = OUT/"register.json"
@@ -789,7 +795,7 @@ def build(only):
                 x = quiet_seam(x)
             x = d.master(x-np.mean(x), rms, -3. if rms > -28 else -9., loop)
         path = OUT/(key+".ogg")
-        d.write(path, x, .5)
+        d.write(path, rounded(x), .5)
         y = sf.read(path)[0]
         register[key] = {"seconds": round(len(y)/SR, 3), "loop": loop, "peak": round(float(np.max(np.abs(y))), 3),
             "rms_db": round(float(20*np.log10(np.std(y))), 1), "gain_db": gain, "what": what, "where": where,
