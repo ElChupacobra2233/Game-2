@@ -73,6 +73,29 @@ town_wood_way={
 - (L) Places tell the story: yard `box_lift`, `window_seen`, `truck_key`, `pipe`, `south_door`. Everything else in a place is its own business.
 - (L) place.gd gets `cue(sound_id) -> bool` (a bracketed sound of a scene is due; true = the place plays it itself at its spot) and `voice(scene, at, channel)` (a recorded scene from a point of the place, beside the running dialogue).
 
+- (L) 18:40: every `say(scene)` ends in exactly one `heard:<scene>`, also when it is skipped, replaced or cut off because a receiver was lifted. Only hanging up while the scene comes out of that receiver (channel `phone` or `red`) sends `hangup` alone. What comes out of speaker, radio or the room goes on when she hangs up. Reason: a step of the story that waits for a sentence must never wait for ever.
+- (L) 18:40: `hints()` of a place may be `[""]`: he is silent there, key T brings only the knock (`effect("pipe")`). The same happens in the story where there is neither hint nor goal.
+- (L) 18:40: `ring(set, "again")` only rings, after the player has hung up too soon. The story goes on where it stopped.
+
+- (L) 18:45, fewer black screens: the story sets `state.way` to `station>yard` only for the first walk to the truck, for the bottle and in the endings, else to `station>ride`. The ride comes home by `ride>station` straight into the hall (black, engine off, a truck door, boots in water, the bolt). `ride>yard` is no longer needed.
+- (L) 18:45: while a call is waiting the bolt stays shut (`state.way` is "", `use:door` gets `door_later`).
+- (L) 18:45: `bottle_full` is a flag of the night, set by the yard when the full bottle has been taken. Without it the door leads to the yard as long as the motel waits.
+- (L) 18:45: somebody else may hold the flashlight: `place.light_at` (a Transform3D local to the place, or null). While it is set the lamp hangs there instead of in the player's hand; -z is the way it shines. The place writes it every frame. Owen holds it on the player's back in the school, Ora behind the player on the walkway. The light key does nothing meanwhile.
+- (L) 18:45: a voice in square brackets ("Here.", `here_left`, `here_last`) is speech and is recorded with the other lines. The place only puts it where it belongs.
+- (L) 18:45: the south door is never seen to move. Bolt, black on its sound, then it stands open against the wall.
+- (L) 18:45: at home, after the first rescue, only two cots stand in the line room. In the last scene its door is open a hand's width and the gap is filled with gray wool; cord 0009 hangs out of it and is pulled from the hall.
+
+- (L) 18:55, after the last two readers. **The script is closed now; only plain errors are still changed.**
+- (L) 18:55: the story answers four more questions. `night.keys()` = which keys stand small under the goal line ("replay", "help"; the host draws the key or the button of the controller). `night.tape()` = the scene key R plays (in a place always the call from there, with two waiting one and then the other, when nobody waits the last call as it is now). `night.roll()` = the scenes of the roll call on the poles, in the order of the player's sheet, last `walk_you`. `night.pad()` = `{"done":[...],"coming":[...]}`, the lines on the pad in Kit's kitchen.
+- (L) 18:55: `still:5 10 20 40 60` are counted by the story from the last word and the last event of the player; after 60 it starts again.
+- (L) 18:55: `run_clock(true)`: the hands run round by themselves to 06:50 in about eight seconds. Meanwhile the rain stops and windows and pane turn from black to gray fog. When they have arrived: `clock:dawn`, and from then on the clock ticks like any other.
+- (L) 18:55: `state.finale` is "knock" from the first ring of Kit's last call on: somebody stands behind the glass already, without a sound. The three knocks are `effect("knock")` and come after he has hung up. `look:glass`, `look:door`, `look:palm` must arrive with a receiver at the ear as well.
+- (L) 18:55: flags set by places: `bottle_full` (yard), `exchange_key` (kit, when the key falls out of the cup). While Ora waits and `bottle_full` is missing the truck in the lot does not start: `ride_no_bottle`. The bottle may ride along to Alice first.
+- (L) 18:55: on the road the truck rolls to a stop at a junction, its sign in the light, unless the player looks into one of the roads. At a place that is waiting it slows down and turns in by itself. At the end of a road it turns round by itself, back is possible. Key T names the next turn to the nearest place that is waiting, or home with somebody aboard: `way_left`, `way_right`, `way_on`, `way_back`.
+- (L) 18:55: the exchange is never called locked once `exchange_key` is there. Until `exchange_called` its turnout stays shut and he says `exchange_early` once.
+- (L) 18:55: no other car in the lot in the new night (the cruiser and the sedan of the old one stay away), and no "Duty form" in the notebook.
+- (L) 18:55: he never names a key of the keyboard. Keys stand on the screen, as keys or as buttons of a controller.
+
 ## Host, second round (core, 18:30 UTC)
 - (C) Loading a save: `restore(data.shift)`, then `restored_speech(queue, log) -> Array` returns the lines that shall go on (`[]` for none), then `act("begin")`. `host.queued(scene)` is true while a line of that scene is spoken or waits, so that `begin` need not say it a second time. Reason: a save in the middle of a scene.
 - (C) A scene that has come to its end reaches the place through the host: the story calls `host.heard(scene)` right where it makes `heard:<scene>` for itself (also for scenes made of old recordings, `= bus_saved_0`). Reason: only the story knows which line was the last.
@@ -86,3 +109,39 @@ town_wood_way={
 - (C) A `way` to a place that does not exist ("station>morning") is not travelled, the door arrives as `act("door")`.
 - (C) `effect("bridge")`, `effect("knock")`, `effect("bolt")` as the lead has asked. While `state.finale` is `knock` somebody stands behind the glass. `opened`: using the door or walking through it leads out into the yard, and `did:step_out` follows `there:yard`.
 - (C) `hub.gd` may bring any of the ids `speaker flashlight handset sheet cord bolt`. What it does not bring stands there as a plain box.
+
+## Room kit (tools/kit, place_light)
+- (K) Shader globals for all indoor places, exact lines for `project.godot`, section `[shader_globals]`. Until they are there `place_light.gd` adds them at run time, and stops doing so by itself when they are:
+```
+place_faces={
+"type": "sampler2D",
+"value": ""
+}
+place_marks={
+"type": "sampler2D",
+"value": ""
+}
+place_corners={
+"type": "sampler2D",
+"value": ""
+}
+place_view={
+"type": "sampler2D",
+"value": ""
+}
+place_field={
+"type": "sampler3D",
+"value": ""
+}
+place_hue={
+"type": "sampler3D",
+"value": ""
+}
+place_power={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 1)
+}
+```
+- (K) A place makes `light = PlaceLight.new(self,"res://town/<id>")` in `build()`, calls `light.dress(node)` for its model and `light.close()` in `leave()`. `dress` puts everything on layer 1024. One light at a time: `close()` of the old place has to run before `build()` of the next.
+- (K) `game/tests/rehearsal_test.gd` fails for a spatial shader that is not drawn before the title. The seven `game/town/place_*.gdshader` need to be drawn once in `game/world/rehearsal.gd` (they compile in one to three seconds each on a slow card) or be excepted there.
+- (K) Shared finishes lie in `game/town/finishes`, written by `tools/kit/sheets.py`. Do not edit them by hand.

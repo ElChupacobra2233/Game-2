@@ -38,6 +38,7 @@ const CODA_SCRIPT := "res://sound/coda.json"
 const CODA_LINES := "res://sound/coda/%s.ogg"
 const LINES := "res://sound/vo/%s.ogg"
 const CAMPAIGN_LINES := "res://sound/campaign/vo/%s.ogg"
+const TOWN_LINES := "res://sound/town/vo/%s.ogg"
 const CAMPAIGN_SCRIPT := "res://campaign/lines.json"
 const MAX_EFFECTS := 20
 const RESERVED := ["beige", "beige_once", "red", "knock"]
@@ -81,6 +82,9 @@ var _cache: Dictionary = {}
 var _score := preload("res://sound/underscore.gd").new()
 # The other end of a line that nobody has hung up.
 var far := preload("res://sound/far_end.gd").new()
+# The places outside the station, and the loudspeaker of the telephone.
+var there := preload("res://sound/out_there.gd").new()
+var _home := 1.	# None of the room is heard in a place.
 var _handset := AudioStreamPlayer.new()
 # The visitor reuses a single moving source. The two halves share a timeline,
 # including when the listener ends the peephole view during the silence.
@@ -210,6 +214,8 @@ func _ready() -> void:
 	far.name = "FarEnd"
 	far.bus = _buses.wire
 	add_child(far)
+	add_child(there)
+	there.setup(self)
 
 func _add_bus(channel: String, target := "") -> void:
 	var idx := AudioServer.bus_count
@@ -240,6 +246,7 @@ func shutdown() -> void:
 	_stopped = true
 	_drop_line()
 	far.close()
+	there.close()
 	set_process(false)
 	for player in get_children():
 		if player is AudioStreamPlayer or player is AudioStreamPlayer3D:
@@ -275,7 +282,7 @@ func drain() -> void:
 	await tree.process_frame
 
 func _exit_tree() -> void:
-	for channel in ["wire", "speech", "room", "weather", "output"]:
+	for channel in ["behind", "horn", "wall", "set", "there", "sky", "wire", "speech", "room", "weather", "output"]:
 		if _buses.has(channel) and _index(channel) > 0:
 			AudioServer.remove_bus(_index(channel))
 	_buses.clear()
@@ -331,7 +338,7 @@ func _loop(id: String, file: String, at := Vector3.INF, reach := 1.0, offset := 
 	_tracks[id] = player
 
 func _mix(id: String, gain: float, delta: float) -> void:
-	gain *= _presence
+	gain *= _presence * (1. if id == "title" else _home)
 	if _tracks.has(id):
 		var player = _tracks[id]
 		var previous: float = player.volume_linear
@@ -515,6 +522,10 @@ func sync(state: Dictionary) -> void:
 	_fan = state.get("fan", true)
 	_horror = int(state.get("horror", 0))
 	_rain = clampf(float(state.get("rain", 0.8)), 0.0, 1.0)
+	there.away = state.get("place", "") != "" and not title
+	there.yard = there.away and state.get("grounds", false)
+	there.echo = state.get("echo", -1.)
+	there.fixed = state.get("pipe_fixed", false)
 	_muted = state.get("silent", false)
 	_receiver = state.get("receiver", "")
 	if _receiver == "" and far.place != "":
@@ -557,6 +568,8 @@ static func take_path(id: String) -> String:
 		return CODA_LINES % id
 	if id == OUTSIDE:
 		return LINES % "self_0"
+	if id.begins_with("t_"):
+		return TOWN_LINES % id
 	return (CAMPAIGN_LINES if campaign_take(id) else LINES) % id
 
 func is_tape(id: String) -> bool:
@@ -573,15 +586,20 @@ func is_tape(id: String) -> bool:
 							_tape_takes["%s_%d" % [scene, i]] = true
 	return _tape_takes.has(id)
 
-func voice(id: String) -> float:
+## Who speaks, and through what, is only known in the night that leaves the
+## station. Everywhere else a voice is at her ear, or where its line belongs.
+func voice(id: String, who := "", channel := "") -> float:
 	if _stopped:
 		return 0.0
 	stop_memory()
 	_stop_detail()
-	stop_voice()
+	stop_voice(who == "Voice")
+	there.he_speaks(who == "Voice")
 	var path := take_path(id)
 	if not ResourceLoader.exists(path):
-		push_warning("No recorded take for %s" % id)
+		# The lines of that night are recorded last. Until then they are read.
+		if not id.begins_with("t_"):
+			push_warning("No recorded take for %s" % id)
 		return 0.0
 	# A source checkout can have a valid remap but no imported stream.
 	# Keep captions and the simulation on their authored clocks then.
@@ -607,6 +625,14 @@ func voice(id: String) -> float:
 		_speech = _local
 		_spooling = 0.0
 		_carrier = 0.0
+	elif channel != "" and there.spot(channel) != Vector3.INF:
+		_speech = there.speaker(channel, there.spot(channel))
+		_spooling = 0.0
+		_carrier = 0.0
+	elif who == "Voice" or channel in ["local", "door", "loudspeaker"]:
+		# He comes without the hiss of a line, and so does anybody in the room.
+		_spooling = 0.0
+		_carrier = 0.0
 	elif id == "coda_present_0":
 		_spooling = 0.0
 		_carrier = 0.0
@@ -625,6 +651,12 @@ func voice(id: String) -> float:
 		_silence = maxf(_silence, duration + 4.6)
 	return duration
 
+## How long the recording of a line is, for somebody else who plays it.
+func length(id: String) -> float:
+	var path := take_path(id)
+	var recording := load(path) as AudioStream if ResourceLoader.exists(path) else null
+	return recording.get_length() if recording else 0.
+
 func _muffle(on: bool) -> void:
 	# The visitor is mixed on the recording, distance and all. The whisper
 	# was made for a receiver, so the wood and the hall are put on here.
@@ -636,8 +668,10 @@ func _muffle(on: bool) -> void:
 	_local.volume_linear = .56 if on else 1.
 	_local.max_db = -5. if on else 3.
 
-func stop_voice() -> void:
+func stop_voice(he_goes_on := false) -> void:
 	_live_warning = false
+	if not he_goes_on:
+		there.he_speaks(false)
 	_speech.stop()
 	_speech = _handset
 	if _muffled:
@@ -814,6 +848,10 @@ func thunder_at(origin: Vector3) -> void:
 	if _stopped or _muted or _brief_quiet or _silence > 0. or memory_playing() or _speech == _local or _alone:
 		return
 	var gain := .17 if _speaking() else .69
+	if there.away and not there.yard:
+		# The same storm stands over the whole town.
+		origin += _listener() - Vector3(0., 1.51, 1.2)
+		if there.echo >= 0.: gain *= .6
 	_rumble = _shot(_take("thunder",3), gain, origin, 13., _rng.randf_range(.954,1.045), "weather")
 
 func _soften_thunder(delta: float, quiet: bool, speaking: bool) -> void:
@@ -956,6 +994,11 @@ func fx(id: String, instrument := "") -> void:
 			if _service and _on_runner(ear):
 				surface = "runner"
 			_shot(_take(surface, 3 if surface == "runner" else 4), 0.28, Vector3.INF, 1.0, natural)
+		"clack":
+			# A minute falls. Every clock of the town hangs on the same wire.
+			there.shot("res://sound/town/clack%d.ogg" % _rng.randi_range(0,2), Vector3.INF if there.away else CLOCK, -11. if there.away else -3.)
+		"pipe":
+			there.knock_behind()
 		"wet_step":
 			_shot(_take(id, 3), 0.58, Vector3(0.3, 0.04, 4.1), 3.0, natural)
 		"radio_knob", "radio_preset":
@@ -1016,6 +1059,13 @@ func fx(id: String, instrument := "") -> void:
 			else:
 				push_warning("Unknown station effect %s" % id)
 
+## Her steps. Away from the station the ground says what it is.
+func tread(ground := "", hurried := false) -> void:
+	if _stopped:
+		return
+	if there.away: there.tread(ground, hurried)
+	else: fx("step")
+
 ## One of her own sounds, from a place where she is not.
 func from_desk(take: String, at: Vector3) -> void:
 	if not _stopped:
@@ -1049,7 +1099,8 @@ func _available(id: String) -> bool:
 		"bearing": return _power and _fan and _motor > .94
 		"bleed": return _power and _spooling <= 0. and _carrier <= 0.
 		"siren": return _horror <= 2
-		"ceiling", "downspout": return _rain > .36
+		"downspout": return _rain > .36 and not there.fixed
+		"ceiling": return _rain > .36
 	return false
 
 ## It has been quiet for too long. The next of the rarer noises comes now.
@@ -1085,7 +1136,7 @@ func gutter(gain := 0.) -> AudioStream:
 	return _field("downspout")
 
 func _ordinary_room(delta: float) -> void:
-	if _protected():
+	if _protected() or there.away:
 		_stop_detail()
 		# Neither an interruption nor a fast-forward creates a cue on release.
 		_detail_rest = maxf(_detail_rest, 4.5)
@@ -1152,8 +1203,10 @@ func _process(delta: float) -> void:
 		_level("weather", _vol_weather * _duck)
 	var ear := _listener()
 	_hall = lerpf(_hall, smoothstep(3.72, 5.36, ear.z), 1.0 - exp(-5.0 * delta))
+	_home = move_toward(_home, 0. if there.away else 1., delta / .3)
 	_service_mix(ear, delta)
-	_reflections.wet = 0.105 + 0.155 * _hall
+	_reflections.wet = there.reverb() if there.away else 0.105 + 0.155 * _hall
+	there.frame(delta)
 	_mix("title", 0.47 if _in_title else 0.0, delta * (1.0 if _in_title else 0.42))
 	_mix("roof", (0.28 - 0.105 * _hall) * _rain, delta)
 	_mix("pane", 0.245 * _rain, delta)
@@ -1194,6 +1247,11 @@ func _process(delta: float) -> void:
 		_ringer = _shot("beige_once" if _once else _ring, bell_level, RED if red else BEIGE, 2.75) as AudioStreamPlayer3D
 		_ring_interval = INF if _once else (5.65 if red else 6.0)
 		_peal = 1.7 if red else 1.4
+		if there.away and _ringer:
+			# Through the wall, for somebody in the yard.
+			_ringer.attenuation_filter_cutoff_hz = 1500.
+			_ringer.attenuation_filter_db = -24.
+			_ringer.max_db = -15.
 		# A prepared crew can leave an already covered prediction on the
 		# hook for nine minutes. Keep its first three pairs and the lamp.
 		# The next caller gets a fresh attack even on an overlapping line.

@@ -166,6 +166,39 @@ const MAP_PIN_AREAS := {
 	"Ridge":Rect2(.42,.145,.30,.155),
 	"Pine":Rect2(.607,.30,.143,.11),
 }
+# The night that leaves the station fetches people from all over the valley and
+# has names for ten places. Every other night keeps the four above, since its
+# cases expect "other" for a pin on the school. No two of the ten overlap, and
+# the reader lists them in this order.
+const TOWN_AREAS := {
+	"School":Rect2(.065,.37,.11,.105),
+	"Bench":Rect2(.085,.67,.088,.195),
+	"Pine":Rect2(.607,.30,.143,.11),
+	"Sheriff":Rect2(.23,.572,.098,.063),
+	"Exchange":Rect2(.395,.616,.10,.097),
+	"Kit":Rect2(.495,.641,.065,.064),
+	"Fire2":Rect2(.396,.318,.083,.092),
+	"Cider":Rect2(.477,.43,.123,.135),
+	"Quarry":Rect2(.50,.706,.14,.094),
+	"Ridge":Rect2(.42,.145,.30,.155),
+}
+const TOWN_SPOTS := {
+	"School":Vector2(.161,.4545), "Bench":Vector2(.1437,.8425), "Pine":Vector2(.64,.38), "Sheriff":Vector2(.248,.604),
+	"Exchange":Vector2(.465,.67), "Kit":Vector2(.541,.685), "Fire2":Vector2(.465,.39),
+	"Cider":Vector2(.537,.50), "Quarry":Vector2(.57,.754), "Ridge":Vector2(.506,.235),
+}
+const TOWN_NAMES := {
+	"School":"Bellwether Elementary", "Bench":"West Bench", "Pine":"Pine Rest", "Sheriff":"Sheriff",
+	"Exchange":"Old exchange", "Kit":"Kit’s lane", "Fire2":"Fire 2",
+	"Cider":"Cider Bridge", "Quarry":"Quarry Bridge", "Ridge":"Ridge Cut",
+}
+var areas := MAP_PIN_AREAS	# The two tables in use.
+var spots := PIN_SPOTS
+var open_town := false:		# Set by the host before it opens the map.
+	set(on):
+		open_town = on
+		areas = TOWN_AREAS if on else MAP_PIN_AREAS
+		spots = TOWN_SPOTS if on else PIN_SPOTS
 var transcripts:Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/transcripts.json"))
 var cursor := Vector2(640,345)
 var aim := Vector2(640,345)	# Of the flashlight, when nothing else is on.
@@ -513,15 +546,12 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 	paper_toggle = button(self,"read","Read text  [T]",Rect2(940,672,157,36),box,17,true)
 	button(self,"close","Put down",Rect2(1112,672,125,36),box,17,true)
 	transcript = card(self,Rect2(111,32,1058,625),DARK,4)
-	var stack := scroll_stack(transcript,Rect2(41,33,976,484 if id=="map" or routing else 560))
+	var tall := 484 if id=="map" or routing else 560
+	if id=="map" and open_town: tall -= 58	# Ten places need a second row.
+	var stack := scroll_stack(transcript,Rect2(41,33,976,tall))
 	reader = stack.get_parent()
 	typescript=label(stack,transcripts.get(id,""),Rect2(0,0,945,420),transcript_scale,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
-	if id=="map":
-		var last_pin:=button(transcript,"pin|last","",Rect2(41,548,168,46),"dark",20,true)
-		last_pin.add_theme_color_override("font_disabled_color",Color("a5afa8"))
-		for index in PIN_SPOTS.size():
-			var area:String = PIN_SPOTS.keys()[index]
-			button(transcript,"pin|"+area,"Pin "+area,Rect2(221+index*202,548,190,46),"dark",20,true)
+	if id=="map": _pin_buttons()
 	if routing:
 		var index:=0
 		for key in route_choices:
@@ -546,6 +576,29 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 	# supply the right bridge without the dispatcher moving the pencil.
 	cursor = sheet.position+sheet.size*Vector2(.41,.59) if id=="map" else BOUNDS.get_center()
 	_move_aim()
+
+func _pin_buttons() -> void:
+	var ids:Array = ["last"]+spots.keys()
+	if open_town:
+		_pin_row(ids.slice(0,5),490)
+		_pin_row(ids.slice(5),548)
+	else: _pin_row(ids,548)
+
+func _pin_row(ids:Array,top:float) -> void:
+	# Widths include the gap of 12 to the next button.
+	var wide:Array = [180.,202.,202.,202.,202.]
+	if open_town:
+		# As wide as the longest caption it can have and an equal share of what
+		# is left, so that the row is full.
+		wide = ids.map(func(id): return BOLD.get_string_size("Lift last (24)" if id=="last" else "Lift "+TOWN_NAMES[id],HORIZONTAL_ALIGNMENT_LEFT,-1,20).x)
+		var share:float = (988.-wide.reduce(func(sum,one): return sum+one))/ids.size()
+		wide = wide.map(func(one): return one+share)
+	var left := 41.
+	for i in ids.size():
+		var end:float = left+wide[i]
+		var b := button(transcript,"pin|"+ids[i],"",Rect2(roundf(left),top,roundf(end)-roundf(left)-12.,46),"dark",20,true)
+		if ids[i]=="last": b.add_theme_color_override("font_disabled_color",Color("a5afa8"))
+		left = end
 
 func _county_tabs()->void:
 	# This tab and the pencil marks never supply a pin to the simulation.
@@ -688,8 +741,8 @@ func pin_index(area:String) -> int:
 	# An area may have several marks at different magnifications. Match
 	# the most recent one, even if it is far from the canonical pin.
 	if area=="last": return pins.size()-1
-	if not PIN_SPOTS.has(area): return -1
-	var bounds:Rect2=MAP_PIN_AREAS["Pine" if area=="Pine Rest" else area]
+	if not spots.has(area): return -1
+	var bounds:Rect2=areas["Pine" if area=="Pine Rest" else area]
 	for i in range(pins.size()-1,-1,-1):
 		if bounds.has_point(Vector2(pins[i][0],pins[i][1])): return i
 	return -1
@@ -706,7 +759,7 @@ func _pin_labels() -> void:
 			b.focus_mode=Control.FOCUS_NONE if b.disabled else Control.FOCUS_ALL
 			b.mouse_default_cursor_shape=Control.CURSOR_ARROW if b.disabled else Control.CURSOR_POINTING_HAND
 		else:
-			b.text=("Lift " if pin_index(area)>=0 else "Pin ")+area
+			b.text=("Lift " if pin_index(area)>=0 else "Pin ")+(TOWN_NAMES[area] if open_town else area)
 
 func draw_marks() -> void:
 	if active!="map" and active not in PRINTS: return
