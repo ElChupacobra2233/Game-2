@@ -36,10 +36,6 @@ Voice: The key marked SPEAKER. Under the numbers.
 
 == intro_room | speaker
 Voice: There. That's better. Now you can put me down.
-Voice: What's on the wall to your right?
-
-== intro_map | speaker
-Voice: That's the one. The whole county. When somebody needs you, that's where you put the pin.
 
 == intro_sheet | speaker
 Voice: There's a sheet under the lamp. Put the date on it.
@@ -51,7 +47,6 @@ Voice: Leave the last column. That gets filled in at the end.
 # The clocks have just jumped sixteen minutes.
 == intro_clock | speaker
 Voice: Hear that? That's the clock. It doesn't run. It jumps when you've got something done.
-Voice: So take your time. It's not going to get any later.
 
 == intro_red | speaker
 Voice: That's the red one. Pick it up and just listen. He can't hear you.
@@ -59,7 +54,14 @@ Voice: That's the red one. Pick it up and just listen. He can't hear you.
 == intro_notyet | speaker
 Voice: Put it down. Breathe.
 Voice: He isn't dead. Not for another nine minutes. That phone is always nine minutes early.
+Voice: And they only go when the clock goes.
 Voice: Don't tell me what he said. Tell me what was behind him. You can play it again.
+
+== intro_wall | speaker
+Voice: Now. What's on the wall to your right?
+
+== intro_map | speaker
+Voice: That's the one. The whole county. When somebody needs you, that's where you put the pin.
 
 == intro_bridge | speaker
 Voice: One bridge in this county has all three. Put a pin in it. If you're stuck, ask me.
@@ -103,6 +105,9 @@ Voice: There. That's the job. Somebody's headed for the wrong place, and you get
 Voice: Nobody's ever going to know you did that. You get used to it.
 Voice: Everybody with a siren was on the far side when it went. This side's only got you.
 
+== intro_rest | speaker
+Voice: So take your time. It's not going to get any later.
+
 == intro_stand | speaker
 Voice: Get up. Stretch your legs. There's a flashlight on the hook by the hall.
 
@@ -113,7 +118,7 @@ Voice: You can stand up, you know. The chair won't mind.
 Voice: On the wall, right where the hall starts.
 
 == intro_light | speaker
-Voice: Put it on.
+Voice: Turn it on.
 
 == intro_there | speaker
 Voice: There you are.
@@ -126,6 +131,10 @@ Voice: Loud and clear. If once won't do, ask again.
 
 == intro_coat | radio
 Voice: Leave that one. It's spoken for.
+
+# The phone out in the yard rings, and it can be heard in here.
+== yard_ring | radio
+Voice: Hear that? If you can get to a ringing phone, you can get to anybody.
 
 == intro_hall | radio
 Voice: Down the hall, straight on. There's a bolt. Turn it and pull.
@@ -147,9 +156,6 @@ Voice: Not yet. You only just got here.
 == door_later | speaker
 Voice: Get the phone first.
 
-== yard_ring | radio
-Voice: Hear that? If you can get to a ringing phone, you can get to anybody.
-
 == yard_ring_1 | radio
 Voice: Which way is it coming from?
 
@@ -157,7 +163,7 @@ Voice: Which way is it coming from?
 Voice: Round the corner of the building. There's a light in it.
 
 == yard_ring_3 | radio
-Voice: The call box. Right off the steps and along the wall.
+Voice: The phone booth. Right off the steps and along the wall.
 
 == yard_lift | phone
 Voice: That's all there is to it.
@@ -208,6 +214,14 @@ Owen (whisper): When's somebody coming?
 
 == owen_go | speaker
 Voice: Well. You heard him. I'd go if I could.
+
+== owen_told | speaker
+Voice: Somebody who knew you'd come.
+
+== owen_way | speaker
+Voice: I'll let him know.
+
+== owen_pin | speaker
 Voice: Pin first. Then take the truck.
 
 == owen_pin_1 | speaker
@@ -342,7 +356,7 @@ Voice: That one's for you.
 Voice: It isn't so until it's written down.
 
 == desk_truck_1 | speaker
-Voice: Out in the lot. Past the call box, and on around the building.
+Voice: Out in the lot. Past the phone booth, and on around the building.
 
 == desk_truck_2 | speaker
 Voice: Down the hall. She's right outside.
@@ -792,6 +806,26 @@ Lyle: It's cut, you know. I hooked my phone to it anyhow. A man said good evenin
 == sheet_full | speaker
 Voice: That makes six. That's your sheet full.
 Voice: Sit down. You've earned it. It won't be long now.
+
+# Next door, between the trips. Whoever is stood before and asked says this once, from
+# under the blanket and without turning round. After that there is only wool, or a cup.
+== room_owen | local
+Owen (whisper): Am I doing it right?
+
+== room_alice | local
+Alice: He goes right on talking when you're out, dear.
+
+== room_ora | local
+Ora: Where did you put Amos, hon?
+
+== room_sol | local
+Sol: He said bring a blanket. Said it might be a while.
+
+== room_dell | local
+Dell: I'm not lying down. You can tell him that.
+
+== room_lyle | local
+Lyle: I put that phone in, you know. It never had a speaker.
 
 ######## 8. Clear the six. The old exchange
 

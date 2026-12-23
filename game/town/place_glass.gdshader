@@ -29,7 +29,7 @@ void fragment() {
 	// Thick at the rim, where one looks along the wall of it.
 	float wall = pow(1.-facing,2.5);
 	vec3 through = tint*mix(vec3(1.),tint*tint,wall);
-	float shut = clamp(1.-dot(through,vec3(.333))*(1.-mirror)*(1.-dirt)+.35*wall,0.,1.);
+	float shut = clamp(1.-dot(through,vec3(.333))*(1.-mirror)*(1.-dirt)+min((1.-min(tint.r,min(tint.g,tint.b)))*4.4,.35)*wall,0.,1.);
 	ALBEDO = seen/(1.+max(seen.r,max(seen.g,seen.b))*.2);
 	ALPHA = shut;
 }

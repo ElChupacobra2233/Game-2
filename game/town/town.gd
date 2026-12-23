@@ -163,7 +163,20 @@ func _drop_ahead() -> void:
 ## and tools. Data is what the place gave out in dump().
 func land(new_way: String, data: Variant = null) -> bool:
 	_halt()
-	return _move(new_way,data)
+	if not _move(new_way,data): return false
+	if place and Warm.wanted(get_tree()): _draw_unseen()
+	return true
+
+## A save brings her straight into a place, and there too everything is drawn once
+## before she sees it.
+func _draw_unseen() -> void:
+	var turn := _turn
+	shade = 1.
+	travelling = true
+	await Warm.run(place,player)
+	if turn!=_turn: return
+	travelling = false
+	await _brighten(turn)
 
 func _halt() -> void:
 	_turn += 1

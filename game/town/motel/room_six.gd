@@ -23,7 +23,7 @@ extends Node3D
 const PlaceLight := preload("res://town/place_light.gd")
 const People := preload("res://town/people/people.gd")
 const HERE := "res://town/motel"
-const AMOS := Vector3(.0,.55,-4.85)
+const AMOS := Vector3(.25,.55,-4.85)
 const WOMAN := Vector3(.16,.455,-3.77)
 const THRESHOLD := Vector3(.02,0.,.10)
 const OLD := Vector3(.95,.062,-3.52)
@@ -33,11 +33,11 @@ const NEW_YAW := -14.
 const PHONE := Vector3(-.58,.71,-3.59)
 ## Where the hose lies on its way to him: over the carpet, up the side of the bed, along his
 ## back to the pillow. The first two points move with the collar.
-const HOSE: Array[Vector3] = [Vector3(.53,.008,-3.46),Vector3(.50,.008,-3.92),Vector3(.55,.03,-4.115),Vector3(.555,.30,-4.135),Vector3(.53,.60,-4.20),Vector3(.40,.625,-4.33),Vector3(.05,.62,-4.40),Vector3(-.30,.64,-4.44),Vector3(-.50,.70,-4.58),Vector3(-.58,.76,-4.70)]
+const HOSE: Array[Vector3] = [Vector3(.53,.008,-3.46),Vector3(.50,.008,-3.92),Vector3(.55,.02,-4.09),Vector3(.555,.30,-4.14),Vector3(.54,.56,-4.165),Vector3(.49,.635,-4.30),Vector3(.30,.64,-4.42),Vector3(.02,.635,-4.42),Vector3(-.20,.69,-4.62),Vector3(-.34,.735,-4.86),Vector3(-.40,.745,-4.97)]
 const OPEN := 98.
 ## How bright the fir comes in, over what was traced.
 const THROUGH_CURTAIN := 3.
-const THROUGH_DOOR := 1.7
+const THROUGH_DOOR := 1.2
 const LANTERN := 1.25
 ## What is left without it: the gray in the curtain.
 const EMBER := .03

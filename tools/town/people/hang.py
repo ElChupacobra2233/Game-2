@@ -353,8 +353,9 @@ def pillow_cones(at, wide=.68, deep=.44, high=.115, dent=None):
 
 
 @kept
-def asleep(who, bed_='motel', wide=1.57, long=2.13, h=.0135, first=.027, up=.36, B=1.1e-4, seed=1, straight=26., reach=.0, say=tell):
+def asleep(who, bed_='motel', wide=1.57, long=2.13, h=.0135, first=.027, up=.36, B=1.1e-4, seed=1, straight=26., reach=.0, beside=(), say=tell):
     """a blanket over somebody on their left side who has drawn the knees up after it was laid over them.
+    beside: rods (two ends, two radii) that lie under the blanket too, such as somebody's arm.
     Gives the blanket, the pillowcase and how the body lies"""
     import cast
     from bodies import LAID, laid, lying
@@ -404,8 +405,9 @@ def asleep(who, bed_='motel', wide=1.57, long=2.13, h=.0135, first=.027, up=.36,
     for h_ in (first, h):
         c = sheet(wide, long, h_)
         kw = dict(boxes=boxes, B=B, rub=.5, slip=.8, drag=1.1, layer=.006, floor=E['low'])
-        g = np.r_[grip, np.full(len(pil), .5)]
-        A, Z = np.r_[body(0.), pil], np.r_[body(1.), pil]
+        pil_ = np.r_[pil, np.array(beside, float).reshape(-1, 8)]
+        g = np.r_[grip, np.full(len(pil_), .5)]
+        A, Z = np.r_[body(0.), pil_], np.r_[body(1.), pil_]
         if last is None:
             u = c.uv[c.first]
             x = np.stack([top - (u[:, 1] + long / 2), 0 * u[:, 0], .02 + (u[:, 0] - E['down']) * .95], 1)
@@ -422,7 +424,7 @@ def asleep(who, bed_='motel', wide=1.57, long=2.13, h=.0135, first=.027, up=.36,
             x, v, f_ = wear(c, x, v, f_, body=A, grip=g, frames=30, damp=2., pins=(i, x[i], goal), **kw)
             N = 12
             for k in range(N):
-                x, v, f_ = wear(c, x, v, f_, body=np.r_[body(k / N), pil], then=np.r_[body((k + 1) / N), pil], grip=g, frames=9, damp=2., pins=(e, x[e], x[e]), **kw)
+                x, v, f_ = wear(c, x, v, f_, body=np.r_[body(k / N), pil_], then=np.r_[body((k + 1) / N), pil_], grip=g, frames=9, damp=2., pins=(e, x[e], x[e]), **kw)
             x, v, f_ = wear(c, x, v, f_, body=Z, grip=g, frames=70, damp=1.2, **kw)
         else:
             x = c.carry(*last)

@@ -20,6 +20,10 @@ const LAST := 3.		# Black after the end, before the title.
 ## In the room, and of no use tonight. No name appears over them.
 const STILL := ["crt","watch","timecard","strike","patch","manual","telemetry","ticket","dub","breaker",
 	"cabinet","archive","radio","utility","fan","drawer","names","peephole"]
+## Seconds without a word and without a hand on anything.
+const KEPT: Array[String] = ["t_yard_pipe_0"]
+const BEHIND := {"t_yard_pipe_0":"The pipe by the steps is silent. Something still knocks behind his voice."}
+const REMIND: Array[float] = [10.,30.,70.,100.]
 const WORDS := {"speaker":"SPEAKER","chair":"Sit down","door":"Front door","coat":"Yellow coat","atlas":"Map on the desk",
 	"map":"Wall map","notes":"Pad","tape":"Tape deck","directory":"Green book","clock":"Clock","sheet":"Sheet under the lamp",
 	"flashlight":"Flashlight","handset":"Radio","cord":"Cord marked 0009","bolt":"Bolt","switch":"Ceiling lights"}
@@ -46,6 +50,13 @@ var _told := {}
 var _step := ""
 var _state := 0
 var _on_speaker := false
+var _aimless := 0.
+var _view := Vector2.ZERO
+var _trod := 0.
+var _swept := 0.
+var _rest := 0.
+var _asked := ""
+var _said := {}
 var _glass := -1.
 var _bolt := 0.
 var _bolt_to := 0.
@@ -171,6 +182,11 @@ func recall(key: String, otherwise: Variant = null) -> Variant:
 func _reset() -> void:
 	picked = -1
 	asked = 0.
+	_rest = 0.
+	_aimless = 0.
+	_asked = ""
+	_trod = 0.
+	_swept = 0.
 	_offered = {}
 	_eye_on = ""
 	_walked = 0.
@@ -248,6 +264,7 @@ func _arrived(place: String) -> void:
 func _chair(down: bool) -> void:
 	if not main.open_town or not main.in_game: return
 	main.shift.state.seated = down
+	if not down: _count("rise")
 	tell("did:sit" if down else "did:stand")
 
 # Every frame. -----------------------------------------------------------------
@@ -255,6 +272,7 @@ func _chair(down: bool) -> void:
 func frame(dt: float) -> void:
 	var night = main.shift
 	night.tick(dt)
+	if night.ringing!="" and night.ringing==main.items.receiver and not town.away(): _through()
 	main.dialogue.tick(dt)
 	town.frame(dt)
 	var now: int = night.state.hash()
@@ -268,6 +286,39 @@ func frame(dt: float) -> void:
 	_watch(dt)
 	_answers(dt)
 	asked = maxf(0.,asked-dt)
+	_remind(dt)
+	_practise(dt)
+	if town.away() and OS.is_debug_build(): _mind(dt)
+
+## For whoever builds a place. The goal of the story stands on the screen as long as
+## the place has none of its own. The log says it when both have none, and when the
+## story waits for a word that is nowhere in the scripts of the place.
+func _mind(dt: float) -> void:
+	var night = main.shift
+	var event: String = night.waits_for() if night.has_method("waits_for") else ""
+	var idle: bool = main.modal=="" and not town.travelling and not main.dialogue.busy() and goal()==""
+	_aimless = _aimless+dt if idle and (event!="" or night.state.get("list","")=="") else 0.
+	if _aimless>12.: _complain("Nothing tells her what to do in '%s' at %s:%s." % [town.where,night.state.get("list",""),night.state.get("step","")])
+	if event=="" or _asked==event+town.where: return
+	_asked = event+town.where
+	if not town.place.get_script().resource_path.begins_with("res://town/%s/" % town.where): return
+	var words := []
+	for each: String in event.split("|"):
+		if each.begins_with("place:"): words.append(each.trim_prefix("place:"))
+	if words and not words.any(_says): _complain("'%s' never says '%s', and the story waits for it." % [town.where,"' or '".join(words)])
+
+## Whether a script in the folder of the place she is in has this word at all.
+func _says(word_: String) -> bool:
+	var folder := "res://town/%s/" % town.where
+	if not FileAccess.file_exists(folder+"place.gd"): return true
+	for file in DirAccess.get_files_at(folder):
+		if file.ends_with(".gd") and '"%s"' % word_ in FileAccess.get_file_as_string(folder+file): return true
+	return false
+
+func _complain(what: String) -> void:
+	if _said.has(what): return
+	_said[what] = true
+	push_error(what)
 
 ## What the room is told besides what main.gd tells it.
 func state(out: Dictionary) -> void:
@@ -278,6 +329,10 @@ func state(out: Dictionary) -> void:
 		out.echo = .12 if town.place.drives() else room.get("echo",-1.)
 	if main.shift.has_method("second_hand"): out.second_hand = main.shift.second_hand()
 	if "dawn" in main.shift: out.dawn = main.shift.dawn
+	# No clock in this night runs by itself. The terminal shows the minute.
+	var page := str(out.get("screen",""))
+	var top := page.get_slice("\n",0)
+	if top.right(3).begins_with(":"): out.screen = top.left(-3)+page.substr(top.length())
 	out.threshold_age = _glass
 	out.bolt_turn = -.5*PI*smoothstep(0.,1.,_bolt)
 
@@ -416,6 +471,18 @@ func _lift(line: String) -> void:
 		main._open_dial("")
 		main.sound.fx("dial")
 
+## Somebody calls while she already holds this receiver, with a dial tone or half a
+## number: he is through at once. The phone cannot ring in her hand.
+func _through() -> void:
+	if main.modal=="dial":
+		main._leave_device()
+		main.console.exit()
+		main.modal = ""
+		main._mouse()
+	main.items.number = ""
+	main.sound.fx("click")
+	main.shift.act(main.items.receiver)
+
 ## She puts the receiver down. What came out of it ends there, the story sees to
 ## that. A loudspeaker or the radio goes on speaking.
 func put_down() -> void:
@@ -429,9 +496,8 @@ func _dropped() -> void:
 
 ## The key stands beside the name for the first two times.
 func _learn(id: String) -> void:
-	var known: Dictionary = main.items.get("known",{}).duplicate()
-	known[_kind(id)] = int(known.get(_kind(id),0))+1
-	main.items.known = known
+	_count(_kind(id))
+	_count("use")
 
 func _kind(id: String) -> String: return "way" if ">" in id else id.get_slice(":",0)
 
@@ -443,8 +509,18 @@ func word(id: String) -> String:
 	if hub and "words" in hub and hub.words.has(id): return hub.words[id]
 	if id in STILL: return ""
 	if id in ["red","beige"]:
+		if main.items.receiver==id: return "Hang up"
 		return "Answer the %s phone" % id if main.shift.ringing==id else "%s phone" % id.capitalize()
 	return WORDS.get(id,main.hud.VERBS.get(id,id.capitalize()))
+
+## A line that nobody can skip, because of what is heard behind it.
+func keeps_on() -> bool: return str(main.dialogue.current.get("id","")) in KEPT
+
+## A line begins. What is heard with it and is no word stands there in brackets.
+func begins(id: String) -> void:
+	if not BEHIND.has(id): return
+	main.hud.message("[ "+BEHIND[id]+" ]",6.)
+	main._append_transcript(id,"",BEHIND[id])
 
 # Sounds. ----------------------------------------------------------------------
 
@@ -503,12 +579,29 @@ func _move(by: int) -> void:
 # Keys. ------------------------------------------------------------------------
 
 ## Something was pressed or moved.
-func stir() -> void: pass
+func stir() -> void: _rest = 0.
+
+## Whoever stands still and does nothing for a while is told once more what is to do:
+## the goal comes forward, then he helps without being asked (story.gd UNASKED).
+func _remind(dt: float) -> void:
+	if main.modal!="" or town.travelling or main.dialogue.busy() or main.player.velocity.length_squared()>.01:
+		_rest = 0.
+		return
+	var before := _rest
+	_rest += dt
+	for after: float in REMIND:
+		if before<after and _rest>=after: asked = 4.
 
 ## True when the press has done its work.
 func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool:
 	if town.travelling: return true
-	if main.modal!="": return false
+	if main.modal!="":
+		# He can be asked and heard over an open map or book, too.
+		if main.modal not in ["map","directory","atlas"]: return false
+		if (key==KEY_T and action==null) or pad==JOY_BUTTON_DPAD_UP: _call_him()
+		elif action=="turn" or (pad==JOY_BUTTON_DPAD_LEFT and main.modal=="map"): main.shift.replay()
+		else: return false
+		return true
 	if not answers().is_empty():
 		if number>=KEY_1 and number<=KEY_9 and _choose(number-KEY_1): return true
 		if mouse==MOUSE_BUTTON_WHEEL_DOWN or pad==JOY_BUTTON_DPAD_DOWN or (action==null and key==KEY_DOWN):
@@ -539,17 +632,27 @@ func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool
 		if town.away():
 			main.use(player.target)
 			return true
-		if main.items.receiver!="" and player.target=="speaker":
-			main.use("speaker")
+		if main.items.receiver!="":
+			# This key never hangs up by accident, there is another one for that.
+			var at := _with_receiver(player.target)
+			if at=="speaker": main.use("speaker")
+			elif at!="": main._close()
 			return true
 	return false
+
+## What she can use while she holds a receiver: the SPEAKER key, and the phone it
+## came from as soon as nobody speaks out of it.
+func _with_receiver(at: String) -> String:
+	if at=="speaker" or (at==main.items.receiver and not main.dialogue.busy()): return at
+	return ""
 
 ## At the desk he hears her anyway. Out there it takes the radio.
 func _call_him() -> void:
 	if town.away():
 		if not main.shift.state.get("radio",false): return
 		main.sound.fx("radio_key")
-	main.shift.help()
+	# Where he has nothing to add the goal says it once more.
+	if not main.shift.help(): asked = 4.
 
 # The picture. -----------------------------------------------------------------
 
@@ -557,13 +660,52 @@ func goal() -> String:
 	var here: String = town.goal() if town.away() else ""
 	return here if here!="" else main.shift.goal()
 
+## The new keys under the goal. When he waits for the light it is the key of that, and
+## when she still sits and has to be on her feet it is how to stand up.
+func _keys() -> Array:
+	var night = main.shift
+	var ids: Array = night.keys() if night.has_method("keys") else []
+	var event: String = night.waits_for() if night.has_method("waits_for") else ""
+	if event=="did:torch" and not main.player.torch.visible: return ["light"]+ids
+	if main.player.seated and _times("rise")<2 and _on_foot(event): return ["rise"]+ids
+	return ids
+
+func _on_foot(event: String) -> bool:
+	var words := goal()
+	return words.begins_with("Get up") or words.begins_with("Go ") or event.begins_with("there:") or event in ["use:flashlight","use:handset"]
+
+## The very first keys stand there until each has been used once.
+func _first() -> Array: return ["walk","look","use"].filter(func(id): return _times(id)==0)
+
+func _times(id: String) -> int: return int(main.items.get("known",{}).get(id,0))
+
+func _count(id: String) -> void:
+	var known: Dictionary = main.items.get("known",{}).duplicate()
+	known[id] = int(known.get(id,0))+1
+	main.items.known = known
+
+## Her own steps and her own eyes, not what the chair or a turn does with them.
+func _practise(dt: float) -> void:
+	var player = main.player
+	var view := Vector2(player.rotation.y,player.pitch)
+	var by := absf(wrapf(view.x-_view.x,-PI,PI))+absf(view.y-_view.y)
+	_view = view
+	if main.modal!="" or player.cinematic or town.travelling or player.turning or fmod(player.seat_blend,1.)!=0.: return
+	if _times("walk")==0 and player.velocity.length_squared()>.2:
+		_trod += dt
+		if _trod>.5: _count("walk")
+	if _times("look")==0 and by<.5:
+		_swept += by
+		if _swept>.7: _count("look")
+
 func picture(dt: float) -> void:
 	var player = main.player
 	var hud = main.hud
 	var free: bool = main.modal=="" and not town.travelling and not player.cinematic
 	var at: String = player.target if free and not player.turning else ""
-	if main.items.receiver!="" and at!="speaker": at = ""
+	var down: bool = main.items.receiver!=""
+	if down: at = _with_receiver(at)
 	var ringing: String = main.shift.ringing if not town.away() and main.items.receiver!=main.shift.ringing else ""
-	hud.night_frame(dt,{"id":at,"word":word(at),"fresh":fresh(at),"receiver":main.items.receiver,"ringing":ringing,
-		"goal":goal(),"keys":main.shift.keys() if main.shift.has_method("keys") else [],"guide":main.prefs.guide,"stay":main.prefs.stay,"asked":asked,"free":free,"modal":main.modal,
+	hud.night_frame(dt,{"id":at,"word":word(at),"fresh":fresh(at) or (down and at!=""),"receiver":main.items.receiver,"ringing":ringing,
+		"goal":goal(),"keys":_keys(),"first":_first(),"listed":main.documents.reading,"skips":not keeps_on(),"guide":main.prefs.guide,"stay":main.prefs.stay,"asked":asked,"free":free,"modal":main.modal,
 		"answers":answers(),"picked":picked,"speaking":main.dialogue.busy(),"shape":player.target_shape,"dark":town.shade})
