@@ -152,6 +152,10 @@ float ground_pool(Ground g) {
 // A road is seen in head lamps by the sides of its stones, or it would be black.
 float ground_lift(Ground g) { return clamp(.07+g.height*7.,0.,.30); }
 
+// The same for the flashlight, which stands right beside the eye: there every
+// stone shows the side that is lit, and the pits stay black.
+float ground_hand(Ground g) { return (.08+.62*g.cavity*g.cavity)*(1.-ground_pool(g)); }
+
 vec3 ground_bed(Ground g, vec3 colour) {
 	float murk = 1.-exp(-max(0.,g.level-g.height)*mix(30.,95.,g.thirst));
 	return mix(colour*.62,GROUND_SILT,murk);
@@ -218,7 +222,7 @@ vec3 ground_lit(vec3 p, vec3 flat_, vec3 eye, Ground g, vec4 paint, float beads,
 		// Blades and crumbs hide their own shine from the side.
 		f *= mix(1.,.30,smoothstep(.50,.72,g.thirst));
 		dry += mix(air_deck(p,ray),night_dome(vec3(0.,1.,0.))*.5,smoothstep(.20,.60,rough))*(f*min(1.,open*1.1)*mix(cavity,1.,.4));
-		dry += lit.gloss*mix(cavity,1.,.35)+lit.bead*film/NIGHT_PI;
+		dry += lit.gloss*mix(cavity,1.,.35)+air_sign(film,beads,lit.bead);
 	}
 	if (pool<=.001) return dry;
 	float white;

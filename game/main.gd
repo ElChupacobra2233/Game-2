@@ -55,6 +55,9 @@ var papers:=preload("res://duty/desk_papers.gd").new()
 var sound
 var shift
 var full_shift := false
+var open_town := false	# The night that leaves the station. See town/host.gd.
+var town := preload("res://town/town.gd").new()
+var host := preload("res://town/host.gd").new()
 var relay
 var ticket
 var checkpoint_data := {}
@@ -143,6 +146,8 @@ func _ready() -> void:
 	world.add_child(sound)
 	station.replacement.follow_mixer(sound.visitor_elapsed)
 	world.add_child(closing)
+	world.add_child(town)
+	host.bind(self)
 	if desk.has_signal("dub_marked"): desk.connect("dub_marked",_dub_mark)
 	if desk.has_signal("digit_requested"): desk.connect("digit_requested",_digit)
 	if desk.has_signal("tune_requested"): desk.connect("tune_requested",_tune_requested)
@@ -278,7 +283,9 @@ func _campaign_ready() -> bool:
 	return ResourceLoader.exists(FULL_SHIFT) and ResourceLoader.exists(FIELD_FEEDS) and ResourceLoader.exists("res://art/roster.png") and desk.has_method("enter") and station.has_method("enter")
 
 func _bind_shift() -> void:
-	shift = load(FULL_SHIFT).new() if full_shift else Shift.new()
+	documents.open_town = open_town
+	if open_town: shift = host.story()
+	else: shift = load(FULL_SHIFT).new() if full_shift else Shift.new()
 	shift.passes = prefs.pace
 	if full_shift:
 		shift.chapter_changed.connect(_chapter)
@@ -291,7 +298,7 @@ func _bind_shift() -> void:
 
 ## The other end of an open line has the caption to itself.
 func _notice(text:String) -> void:
-	if not stay.holds(shift,text): hud.message(text)
+	if open_town or not stay.holds(shift,text): hud.message(text)
 
 func _chapter(number:int,heading:String) -> void:
 	hud.chapter(number,heading,clock_text())
@@ -391,7 +398,7 @@ func _sync(dt:=0.) -> void:
 	var state := items.duplicate()
 	var cue:String = dialogue.current.get("id","")
 	var tape:bool = sound.is_tape(cue) if sound.has_method("is_tape") else cue.begins_with("handover_")
-	state.campaign = full_shift
+	state.campaign = full_shift or open_town
 	state.dub_available = _dub_ready()
 	state.hands = prefs.hands
 	state.field_view = modal=="atlas"
@@ -407,7 +414,8 @@ func _sync(dt:=0.) -> void:
 	state.lightning = storm.flash_strength() if storm.has_method("flash_strength") else 0.
 	state.dazzled = storm.dazzled() if storm.has_method("dazzled") else 0.
 	state.threshold_age = -1.
-	if not full_shift:
+	if open_town: pass
+	elif not full_shift:
 		state.threshold_age = director.last.glass(shift)
 		state.breath = director.last.breath
 	elif shift.state.seen.has("knocked") and shift.state.get("door_reply","")=="" and shift.ending=="":
@@ -434,7 +442,7 @@ func _sync(dt:=0.) -> void:
 	state.echo_press = director.pair.key
 	state.panel = shift.state.get("panel",{})
 	state.patch = shift.state.get("patch",[])
-	state.revisions = int(shift.state.changed)
+	state.revisions = int(shift.state.get("changed",0))
 	state.pending_red = shift.pending_red
 	# A forecast on a covered desk can wait, so its bell slows down. Whoever
 	# rings back has seven bursts and no more.
@@ -445,7 +453,7 @@ func _sync(dt:=0.) -> void:
 		state.ring_age = shift.time-float(shift.state.knells[shift.knell])
 		state.caller = shift.incoming_number
 	hud.single = shift.incoming_number if state.ring_once else ""
-	state.dead_air = shift.state.ticking!="" and items.receiver=="beige"
+	state.dead_air = shift.state.get("ticking","")!="" and items.receiver=="beige"
 	state.danger = clampf(0.08*shift.horror+0.24*shift.state.get("active",[]).size()+(0.24 if shift.ringing=="red" else 0.0),0.0,1.0)
 	state.ending_id = shift.ending_id
 	state.listener_position = player.head.global_position
@@ -466,7 +474,7 @@ func _sync(dt:=0.) -> void:
 	state.acted = .53
 	if state.occupied and shift.horror<4 and not state.reserve_window:
 		state.merge(director.routine.screen(),true)
-	state.afterimage = shift.state.seen.has("double") and modal!="peephole"
+	state.afterimage = shift.state.get("seen",{}).has("double") and modal!="peephole"
 	state.double_time = lens_time
 	if state.double and not closing.running: state.through_door = _mouthpiece(cue)
 	state.merge({"time":shift.time,"power":shift.power,"rain":shift.rain,"screen":shift.screen,
@@ -488,12 +496,16 @@ func _sync(dt:=0.) -> void:
 	if mode=="title": front.stage(state)
 	player.tether = items.receiver!=""
 	player.lead = player.LONG if items.receiver=="red" else player.SHORT
-	station.sync(state)
+	if open_town: host.state(state)
+	# From the yard one looks into the room. Out in the town nobody does.
+	var seen:bool = not town.away() or town.place.grounds()
+	if seen: station.sync(state)
 	storm.sync(state)
-	desk.sync(state)
-	papers.sync(state)
+	if seen:
+		desk.sync(state)
+		papers.sync(state)
 	state.watching=mode=="play" and modal in ["","watch"] and not closing.running
-	video.sync(state,player.camera,dt)
+	if not town.away(): video.sync(state,player.camera,dt)
 	sound.sync(state)
 
 func _mouthpiece(cue:String)->float:
@@ -536,6 +548,9 @@ func _title() -> void:
 	mode = "title"
 	director.restore()
 	full_shift = false
+	open_town = false
+	town.clear()
+	host.show(false)
 	in_game = false
 	dialogue.clear()
 	_reset_views()
@@ -581,6 +596,9 @@ func _reset_views() -> void:
 	closing.close(self)
 
 func begin(data:Dictionary={},extended:bool=false) -> void:
+	if data.get("open_town",false):
+		begin_night(data)
+		return
 	var requested:bool = data.get("full_shift",data.get("shift",{}).get("state",{}).get("campaign",extended))
 	if requested and not _campaign_ready():
 		hud.message("Extended shift files are missing.")
@@ -588,6 +606,9 @@ func begin(data:Dictionary={},extended:bool=false) -> void:
 	get_tree().paused = false
 	dialogue.clear()
 	_reset_views()
+	town.clear()
+	host.show(false)
+	open_town = false
 	full_shift = requested
 	checkpoint_data = {}
 	save_sequence = 0
@@ -660,6 +681,64 @@ func begin(data:Dictionary={},extended:bool=false) -> void:
 			menu.storage_notice("Could not start a new shift. Check save storage and try again.")
 	else:
 		_save("auto")
+
+## The night that leaves the station. Data is a save of it, or empty.
+func begin_night(data:Dictionary={}) -> void:
+	get_tree().paused = false
+	dialogue.clear()
+	_reset_views()
+	town.clear()
+	open_town = true
+	full_shift = false
+	checkpoint_data = {}
+	save_sequence = 0
+	last_sheet = "roster"
+	items = INITIAL.duplicate(true)
+	director.restore()
+	_bind_shift()
+	front.close()
+	host.show(true)
+	player.reset()
+	in_game = true
+	mode = "play"
+	autosave = 0
+	silence = 0
+	last_second = -1
+	hud.alert_timer = 0
+	hud.intro_timer = 0
+	hud.help_timer = 0
+	hud.shown_task = ""
+	curtain = 1
+	if data.is_empty():
+		_mouse()
+		host.open()
+		checkpoint_data = _snapshot(true)
+		checkpoint_data.checkpoint = true
+		if not _valid_save(checkpoint_data,"town") or not record.replace_shift(_slot(""),checkpoint_data):
+			_title()
+			menu.storage_notice("Could not start a new night. Check save storage and try again.")
+			return
+	else:
+		save_sequence = _sequence(data)
+		for slot in ["auto","checkpoint","manual"]:
+			save_sequence = maxi(save_sequence,_sequence(record.read(_slot(slot),_valid_save.bind("town"))))
+		shift.restore(data.shift)
+		if data.get("journal_size") is int: documents.journal_size=clampi(data.journal_size,18,32)
+		items.merge(data.items.duplicate(true),true)
+		# Whatever she held is back on its hook. The step she was in begins again.
+		items.receiver = ""
+		items.number = ""
+		if not town.restore(data.place): player.restore(data.player)
+		if data.get("checkpoint",false): checkpoint_data = data.duplicate(true)
+		else:
+			var retry:Variant = data.get("retry")
+			if retry is Dictionary and _valid_save(retry,"town"): checkpoint_data = retry
+		if not checkpoint_data.is_empty(): record.write(_slot("checkpoint"),checkpoint_data,_valid_save.bind("town"))
+		_mouse()
+		host.resume(data.get("queue",[]))
+		_save("auto")
+	last_ringing = shift.ringing
+	_sync()
 
 func _restore_view(view:Dictionary) -> void:
 	modal = view.get("modal","")
@@ -734,13 +813,21 @@ func _store_view() -> Dictionary:
 		view.scroll = documents.reader.scroll_vertical
 	return view
 
+## Which night a file belongs to: false the short one, true the extended one,
+## "town" the one that leaves the station.
+func _edition() -> Variant: return "town" if open_town else full_shift
+
 func _slot(slot:String,extended:Variant=null) -> String:
-	return ("campaign_" if (full_shift if extended==null else extended) else "")+slot
+	var which:Variant = _edition() if extended==null else extended
+	if which is String: return which+"_"+slot
+	return ("campaign_" if which else "")+slot
 
 func _finite_number(value:Variant) -> bool:
 	return (value is float or value is int) and is_finite(value)
 
-func _valid_save(data:Dictionary,extended:bool) -> bool:
+func _valid_save(data:Dictionary,extended:Variant) -> bool:
+	if extended is String: return host.valid(data)
+	if data.has("open_town"): return false
 	# The original demo predates the full_shift field. Never reinterpret
 	# campaign data in the demo, even if a file was copied into its slot.
 	if not data.get("shift") is Dictionary or not data.get("items") is Dictionary or not data.get("player") is Dictionary:
@@ -807,10 +894,10 @@ func _valid_save(data:Dictionary,extended:bool) -> bool:
 	return true
 
 func _read_slot(slot:String,extended:Variant=null) -> Dictionary:
-	var campaign:bool = full_shift if extended==null else extended
+	var campaign:Variant = _edition() if extended==null else extended
 	# The retry bundled with a loaded branch is authoritative even when
 	# a disk write failed or an unrelated checkpoint exists further ahead.
-	if slot=="checkpoint" and in_game and full_shift==campaign:
+	if slot=="checkpoint" and in_game and is_same(_edition(),campaign):
 		return checkpoint_data
 	return record.read(_slot(slot,campaign),_valid_save.bind(campaign))
 
@@ -823,7 +910,7 @@ func _sequence(data:Dictionary) -> int:
 	var value:Variant = data.get("write_order")
 	return value if value is int and value>0 and value<(1<<60) else 0
 
-func _progress(extended:bool) -> Dictionary:
+func _progress(extended:Variant) -> Dictionary:
 	var prefix := _slot("",extended)
 	if not record.recover(prefix): return {}
 	var path := record.path(prefix+"auto")
@@ -852,6 +939,8 @@ func _night(saved:Dictionary) -> String:
 
 ## The same moment that the end card goes back to.
 func _decision(saved:Dictionary) -> Dictionary:
+	# An ending of the open town is one. There is no way back in front of it.
+	if saved.has("open_town"): return {}
 	var point:Variant = saved.get("retry")
 	return point if point is Dictionary and _valid_save(point,saved.shift.state.get("campaign",false)) else {}
 
@@ -859,14 +948,14 @@ func _decision(saved:Dictionary) -> Dictionary:
 # lies up to 45 seconds before its end. That file says from now on that the
 # night is over. The next save of this edition no longer does.
 func _close_night() -> void:
-	var last := _progress(full_shift)
+	var last := _progress(_edition())
 	if last.is_empty(): return
 	last.erase("checkpoint")
 	last.over = true
 	last.retry = checkpoint_data
 	save_sequence = maxi(save_sequence,_sequence(last))+1
 	last.write_order = save_sequence
-	record.write(_slot("auto"),last,_valid_save.bind(full_shift))
+	record.write(_slot("auto"),last,_valid_save.bind(_edition()))
 
 func _snapshot(clean:bool) -> Dictionary:
 	var data := {"full_shift":full_shift,"last_sheet":last_sheet,"director":director.memory.duplicate(true),
@@ -874,7 +963,12 @@ func _snapshot(clean:bool) -> Dictionary:
 		"player":player.store(),"queue":[] if clean else dialogue.dump(),"silence":silence}
 	data.standby = standing_by and not clean
 	data.journal_size = documents.journal_size
-	if clean:
+	if open_town:
+		data.open_town = true
+		data.place = town.dump()
+		data.view = {}
+		if clean: data.queue = []
+	elif clean:
 		data.items.receiver = ""
 		data.items.number = ""
 		data.shift.state.contact = ""
@@ -895,7 +989,7 @@ func _save(slot:String, clean:bool=false) -> bool:
 		checkpoint_data = data.duplicate(true)
 	else:
 		data.retry = checkpoint_data
-	var ok := record.write(_slot(slot),data,_valid_save.bind(full_shift))
+	var ok := record.write(_slot(slot),data,_valid_save.bind(_edition()))
 	if not ok:
 		var warning := "Unable to save shift. Check available disk space."
 		hud.message(warning)
@@ -908,7 +1002,7 @@ func _checkpoint() -> void:
 	autosave = 0
 
 func _load_slot(slot:String,extended:Variant=null) -> void:
-	var data := _progress(full_shift if extended==null else extended) if slot=="auto" else _read_slot(slot,extended)
+	var data := _progress(_edition() if extended==null else extended) if slot=="auto" else _read_slot(slot,extended)
 	if slot=="auto" and _night(data)!="open": data = _decision(data)
 	if not data.is_empty():
 		begin(data)
@@ -982,21 +1076,28 @@ func _back_menu() -> void:
 	if unsaved: menu.storage_notice("Settings apply for now. Could not save them to disk.")
 
 func _front_menu() -> void:
-	var saved := _progress(false)
 	front.choose()
 	menu.in_hall = front.hall
+	if host.leads():
+		menu.night(_open_night())
+		return
+	var saved := _progress(false)
 	menu.front(not saved.is_empty(),profile.has_file(_campaign_ready()),_campaign_ready(),_night(saved))
 	if prefs.after_hours and after.expected():
 		if after_ring>0.: menu.incoming()
 		elif after.waiting()<=0.: menu.message_lamp(after.stamp(after.book.due))
 		else: menu.next_call(after.stamp(after.book.due))
 
+func _open_night() -> bool:
+	var saved := _progress("town")
+	return not saved.is_empty() and _night(saved)=="open"
+
 func _remember() -> void:
-	if in_game: after.remember(shift,items,director.memory.get("habits",{}))
+	if in_game and not open_town: after.remember(shift,items,director.memory.get("habits",{}))
 
 ## The title desk is the real desk, so the red set rings where it stands.
 func _title_line(dt:float) -> void:
-	if not prefs.after_hours or not after.expected():
+	if not prefs.after_hours or host.leads() or not after.expected():
 		if after_ring>0.:
 			after_ring = 0.
 			_title_bell("")
@@ -1063,7 +1164,7 @@ func _quit(discard_changes:=false,card:=false) -> void:
 		return
 	_remember()
 	# A closing window leaves at once. Only the menu turns to the last page.
-	var booked:bool = prefs.after_hours and after.leave()
+	var booked:bool = prefs.after_hours and not host.leads() and after.leave()
 	if booked and card:
 		profile.flush()
 		record.write("settings",prefs)
@@ -1147,6 +1248,14 @@ func _command(id:String) -> void:
 				var which := "extended shift " if extended else ("demo " if _campaign_ready() else "")
 				menu.confirm("campaign_new" if extended else "new","Start over? This replaces the "+which+"autosave, manual save and retry point.","Begin new shift")
 			else: begin({},extended)
+		"night_continue": _load_slot("auto","town")
+		"night":
+			if not record.recover(_slot("","town")):
+				menu.storage_notice("Could not recover the last night. Check save storage and try again.")
+			elif _open_night(): menu.confirm("night","Start over? The night you are in is lost.","Begin the night")
+			else: begin_night()
+		"yes|night":
+			if _confirming(id): begin_night()
 		"yes|campaign_new","yes|new":
 			if _confirming(id): begin({},id=="yes|campaign_new")
 		"continue": _load_slot("auto")
@@ -1184,6 +1293,9 @@ func clock_text() -> String:
 	return "%02d:%02d:%02d" % [t/3600,(t/60)%60,t%60]
 
 func _step() -> void:
+	if open_town:
+		host.step()
+		return
 	sound.fx("step")
 	director.footfall(shift,player.position)
 
@@ -1219,7 +1331,7 @@ func _outside_tap(index:int)->void:
 	hud.message("[ "+text+" ]",4.2)
 
 func _goal()->String:
-	return director.entry.task(shift.objective)
+	return host.goal() if open_town else director.entry.task(shift.objective)
 
 func _acoustic_caption(text:String)->void:
 	if mode!="play" or dialogue.busy() or standing_by or shift.ringing!="" or not shift.ending.is_empty(): return
@@ -1228,7 +1340,7 @@ func _acoustic_caption(text:String)->void:
 	hud.message(text,2.35)
 
 func _signature(id:String)->void:
-	if mode=="play" and in_game and not standing_by and shift.ending.is_empty():
+	if mode=="play" and in_game and not open_town and not standing_by and shift.ending.is_empty():
 		director.record_gesture(shift,id)
 
 func _background_clear()->bool:
@@ -1239,12 +1351,16 @@ func _background_clear()->bool:
 		director.echo<0. and hud.alert_timer<=0. and director.quiet>4.)
 
 func _trace(id:String)->void:
+	if open_town:
+		sound.fx(id)
+		return
 	if not _background_clear(): return
 	if director.reserve_trace(shift):
 		_effect(id)
 		if id=="breath": _acoustic_caption("[ A breath, very close. ]")
 
 func _effect(id:String) -> void:
+	if open_town and host.effect(id): return
 	if id in ["creak","buzz"] and (standing_by or shift._waiting or silence>0. or dialogue.busy() or shift.ringing!="" or items.receiver!=""): return
 	if id=="silence": silence = 7.0
 	if id=="knock":
@@ -1268,6 +1384,10 @@ func _append_transcript(id:String,who:String,words:String) -> void:
 	if documents.active=="notes" and documents.log_voices: documents.refresh_log()
 
 func _heard(id:String) -> void:
+	if open_town:
+		shift.finish_take(id)
+		if shift.listens_for(id): shift.act("heard:"+id)
+		return
 	director.window.heard(id)
 	shift.finish_take(id)
 	if id in dialogue.PENCIL:
@@ -1314,6 +1434,7 @@ func _input(event:InputEvent) -> void:
 	hud.use_pad = gamepad
 	documents.use_pad = gamepad
 	if ticket: ticket.use_pad=gamepad
+	if open_town: host.stir()
 	if mode!="play" and menu.intercept(event):
 		get_viewport().set_input_as_handled()
 		return
@@ -1365,7 +1486,7 @@ func _input(event:InputEvent) -> void:
 	var cancel := key==KEY_ESCAPE or pad==JOY_BUTTON_B
 	var pause:bool = pad==JOY_BUTTON_START or action=="pause"
 	if mode=="play" and shift.ending!="":
-		if action=="skip" or pad==JOY_BUTTON_X:
+		if not open_town and (action=="skip" or pad==JOY_BUTTON_X):
 			closing.skip()
 		get_viewport().set_input_as_handled()
 		return
@@ -1396,6 +1517,7 @@ func _input(event:InputEvent) -> void:
 		documents.journal_write.grab_focus()
 	elif pad==JOY_BUTTON_START or (not typing and action=="pause"):
 		_pause()
+	elif open_town and host.input(action,key,number,pad,mouse): pass
 	elif (not typing and action=="log") or (typing and key==KEY_TAB) or pad==JOY_BUTTON_BACK:
 		if modal=="notes" or reference_open: _close()
 		elif modal in ["","call","dial","radio","crt","units","pair","entry"]:
@@ -1510,6 +1632,7 @@ func _stop_tape(rewinding:=false)->void:
 
 func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 	if id=="": return
+	if open_town and host.use(id): return
 	var by_name := id=="names"
 	if by_name:
 		id = "notes"
@@ -1964,6 +2087,9 @@ func _hang_up() -> void:
 	if items.receiver=="red":
 		hud.shown_task=""
 		if hud.alert.text=="[ Open line ]": hud.alert_timer=0
+	if open_town:
+		host.put_down()
+		return
 	stay.put_down(self)
 	items.receiver = ""
 	items.number = ""
@@ -2135,14 +2261,14 @@ func _panel_command(id:String) -> void:
 			var index:=documents.pin_index(arg)
 			if index>=0:
 				_lift_pin(index)
-			elif documents.PIN_SPOTS.has(arg):
+			elif documents.spots.has(arg):
 				var count:int=items.markers.size()
-				_pin(documents.PIN_SPOTS[arg])
+				_pin(documents.spots[arg])
 				if items.markers.size()==count: return # Preserve the empty tin notice.
 			else: return
 			documents.draw_marks()
-			var latest:String=shift.state.get("pin","none")
-			hud.message("No pins on the map." if latest=="none" else "Last marker   /   "+Shift.MAP_POINTS[latest],1.8)
+			var latest:=_pin_area()
+			hud.message("No pins on the map." if latest=="none" else "Last marker   /   "+Shift.MAP_POINTS.merged(Documents.TOWN_NAMES)[latest],1.8)
 		"zoom_in": documents.change_zoom(1.25)
 		"zoom_out": documents.change_zoom(0.8)
 		"digit": _digit(arg)
@@ -2268,6 +2394,14 @@ func _digit(digit:String) -> void:
 			return
 		hud.alert_timer = 0
 		items.number = console.digits
+		if open_town:
+			_leave_device()
+			console.exit()
+			modal = ""
+			sound.fx("click")
+			_mouse()
+			shift.act("dial:"+items.number)
+			return
 		director.pair.submit(items.number,shift.time)
 		if equipment_view!="": _leave_device()
 		modal = "call"
@@ -2308,17 +2442,15 @@ func _approach(route:String) -> void:
 	documents.update_approach(shift.state.approach,not shift.options("photo").is_empty())
 	_sync()
 
-func _record_pin() -> void:
-	var area := "none"
-	if not items.markers.is_empty():
-		var point = items.markers.back()
-		var uv := Vector2(point[0],point[1])
-		area = "other"
-		for site in MAP_PIN_AREAS:
-			if MAP_PIN_AREAS[site].has_point(uv):
-				area = site
-				break
-	shift.act("pin:"+area)
+func _record_pin() -> void: shift.act("pin:"+_pin_area())
+
+## Where the last pin stands.
+func _pin_area() -> String:
+	if items.markers.is_empty(): return "none"
+	var point = items.markers.back()
+	for site in documents.areas:
+		if documents.areas[site].has_point(Vector2(point[0],point[1])): return site
+	return "other"
 
 func _lift_pin(index:int) -> void:
 	sound.fx("click")
@@ -2550,6 +2682,9 @@ func _process(dt:float) -> void:
 		return
 	if mode=="ending": sign_off.frame(dt,self)
 	if mode!="play": return
+	if open_town:
+		_night_frame(dt)
+		return
 	if shift.ending!="":
 		_fade_out(dt)
 		return
@@ -2636,6 +2771,36 @@ func _process(dt:float) -> void:
 	if standing_by:
 		hud.hook.text = "B  End standby     X  Skip line" if gamepad else "Esc  End standby     "+hud.keys.skip+"  Skip line"
 	if curtain>0: curtain = maxf(0,curtain-dt*1.4)
+
+## One frame of the night that leaves the station. Nothing in it hurries, waits
+## or watches her: the story moves when she does.
+func _night_frame(dt:float) -> void:
+	if shift.ending!="":
+		host.fade_out(dt)
+		return
+	host.frame(dt)
+	if mode!="play" or shift.ending!="": return
+	autosave += dt
+	silence = maxf(0,silence-dt)
+	if modal=="atlas": field_view.advance(dt)
+	if modal in ["window","peephole"]:
+		lens_time += dt
+		if modal=="peephole": _at_the_glass()
+	if autosave>=45 and not town.travelling:
+		_save("auto")
+		autosave = 0
+	last_ringing = shift.ringing
+	hud.instrument = modal
+	tail_space = .45 if hud.caption_bg.visible else maxf(0,tail_space-dt)
+	if not documents.dragging and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		documents.reserve(62.+2.5*int(prefs.caption_size) if tail_space>0 and documents.active!="" else 0.)
+	_sync(dt)
+	hud.reading = documents.active!="" or modal=="atlas"
+	host.picture(dt)
+	if documents.active=="notes": documents.journal_status(_goal(),clock_text(),shift.history)
+	if documents.active!="": hud.paper_notices(documents)
+	if curtain>0: curtain = maxf(0,curtain-dt*1.4)
+	vignette.set_shader_parameter("fade",maxf(curtain,town.shade))
 
 func _fade_out(dt:float) -> void:
 	if not closing.running:

@@ -34,8 +34,9 @@ const BULB := Vector3(3.6,2.1,.95)			# 100 watts over a door.
 const LOW_BEAM := Vector3(330.,274.,192.)	# One lamp of a county car, for eyes that are used to the dark.
 const AMBER := Vector3(3.2,1.25,.07)		# A flasher on a barricade.
 
-# How many drops near, how many far, how many splashes near and far.
-const DROPS := [2600,4200,900,900]
+# How many drops near, how many far, how many splashes near and far, and how
+# many that only a beam shows.
+const DROPS := [2600,4200,900,900,1500]
 const CELL := .25	# Metres of one cell of the map that holds what lies on top.
 const TIMBER := ["fir_a","fir_b","fir_c","hemlock_a","hemlock_b","hemlock_c","cedar_a","cedar_b","veteran_a","pole_a","pole_b","snag_a"]
 const THICKET := ["sapling_a","sapling_b","sapling_c","alder_b","alder_c","willow_a","willow_c","bramble_a","bramble_b","pole_a","pole_b"]
@@ -63,6 +64,8 @@ func build(at: Node3D, sky := true) -> void:
 	clearing(Vector3.ZERO,Vector2(1000.,1000.),0.,0.,0.)
 	headlights(Vector3.ZERO,Vector3.FORWARD,0.)
 	if sky: _sky()
+	_beam(-1,.62,.42)
+	for k in 2: _beam(-2-k,.70,1.,26.)
 	_finish.call_deferred()
 
 func _exit_tree() -> void:
@@ -93,6 +96,23 @@ func headlights(at: Vector3, way: Vector3, level := 330., apart := 1.24) -> void
 	var w := (place.global_basis*way if here else way).normalized()
 	RenderingServer.global_shader_parameter_set("town_head_at",Vector4(p.x,p.y,p.z,level))
 	RenderingServer.global_shader_parameter_set("town_head_way",Vector4(w.x,w.y,w.z,apart*.5))
+
+## What a beam leaves in the wet air. Wide is the radius of its cone at one metre.
+func _beam(which: int, wide: float, gain := 1., reach := 15.) -> void:
+	var points := PackedVector3Array([Vector3.ZERO,Vector3(0.,0.,1.)])
+	var order := PackedInt32Array()
+	for i in 20:
+		points.append(Vector3(cos(i*TAU/20.)*wide,sin(i*TAU/20.)*wide,1.))
+		order.append_array([0,2+i,2+(i+1)%20,1,2+(i+1)%20,2+i])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_INDEX] = order
+	var cone := ArrayMesh.new()
+	cone.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+	cone.custom_aabb = AABB(Vector3.ONE*-500.,Vector3.ONE*1000.)
+	var it := _add(cone,"Beam",finish("beam",{"which":which,"gain":gain,"reach":reach,"wide":wide,"weather":STORM+"weather.png"},-1))
+	it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _sky() -> void:
 	var ball := SphereMesh.new()
@@ -449,11 +469,11 @@ func _finish() -> void:
 	var corners := PackedVector2Array()
 	var numbers := PackedFloat32Array()
 	var order := PackedInt32Array()
-	for kind in 4:
+	for kind in DROPS.size():
 		for i: int in DROPS[kind]:
 			# Few of them are large.
-			var size := lerpf(2.2,5.4,pow(_rng.randf(),2.2)) if kind<2 else float(kind)
-			var own := [_rng.randf(),_rng.randf(),size,float(mini(kind,2))]
+			var size := lerpf(2.2,5.4,pow(_rng.randf(),2.2)) if kind<2 else (lerpf(1.6,3.4,_rng.randf()) if kind==4 else float(kind))
+			var own := [_rng.randf(),_rng.randf(),size,[0.,1.,2.,2.,3.][kind]]
 			var first := points.size()
 			for corner: Vector2 in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]:
 				points.append(Vector3.ZERO)

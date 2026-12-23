@@ -18,6 +18,9 @@ var night		# The story, or what a tool puts in its place.
 var player		# The operator: player.global_position, player.camera, player.torch.
 var town		# town.gd, which loaded this.
 var environment: Environment	# The air of this place. build() may change it.
+## Somebody else holds the flashlight: where it is and how it points, -z ahead,
+## local to the place and written in every frame. Null puts it back in her hand.
+var light_at: Variant = null
 var ways: Array[Dictionary] = []
 var words := {}
 var _rooms: Array[Dictionary] = []
@@ -92,8 +95,8 @@ func eye() -> Vector3: return to_local(player.camera.global_position)
 ## A box that can be used and does not stand in the way.
 func _soft(parent: Node3D, p: Vector3, size: Vector3, action: String) -> Area3D:
 	var area := Area3D.new()
-	parent.add_child(area)
 	area.position = p
+	parent.add_child(area)
 	area.name = action.capitalize().replace(":"," ") if action else "Zone"
 	area.monitoring = false
 	if action: area.set_meta("action",action)
@@ -113,8 +116,8 @@ func surface(body: CollisionObject3D, kind: String) -> CollisionObject3D:
 ## Uneven ground, or anything else that is walked on as it was modelled.
 func _solid(parent: Node3D, mesh: Mesh, kind := "", pose := Transform3D.IDENTITY) -> StaticBody3D:
 	var body := StaticBody3D.new()
-	parent.add_child(body)
 	body.transform = pose
+	parent.add_child(body)
 	body.name = "Ground"
 	var collision := CollisionShape3D.new()
 	collision.shape = mesh.create_trimesh_shape()
@@ -129,8 +132,14 @@ func _ramp(parent: Node3D, low: Vector3, high: Vector3, width: float, kind := ""
 	var level := Vector3(along.x,0.,along.z)
 	var side := level.normalized().cross(Vector3.UP)
 	var up := side.cross(along).normalized()
-	var body := _hit(parent,(low+high)*.5-up*.1,Vector3(width,.2,along.length()))
-	body.basis = Basis(side,up,-along.normalized())
+	var body := StaticBody3D.new()
+	body.transform = Transform3D(Basis(side,up,-along.normalized()),(low+high)*.5-up*.1)
+	parent.add_child(body)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(width,.2,along.length())
+	collision.shape = shape
+	body.add_child(collision)
 	body.name = "Ramp"
 	if kind: surface(body,kind)
 	return body
@@ -143,6 +152,10 @@ func exit(parent: Node3D, p: Vector3, size: Vector3, way: String, walk := true) 
 	area.name = "Way "+way.replace(WAY," to ").replace(":"," ")
 	ways.append({"id":way,"node":area,"half":size*.5,"walk":walk,"armed":false})
 	return area
+
+## The player is on the way to that place: fetch what lies in its folder meanwhile,
+## so that the black between here and there stays short. For the ride.
+func expect(place_id: String) -> void: town.expect(place_id)
 
 ## The name of a thing on the screen.
 func named(what: String, text: String) -> void: words[what] = text

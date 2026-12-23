@@ -41,6 +41,7 @@ varying vec3 air_mirror;
 varying float air_rough;
 varying float air_thin;		// Share of the light that goes through, for leaves.
 varying vec3 air_film;		// What film or beads send back of it, white paper being 1.
+varying float air_most;		// The most that film can send back, 60 for a road sign.
 varying float air_lift;		// Share that stones and tufts turn towards the lamp.
 varying float air_clear_;	// What the air leaves of it on the way to the eye.
 
@@ -159,6 +160,16 @@ bool air_head(int i, vec3 p, out vec3 l, out vec3 light) {
 	return share>.0004;
 }
 
+// A hand lamp of that year is lost on wet asphalt after four steps. Out here the
+// eye goes where the beam goes, so it carries: at arm's length it is the lamp of
+// the station, and at twelve metres it still shows the way.
+const vec3 AIR_TORCH = vec3(1.,1.13,1.40);	// Whiter than indoors, where the eye has only its light.
+vec3 air_torch(vec3 p) {
+	float d = distance(p,torch_at.xyz);
+	float far = min(d,11.);
+	return torch_falling(p)*AIR_TORCH*((1.1+.50*far*far)*(1.-smoothstep(12.,34.,d)));
+}
+
 // The flashlight goes on where the renderer's lamp ends. There it has no shadow.
 float air_past(vec3 p) {
 	return smoothstep(10.5,13.,distance(p,torch_at.xyz));
@@ -194,6 +205,12 @@ float air_facet(float nh, float a) {
 // eye is off the line. near is one minus the cosine between the two.
 float air_beads(float near, float facing) {
 	return smoothstep(.02,.35,facing)*(1./(1.+near*9000.)+.10/(1.+near*500.));
+}
+
+// What film returns of so much light. A sign that blinds is still one that can
+// be read, so its paint keeps its differences.
+vec3 air_sign(vec3 film, float most, vec3 light) {
+	return film*light/(1.+.62*most*max(light.r,max(light.g,light.b)));
 }
 
 struct AirLit {
@@ -243,12 +260,13 @@ AirLit air_lamps(vec3 p, vec3 n, vec3 v, float rough, vec3 f0, vec4 seen) {
 	if (torch_at.w>0.) {
 		float past = air_past(p);
 		vec3 way = torch_at.xyz-p;
-		if (past>0.) air_add(normalize(way),torch_falling(p)*(past*NIGHT_PI),.02,n,v,ndv,rough,f0,sum);
+		if (past>0.) air_add(normalize(way),air_torch(p)*(past*NIGHT_PI),.02,n,v,ndv,rough,f0,sum);
 		sum.matt += torch_return(p,n)*NIGHT_PI;
 	}
 	sum.matt /= NIGHT_PI;
 	sum.back /= NIGHT_PI;
 	sum.grain /= NIGHT_PI;
+	sum.bead /= NIGHT_PI;
 	sum.gloss = min(sum.gloss,vec3(24.));
 	return sum;
 }
@@ -350,6 +368,7 @@ vec3 air_through(vec3 eye, vec3 p, vec3 seen) {
 		air_rough = ROUGH; \
 		air_thin = THIN; \
 		air_film = vec3(0.); \
+		air_most = 1.; \
 		air_lift = 0.; \
 	} \
 	NORMAL = normalize((VIEW_MATRIX*vec4(N,0.)).xyz); \
@@ -392,8 +411,8 @@ void light() {
 			vec3 f = air_mirror+(1.-air_mirror)*pow(1.-clamp(dot(LIGHT,h),0.,1.),5.);
 			sum += f*(shape*.25*facing/((facing*(1.-k)+k)*(nv*(1.-k)+k)));
 		}
-		sum *= torch_falling(air_point)*(NIGHT_PI*shade*air_clear_*air_clear_);
-		sum += air_film*torch_falling(air_point)*(shade*air_beads(1.-dot(LIGHT,VIEW),facing)*air_clear_*air_clear_);
+		vec3 falls = air_torch(air_point)*(shade*air_clear_*air_clear_);
+		sum = sum*falls*NIGHT_PI+air_sign(air_film,air_most,falls*air_beads(1.-dot(LIGHT,VIEW),facing));
 		// The eye that gained in the dark gains here as well.
 		sum *= 1.+AIR_EYES*exp(-9.*max(sum.g,max(sum.r,sum.b))-3.1*max(air_seen.g,max(air_seen.r,air_seen.b)));
 		// This renderer adds a lamp with shadows after it has turned the light into
