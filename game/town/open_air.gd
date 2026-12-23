@@ -297,6 +297,26 @@ func stand_along(road_: Road, piece: Node3D, from: float, to: float, seed_: int)
 			var away := (foot-road_.at((from+to)*.5).origin).normalized()
 			_plate(parts,TIMBER[_rng.randi()%TIMBER.size()],foot+Vector3(away.x,0.,away.z)*(14.*_rng.randf()),_rng.randf_range(.8,1.2),.25)
 	_plant(piece,parts)
+	for side: float in [-1.,1.]:
+		var line := []
+		for k in 4:
+			var foot := road_.beside(lerpf(from,to,k/3.),side*21.5)
+			var level: Vector3 = road_.at(lerpf(from,to,k/3.)).basis.x*side
+			line.append(foot+Vector3(level.x,0.,level.z).normalized()*15.)
+		_thicket(piece,line,from)
+
+## The dark behind the last trees.
+func _thicket(parent: Node3D, line: Array, from := 0., tall := 13.) -> void:
+	var sheet := _Sheet.new()
+	var d := from
+	var up := PackedVector2Array()
+	for i in line.size():
+		if i>0: d += line[i].distance_to(line[i-1])
+		for h: float in [-1.5,tall*1.6]:
+			sheet.point(line[i]+Vector3.UP*h,Vector2(d,0.),Vector3.RIGHT,Color(tall/20.,0.,0.))
+			up.append(Vector2(0.,h))
+	sheet.grid(2,line.size())
+	_add(sheet.commit(up),"Thicket",finish("thicket",{"weather":AIR+"noise.png"}),Vector3.ZERO,parent).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _free(road_: Road, d: float, side: float, out: float) -> bool:
 	for spot in road_.spots:
@@ -314,6 +334,12 @@ func _stand(parent: Node3D, line: Array, depth: float, kinds: Array, density: fl
 			var back := pow(_rng.randf(),.8)*depth
 			_plate(parts,kinds[_rng.randi()%kinds.size()],a+along*_rng.randf()+left*back,size*_rng.randf_range(.78,1.16),open*lerpf(1.,.35,back/depth))
 	_plant(parent,parts)
+	if depth<8.: return
+	var behind := []
+	for i in line.size():
+		var way: Vector3 = line[mini(line.size()-1,i+1)]-line[maxi(0,i-1)]
+		behind.append(line[i]+Vector3(way.z,0.,-way.x).normalized()*(depth+2.))
+	_thicket(parent,behind)
 
 func _plant(parent: Node3D, parts: Dictionary) -> void:
 	for sheet: String in parts:
@@ -330,6 +356,7 @@ func _plant(parent: Node3D, parts: Dictionary) -> void:
 		box.size.y += 28.
 		mesh.custom_aabb = box
 		var it := _add(mesh,"Timber",finish("timber",{"plates":STORM+"land_%s.webp" % sheet}),Vector3.ZERO,parent)
+		it.material_override.next_pass = finish("timber_rim",{"plates":STORM+"land_%s.webp" % sheet},-12)
 		it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _plate(parts: Dictionary, label: String, foot: Vector3, scale_: float, open: float) -> void:
@@ -388,12 +415,12 @@ func pole(at: Vector3, turn := 0., lamp_ := -1, colour := SODIUM, tall := 8.4, r
 
 ## Wires from one pole to the next, four of them.
 func wires(poles: Array, sag := .55) -> void:
+	var lines := []
 	for i in poles.size()-1:
 		for x: float in [-1.08,-.42,.42,1.08]:
-			var a: Node3D = poles[i]
-			var b: Node3D = poles[i+1]
 			var tall := Vector3(x,8.4-.36,.14)
-			wire(a.transform*tall,b.transform*tall,sag)
+			lines.append([poles[i].transform*tall,poles[i+1].transform*tall,sag])
+	_wires(lines,.012,self)
 
 ## Posts and three wires through these points, one post at each.
 func fence(points: Array) -> Node3D:
@@ -447,17 +474,26 @@ func _process(_dt: float) -> void:
 		place.lamp_level(k,1. if fmod(Time.get_ticks_msec()*.001+k*.37,1.1)<.4 else 0.)
 
 ## A wire between two points that hangs sag metres low.
-func wire(a: Vector3, b: Vector3, sag := .5, width := .012) -> void:
+func wire(a: Vector3, b: Vector3, sag := .5, width := .012) -> void: _wires([[a,b,sag]],width,self)
+
+## Any number of them in one mesh: [from, to, sag].
+func _wires(lines: Array, width: float, parent: Node3D) -> void:
+	if lines.is_empty(): return
 	var sheet := _Sheet.new()
-	var steps := clampi(int(a.distance_to(b)*.7),6,40)
-	for i in steps+1:
-		var t := float(i)/steps
-		var slope := (b-a)-Vector3.UP*(4.*sag*(1.-2.*t))
-		for side in 2: sheet.point(a.lerp(b,t)-Vector3.UP*(4.*sag*t*(1.-t)),Vector2(t,side),Vector3.RIGHT,Color.WHITE,slope.normalized())
-	sheet.grid(2,steps+1)
+	for line: Array in lines:
+		var a: Vector3 = line[0]
+		var b: Vector3 = line[1]
+		var sag: float = line[2]
+		var steps := clampi(int(a.distance_to(b)*.7),4,40)
+		var first := sheet.at.size()
+		for i in steps+1:
+			var t := float(i)/steps
+			var slope := (b-a)-Vector3.UP*(4.*sag*(1.-2.*t))
+			for side in 2: sheet.point(a.lerp(b,t)-Vector3.UP*(4.*sag*t*(1.-t)),Vector2(t,side),Vector3.RIGHT,Color.WHITE,slope.normalized())
+		sheet.grid(2,steps+1,first)
 	var mesh := sheet.commit()
 	mesh.custom_aabb = mesh.get_aabb().grow(.3)
-	_add(mesh,"Wire",finish("wire",{"width":width},-6)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_add(mesh,"Wire",finish("wire",{"width":width},-6),Vector3.ZERO,parent).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 # Rain. -----------------------------------------------------------------------
 
@@ -579,13 +615,13 @@ class _Sheet:
 		way.append_array([way_.x,way_.y,way_.z,1.])
 		colour.append(colour_)
 
-	func grid(wide: int, tall: int) -> void:
+	func grid(wide: int, tall: int, first := 0) -> void:
 		for j in tall-1:
 			for i in wide-1:
-				var a := j*wide+i
+				var a := first+j*wide+i
 				for n: int in [a,a+1,a+wide,a+1,a+wide+1,a+wide]: order.append(n)
 
-	func commit() -> ArrayMesh:
+	func commit(second := PackedVector2Array()) -> ArrayMesh:
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = at
@@ -594,6 +630,7 @@ class _Sheet:
 		arrays[Mesh.ARRAY_TEX_UV] = uv
 		arrays[Mesh.ARRAY_COLOR] = colour
 		arrays[Mesh.ARRAY_INDEX] = order
+		if second: arrays[Mesh.ARRAY_TEX_UV2] = second
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 		return mesh
