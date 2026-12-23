@@ -127,9 +127,9 @@ func _glow(key: String, tint: String, energy: float) -> void:
 
 func _at(parent: Node3D, p: Vector3, yaw := 0.0, movable := false) -> Node3D:
 	var node := Node3D.new()
-	parent.add_child(node)
 	node.position = p
 	node.rotation.y = deg_to_rad(yaw)
+	parent.add_child(node)
 	if movable:
 		node.set_meta("movable", true)
 	return node
@@ -304,8 +304,10 @@ func _shade(parent: Node3D, p: Vector3, size: Vector2, wall := false, bar := fal
 
 func _hit(parent: Node3D, p: Vector3, size: Vector3, action: String = "") -> StaticBody3D:
 	var body := StaticBody3D.new()
-	parent.add_child(body)
+	# Physics takes the place it has on entering the tree. Moved there later, it
+	# would stand in the middle of its parent for one tick.
 	body.position = p
+	parent.add_child(body)
 	body.name = action.capitalize() if action else "Structure"
 	if action:
 		body.set_meta("action",action)

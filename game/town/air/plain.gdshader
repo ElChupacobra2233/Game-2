@@ -41,7 +41,8 @@ void fragment() {
 	float dull = air_dull(w.rough,n);
 	vec3 light = air_surface(air_point,n,v,w.paint,dull,metal,COLOR.a,seen)+paint*glow;
 	vec3 back = w.paint*film*(1.-.3*w.runs);
-	if (film>0.) light += back*air_lamps(air_point,flat_,v,1.,vec3(0.),seen).bead/NIGHT_PI;
+	if (film>0.) light += air_sign(back,film,air_lamps(air_point,flat_,v,1.,vec3(0.),seen).bead);
 	AIR_HAND(n,light,w.paint*(1.-metal),mix(vec3(.04),w.paint,metal),dull,0.)
 	air_film = back;
+	air_most = max(1.,film);
 }

@@ -17,8 +17,11 @@ vec4 air_meet(vec3 p, vec3 ray, vec3 eye, mat4 lens, mat4 back, float luck) {
 		last = at;
 		vec4 hit = back*vec4(at*2.-1.,textureLod(deep,at,0.).r*2.-1.,1.);
 		vec3 there = hit.xyz/hit.w;
-		float off = distance(eye,q)-distance(eye,there);
-		if (off>.015 && off<.25+.6*(t-before) && there.y>p.y+.004) {
+		float stands = distance(eye,there);
+		float off = distance(eye,q)-stands;
+		float was = distance(eye,p+ray*before);
+		// It stands between the last step and this one, or the ray went by behind it.
+		if (off>.015 && stands>was-.06-.03*was && there.y>p.y+.004) {
 			// Between the last two steps. Halve them until it is found.
 			float a = before;
 			float b = t*(1.+.35*luck);

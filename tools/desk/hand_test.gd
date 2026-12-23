@@ -155,6 +155,8 @@ func grip_contact() -> void:
 		verify(mat.get_shader_parameter("clasp")==.0,id+" no ghost on the returned telephone")
 
 func run() -> void:
+	# A receiver is held at a place in the picture, and headless runs start with a square one.
+	root.size = View.RESOLUTION
 	camera = Camera3D.new()
 	camera.position = Vector3(0,1.51,1.24)
 	root.add_child(camera)

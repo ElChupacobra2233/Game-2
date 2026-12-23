@@ -160,6 +160,8 @@ func probe(state: Dictionary, side: String, eye: Vector3, target: Vector3, label
 	verify(peak<limit*1.45,name_+" transient stretch under load")
 
 func run() -> void:
+	# A receiver is held at a place in the picture, and headless runs start with a square one.
+	root.size = View.RESOLUTION
 	guide = preload("res://desk/lead_paths.png").get_image()
 	camera = Camera3D.new()
 	root.add_child(camera)
