@@ -204,8 +204,9 @@ func carry(handle: int, at: Vector3) -> void: town.carry(handle,to_global(at))
 func voice(scene: String, at: Vector3, channel: String) -> void: town.voice(scene,to_global(at),channel)
 
 ## From now on everything that is said through this channel comes from here:
-## local, door, loudspeaker, intercom, phone. Without it a voice is close.
-func mouth(channel: String, at: Vector3) -> void: town.mouth(channel,to_global(at))
+## local, door, loudspeaker, intercom, phone. Without it a voice is close, and it is
+## again after Vector3.INF.
+func mouth(channel: String, at: Vector3) -> void: town.mouth(channel,at if at==Vector3.INF else to_global(at))
 
 # Lamps of outdoor finishes. --------------------------------------------------
 

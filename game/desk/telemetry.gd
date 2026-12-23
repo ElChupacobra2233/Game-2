@@ -64,6 +64,7 @@ var _needle_head := 9.1
 var _needle_trend := 0.
 var _battery := false
 var _fault := false
+var _dead := false	# In the new night nobody asks it anything. No glass and no lamp is lit.
 var _first := true
 var _board_basis := Basis(Vector3.RIGHT,TILT)
 
@@ -146,6 +147,7 @@ func _glasses() -> void:
 
 ## A cold lamp shows the colour of its own cap.
 func _lamp(key: String, color: Color) -> void:
+	if _dead: color = COLD
 	if _lamps.get(key,null)==color:
 		return
 	_lamps[key] = color
@@ -162,8 +164,9 @@ func sync(state: Dictionary) -> void:
 	var trend := clampf(float(data.get("trend",0.)),-.5,.5)
 	var battery: bool = data.get("battery",not state.get("power",true))
 	var fault: bool = data.get("fault",false)
+	var dead := state.has("place")
 	# While focused, the input device can change the legend between readings.
-	if not _focused and not _first and chapter==_chapter and gate==_gate and \
+	if not _focused and not _first and dead==_dead and chapter==_chapter and gate==_gate and \
 			head==_head and trend==_trend and battery==_battery and fault==_fault:
 		return
 	_chapter = chapter
@@ -172,11 +175,12 @@ func sync(state: Dictionary) -> void:
 	_gate = gate
 	_head = head
 	_trend = trend
-	if _first or battery!=_battery:
+	if _first or battery!=_battery or dead!=_dead:
 		_battery = battery
+		_dead = dead
 		_lamps.clear()
 		for display in [_ticker,_head_display,_rate_display]:
-			display.set_shader_parameter("brightness",.82 if battery else 1.)
+			display.set_shader_parameter("brightness",0. if dead else .82 if battery else 1.)
 	_fault = fault
 	_head_display.write("%05.2f"%_head)
 	_rate_display.write("%+.2f"%_trend)

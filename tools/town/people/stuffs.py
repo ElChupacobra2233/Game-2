@@ -78,7 +78,7 @@ def threads(count, length, width, bend, seed, along=None, spread=.12):
     return ndimage.gaussian_filter(high, .6, mode='wrap'), ndimage.gaussian_filter(tone, .5, mode='wrap')
 
 
-def save(name, high, tone, gain, rough, dark=.45):
+def save(name, high, tone, gain, rough, dark=.45, dye=(1., 1., 1.)):
     gy, gx = np.gradient(np.pad(high, 2, mode='wrap'))
     gx, gy = gx[2:-2, 2:-2] * gain, gy[2:-2, 2:-2] * gain
     slope = np.stack([-gx, gy], -1)
@@ -87,7 +87,7 @@ def save(name, high, tone, gain, rough, dark=.45):
     sunk = np.clip(1 - 2.2 * np.maximum(ndimage.gaussian_filter(high, 6, mode='wrap') - high, 0), .25, 1)
     shade = (1 - dark + dark * tone)
     rgba = lambda *c: (np.clip(np.stack(np.broadcast_arrays(*c), -1), 0, 1) * 255 + .5).astype('u1')
-    Image.fromarray(rgba(shade, shade, shade, rough + .15 * (tone - .5)), 'RGBA').save(OUT / (name + '.webp'), quality=92, method=4, exact=True)
+    Image.fromarray(rgba(shade * dye[0], shade * dye[1], shade * dye[2], rough + .15 * (tone - .5)), 'RGBA').save(OUT / (name + '.webp'), quality=92, method=4, exact=True)
     Image.fromarray(rgba(.5 + .5 * slope[..., 0], .5 + .5 * slope[..., 1], sunk, even(high)), 'RGBA').save(OUT / (name + '_relief.webp'), quality=94, method=4, exact=True)
     for f in (name + '.webp', name + '_relief.webp'):
         side = OUT / (f + '.import')
@@ -120,6 +120,23 @@ def make(want):
         hi = hi * np.where(over, thick[0][a], thick[1][b])
         tone = np.where(over, rng.uniform(.3, 1, k)[a], rng.uniform(.3, 1, k)[b])
         save('weave', ndimage.gaussian_filter(hi, .5, mode='wrap'), tone, 1.6, .88, .07)
+    if go('wool'):                          # a gray blanket: twill of thick mixed yarn, with its nap raised. 56 threads to a tile
+        y, x = np.mgrid[:N, :N] / N
+        rng = np.random.default_rng(12)
+        k = 56
+        n = lambda s_, a: ndimage.gaussian_filter(rng.standard_normal((N, N)), s_, mode='wrap') * s_ * 3.5 * a
+        x, y = x + n(9, .0016), y + n(9, .0016)
+        a, b = np.floor(x * k).astype(int) % k, np.floor(y * k).astype(int) % k
+        u, v = (x * k) % 1 - .5, (y * k) % 1 - .5
+        turn_ = (a + b) % 4
+        warp = turn_ < 2
+        part = np.where(warp, (y * k + a) % 4, (x * k + b + 2) % 4)          # how far along the float over two threads
+        bow = np.sin(np.pi * np.clip(part / 2, 0, 1)) ** .6
+        hi = np.where(warp, 1 - (2 * u) ** 2 * .7, 1 - (2 * v) ** 2 * .7) * (.55 + .45 * bow)
+        own = np.where(warp, rng.uniform(.25, .9, k)[a], rng.uniform(.25, .9, k)[b]) + n(2.2, .16) + n(14, .10)
+        h, t = threads(5200, 30, .7, 1.1, 14)
+        hi = ndimage.gaussian_filter(hi, 1.1, mode='wrap') * .62 + h * .55
+        save('wool', hi, np.clip(own * .42 + .22 * t + .52 * even(hi) ** 1.3, 0, 1), 2.2, .96, .55, dye=(.517, .521, .512))
     if go('crease'):                        # what stays in cloth that has been worn wet: ridges between flat places
         fx, fy = np.meshgrid(np.fft.fftfreq(N) * N, np.fft.fftfreq(N) * N)
         rng = np.random.default_rng(21)

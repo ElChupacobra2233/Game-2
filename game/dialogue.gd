@@ -108,6 +108,8 @@ func refresh_caption() -> void:
 	if current.is_empty(): return
 	_caption_phase = _phase()
 	var who:String = speaker_name.call(current.speaker) if speaker_name.is_valid() else current.speaker
+	# Somebody who has lost his name still speaks. Only what nobody says is a sound.
+	var spoken:bool = current.speaker!=""
 	var body:String = current.text
 	if current.id in PENCIL and _caption_phase < 3:
 		# These are sound captions even when dialogue captions are off.
@@ -116,11 +118,13 @@ func refresh_caption() -> void:
 		body = body.get_slice(" • ",0) + " • " + stage + "]"
 	if current.id in REAR_LATCH and _caption_phase == 1:
 		who = ""
+		spoken = false
 		body = "[Metal scrapes. Two clicks.]"
 	if current.id == VISITOR:
 		var lines := body.split(". ",false,1)
 		if _caption_phase == 1 or (_caption_phase == 2 and not prefs.subtitles):
 			who = ""
+			spoken = false
 			body = "[Chair creaks at the desk.]" if not prefs.subtitles else "[A chair creaks.]"
 		elif lines.size()==2:
 			who = "Through the door" if _caption_phase==0 else "At the desk"
@@ -128,8 +132,9 @@ func refresh_caption() -> void:
 	if current.id == OUTSIDE and not prefs.subtitles:
 		# Where it comes from matters as much as what it says.
 		who = ""
+		spoken = false
 		body = "[A whisper at the front door.]"
-	hud.caption(who,body if prefs.subtitles or who.is_empty() else "",prefs.caption_size)
+	hud.caption(who,body if prefs.subtitles or not spoken else "",prefs.caption_size)
 
 func skip() -> void:
 	if current.is_empty():

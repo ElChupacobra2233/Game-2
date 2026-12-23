@@ -80,7 +80,12 @@ func level_all(value: Vector4) -> void:
 ## beside the model, or the path of one from somewhere else.
 func dress(root: Node3D, name := "set") -> void:
 	var table := name if name.begins_with("res://") else folder+"/"+name+".gd"
-	var finish: Dictionary = (load(table) as GDScript).get_script_constant_map().FINISH
+	var told := (load(table) as GDScript).get_script_constant_map()
+	var finish: Dictionary = told.FINISH
+	if name=="set" and told.has("MODEL"):
+		for state_ in _states:
+			if _states[state_].numbers.get("MODEL",told.MODEL)!=told.MODEL:
+				push_warning("The light \""+state_+"\" in "+folder+" was traced for another model: run tools/kit/light.py")
 	for node: MeshInstance3D in _meshes(root):
 		node.layers = LAYER
 		var still := String(node.name).begins_with("still")

@@ -6,6 +6,7 @@
 #else
 #define ROOM_OWN_VERTEX
 #include "res://world/room_light.gdshaderinc"
+#include "res://desk/lamp_beside.gdshaderinc"
 #endif
 
 uniform sampler2D fibers : filter_linear_mipmap,repeat_enable;
@@ -138,7 +139,13 @@ void fragment() {
 	ALBEDO = vec3(0.);
 	ROUGHNESS = rough;
 #else
-	ROOM_SURFACE(room_linear(clamp(ALBEDO,vec3(0.),vec3(1.))),rough,0.,1.,vec3(0.))
+	vec3 cloth = room_linear(clamp(ALBEDO,vec3(0.),vec3(1.)));
+	vec3 lamp = vec3(0.);
+	if (beside>0.) {
+		vec3 n = normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
+		lamp = cloth*beside_light(room_position,n,n,INV_VIEW_MATRIX[0].xyz);
+	}
+	ROOM_SURFACE(cloth,rough,0.,1.,lamp)
 #endif
 }
 #ifdef WRITING_HALL

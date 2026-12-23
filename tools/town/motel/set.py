@@ -20,13 +20,13 @@ ALCOVE, BATH = (-.40, 0, 1.14, 2.03), (1.64, 0, .66, 2.00)
 SPLIT = 1.30						# Alcove west of it, bathroom east.
 VALVE = .700						# Outlet of a bottle over its foot.
 OLD, NEW, STAND = (.95, .062, -3.52), (1.20, 0, -3.18), .062
-AMOS, WOMAN = (.0, .55, -4.85), (.16, .455, -3.77)
+AMOS, WOMAN = (.25, .55, -4.85), (.16, .455, -3.77)
 STAND_AT = (-.595, -3.555)				# The night stand, on the side of his head.
-shop = Shop("motel")
+shop = Shop("motel", density=72.)		# The shadows here are soft; finer light would only cost memory.
 
 shop.stock("painted", laid("plaster", (2.4, 2.4), tint=(.90, .97, .88), worn="b9b1a0"))
 shop.stock("bath_wall", laid("plaster", (2.4, 2.4), tint=(.95, 1.05, 1.02), worn="b9b1a0", rough=.7))
-shop.stock("carpet", laid("carpet", (.90, .90), tint=(1.30, 1.65, 2.30), worn="94866a", sheen=.25))
+shop.stock("carpet", laid("carpet", (.90, .90), tint=(1.50, 1.58, 1.60), worn="94866a", sheen=.25))
 shop.stock("panelling", laid("panelling", (1.22, 2.44), tint=(1.25, 1.50, 1.85), worn="8a6a45"))
 shop.stock("trim", laid("woodpaint", (.60, 2.40), by="uv", tint=(.78, .74, .62), worn="8a6a45"))
 shop.stock("drape", laid("curtain", (.60, .60), by="uv", tint=(.92, .86, .74), thin=.14, sheen=.2))
@@ -40,6 +40,7 @@ shop.stock("pilot", glow("ff8a3a", 0, .42))
 shop.stock("tube_dark", part("0d100f", .09, 0., "plastic"))
 shop.stock("silvered", part("8d9490", .09, 1., "metal"))
 shop.stock("frosted", glass((.90, .88, .80), .35, .20))
+shop.stock("tumbler", glass((.985, .99, .985), .03, .05))
 shop.stock("film", glass((.72, .70, .66), .05, .0))
 
 
@@ -84,8 +85,13 @@ def shell():
         side(fx, stock, 90, (x, 0, P1), P1-N, y0, y1)
         side(fx, stock, -90, (W1, 0, N), P1-N, y0, y1)
         side(fx, stock, 180, (W1, 0, P1), W1-x, y0, y1, [(W1-BATH[0]-BATH[2], 0, BATH[2], BATH[3])])
-    fx.add("carpet", quad((W0, 0, .08), (W1-W0, 0, 0), (0, 0, P1-.0-.08)), quad((W0, 0, P1), (SPLIT-W0, 0, 0), (0, 0, N-P1)))
-    fx.add("vinyl", quad((x, .002, P1), (W1-x, 0, 0), (0, 0, N-P1)))
+    # Wet soles and the light from the alcove lie on the carpet: it gets twice the light pixels.
+    shop.fixture("floor", density=144.).add("carpet", quad((W0, 0, .08), (W1-W0, 0, 0), (0, 0, P1-.0-.08)), quad((W0, 0, P1), (SPLIT-W0, 0, 0), (0, 0, N-P1)))
+    # Black and white, seen through a door that is half shut: too little for a finish of its own.
+    fx.add("seal", quad((x, .001, P1), (W1-x, 0, 0), (0, 0, N-P1)))
+    a, b = (W1-x)/5, (N-P1)/5
+    for i in range(5):
+        for j in range(5): fx.add("tile_black" if (i+j) % 2 else "tile_white", quad((x+a*i+.0007, .002, P1+b*j-.0007), (a-.0014, 0, 0), (0, 0, b+.0014)))
     fx.add("ceiling", quad((W0, H, N), (W1-W0, 0, 0), (0, 0, S-N)))
     t = shop.fixture("trim", corner=.9)
     skirt = [(0, 0), (.014, 0), (.014, .078), (.009, .092), (0, .094)]
@@ -229,21 +235,43 @@ def chair():
         fx.add("varnish", m.warp(bend).move(0, y, .200+(y-.43)*.087))
     # Wet, once nobody sits there any more.
     w = shop.fixture("chair_wet", states="gone")
-    f = lumps(77, .09)
-    def pool(cx, cz, rx, rz, y, seed, dome=.0016):
-        a = np.linspace(0, 2*pi, 41)[:-1]
-        r = 1+.16*np.sin(3*a+seed)+.09*np.sin(5*a+2*seed)+.05*np.sin(9*a)
-        k = np.linspace(0, 1, 6)
-        p = np.stack([np.stack([cx+rx*r*q*np.cos(a), np.full(len(a), y+dome*(1-q**4)), cz+rz*r*q*np.sin(a)], 1) for q in k])
+    def pool(cx, cz, rx, rz, y, low, high, dome=.0022, rim=.0045):
+        """Water on a board: a round edge as it keeps by itself, and never quite level, so that a
+        lamp breaks in it wherever one stands. low, high: the edges of the board in x and z."""
+        a = np.linspace(0, 2*pi, 73)[:-1]
+        r = 1+.17*np.sin(3*a+1)+.10*np.sin(5*a+2)+.06*np.sin(9*a)+.03*np.sin(14*a+1)
+        for k, (c, s_) in enumerate(((cx, rx*np.cos(a)), (cz, rz*np.sin(a)))):
+            r = np.minimum(r, np.where(s_ > 0, high[k]-c, c-low[k])/np.maximum(np.abs(s_), 1e-6))
+        thin = rim/((rx+rz)/2)
+        q = np.r_[0, .14, .28, .42, .56, .70, .84, 1-thin*np.array([1, .70, .42, .20, .05, 0])]
+        tall = dome*np.sqrt(1-np.clip((q-1+thin)/thin, 0, 1)**2)
+        p = np.stack([np.stack([cx+rx*r*k*np.cos(a), np.full(len(a), y+t), cz+rz*r*k*np.sin(a)], 1) for k, t in zip(q, tall)])
+        m = grid(p, closed=(False, True)); m.n[:len(a)] = [0, 1, 0]
+        n = np.where(m.n[:, 1:2] < 0, -m.n, m.n)
+        x, z = m.p[:, 0], m.p[:, 2]
+        n = n+.075*np.stack([np.sin(x*118+2*np.sin(z*61))+.7*np.sin(z*83+1), 0*x, np.sin(z*131+2*np.sin(x*57)+2)+.7*np.sin(x*77)], 1)
+        n /= np.linalg.norm(n, axis=1, keepdims=True)
+        return Mesh(m.p, n, m.t, m.e, m.uv, m.tone), lambda x, z: np.hypot((x-cx)/rx, (z-cz)/rz)/np.interp(np.arctan2((z-cz)/rz, (x-cx)/rx) % (2*pi), a, r)
+    seat, inside = pool(.125, -3.800, .170, .150, h+.0004, (-.044, -3.969), (.364, -3.570))
+    w.add("film", seat)
+    # Drops beside it, on the upper rail of the back and at the front edge, about to fall.
+    rng = np.random.default_rng(1052)
+    def drop(x, y, z, r):
+        a = np.linspace(0, 2*pi, 11)[:-1]+rng.random()
+        long = 1+.35*rng.random()*np.cos(a-rng.random()*6)
+        q = np.array([0, .45, .78, .95, 1.])
+        p = np.stack([np.stack([x+r*long*k*np.cos(a), np.full(len(a), y+.42*r*np.sqrt(1-k*k)), z+r*long*k*np.sin(a)], 1) for k in q])
         m = grid(p, closed=(False, True)); m.n[:len(a)] = [0, 1, 0]
         return Mesh(m.p, np.where(m.n[:, 1:2] < 0, -m.n, m.n), m.t, m.e, m.uv, m.tone)
-    w.add("film", pool(.16, -3.76, .165, .150, h+.0006, 1.), pool(.20, -3.70, .21, .17, .0045, 2.6, .0030), pool(.02, -3.52, .06, .05, .0045, .4, .002))
+    for x, z, r in zip(rng.uniform(-.036, .356, 110), rng.uniform(-3.962, -3.585, 110), .0016+.0062*rng.random(110)**2.5):
+        if inside(x, z) > 1.03+r/.14: w.add("water", drop(x, h+.0003, z, r))
+    for x in (.045, .118, .131, .205, .262): w.add("water", drop(x, .795+.0525+.0002, -3.77+.200+(.795-.43)*.087+.030*(1-((x-.16)/.19)**2), rng.uniform(.0022, .0042)))
     for x, z in ((.02, -3.60), (.31, -3.93)): w.add("water", tube([(x, h-.028, z), (x+.001, h-.036, z), (x, h-.044, z)], [.0016, .0030, .0004], [.0016, .0030, .0004], 8))
 
 
 def cylinder(fx):
     """An oxygen cylinder, 184 mm across, its foot at the origin, its outlet towards +Z."""
-    fx.add("bottle_green", lathe([(0, .012), (.060, .008), (.086, 0, .006), (.092, .010, .004), (.092, .26), (.092, .515, .02), (.080, .565, .03), (.040, .600, .01), (.024, .606, .002), (0, .606)], 36, .003, 1).shade(lambda p: 1+.05*lumps(3, .2)(p)))
+    fx.add("bottle_green", lathe([(0, .012), (.060, .008), (.086, 0, .006), (.092, .010, .004), (.092, .26), (.092, .515, .02), (.080, .565, .03), (.040, .600, .01), (.024, .606, .002), (0, .606)], 36, .003, 1).kept(.82).shade(lambda p: 1+.05*lumps(3, .2)(p)))
     fx.add("steel", lathe([(.030, .598), (.034, .600, .002), (.034, .622, .002), (.024, .626), (0, .626)], 28))
     fx.add("brass", lathe([(.020, .622), (.021, .640, .002), (.017, .648), (.017, .738, .002), (.012, .744), (0, .744)], 22))
     fx.add("brass", lathe([(.0145, 0), (.0145, .022), (.0125, .023), (.0125, .046, .001), (0, .046)], 20, axis="z").move(0, VALVE, .008))
@@ -290,8 +318,8 @@ def oxygen():
     nut = shop.fixture("collar", at=(0, 0, .018), moves=True, casts=False, parent="regulator", states="night")
     nut.add("brass", lathe([(.0110, -.014), (.0195, -.013), (.0195, .012), (.0170, .015), (.0075, .015)], 6, .0010, axis="z").kept(.4))
     n = shop.fixture("needle", at=(0, .092, .078), moves=True, casts=False, parent="regulator", states="night")
-    n.add("enamel_black", plate([(-.0007, .017), (.0007, .017), (.0013, -.006), (-.0013, -.006)], .0005).move(0, 0, .0046).turn("x", -38), lathe([(0, 0), (.0024, 0), (.0024, .0016), (0, .002)], 10, axis="z").move(0, 0, .0042).turn("x", -38))
-    w = shop.fixture("wrench", at=(OLD[0]+.098, .560, OLD[2]+.030), yaw=68, moves=True, casts=False)
+    n.add("enamel_black", plate([(-.0006, .0195), (.0006, .0195), (.0017, -.007), (-.0017, -.007)], .0005).move(0, 0, .0046).turn("x", -38), lathe([(0, 0), (.0024, 0), (.0024, .0016), (0, .002)], 10, axis="z").move(0, 0, .0042).turn("x", -38))
+    w = shop.fixture("wrench", at=(OLD[0]+.098, .560, OLD[2]+.030), yaw=68, moves=True, casts=False, states="night")
     shape = [(-.115, -.0085), (.060, -.0100), (.082, -.026), (.112, -.026), (.114, -.0170), (.092, -.0150), (.092, .0150), (.114, .0170), (.112, .026), (.082, .026), (.060, .0100), (-.115, .0085), (-.122, 0)]
     w.add("nickel", plate(shape, .0075, .0018).turn("z", -90))
     w.add("nickel", tube([(.006*cos(a), .118+.010*sin(a), 0) for a in np.linspace(0, 2*pi, 15)[:-1]], .0010, .0010, 5, closed=True), tube([(0, .127, 0), (-.012, .160, .004), (-.030, .185, .006)], .0015, .0015, 5))
@@ -310,18 +338,28 @@ def night_stand():
     t = shop.fixture("bedside", at=(STAND_AT[0], top, STAND_AT[1]), corner=.05)
     t.add("print", papers.card("pad", curl=.006).turn("x", -90).turn("y", -10).move(-.122, .0065, .085))
     t.add("paper", box(.100, .0058, .150, .0006).turn("y", -10).move(-.122, .0030, .085))
-    t.add("print", papers.card("number").turn("x", -90).turn("y", 4).move(.150, .0010, .145))
     # A tumbler, half full, and what he takes at night.
-    t.add("glass", lathe([(0, .002), (.028, .002, .002), (.034, .100)], 28, .001), lathe([(.031, .100), (.026, .008), (0, .007)], 28, .001))
-    t.parts["glass"] = [m.move(.155, 0, -.095) if i < 2 else m for i, m in enumerate(t.parts["glass"])]
+    t.add("tumbler", lathe([(0, .002), (.028, .002, .002), (.034, .100)], 28, .001).move(.155, 0, -.095))
+    t.add("clear", tube([(.0332*cos(a)+.155, .1004, .0332*sin(a)-.095) for a in np.linspace(0, 2*pi, 29)[:-1]], .0008, .0008, 5, closed=True), tube([(.0272*cos(a)+.155, .0016, .0272*sin(a)-.095) for a in np.linspace(0, 2*pi, 29)[:-1]], .0007, .0011, 5, closed=True))
+    t.add("tumbler", lathe([(0, .0062), (.0270, .0062)], 28, .0004).move(.155, 0, -.095))
     t.add("water", lathe([(0, .058), (.0290, .058)], 28, .0004).move(.155, 0, -.095))
     for x, z, s in ((.070, -.120, 1.), (.105, -.060, .86)):
         t.add("bakelite", lathe([(0, 0), (.0165*s, 0, .002), (.0165*s, .050*s, .001), (0, .050*s)], 24).move(x, 0, z))
-        t.add("enamel_white", lathe([(0, .049*s), (.0185*s, .049*s, .001), (.0185*s, .064*s, .002), (0, .065*s)], 24).kept(.3).move(x, 0, z))
+        t.add("ivory", lathe([(0, .049*s), (.0185*s, .049*s, .001), (.0185*s, .064*s, .002), (0, .065*s)], 24).move(x, 0, z))
         t.add("print", sheet(lambda u, v, s=s: (.0168*s*np.sin((u-.5)*3.6), .006+.036*s*v, .0168*s*np.cos((u-.5)*3.6)), 10, 1, papers.cell("pills"), back=False).turn("y", 20).move(x, 0, z))
-    # Spectacles, folded.
-    for k in (-1, 1): t.add("steel", tube([(.021*cos(a)+k*.026, .004+.0140*sin(a)*.2, .015*sin(a)) for a in np.linspace(0, 2*pi, 19)[:-1]], .0009, .0009, 5, closed=True).move(.02, 0, .135))
-    t.add("steel", tube([(-.007, .005, 0), (0, .009, -.002), (.007, .005, 0)], .0009, .0009, 5).move(.02, 0, .135))
+    # Spectacles of thin dark wire, folded: the temples lie crossed underneath, the lenses look up.
+    lay = lambda m: m.turn("x", -5).turn("y", 11).move(.022, .0002, .134)
+    glass_at = lambda k, f=1.: [(k*.0350+.0262*f*cos(a)*(1+.06*sin(a)*k*cos(a)), .0112, -.0212*f*sin(a)-.0030*f*max(0., -sin(a))**2*abs(cos(a))) for a in np.linspace(0, 2*pi, 31)[:-1]]
+    for k in (-1, 1):
+        t.add("wire", lay(tube(glass_at(k), .00062, .00062, 6, closed=True)), lay(box(.0050, .0030, .0052, .0006).move(k*.0635, .0104, -.0100)))
+        rim = np.array(glass_at(k, .985)); mid = np.array([[k*.0350, .0122, 0.]])
+        n = len(rim); disc = Mesh(np.concatenate([mid, rim]), np.tile([0., 1., 0.], (n+1, 1)), [(0, i+1, (i+1) % n+1) for i in range(n)])
+        t.add("glass", lay(disc))
+        t.add("ivory", lay(box(.0022, .0048, .0082, .0010).move(k*.0092, .0076, .0030)))
+    t.add("wire", lay(tube([(-.0094, .0112, -.0030), (0, .0126, -.0058), (.0094, .0112, -.0030)], .00062, .00062, 6)), lay(tube([(-.0230, .0112, -.0196), (0, .0121, -.0222), (.0230, .0112, -.0196)], .00062, .00062, 6)))
+    for k, low in ((-1, .0036), (1, .0014)):
+        t.add("wire", lay(tube([(k*.0640, .0100, -.0104), (k*.0600, low+.0034, -.0122), (k*.0400, low+.0008, -.0128), (-k*.0300, low, -.0112), (-k*.0400, low, -.0090)], .00062, .00080, 6)))
+        t.add("bakelite", lay(tube([(-k*.0290, low, -.0113), (-k*.0400, low, -.0090), (-k*.0510, low, -.0020), (-k*.0590, low, .0085), (-k*.0630, low, .0190)], [.0011, .0014, .0015, .0016, .0012], [.0011, .0013, .0014, .0014, .0011], 6, caps=True)))
 
 
 def telephone():
@@ -347,9 +385,15 @@ def telephone():
     r = shop.fixture("receiver", at=(at[0]+.0605*sin(radians(yaw))*-1, at[1]+.128, at[2]-.0605*cos(radians(yaw))), yaw=yaw, moves=True, corner=.03)
     grip = curve([(-.088, -.010, 0), (-.066, .012, 0), (0, .020, 0), (.066, .012, 0), (.088, -.010, 0)], 6)
     r.add("bakelite", tube(grip, .0135, .0115, 14, up=(0, 0, 1), caps=True), *[lathe([(0, .012), (.022, .010, .006), (.030, -.004, .004), (.0305, -.018, .002), (.026, -.022, .002), (0, -.0225)], 28).turn("z", s*14).move(s*.092, -.006, 0) for s in (-1, 1)])
-    a = np.linspace(0, 1, 260)
-    base = np.stack([-.10-.05*np.sin(a*pi), .070-.062*np.sin(a*pi)**.6*(1-a*.0)-.040*a, .02-.05*a+.07*np.sin(a*pi)], 1)
-    fx.add("cord", tube(base+np.stack([.0055*np.cos(a*52*2*pi), .0055*np.sin(a*52*2*pi), 0*a], 1), .0016, .0016, 5))
+    # The cord: from the left side of the set over the table to the mouth piece.
+    way = curve([(-.094, .076-.128, .040), (-.118, .009-.128, .052), (-.140, .0085-.128, .010), (-.138, .0085-.128, -.050), (-.122, .030-.128, -.078), (-.104, -.034, -.010+.004)], 60)
+    way = way[np.linspace(0, len(way)-1, 330).astype(int)]
+    turn = np.linspace(0, 58*2*pi, len(way))
+    ahead = np.gradient(way, axis=0); ahead /= np.maximum(np.linalg.norm(ahead, axis=1, keepdims=True), 1e-9)
+    u = np.cross(ahead, [0, 1., 0]); u /= np.maximum(np.linalg.norm(u, axis=1, keepdims=True), 1e-9)
+    w = np.cross(ahead, u)
+    swing = .0050*np.minimum(1, np.minimum(turn, turn[-1]-turn)/6)[:, None]
+    r.add("cord", tube(way+swing*(np.cos(turn)[:, None]*u+np.sin(turn)[:, None]*w), .0015, .0015, 5))
 
 
 def heater():
@@ -395,27 +439,115 @@ def dresser():
     h.add("varnish", board(.022, .085, .74, .005).move(.011, 0, 0))
     for z in (-.27, -.09, .09, .27): h.add("brass", tube(curve([(.022, .012, z), (.055, .020, z), (.080, .040, z), (.084, .058, z)], 4), .0045, .0040, 8, caps=True), tube(curve([(.022, -.008, z), (.045, -.030, z), (.060, -.022, z)], 4), .0042, .0036, 8, caps=True), lathe([(0, 0), (.013, 0, .001), (.011, .004, .001), (0, .005)], 14, axis="x").move(.021, 0, z))
     peg = [tube([(.02, 0, 0), (.085, .012, 0)], .012, .012, 10).move(W0, 1.68, -2.14)]
-    g = shop.fixture("coat", corner=.08)
-    s, t = np.meshgrid(np.linspace(1, 0, 49), np.r_[np.linspace(0, .16, 6), np.linspace(.22, 1, 13)], indexing="ij")
-    a = 2*pi*s
-    f = lumps(31, .22)
-    wide = .052+.150*np.clip(t/.13, 0, 1)**.75+.050*t			# Collar, shoulders, hem.
-    deep = .040+.060*np.clip(t/.13, 0, 1)**.8+.022*t
-    fold = 1+(.10+.10*np.sin(2.1*a+1))*np.sin(7*a+1.4*np.sin(a))*np.clip((t-.10)/.5, 0, 1)
-    p = np.stack([W0+.030+deep*(.92+np.sin(a)*fold*.92), 1.735-1.06*t-.085*np.abs(np.cos(a))**1.6*np.clip(t/.13, 0, 1), -2.14+wide*np.cos(a)*fold], -1)
-    p[..., 0] = np.maximum(p[..., 0]+.010*f(p.reshape(-1, 3)).reshape(p.shape[:2]), W0+.006)
-    g.add("wool_coat", grid(p, np.stack([s*1.2, t*1.06], -1)))
-    # One sleeve in front of it, empty.
-    arm = curve([(W0+.120, 1.56, -2.005), (W0+.158, 1.40, -1.965), (W0+.160, 1.18, -1.955), (W0+.150, .98, -1.965)], 7)
-    k = np.linspace(0, 1, len(arm))
-    sleeve = tube(arm, .062-.012*k+.004*np.sin(k*17), .040-.004*k+.003*np.sin(k*23+1), 14, up=(1, 0, 0))
-    sleeve.uv = np.stack([sleeve.p[:, 2]*1.4, sleeve.p[:, 1]], 1)
-    g.add("wool_coat", sleeve)
+    coat()
     h.add("brass", tube([(.084, .058, -.09), (.083, .066, -.09)], .0046, .0046, 8, caps=True))
 
 
-shop.stock("ghost", laid("blanket", (.50, .50), by="uv", thin=.01))
+shop.stock("lining", part("0b0a09", .95, 0., "cloth"))
+shop.stock("ghost", part("6a6a66", .95, 0., "cloth", thin=.01))
 shop.stock("wool_coat", laid("blanket", (.50, .50), by="uv", tint=(1.05, .88, .70), sheen=.35))
+shop.stock("tile_black", part("1d1c1b", .40))
+shop.stock("wire", part("15110d", .50, 0., "plastic"))		# Enamel chips along its edges, and wire is all edge.
+shop.stock("tile_white", part("b4ae9b", .44))
+
+
+def coat():
+    """His overcoat, hung up by its loop: sloping shoulders, two empty sleeves, the front ajar.
+    Worked out in (out from the wall, down from the hook, along the wall), all in metres."""
+    from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
+    g = shop.fixture("coat", corner=.06)
+    x0, y0, z0 = W0+.004, 1.742, -2.14
+    here = lambda q: np.stack([x0+q[..., 0], y0-q[..., 1], z0+q[..., 2]+.012*np.sin(q[..., 1]*2.6)+.018*q[..., 1]], -1)
+    f, k = lumps(31, .20), lumps(32, .075)
+    long = 1.06
+    fold_u = lambda h: np.interp(h, [0, .06, .43], [.050, .043, .012])		# Where the lapels turn over.
+    t, c = np.meshgrid(np.r_[0, .015, .035, .06, .09, .125, .165, .21, .26, np.linspace(.32, 1, 13)], np.linspace(-.17, 2*pi+.17, 62), indexing="ij")
+    a = pi/2-c											# From one front edge round the back to the other.
+    wide = np.interp(t, [0, .03, .07, .11, .17, .30, .60, 1], [.050, .060, .092, .135, .172, .184, .196, .232])
+    deep = np.interp(t, [0, .10, .25, .60, 1], [.036, .044, .056, .066, .086])
+    co, si = np.cos(a), np.sin(a)
+    skirt = np.clip((t-.36)/.64, 0, 1)
+    folds = 1+skirt*(.20*np.sin(5*a+.9)+.13*np.sin(9*a+2.)+.07*np.sin(15*a+.4))
+    lap = .010*np.clip((c-5.2)/1., 0, 1)
+    u, w = np.sign(co)*np.abs(co)**.86*wide*(1+.35*(folds-1)), .008+deep+np.sign(si)*np.abs(si)**.72*deep*folds+lap
+    h = t*long+np.interp(t, [0, .05, .16, .5, 1], [0, .02, .085, .070, .040])*np.abs(co)**1.6
+    # It hangs from one point: folds run from there over the chest.
+    ray = np.arctan2(u, h+.03)
+    w += (si > 0)*.0085*np.sin(ray*17+1.3)*np.exp(-((h-.24)/.17)**2)
+    q = np.stack([w, h, u], -1).reshape(-1, 3)
+    w += (.0080*f(q)+.0030*k(q)).reshape(t.shape)*np.clip(t/.1, 0, 1)
+    # Between the lapels one looks in at its back.
+    vee = (si > 0)*(h < .43)*np.clip((fold_u(h)-np.abs(u))/.012, 0, 1)
+    w = np.maximum(w-.050*vee, .003)
+    w += .034*np.clip((c-5.55)/.9, 0, 1)**2*t**1.5							# The upper edge stands off at the hem.
+    body = np.stack([w, h, u], -1)
+    m = Cloth(here(body)[:, ::-1], np.stack([c/(2*pi)*1.36, -t*long], -1)[:, ::-1]).mesh()
+    dark = 1-.80*vee[:, ::-1].reshape(-1)
+    g.add("wool_coat", outwards(m, None).shade(dark) if len(m.p) == dark.size else outwards(m, None))
+    face = si.reshape(-1) > .02
+    flat = body.reshape(-1, 3)[face]
+    near, far = LinearNDInterpolator(flat[:, [1, 2]], flat[:, 0]), NearestNDInterpolator(flat[:, [1, 2]], flat[:, 0])
+    def front(h, u):
+        v = near(h, u)
+        return np.where(np.isnan(v), far(h, u), v)
+    def leaf(h, u, off, uv):
+        """A piece that lies on the chest, off metres above it."""
+        return Cloth(here(np.stack([np.maximum(front(h, u), front(h, u*1.06))+off, h, u], -1)), uv).mesh()
+    lay = lambda m: outwards(m, (1, 0, 0))
+    pressed = lambda m, tone: m.shade(tone.reshape(-1)) if len(m.p) == tone.size else m		# Edges that an iron has gone over are darker.
+    for way in (-1, 1):
+        # The lapel: rolled over along its fold, broad at the notch, gone at the first button.
+        d, r = np.meshgrid(np.linspace(0, 1, 15), np.linspace(0, 1, 7), indexing="ij")
+        hh = .075+.355*d
+        broad = np.interp(d, [0, .07, .16, 1], [.058, .078, .080, .004])
+        uu = fold_u(hh)+broad*r
+        hh = hh-.020*r*np.clip(1-d*6, 0, 1)+.010*r
+        roll = .005+.014*np.sin(np.clip(r*1.25+.12, 0, 1)*pi)*np.clip(1.15-d, 0, 1)
+        g.add("wool_coat", pressed(lay(leaf(hh, way*uu, roll, np.stack([r*.09+way*.3+.6, -hh], -1))), np.interp(r, [0, .17, .8, 1], [.70, 1, 1, .50])))
+        # A flap over the pocket.
+        d, r = np.meshgrid(np.r_[-.5, -.47, np.linspace(-.37, .37, 7), .47, .5], [0, .07, .2, .45, .7, .92, 1], indexing="ij")
+        flap = lambda r: (.700+.056*r+way*.010*d-.03*d*way, way*.112+d*.150)
+        g.add("wool_coat", pressed(lay(leaf(*flap(r), .0045+.004*r, np.stack([d*.15+way*.2, -r*.056], -1))), np.interp(r, [0, .07, .92, 1], [.40, 1, 1, .50])*np.interp(np.abs(d), [.47, .5], [1, .55])))
+        g.add("lining", lay(leaf(*flap(.90+.155*r), .0016, np.stack([d, r], -1))))		# The dark under its edge.
+    # The collar goes round behind the hook in one piece and ends in the notch over each lapel.
+    side = [(.096, .070, .046), (.083, .022, .061), (.046, -.008, .063), (.015, -.018, .032)]
+    rim = [(.074, .104, .121), (.058, .082, .119), (.030, .060, .104), (.007, .046, .054)]
+    around = lambda half, back: curve(half+[back]+[(x, y, -z) for x, y, z in half[::-1]], 5)
+    fold, edge = around(side, (.011, -.020, 0)), around(rim, (.005, .043, 0))
+    r = np.linspace(0, 1, 7)[None, :, None]
+    lift = np.sin(np.clip(r*1.05+.10, 0, 1)*pi)*np.array([.011, -.013, 0])
+    ring = fold[:, None]*(1-r)+edge[:, None]*r+lift
+    along = np.linspace(0, .42, len(fold))[:, None]+0*r[..., 0]
+    m = Cloth(here(ring), np.stack([along, .8-.075*r[..., 0]+0*along], -1)).mesh()
+    g.add("wool_coat", pressed(outwards(m, (0, 1, 0)), np.interp(r[..., 0]+0*along, [0, .17, .83, 1], [.75, 1, 1, .55])))
+    # Two sleeves, set in below the slope of the shoulder.
+    for way, seed in ((1, 3), (-1, 8)):
+        l, fine = lumps(seed, .13), lumps(seed+20, .045)
+        path = curve([(.060, .118, way*.128), (.082, .185, way*.186), (.092, .32, way*.222), (.092, .50, way*.232), (.104, .67, way*(.224+.006*seed/8)), (.120, .800, way*.208)], 6)
+        n = len(path); v = np.linspace(0, 1, n)
+        bent = np.exp(-((v-.56)/.13)**2)
+        ra = np.interp(v, [0, .05, .13, .5, 1], [.022, .046, .058, .054, .050])
+        rb = np.interp(v, [0, .05, .13, .5, 1], [.022, .038, .047, .042, .040])
+        sleeve = tube(here(path), ra*(1-.05*bent), rb, 18, up=(1, 0, 0))
+        # Cloth that has kept the bend of an elbow lies in rings there.
+        ringed = np.sin(sleeve.p[:, 1]*88+3*l(sleeve.p*[3, .4, 3]))
+        along = np.interp(y0-sleeve.p[:, 1], path[:, 1], bent)
+        r = sleeve.p+sleeve.n*(.0050*l(sleeve.p)+.0045*ringed*along+.0016*fine(sleeve.p))[:, None]
+        sleeve = sleeve.like(r, sleeve.n)
+        sleeve.uv = np.stack([np.arctan2(sleeve.n[:, 0], sleeve.n[:, 2])*.055, sleeve.p[:, 1]], 1)
+        g.add("wool_coat", soft_normals(outwards(sleeve), crease=75))
+        end, ahead = here(path[-1:])[0], here(path[-1:])[0]-here(path[-2:-1])[0]
+        ahead /= np.linalg.norm(ahead)
+        g.add("lining", point(lathe([(.043, .0), (.028, -.012), (0, -.016)], 18), -ahead).move(*(end-ahead*.004)))
+        for i in range(3): g.add("bakelite", point(lathe([(0, 0), (.0075, 0), (.0075, .0025, .0008), (0, .003)], 10), (.62, 0, way*.78)).move(end[0]+.026, end[1]+.030+i*.020, end[2]+way*.036))
+    # Buttons along the edge that lies on top. Under it lies the other one, which must not count.
+    over = body.reshape(-1, 3)[(si.reshape(-1) > .02) & (c.reshape(-1) > pi)]
+    front = NearestNDInterpolator(over[:, [1, 2]], over[:, 0])
+    for hh in (.455, .610, .765):
+        uu = -.030
+        round_ = np.array([(hh+i*.012, uu+j*.012) for i in (-1, 0, 1) for j in (-1, 0, 1)])
+        at = here(np.array([front(round_[:, 0], round_[:, 1]).max()+.0015, hh, uu]))
+        g.add("bakelite", lathe([(0, 0), (.0135, 0), (.0135, .003, .001), (.009, .0045, .001), (0, .0035)], 16, axis="x").move(*at))
 
 
 def mirrored(mesh):

@@ -14,6 +14,16 @@
   "loop": false,
   "seconds": 1.235
  },
+ "booth_ring": {
+  "made": "the telephone in the lot: two gongs as wide as a hand in a box of glass and aluminium, two seconds",
+  "loop": false,
+  "seconds": 2.86
+ },
+ "booth_ring_door": {
+  "made": "the same bell at the same moment, through the south door and down the hall",
+  "loop": false,
+  "seconds": 3.3
+ },
  "bridge_bell": {
   "made": "the bell of a rail crossing a kilometre away, fourteen strokes, the wind takes two of them",
   "loop": false,
@@ -244,6 +254,21 @@
   "loop": false,
   "seconds": 0.962
  },
+ "mains_out": {
+  "made": "the main switch lets go: a hand of iron falls on its stop and bounces, the steel cabinet rings, the choke runs down, the tubes tick as they cool",
+  "loop": false,
+  "seconds": 2.111
+ },
+ "palm_glass": {
+  "made": "a wet palm lands on wired glass, stays, and slips a little",
+  "loop": false,
+  "seconds": 1.699
+ },
+ "pipe_clip": {
+  "made": "the same downspout is pushed back along the brick, and the spring of its clip closes",
+  "loop": false,
+  "seconds": 1.785
+ },
  "pipe_loudspeaker": {
   "made": "field/downspout.ogg, a tenth of a second late, through the loudspeaker filter of his voice",
   "loop": false,
@@ -334,10 +359,25 @@
   "loop": true,
   "seconds": 24.0
  },
+ "receiver_down": {
+  "made": "a receiver is laid on its fork, and the fork goes down with it",
+  "loop": false,
+  "seconds": 0.458
+ },
+ "receiver_up": {
+  "made": "a receiver is lifted off its fork, the same recipe as on the desk",
+  "loop": false,
+  "seconds": 0.362
+ },
  "siren_rise": {
   "made": "a fire siren with one motor: it winds up, holds, and runs down, a kilometre away",
   "loop": false,
   "seconds": 9.963
+ },
+ "siren_twice": {
+  "made": "the same siren as somebody works it who has no time: up, let go, up again, and then it runs down",
+  "loop": false,
+  "seconds": 9.483
  },
  "spout": {
   "made": "a pipe that empties into deep water: a steady pour, bubbles below it",
@@ -363,6 +403,11 @@
   "made": "to the knee: no edge at all, a long push, more air, and the water runs after the leg",
   "loop": false,
   "seconds": 1.108
+ },
+ "tubes": {
+  "made": "two tubes where the hall begins: a choke sings at twice the mains and its multiples up to 4 kHz, and the gas fries",
+  "loop": true,
+  "seconds": 6.0
  },
  "twitch0": {
   "made": "three light knocks of a pawl that does not let go, and the coil behind it",

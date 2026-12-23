@@ -5,6 +5,8 @@ extends Node3D
 ## Breaths in a minute, and how deep: 1 is as it was modelled.
 var pace := 11.
 var depth := 1.
+## Several people in one figure: how far their breaths run apart.
+var apart := 0.
 var materials: Array[ShaderMaterial] = []
 var _clock := 0.
 var _off := 0.
@@ -16,7 +18,7 @@ func _process(delta: float) -> void:
 	if depth<=0. or materials.is_empty(): return
 	_clock += delta*pace/60.
 	for i in materials.size():
-		materials[i].set_shader_parameter("breath",depth*curve(_clock+_off))
+		materials[i].set_shader_parameter("breath",depth*curve(_clock*(1.+apart*i)+_off+2.7*apart*i))
 
 ## In for two fifths of the time, out a little faster, then a rest.
 static func curve(t: float) -> float:
