@@ -1,4 +1,34 @@
 {
+ "clack_far0": {
+  "made": "tools/audio/town.py clack, through two walls: no edge, more of the case, and the corridor after it",
+  "loop": false,
+  "seconds": 0.875
+ },
+ "clack_far1": {
+  "made": "tools/audio/town.py clack, through two walls: no edge, more of the case, and the corridor after it",
+  "loop": false,
+  "seconds": 0.87
+ },
+ "clack_far2": {
+  "made": "tools/audio/town.py clack, through two walls: no edge, more of the case, and the corridor after it",
+  "loop": false,
+  "seconds": 0.868
+ },
+ "clack_town0": {
+  "made": "the same clack from across the water: a low knock and its return from the hills",
+  "loop": false,
+  "seconds": 2.451
+ },
+ "clack_town1": {
+  "made": "the same clack from across the water: a low knock and its return from the hills",
+  "loop": false,
+  "seconds": 2.483
+ },
+ "clack_town2": {
+  "made": "the same clack from across the water: a low knock and its return from the hills",
+  "loop": false,
+  "seconds": 2.482
+ },
  "pipe_loudspeaker": {
   "made": "field/downspout.ogg, a tenth of a second late, through the loudspeaker filter of his voice",
   "loop": false,
@@ -38,5 +68,40 @@
   "made": "field/downspout.ogg, a tenth of a second late, through the speaker filter of his voice",
   "loop": false,
   "seconds": 1.392
+ },
+ "step/deep0": {
+  "made": "to the knee: no edge at all, a long push, more air, and the water runs after the leg",
+  "loop": false,
+  "seconds": 1.265
+ },
+ "step/deep1": {
+  "made": "to the knee: no edge at all, a long push, more air, and the water runs after the leg",
+  "loop": false,
+  "seconds": 1.233
+ },
+ "step/deep2": {
+  "made": "to the knee: no edge at all, a long push, more air, and the water runs after the leg",
+  "loop": false,
+  "seconds": 1.122
+ },
+ "step/deep3": {
+  "made": "to the knee: no edge at all, a long push, more air, and the water runs after the leg",
+  "loop": false,
+  "seconds": 1.108
+ },
+ "twitch0": {
+  "made": "three light knocks of a pawl that does not let go, and the coil behind it",
+  "loop": false,
+  "seconds": 0.223
+ },
+ "twitch1": {
+  "made": "three light knocks of a pawl that does not let go, and the coil behind it",
+  "loop": false,
+  "seconds": 0.216
+ },
+ "twitch2": {
+  "made": "three light knocks of a pawl that does not let go, and the coil behind it",
+  "loop": false,
+  "seconds": 0.224
  }
 }

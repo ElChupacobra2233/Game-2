@@ -8,11 +8,14 @@ extends Node
 ## place asks for. The buses are made when they are first needed: the two old
 ## nights never hear of them.
 
-const STEP := "res://sound/town/step/%s%d.ogg"
+const STEP := "res://sound/town/common/step/%s%d.ogg"
 const TAKES := 4
 const FADE := .4	# Seconds a loop takes to come and to go.
 const LOOP_NEAR := .22	# Share of its reach in which a loop is as loud as it was recorded.
-const TREAD := {"gravel":.30,"asphalt":.27,"wood":.36,"iron":.31,"tile":.29,"carpet":.26,"mud":.31,"water":.45,"lino":.28}
+const TREAD := {"gravel":.30,"asphalt":.27,"concrete":.27,"wood":.36,"stairs":.34,"boards":.33,"planks":.34,"iron":.31,
+	"grating":.28,"tile":.29,"carpet":.26,"mud":.31,"lino":.28,"water":.34,"deep":.38}
+const ANKLE := .04	# Metres of water from which on it is no longer the ground that sounds,
+const KNEE := .30	# and from which on nothing splashes any more.
 ## What a voice goes through at her ear and from a point, how far it carries from
 ## there and how loud, and which recording of the pipe lies on the same line.
 const WAYS := {
@@ -22,6 +25,11 @@ const WAYS := {
 	"loudspeaker":["horn","horn",10.,1.,"loudspeaker"], "local":["there","there",3.2,1.,"phone"], "door":["wall","wall",3.4,1.,"phone"],
 }
 const DESK := Vector3(-.66,.80,.02)	# Where the telephone has its loudspeaker.
+## Every clock hangs on the wire of the old exchange and jumps when the others do:
+## the one at the desk, the one that stamps the cards, and one next door.
+const CLOCKS := [Vector3(1.528,1.703,-1.60),Vector3(.786,1.46,6.88),Vector3(4.3,2.1,7.4)]
+const COMMON := "res://sound/town/common/%s.ogg"
+const RATTLE := .3	# Closer together than this, minutes are no longer single ones.
 const Pipe := preload("res://sound/town/common/pipe.gd")
 
 var ear			# sound.gd
@@ -39,6 +47,11 @@ var _roof := AudioEffectLowPassFilter.new()
 var _wet := 0.
 var _shelter := 0.
 var _last := {}
+var _depth := 0.
+var _due := []		# [seconds, what]
+var _clocks: Array = []
+var _minute := 9.	# Seconds since the clocks jumped.
+var _answers := 0
 
 func setup(owner_) -> void:
 	ear = owner_
@@ -158,8 +171,46 @@ func strike(stream: AudioStream, at: Vector3, gain: float, reach := 3., pitch :=
 	player.play()
 	return player
 
+func _some(id: String, count: int) -> AudioStream:
+	var take := (int(_last.get(id,0))+randi_range(1,count-1))%count
+	_last[id] = take
+	return load(COMMON % (id+str(take)))
+
+func later(seconds: float, what: Callable) -> void: _due.append([seconds,what])
+
+# Clocks. ---------------------------------------------------------------------
+
+## Where the clocks of this place hang, in the world. Forgotten when she leaves.
+func clocks(points: Array) -> void: _clocks = points
+
+## A minute falls. The nearest clock is hard and close, and every other one in the
+## building answers through the walls. Many minutes in a row are a rattle.
+func clack() -> void:
+	var fast := _minute<RATTLE
+	_minute = 0.
+	var all := (_clocks if away or not _clocks.is_empty() else CLOCKS).duplicate()
+	if all.is_empty():
+		# No clock far and wide. It still comes across the water.
+		if not fast: strike(_some("clack_town",3),Vector3.INF,.13)
+		return
+	var ears: Vector3 = ear._listener()
+	all.sort_custom(func(a: Vector3, b: Vector3) -> bool: return ears.distance_squared_to(a)<ears.distance_squared_to(b))
+	strike(_some("clack",3),all[0],.27 if fast else .42,2.6,randf_range(.985,1.015))
+	_answers += 1
+	if fast and _answers%2==1: return
+	for i in range(1,mini(all.size(),4)):
+		var at: Vector3 = all[i]
+		later(.05+.055*i+randf_range(0.,.02),func() -> void: strike(_some("clack_far",3),at,.17,4.2))
+
+## The second hand of the clock at the desk wants on and cannot.
+func twitch() -> void: strike(_some("twitch",3),CLOCKS[0],.075,.9)
+
+## So deep she stands in water, in metres. A place may say this in every frame.
+func wade(depth: float) -> void: _depth = depth
+
 func tread(kind: String, hurried: bool) -> void:
 	var on := kind if TREAD.has(kind) else ("tile" if echo>=0. else "asphalt")
+	if _depth>ANKLE: on = "deep" if _depth>KNEE else "water"
 	var take := randi_range(0,TAKES-1)
 	if take==_last.get(on,-1): take = (take+1)%TAKES
 	_last[on] = take
@@ -174,6 +225,9 @@ func mouth(channel: String, at: Vector3) -> void: _mouths[channel] = at
 
 func hush() -> void:
 	_mouths.clear()
+	_clocks = []
+	_depth = 0.
+	_due.clear()
 	for each in _asides: _free(each.player)
 	_asides.clear()
 
@@ -240,6 +294,12 @@ func aside(takes: Array, at: Vector3, channel: String) -> void:
 # Every frame. ----------------------------------------------------------------
 
 func frame(dt: float) -> void:
+	_minute += dt
+	for row in _due.duplicate():
+		row[0] -= dt
+		if row[0]<=0.:
+			_due.erase(row)
+			row[1].call()
 	for handle in _loops.keys():
 		var row: Dictionary = _loops[handle]
 		row.now = lerpf(row.now,row.goal,1.-exp(-dt*3./FADE))

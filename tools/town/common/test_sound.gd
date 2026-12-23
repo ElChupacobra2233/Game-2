@@ -86,6 +86,8 @@ func _run() -> void:
 	_call_box()
 	_wall()
 	_same_line()
+	_clocks()
+	_boots()
 	_old_nights()
 	await ear.drain()
 	ear.queue_free()
@@ -245,6 +247,84 @@ func _same_line() -> void:
 			if from==Vector3.INF: check(player is AudioStreamPlayer,"The %s is at her ear, the pipe is not" % channel)
 			else: check(player is AudioStreamPlayer3D and player.position.is_equal_approx(from),"The %s hangs there, the pipe does not" % channel)
 			ear.there.hush()
+
+## What has begun to sound in the town since the last look: [recording, where].
+func _heard() -> Array:
+	var out := []
+	for player in ear.there.get_children():
+		if player==ear.there._placed or player.has_meta("heard"): continue
+		player.set_meta("heard",true)
+		out.append([player.stream.resource_path.get_file().get_basename(),player.position if player is AudioStreamPlayer3D else Vector3.INF])
+	return out
+
+# One clock is close and hard, the others answer. --------------------------------
+
+func _clocks() -> void:
+	for row in [[HOME,Vector3(0,1.3,1.08),0],[HOME,Vector3(.6,1.5,6.4),1]]:
+		_again(row[0])
+		camera.position = row[1]
+		_heard()
+		ear.fx("clack")
+		var first := _heard()
+		check(first.size()==1 and first[0][0].begins_with("clack") and not first[0][0].begins_with("clack_"),"No hard clack: %s" % [first])
+		if first: check(first[0][1].is_equal_approx(ear.there.CLOCKS[row[2]]),"The wrong clock is the near one")
+		_pass(.4)
+		var answers := _heard()
+		check(answers.size()==2,"%d clocks answer at home" % answers.size())
+		for each in answers: check(each[0].begins_with("clack_far") and not each[1].is_equal_approx(first[0][1]),"A clock answers itself")
+	camera.position = Vector3(0,1.5,1.24)
+	_again(SCHOOL)
+	var hang := [Vector3(-700,3,-100),Vector3(-690,3,-100),Vector3(-700,3,-80)]
+	ear.there.clocks(hang)
+	_heard()
+	ear.fx("clack")
+	_pass(.4)
+	check(_heard().size()==3,"The clocks of a place do not jump")
+	ear.there.hush()
+	_pass(1.)
+	_heard()
+	ear.fx("clack")
+	_pass(.4)
+	var far := _heard()
+	check(far.size()==1 and far[0][0].begins_with("clack_town"),"Without a clock near nothing comes across the water")
+	# Twenty minutes in four seconds.
+	_again(HOME)
+	_heard()
+	var most := 0
+	for i in 20:
+		ear.fx("clack")
+		_pass(.2)
+		most = maxi(most,ear.there.get_child_count())
+	check(_heard().size()<=42,"Every clock rattles at full tilt")
+	# The hand trembles at 50, once a second.
+	var beats := 0
+	for i in 240:
+		var state := HOME.duplicate()
+		state.second_hand = 50.+.6*exp(-9.*fmod(i/60.,1.))*cos(41.*fmod(i/60.,1.))
+		ear.sync(state)
+		beats += _heard().filter(func(each): return each[0].begins_with("twitch")).size()
+	check(beats in [3,4],"The second hand twitches %d times in four seconds" % beats)
+
+func _boots() -> void:
+	_again(YARD)
+	for kind in ear.there.TREAD:
+		_heard()
+		var before := {}
+		for i in 6:
+			ear.tread(kind,false)
+			var step := _heard()
+			check(step.size()==1 and step[0][0].begins_with(kind),"A step on %s sounds like %s" % [kind,step])
+			if step: before[step[0][0]] = true
+		check(before.size()>1,"Every step on %s is the same" % kind)
+	for row in [[.0,"gravel"],[.16,"water"],[.59,"deep"]]:
+		ear.there.wade(row[0])
+		_heard()
+		ear.tread("gravel",false)
+		check(_heard()[0][0].begins_with(row[1]),"%.2f m of water do not sound like %s" % row)
+	ear.there.hush()
+	_heard()
+	ear.tread("gravel",false)
+	check(_heard()[0][0].begins_with("gravel"),"The water has come along into the next place")
 
 func _old_nights() -> void:
 	ear.stop_voice()

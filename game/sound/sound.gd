@@ -87,6 +87,7 @@ var far := preload("res://sound/far_end.gd").new()
 var there := preload("res://sound/out_there.gd").new()
 var _home := 1.	# None of the room is heard in a place.
 var _takes = null
+var _shaking := 0.
 var _handset := AudioStreamPlayer.new()
 # The visitor reuses a single moving source. The two halves share a timeline,
 # including when the listener ends the peephole view during the silence.
@@ -527,6 +528,11 @@ func sync(state: Dictionary) -> void:
 	there.away = state.get("place", "") != "" and not title
 	there.yard = there.away and state.get("grounds", false)
 	there.echo = state.get("echo", -1.)
+	# In the new night the second hand stands at 50 and trembles once a second.
+	var hand := float(state.get("second_hand", 0.))
+	if hand > 50.2 and _shaking <= 50.2 and hand < 50.7 and not there.away and not title:
+		there.twitch()
+	_shaking = hand
 	var night: Dictionary = state.get("context", {})
 	there.pipe.on = state.has("place") and not title
 	there.pipe.fixed = state.get("pipe_fixed", night.get("pipe_fixed", false))
@@ -1015,8 +1021,7 @@ func fx(id: String, instrument := "") -> void:
 				surface = "runner"
 			_shot(_take(surface, 3 if surface == "runner" else 4), 0.28, Vector3.INF, 1.0, natural)
 		"clack":
-			# A minute falls. Every clock of the town hangs on the same wire.
-			there.shot("res://sound/town/clack%d.ogg" % _rng.randi_range(0,2), Vector3.INF if there.away else CLOCK, -11. if there.away else -3.)
+			there.clack()
 		"pipe":
 			# He is asked and says nothing. Only the pipe behind him knocks.
 			there.pipe.once(there.route("radio" if there.away else ("phone" if _receiver != "" else "speaker")))
