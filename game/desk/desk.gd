@@ -951,9 +951,9 @@ func prompt(id: String) -> String:
 	if id=="dub" and _dub!=null: return "Review the Fir Bend cassette"
 	return _telemetry.prompt() if _telemetry != null and id=="telemetry" else ""
 
-func enter(camera: Camera3D) -> void:
+func enter(camera: Camera3D, controller := false) -> void:
 	if _telemetry != null:
-		_telemetry.enter(camera)
+		_telemetry.enter(camera,controller)
 
 func leave() -> void:
 	if _telemetry != null:

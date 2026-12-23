@@ -1830,7 +1830,7 @@ func _control(id:String,observe:bool=true) -> void:
 	_sync()
 	_mouse()
 	if id=="patch": station.enter(player.camera)
-	else: desk.enter(player.camera)
+	else: desk.enter(player.camera,gamepad)
 
 func _field_input(id:String) -> void:
 	if mode!="play" or not full_shift or modal not in ["patch","telemetry"]: return

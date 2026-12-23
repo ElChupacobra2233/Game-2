@@ -736,6 +736,21 @@ func rollover() -> void:
     game._close()
     check(game.shift._solved("grange"),"shelter evacuated on time")
 
+func board_keys() -> void:
+    # The spillway board names the buttons of whatever opened it.
+    var route:=Campaign.new()
+    F.opening(route)
+    var point:=source.duplicate(true)
+    point.shift=route.dump()
+    game.begin(point)
+    for pad in [true,false]:
+        game.gamepad=pad
+        game.use("telemetry")
+        var text:String=game.desk._telemetry._ticker._last
+        check(game.modal=="telemetry" and ("A  SET" in text)==pad and ("ESC  BACK" in text)!=pad,
+            "spillway keys on opening, controller "+str(pad)+": "+text.strip_edges())
+        game._close()
+
 func delayed_return() -> void:
     var route:=Campaign.new()
     F.opening(route)
@@ -1235,6 +1250,7 @@ func run() -> void:
     western_call()
     rollover()
     delayed_return()
+    board_keys()
     family_request()
     packing_arrival()
     verify_dress("patrol")

@@ -213,13 +213,13 @@ func _refresh() -> void:
 func prompt() -> String:
 	return "Spill control   /   "+ROUTES[_gate]+"   %0.2f m"%_head
 
-func enter(camera: Camera3D) -> void:
+func enter(camera: Camera3D, controller := false) -> void:
 	if _focused:
 		return
 	_return_camera = camera
 	_choice = _gate
 	_focused = true
-	_controller = false
+	_controller = controller
 	_stick_locked = false
 	_hover = -1
 	_flash_time = 0.
