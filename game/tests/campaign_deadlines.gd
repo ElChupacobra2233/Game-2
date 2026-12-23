@@ -180,7 +180,7 @@ func _dropped_calls() -> void:
 func _physical_steps() -> void:
     for item in [
         ["badge","read","first time"], ["badge","tape","recording tone"],
-        ["masons","hold","gates"], ["booth","cut","splice"],
+        ["masons","hold","spillway to HOLD"], ["booth","cut","splice"],
         ["ident","voices","recorder"], ["return","deny","HOLD"]
     ]:
         var id:String=item[0]

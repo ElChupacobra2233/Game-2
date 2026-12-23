@@ -100,7 +100,7 @@ static func next_step(s,id: String) -> String:
                 return "No time for the stairs. Ask June about the hospital drain."
         "masons":
             if order=="hold":
-                return "Alice’s driver is waiting. Shut the gates at the desk."
+                return "Alice’s driver is waiting. Set the spillway to HOLD by "+s._clock(s._deadline(id),true)+"."
         "badge":
             if order=="read":
                 return "Vega needs the relief test. Dial the first time in the old register."
