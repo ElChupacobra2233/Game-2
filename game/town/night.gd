@@ -362,6 +362,9 @@ func _begin() -> void:
 			if step.size()>4 and step[4]!="": say(step[4])
 			ring(step[1],step[2])
 		"ask":
+			if _is_there(step[2]):
+				_next()
+				return
 			if step[1]!="": say(step[1])
 			else: state.spoken = true
 			if step.size()>6: offer(step[6])
@@ -403,6 +406,9 @@ func _begin() -> void:
 		"go": start(step[1])
 		"call": call(step[1])
 		_: push_error("night: what is a step called %s?" % step[0])
+
+## The step waits for her in a place where she already is: she was quicker than the clocks.
+func _is_there(wanted: String) -> bool: return _is("there:"+state.place if state.place else "home",wanted)
 
 static func _is(event: String, wanted: String) -> bool:
 	for each in wanted.split("|"):

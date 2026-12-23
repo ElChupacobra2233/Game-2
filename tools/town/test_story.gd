@@ -151,6 +151,8 @@ class Desk:
 				receiver = ""
 				night.act(what)
 			"there","home":
+				# Nobody arrives where she already is.
+				if night.state.place==(what.get_slice(":",1) if ":" in what else ""): return
 				if receiver: do("hangup")
 				night.act(what)
 			"job":
@@ -511,12 +513,13 @@ func _outcome(desk: Desk) -> Dictionary:
 	var state: Dictionary = desk.night.state
 	var flags: Array = state.flags.keys()
 	flags.sort()
-	return {"ending":state.ending_id,"flags":flags,"sheet":state.sheet,"guests":state.guests,"aboard":state.aboard,
+	return {"ending":state.ending_id,"flags":flags,"guests":state.guests,"aboard":state.aboard,
 		"pad":state.pad.map(func(row): return [row.text,row.done]),"minute":int(desk.night.time/60.),"mains":state.mains,
-		"past":desk.past.keys(),"left":state.get("queue",[])}
+		"past":desk.past.keys(),"left":state.get("queue",[]),"sheet":state.sheet.map(func(row): return row.id),
+		"times":state.sheet.map(func(row): return row.time)}
 
 ## how: ending, answer, load ("event", "mark" or "tick", each place in the night once),
-## hang (up in every sentence, once), help, idle, seed (that many things at random first).
+## hang (up in every sentence, once), hasty (waits for no word and no clock), help, idle, seed (that many things at random first).
 func _play(kind: GDScript, how: Dictionary, label: String) -> Desk:
 	_runs += 1
 	var desk := Desk.new(kind.new())
@@ -564,7 +567,7 @@ func _play(kind: GDScript, how: Dictionary, label: String) -> Desk:
 				wild -= 1
 				desk.do(_anything(desk,dice))
 			continue
-		if desk.speaking() or night.busy() or night.jumping():
+		if (desk.speaking() or night.busy() or night.jumping()) and not how.has("hasty"):
 			idle = 0.
 			continue
 		idle += STEP
@@ -588,10 +591,13 @@ func _play(kind: GDScript, how: Dictionary, label: String) -> Desk:
 			break
 	_check(desk.night.ending!="",label+": no end")
 	# Whatever was asked for and not hung up on has been heard, once.
-	if not how.has("hang") and not how.has("load") and not how.has("seed"):
+	if not (how.has("hang") or how.has("load") or how.has("seed")):
 		_same(desk.done,desk.asked,label+": said and heard")
 	desk.leave()
 	return desk
+
+func _alike(found: Dictionary, wanted: Dictionary, label: String) -> void:
+	for each in wanted: _same(found[each],wanted[each],"%s: %s" % [label,each])
 
 func _once(been: Dictionary, key: String) -> bool:
 	if been.has(key): return false
@@ -630,7 +636,8 @@ func _real_plan(desk: Desk, how: Dictionary, idle: float) -> Array:
 	if night.state.list=="": return _roam(night)
 	var step: Array = night._step()
 	match step[0] if step else "":
-		"ask": return [step[2].get_slice("|",0)] if night.state.spoken else []
+		"ask": return [step[2].get_slice("|",0)] if night.state.spoken or how.has("hasty") else []
+		"until": return ["there:yard"] if how.has("hasty") and night.state.place=="poles" else []
 		"offer": return ["say:"+night.offered.keys()[0]] if night.offered else []
 		"call":
 			match step[1]:
@@ -657,12 +664,15 @@ func _trial() -> void:
 	var ways := {"other answer":{"answer":"no"},"a load after every event":{"load":"event"},"a load at every retry point":{"load":"mark"},
 		"a load all the time":{"load":"tick"},"hung up in every sentence":{"hang":true},"help everywhere":{"help":true},"ten minutes everywhere":{"idle":true}}
 	for each in 60: ways["at random %d" % each] = {"seed":each+1}
-	for each in ways: _same(_outcome(_play(Trial,ways[each],"sample, "+each)),plain,"sample, "+each)
+	for each in ways: _alike(_outcome(_play(Trial,ways[each],"sample, "+each)),plain,"sample, "+each)
 
 func _real() -> void:
 	for ending in ["shut","open","out"]:
 		var plain := _outcome(_play(Real,{"ending":ending},"night, "+ending))
 		_same([plain.ending,plain.sheet.size()],[ending,6],"the night")
 		for each in ["event","mark","tick"]:
-			_same(_outcome(_play(Real,{"ending":ending,"load":each},"night, %s, loads: %s" % [ending,each])),plain,"night, %s, loads: %s" % [ending,each])
-		_same(_outcome(_play(Real,{"ending":ending,"hang":true},"night, %s, hung up" % ending)),plain,"night, %s, hung up" % ending)
+			_alike(_outcome(_play(Real,{"ending":ending,"load":each},"night, %s, loads: %s" % [ending,each])),plain,"night, %s, loads: %s" % [ending,each])
+		_alike(_outcome(_play(Real,{"ending":ending,"hang":true},"night, %s, hung up" % ending)),plain,"night, %s, hung up" % ending)
+		# Whoever does not wait for the clocks writes another time on the sheet.
+		plain.erase("times")
+		_alike(_outcome(_play(Real,{"ending":ending,"hasty":true},"night, %s, in a hurry" % ending)),plain,"night, %s, in a hurry" % ending)
