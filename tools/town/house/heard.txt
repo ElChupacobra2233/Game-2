@@ -1,0 +1,57 @@
+house begins at list house
+house: 336 s, 197 marks, until //0
+house: 5:30.84, -21.7 LUFS, highest sample -4.6 dBFS
+  quietest second -50 dBFS
+  click   0:01.17  -45 dBFS above 14.5 kHz, in room; pipe real +0.12 s
+  click   0:01.28  -29 dBFS, in room; pipe real +0.23 s
+  click   0:01.33  -29 dBFS, in room; pipe real +0.28 s
+  click   0:01.62  -46 dBFS above 14.5 kHz, in room; does red -0.03 s
+  click   0:07.22  -36 dBFS above 14.5 kHz, in speech; line t_alice_red_1 +0.16 s; end t_alice_red_0 +0.33 s
+  click   0:07.25  -44 dBFS above 14.5 kHz, in speech; line t_alice_red_1 +0.20 s
+  click   0:07.37  -28 dBFS, in speech; line t_alice_red_1 +0.32 s
+  click   0:07.48  -46 dBFS above 14.5 kHz, in speech; pipe real -0.09 s
+  click   0:11.10  -38 dBFS above 14.5 kHz, in speech; line t_alice_red_3 +0.14 s; end t_alice_red_2 +0.31 s
+  click   0:11.31  -24 dBFS, in speech; nothing noted
+  click   0:11.45  -46 dBFS above 14.5 kHz, in speech; nothing noted
+  click   0:27.11  -46 dBFS above 14.5 kHz, in speech; nothing noted
+  click   0:27.31  -45 dBFS above 14.5 kHz, in speech; nothing noted
+  click   0:27.69  -39 dBFS above 14.5 kHz, in speech; nothing noted
+  click   0:28.65  -43 dBFS above 14.5 kHz, in room; effect graphite +0.03 s; end t_alice_red_8 +0.03 s
+  click   0:33.57  -30 dBFS, in room; nothing noted
+  click   0:33.85  -45 dBFS above 14.5 kHz, in room; nothing noted
+  click   0:33.98  -30 dBFS, in room; nothing noted
+  click   0:34.13  -46 dBFS above 14.5 kHz, in room; nothing noted
+  click   0:46.77  -45 dBFS above 14.5 kHz, in room; nothing noted
+  click   0:46.89  -29 dBFS, in room; nothing noted
+  click   0:46.93  -29 dBFS, in room; nothing noted
+  click   0:47.22  -30 dBFS, in room; nothing noted
+  click   0:47.50  -46 dBFS above 14.5 kHz, in room; does red +0.02 s
+  click   0:52.95  -30 dBFS, in speech; line t_ora_red_1 +0.20 s
+  click   0:54.01  -28 dBFS, in speech; nothing noted
+  click   0:59.09  -40 dBFS above 14.5 kHz, in speech; line t_ora_red_3 +0.12 s; end t_ora_red_2 +0.29 s
+  click   0:59.12  -44 dBFS above 14.5 kHz, in speech; line t_ora_red_3 +0.15 s; end t_ora_red_2 +0.32 s
+  click   0:59.18  -38 dBFS above 14.5 kHz, in speech; line t_ora_red_3 +0.21 s
+  click   0:59.27  -41 dBFS above 14.5 kHz, in speech; line t_ora_red_3 +0.30 s
+  click   0:59.33  -40 dBFS above 14.5 kHz, in speech; nothing noted
+  click   0:59.36  -22 dBFS, in speech; nothing noted
+  click   0:59.39  -40 dBFS above 14.5 kHz, in speech; nothing noted
+  click   0:59.41  -21 dBFS, in speech; nothing noted
+  click   0:59.45  -43 dBFS above 14.5 kHz, in speech; nothing noted
+  click   0:59.48  -41 dBFS above 14.5 kHz, in speech; nothing noted
+  click   0:59.51  -39 dBFS above 14.5 kHz, in speech; nothing noted
+  click   0:59.63  -37 dBFS above 14.5 kHz, in speech; nothing noted
+  click   0:59.90  -24 dBFS, in speech; nothing noted
+  click   1:00.06  -45 dBFS above 14.5 kHz, in speech; nothing noted
+  click   1:11.80  -45 dBFS above 14.5 kHz, in speech; nothing noted
+  click   1:52.29  -46 dBFS above 14.5 kHz, in weather; pipe his +0.32 s
+  (loop)  0:00.00  every 24.00 s, 31% of the pattern comes again, 2.0 dB deep; as long as line/motel_room.ogg, line/store_rain.ogg, town/common/rain_gallery.ogg, town/common/spout.ogg
+  loops: the strongest return between 3 and 20 s is 11%, heard in 139 s without a voice
+  hiss    0:58.97  t_ora_red_3 has -52 dBFS above 9 kHz, 32 below the line itself
+  hiss    0:10.96  t_alice_red_3 has -53 dBFS above 9 kHz, 33 below the line itself
+  hiss    0:07.05  t_alice_red_1 has -57 dBFS above 9 kHz, 36 below the line itself
+  hiss    0:26.65  t_alice_red_8 has -60 dBFS above 9 kHz, 37 below the line itself
+  hiss    2:21.08  t_house_extension_0 has -61 dBFS above 9 kHz, 38 below the line itself
+  hiss: the most above 9 kHz in 31 lines on a wire is -52 dBFS, t_ora_red_3
+  lines: 39 heard, -24.3 to -15.8 LUFS, at the least 17.4 dB above the rest
+  fall    1:33.00  from -31 to -43 dBFS; does there:ride +0.00 s
+house: 48 to repair

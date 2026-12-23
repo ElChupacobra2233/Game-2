@@ -58,6 +58,7 @@ var _alice: Node3D
 var _given: Node3D
 var _hanging: Node3D		# on its cord, where she left it
 var _swayed := 0.			# seconds since it was let go
+var _met := false			# she has come near it
 var _due := -1.				# until he answers her
 var _screen_box: StaticBody3D
 var _ajar := 0.				# of the screen door, 0..1
@@ -681,9 +682,13 @@ func frame(dt: float) -> void:
 		_given.position.x = lerpf(-1.9,-2.08,smoothstep(1.5,3.2,_back))
 		if _back>9.: _back = -1.
 	elif _given.visible: _given.visible = false
+	# It hangs as if it had been let go a moment before she comes into the kitchen.
+	if not _met and at.z>-7.5 and at.distance_to(PHONE)<3.6:
+		_met = true
+		_swayed = 0.
 	_swayed += dt
-	_hanging.rotation.x = .16*exp(-_swayed/14.)*sin(_swayed*3.7)+.012*sin(_swayed*.9)
-	_hanging.rotation.y = .5*sin(_swayed*.43)
+	_hanging.rotation.x = .085*exp(-_swayed/22.)*sin(_swayed*3.7)+.010*sin(_swayed*.9)
+	_hanging.rotation.y = .11*sin(_swayed*.43)+.10*exp(-_swayed/40.)*sin(_swayed*.71)
 	if _due>=0.:
 		_due -= dt
 		if _due<0.: _right_here()

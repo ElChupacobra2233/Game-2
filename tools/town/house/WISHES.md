@@ -7,4 +7,4 @@
 - `tools/kit/shapes.py`: a long board from `box()` has 124 triangles, with `inner=0` 44, but then its faces count as worn all over (`e` is 0). Good to know for everybody who has much trim; see `trim()` in `set.py`.
 - `tools/kit/light.py`: both states of a place write into the same `build/town/<place>/writing`. Two traces at the same time destroy each other (FileNotFoundError, and perhaps mixed files without one). A folder for each state would do.
 - `tools/town/host/bot.gd`: `whole.py` walks in and out of a real house for ever, because `open_steps()` is only there in gray rooms.
-- `game/sound/town/common/line/breath_old.ogg` (tools/town/common/make.py) jumps at 0.62, 1.70 and 1.75 s, about -10 dB from one sample to the next: small ticks in the old woman's breath on the kitchen telephone. It is the only thing `hear.sh` finds inside the house.
+- `game/sound/town/common/line/breath_old.ogg` is softened by `tools/town/house/breath.py` (its sharpest peaks, 8 ms fades). `make.py` does not know that: whoever makes the sound anew runs `breath.py` afterwards, or takes its loop into `line_breath()`.
