@@ -7,6 +7,9 @@ extends "res://../tools/town/host/bot.gd"
 ##	LOADS=1		really saves and loads wherever the walk script has "save", and on the walkway with the bottle in both arms
 ##	TO=end		plays on to the end of the night, otherwise stops when Ora is at the station
 ##
+##	HEAR=folder	records what is heard from the way to door six until she is in the truck, for tools/town/common/hear.py.
+##			In real time, so with FPS=0: the walk back alone takes a minute.
+##
 ##	ALICE=1 tools/town/motel_out/station.sh NAME [seconds]
 const SCRIPT_ := "res://../tools/town/motel_out/walk.txt"
 var played := false
@@ -57,6 +60,8 @@ func motel() -> void:
 		if line=="" or line.begins_with("#"): continue
 		if not g.in_game or fails>12: return
 		var word := line.get_slice(" ",0)
+		if line=="go 6.6,-33.2" and OS.get_environment("HEAR"): await tape_on()
+		if marks!=null and word in ["use","say","go"]: mark("does",line)
 		var left := line.substr(word.length()).strip_edges()
 		match word:
 			"go":
@@ -84,6 +89,7 @@ func motel() -> void:
 				else: await rest(left.to_float())
 			"save": if loads: await again("at "+str(at()))
 			"expect": expect(left)
+	if marks!=null: await tape_off()
 	note("MOTEL   out, at %s, clock %s" % [g.town.where,g.clock_text()])
 
 func expect(what: String) -> void:
@@ -158,3 +164,48 @@ func again(where: String) -> void:
 	if g.player.torch.visible!=before[4]: fail("after a load %s the flashlight is %s" % [where,g.player.torch.visible])
 	for part in before[0]:
 		if night.state.get(part)!=before[0][part] and part not in ["stood","water","seated","door_reply"]: fail("after a load %s %s is %s and was %s" % [where,part,str(night.state.get(part)).left(80),str(before[0][part]).left(80)])
+
+# The tape. -------------------------------------------------------------------
+
+var marks = null
+var tapes := {}
+var _nothing := AudioStreamPlayer.new()
+
+func mark(kind: String, what: String) -> void: marks.append([snappedf(_nothing.get_playback_position()+AudioServer.get_time_since_last_mix(),.001),kind,what])
+
+## As tools/town/common/hear.gd does it: the mix and its three parts, begun in the same instant.
+func tape_on() -> void:
+	marks = []
+	var still := AudioStreamWAV.new()
+	still.mix_rate = 8000
+	var zeros := PackedByteArray()
+	zeros.resize(8000*900)
+	still.data = zeros
+	_nothing.stream = still
+	root.add_child(_nothing)
+	tapes[""] = AudioEffectRecord.new()
+	AudioServer.add_bus_effect(0,tapes[""])
+	for id in ["speech","weather","room"]:
+		tapes["_"+id] = AudioEffectRecord.new()
+		AudioServer.add_bus_effect(g.sound._index(id),tapes["_"+id])
+	AudioServer.lock()
+	for each in tapes.values(): each.set_recording_active(true)
+	_nothing.play()
+	AudioServer.unlock()
+	g.dialogue.started.connect(func(id,_who,_words) -> void: mark("line",id))
+	g.dialogue.heard.connect(func(id) -> void: mark("end",id))
+	night.effect.connect(func(id) -> void: mark("effect",id))
+	note("TAPE    on")
+
+func tape_off() -> void:
+	await rest(1.)
+	var folder := OS.get_environment("HEAR")
+	DirAccess.make_dir_recursive_absolute(folder)
+	for id: String in tapes:
+		tapes[id].set_recording_active(false)
+		tapes[id].get_recording().save_to_wav(folder.path_join("motel"+id+".wav"))
+	FileAccess.open(folder.path_join("motel.json"),FileAccess.WRITE).store_string(JSON.stringify(marks))
+	note("TAPE    off, %d marks" % marks.size())
+	marks = null
+	tapes.clear()
+	_nothing.stop()

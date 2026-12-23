@@ -92,7 +92,8 @@ func _land() -> void:
 		"light_":path+"_light.png","weather":air.STORM+"weather.png","ring":air.STORM+"flood_ring.png"}
 	var stone: ShaderMaterial = air.finish("ground",sheets.merged({"tint":Vector3.ONE*2.1}))
 	stone.next_pass = air.finish("mirror",sheets.merged({"tint":Vector3.ONE*2.1}),-9)
-	for it in _meshes(path+".glb"): _put(it.mesh,"Ground",stone)
+	# It runs on under room six, at the height of the carpet: it must not shade it.
+	for it in _meshes(path+".glb"): _put(it.mesh,"Ground",stone).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 ## Where the middle of the river runs. walkway_make.py has the same line.
 func _course(x: float) -> float:

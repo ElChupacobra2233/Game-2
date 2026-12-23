@@ -319,9 +319,9 @@ def night_stand():
         t.add("bakelite", lathe([(0, 0), (.0165*s, 0, .002), (.0165*s, .050*s, .001), (0, .050*s)], 24).move(x, 0, z))
         t.add("enamel_white", lathe([(0, .049*s), (.0185*s, .049*s, .001), (.0185*s, .064*s, .002), (0, .065*s)], 24).kept(.3).move(x, 0, z))
         t.add("print", sheet(lambda u, v, s=s: (.0168*s*np.sin((u-.5)*3.6), .006+.036*s*v, .0168*s*np.cos((u-.5)*3.6)), 10, 1, papers.cell("pills"), back=False).turn("y", 20).move(x, 0, z))
-    # Spectacles, folded.
-    for k in (-1, 1): t.add("steel", tube([(.021*cos(a)+k*.026, .004+.0140*sin(a)*.2, .015*sin(a)) for a in np.linspace(0, 2*pi, 19)[:-1]], .0009, .0009, 5, closed=True).move(.02, 0, .135))
-    t.add("steel", tube([(-.007, .005, 0), (0, .009, -.002), (.007, .005, 0)], .0009, .0009, 5).move(.02, 0, .135))
+    # Spectacles, folded. Dark wire: bright it read as a drawn line.
+    for k in (-1, 1): t.add("steel", tube([(.021*cos(a)+k*.026, .004+.0140*sin(a)*.2, .015*sin(a)) for a in np.linspace(0, 2*pi, 19)[:-1]], .00045, .00045, 5, closed=True).shade((.30, .27, .22)).move(.02, 0, .135))
+    t.add("steel", tube([(-.007, .005, 0), (0, .009, -.002), (.007, .005, 0)], .00045, .00045, 5).shade((.30, .27, .22)).move(.02, 0, .135))
 
 
 def telephone():

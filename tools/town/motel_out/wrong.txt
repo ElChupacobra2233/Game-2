@@ -38,7 +38,7 @@ use bottle!
 go 0,-20.5
 go 6.6,-31.5
 go 6.6,-33.
-go 6.6,-35.2
+go 6.6,-35.
 torch on
 wait .5
 # It stands under the window. Take it again and put the light on beside the old one.

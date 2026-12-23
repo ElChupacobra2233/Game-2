@@ -45,6 +45,7 @@ const LAID_AT := Vector3(7.6,.5,-37.4)
 const FIR := Vector3(9.2,2.5,-21.6)
 const ARMS := Vector3(0.,-.35,-.42)
 const SIX_STEPS := 4.5		# Metres.
+const WATER := -4.
 const TRAIL := 2.4			# How far behind the player she walks.
 const ANSWERS := {"six_a":"I'm here with him.","six_b":"He's asleep."}
 
@@ -81,6 +82,13 @@ var _chain: Node3D
 var _chain_stop: StaticBody3D
 var _bell := -1
 var _hiss := -1
+var _river := -1
+var _at_her_ear := false	# While she whispers on the walkway.
+var _hum := -1
+var _ice := -1
+var _heard := 0.
+var _turning := 0.	# Until the lock of six gives way.
+var _dread := 0.	# Seconds before the door of six with the key in her hand. Under 0: it is over.
 var _open_rain := -1
 var _t := 0.			# Seconds in this step of what is going on.
 var _step := 0
@@ -111,10 +119,10 @@ func build() -> void:
 	_lights()
 	exit(self,Vector3(0.,1.1,29.4),Vector3(5.,2.2,.8),"motel>ride")
 	named("motel>ride","The truck")
-	loop("river",Vector3(0.,RIVER,0.),60.)
-	loop("rain")
-	loop("fir_hum",FIR,16.)
-	loop("ice_machine",Vector3(-.5,.8,FACE+.5),9.)
+	_river = loop("river",Vector3(0.,RIVER,0.),60.,WATER)
+	loop("rain",Vector3.INF,12.,-18.)	# Out there rains by itself. This is only what falls on her hood.
+	_hum = loop("fir_hum",FIR,16.)
+	_ice = loop("ice_machine",Vector3(-.5,.8,FACE+.5),9.)
 	_hiss = loop("old_hiss",DOOR6+Six.OLD+Vector3(0.,.7,0.),6.)
 	_open_rain = loop("rain_door",DOOR6+Vector3.UP,8.,-80.)
 	dress(self)
@@ -443,6 +451,10 @@ func restore(data: Dictionary) -> void:
 	six.work(_s.work,0.)
 	if _s.work>=3: _breath = 1.
 	_built = false
+	_turning = 0.
+	_dread = 0.
+	_heard = 0.
+	_at_her_ear = false
 	_show()
 
 func leave() -> void:
@@ -503,7 +515,7 @@ func _block(body: CollisionObject3D, on: bool) -> void:
 
 func _swing(open_: bool, at_once := false) -> void:
 	_block(_leaf_shut,not open_)
-	level(_open_rain,0. if open_ else -80.)
+	level(_open_rain,-7. if open_ else -80.)
 	six.open(open_,0. if at_once else .45)
 
 # The task. -------------------------------------------------------------------
@@ -633,7 +645,9 @@ func _at_door() -> void:
 		play("key_turn",DOOR6+Vector3.UP)
 		night.clack(1)
 		night.tell("door6")
-	_door(not _s.open)
+		_turning = .9		# The lock is old. The last second in the dark.
+		return
+	if _turning<=0.: _door(not _s.open)
 
 func _door(on: bool) -> void:
 	_s.open = on
@@ -713,6 +727,11 @@ func frame(dt: float) -> void:
 	_clock += dt
 	var feet := here()
 	if _s.carry and player.torch.visible: _put_down()
+	if _turning>0.:
+		_turning -= dt
+		if _dread>0.: _dread = maxf(_dread,1.8)
+		if _turning<=0. and not _s.open: _door(true)
+	_before_six(feet,dt)
 	_blink()
 	_steps_due(dt)
 	if _waits(): _task(feet,dt)
@@ -894,6 +913,12 @@ func _along(feet: Vector3, dt: float) -> void:
 		var wood := "slipper_deck" if _on_walkway(_s.ora) else "slipper"
 		_echo.append([.24,wood,0.,_s.ora])
 		if _s.stage=="back" and _on_walkway(_s.ora): _echo.append([.52,"third_step",-2.,_s.ora+Vector3(0.,0.,-1.6)])
+	# While she whispers the river falls away, and it is nearer than she is.
+	var close: bool = night.busy() and _s.stage=="back"
+	if close: mouth("local",(feet+Vector3.UP*1.5).lerp(_s.ora+Vector3.UP*1.45,.2))
+	elif _at_her_ear: mouth("local",_s.ora+Vector3.UP*1.45)
+	if close!=_at_her_ear: level(_river,-26. if close else WATER)
+	_at_her_ear = close
 	if _s.stage=="back":
 		_light(feet,looks)
 		_seen = _seen+dt if looks else 0.
@@ -988,9 +1013,45 @@ func _blink() -> void:
 	var t := fmod(_clock,2.6)
 	var on := 1. if t<1.7 else 0.
 	if fmod(_clock,13.)<.5: on = 1. if sin(_clock*61.)>.2 else .25
+	if _dread>0.: on = 0.
 	lamp_level(0,on)
 	if _looks.get("court"): _looks.court.fir(on)
 	six.green(on)
+
+## The last steps to door six, with the key in her hand. Nothing is added, everything
+## goes: the fir does not come back on, the ice machine stops, and what is left is the
+## window of the room and, behind the door, the hiss of the old bottle. Then that holds
+## its breath, and the window goes dark as if somebody had stepped before the lamp.
+## Opening the door ends it: the lamp burns, she sits far from it, nobody stands there.
+func _before_six(feet: Vector3, dt: float) -> void:
+	if _dread<0.: return
+	var off := Vector2(feet.x-DOOR6.x,feet.z-FACE).length()
+	if _dread==0.:
+		if _s.key!="held" or off>4. or feet.z>FACE+2.6 or night.busy(): return
+		level(_hum,-60.)
+	elif (_s.key!="held" and _turning<=0.) or off>6.:
+		_dread = -1.
+		level(_hum,0.)
+		level(_ice,0.)
+		level(_hiss,0.)
+		lamp_level(2,1.)
+		six.lamp(true)
+		lamp_level(3,1.)
+		lamp_level(5,1.)
+		return
+	var was := minf(_dread,_heard)
+	# The breath is held only for somebody who is close enough to use the door.
+	_dread = maxf(_dread+dt,.001) if off<1.7 or _dread<1.4 else _dread
+	if was<.8 and _dread>=.8:
+		play("ice_drop",Vector3(-.45,.8,FACE-.3),-6.)
+		level(_ice,-60.)
+		level(_hiss,5.)
+	lamp_level(2,1.-smoothstep(.8,.9,_dread))
+	lamp_level(5,1.-smoothstep(.8,.9,_dread))
+	if was<1.8 and _dread>=1.8: level(_hiss,-60.)
+	if was<2.4 and _dread>=2.4: six.lamp(false,.3)
+	_heard = _dread
+	lamp_level(3,1.-smoothstep(2.4,2.7,_dread))
 
 ## Somebody who only stands there hears where to go on.
 func _nudge() -> void:
