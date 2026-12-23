@@ -26,12 +26,18 @@ const vec3 DESK_GREY = vec3(.30,.255,.20);
 #ifndef DESK_HAZE
 #define DESK_HAZE .30
 #endif
+#ifndef DESK_VEIL
+#define DESK_VEIL .45
+#endif
 
 varying float desk_dust;		// Share of the face hidden by dust from here.
 varying vec3 desk_lines;		// Double angle and strength of the hair lines.
 varying vec3 desk_u;			// The plane they were drawn in, in view space.
 varying vec3 desk_v;
 varying float desk_sheen;		// How deep the hair lines go.
+#ifdef DESK_WET
+varying float desk_wet;			// Share of the pixel under water, which keeps its sparkle.
+#endif
 
 // Slow drift of a moulding that shrank as it cooled. p in metres.
 vec3 desk_wave(vec3 p, float slope) {
@@ -115,6 +121,69 @@ vec4 desk_near(vec3 p, vec3 n, vec3 r, float a, float tall) {
 	return vec4(lit,on);
 }
 
+#ifdef DESK_TOP
+// What stands on the wood stands in its varnish too: a dark shape before the
+// window, and by the lamp the near side of a mug. Middle, half size, the
+// cosine and sine of its turn, height, and how much light its side gives back.
+// The first of them is the mug, which is not always where it was put.
+struct DeskThing { vec4 place; vec3 turn; vec3 colour; };
+uniform vec2 desk_cup = vec2(.174,-.038);
+const DeskThing DESK_THINGS[8] = DeskThing[8](
+	DeskThing(vec4(.174,-.038,.040,.040),vec3(1.,0.,.100),vec3(.34,.27,.18)),
+	DeskThing(vec4(.3075,.3575,.093,.112),vec3(.8069,-.5907,.085),vec3(.10,.0125,.0085)),
+	DeskThing(vec4(.373,-.168,.133,.111),vec3(.9918,-.1277,.066),vec3(.055,.040,.026)),
+	DeskThing(vec4(-.035,-.318,.192,.138),vec3(.9988,-.0480,.113),vec3(.030,.028,.024)),
+	DeskThing(vec4(-.526,-.305,.160,.155),vec3(.8309,.5564,.420),vec3(.30,.25,.17)),
+	DeskThing(vec4(-.038,-.072,.058,.058),vec3(1.,0.,.022),vec3(.020,.019,.017)),
+	DeskThing(vec4(.691,-.140,.098,.098),vec3(1.,0.,.026),vec3(.050,.040,.026)),
+	DeskThing(vec4(1.174,-.044,.036,.036),vec3(1.,0.,.100),vec3(.10,.085,.065)));
+
+vec4 desk_stands(vec3 p, vec3 r, float a) {
+	float flat_run = max(length(r.xz),.02);
+	vec2 d = r.xz/flat_run;
+	float climb = max(r.y,.01)/flat_run;
+	vec3 seen = vec3(0.);
+	float open = 1.;
+	for (int i=0; i<8; i++) {
+		DeskThing thing = DESK_THINGS[i];
+		vec2 to = (i==0 ? desk_cup : thing.place.xy)-p.xz;
+		vec2 u = thing.turn.xy;
+		// Seen along the line of sight a box is as wide as its corners reach.
+		vec2 lie = abs(vec2(dot(d,vec2(u.x,-u.y)),dot(d,vec2(u.y,u.x))));
+		float half_width = lie.y*thing.place.z+lie.x*thing.place.w;
+		float front = dot(to,d);
+		float side = abs(to.x*d.y-to.y*d.x);
+		float reach = min(thing.place.z/max(lie.x,.001),thing.place.w/max(lie.y,.001));
+		float run = max(front-reach,0.);
+		float soft = .0022+1.1*a*run;
+		float cover = (1.-smoothstep(half_width-soft,half_width+soft,side))
+				*(1.-smoothstep(thing.turn.z-soft,thing.turn.z+soft,run*climb))*step(0.,front);
+		seen += thing.colour*cover*open;
+		open *= 1.-cover;
+	}
+	return vec4(seen/max(1.-open,.001),1.-open);
+}
+#endif
+
+#ifdef DESK_CUP
+// Coffee stands 18 mm below the brim. From a chair it mirrors the far wall of
+// its own mug, and only what is left of it over that the window.
+const float DESK_BRIM = .0381;
+varying vec2 desk_brim;			// Place on the coffee. The glaze is at 1.
+
+vec4 desk_stands(vec3 p, vec3 r, float a) {
+	float flat_run = max(length(r.xz),.02);
+	vec2 d = r.xz/flat_run;
+	float b = dot(desk_brim,d);
+	float run = sqrt(max(0.,b*b+1.-dot(desk_brim,desk_brim)))-b;
+	vec2 wall = desk_brim+d*run;
+	float high = run*DESK_BRIM*r.y/flat_run;
+	// The side away from the lamp has the light on it.
+	float lit = max(0.,dot(-wall,vec2(.94,-.34)));
+	return vec4(vec3(.115,.046,.018)*(.55+1.5*lit),1.-smoothstep(.0145,.0185,high));
+}
+#endif
+
 #ifdef DESK_TUBE
 // The terminal stands too high for a plane to do. Its picture of the desk was
 // taken from the middle of the tube with the lamp alone (tools/desk/
@@ -179,6 +248,9 @@ RoomSurface desk_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3
 	vec3 across = dFdx(n);
 	vec3 down = dFdy(n);
 	float change = .5*(dot(across,across)+dot(down,down));
+#ifdef DESK_WET
+	change *= 1.-.94*desk_wet;
+#endif
 	float spread = min(change,.18);
 	s.grit = clamp(rough,.06,1.);
 	s.grit = mix(sqrt(sqrt(min(1.,s.grit*s.grit*s.grit*s.grit+spread))),1.,slight);
@@ -206,7 +278,7 @@ RoomSurface desk_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3
 #ifdef DESK_PANES
 	// A polished moulding shows the panes as bright as the light they give, and
 	// its haze draws them out to a streak.
-	toward.z = toward.z*DESK_PANES+.45*light.toward.z;
+	toward.z = toward.z*DESK_PANES+DESK_VEIL*light.toward.z;
 #endif
 	vec3 ruby = vec3(0.);
 	if (room_glow.x>4.) {
@@ -227,7 +299,12 @@ RoomSurface desk_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3
 	vec3 around = room_mix(toward,light.warm)+light.other;
 	float gloss = 1.-smoothstep(.40,.62,s.grit);
 	if (gloss>0.) {
+#if defined(DESK_TOP) || defined(DESK_CUP)
+		vec4 near = desk_stands(room_position,r,s.grit*s.grit);
+		near.rgb *= light.falling;
+#else
 		vec4 near = desk_seen(room_position,n,r,s.grit*s.grit,tall);
+#endif
 		around = mix(around,near.rgb,near.a*gloss);
 	}
 	around = mix(around,min(around,light.falling),smoothstep(.12,.5,change));

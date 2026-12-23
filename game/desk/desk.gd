@@ -110,6 +110,7 @@ var _danger := 0.
 var _quiet := false
 var _ring := ""
 var _lift_red := 0.
+var _fingers := 0.
 var _elevation := 0.
 var _suspension: ShaderMaterial
 var _red_grip: StaticBody3D
@@ -135,6 +136,7 @@ func _ready() -> void:
 	_kit.bind(_model,_reels)
 	_fan = _model.get_node("FanHead")
 	add_child(_coffee)
+	_coffee.wood = _mats.get("Wood")
 	_coffee.equip(_model.get_node("ShiftCup"))
 	_blades = _fan.get_node("Blades")
 	_drawer = _model.get_node("RightDrawer0")
@@ -226,6 +228,8 @@ func _apply_materials(instance: MeshInstance3D) -> void:
 					_mats[key] = _dialer.memo
 				"KitWindow":
 					_mats[key] = _kit.window
+				"KitDoor":
+					_mats[key] = _kit.lid
 				"RadioInk":
 					_mats[key] = _vhf.ink
 				"RadioGuide":
@@ -463,6 +467,10 @@ func sync(state: Dictionary) -> void:
 		_mats.Photo.albedo_texture = LATE_PHOTO if missing else PHOTO
 	_afterimage = state.get("afterimage",false)
 	_lift_red = clampf(float(state.get("lift_red",0.)),0.,1.)
+	var fingers := clampf(float(state.get("fingers",0.)),0.,1.)
+	if _fingers != fingers:
+		_fingers = fingers
+		_mats.RedLacquer.set_shader_parameter("wet",fingers)
 	var mains: bool = state.get("power",true)
 	var lamp: bool = mains and state.get("lamp",true)
 	_print_glass.sync(state)
