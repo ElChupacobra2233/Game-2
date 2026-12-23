@@ -7,6 +7,8 @@ var _calls := 0
 
 func solve(place, _night) -> Array:
 	_calls += 1
+	# The lot ends the drive by itself. Without this her foot would stay down at the desk.
+	if not place.town.parted.is_connected(_lift): place.town.parted.connect(_lift.bind(place.player))
 	var drive = place.drive
 	var player = place.player
 	if place._home or place.town.travelling: return _foot(player,false,ON)
@@ -21,6 +23,8 @@ func solve(place, _night) -> Array:
 	# A crossing or a stop behind her takes a second push. To turn round she stops first.
 	var rest: bool = stands and _calls%6==0 or said and said[0]=="way_back" and drive.turning==0 and drive.speed>.3
 	return _foot(player,not rest,ON)
+
+func _lift(_from: String, player) -> void: _foot(player,false,[])
 
 ## Her eyes go to the handle, down on the left.
 func _door(player) -> Array:

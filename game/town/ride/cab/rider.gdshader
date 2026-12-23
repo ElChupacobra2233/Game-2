@@ -19,7 +19,7 @@ void vertex() {
 }
 
 void fragment() {
-	Cloth c = cloth_read(UV,COLOR);
+	Cloth c = cloth_read(UV,COLOR,UV2);
 	vec3 look = normalize(CAMERA_POSITION_WORLD-(body*vec4(at,1.)).xyz);
 	// Mirrored figures turn front and back round, so the eye decides.
 	float side = dot(out_,look)<0. ? -1. : 1.;

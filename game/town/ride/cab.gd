@@ -139,9 +139,9 @@ func seat(_place, who: String, index: int) -> void:
 	# In here burn the dials and the roof lamp, which the lamps of the town know nothing of.
 	for m: ShaderMaterial in shape.materials:
 		var kept := {}
-		for key in ["weave","thread","tile","rough","deep","fuzz","wet"]: kept[key] = m.get_shader_parameter(key)
+		for key in ["weave","thread","folds","tile","lay","dye","rough","deep","steep","fuzz","wet","sees","stripe","breath"]: kept[key] = m.get_shader_parameter(key)
 		m.shader = preload("res://town/ride/cab/rider.gdshader")
-		for key in kept: m.set_shader_parameter(key,kept[key])
+		for key in kept: if kept[key]!=null: m.set_shader_parameter(key,kept[key])
 		_cloths.append(m)
 	riders[who] = shape
 
