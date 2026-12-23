@@ -172,10 +172,12 @@ func beside(dt:float,shift,looking:bool,busy:bool) -> bool:
 ## somebody is at the glass, threshold.gd takes that from the visit itself.
 ## Once, in a night in which nobody has come to the glass, the gaps are there
 ## all the same. They come while she looks elsewhere, stay for as long as she
-## looks at them, and have gone when she looks again. Nothing tells of it.
-func step(dt:float,shift,camera:Camera3D) -> void:
+## looks at them, and have gone when she looks again. Nobody stands there while
+## a line rings or somebody talks to her. Nothing tells of it.
+func step(dt:float,shift,camera:Camera3D,talking:=false) -> void:
 	var hidden:bool=last.unseen(camera,GAP)
-	var empty:bool=not shift.state.seen.has("knocked") and shift.ending=="" and shift.horror>=2 and shift.horror<4
+	var empty:bool=not shift.state.seen.has("knocked") and shift.ending=="" and shift.horror>=2 and shift.horror<4 and \
+			shift.ringing=="" and not talking
 	minded=minded+dt if boots>0. and _in_the_hall(camera,GAP.get_center()) else 0.
 	if boots>0.:
 		if minded>=SEEN and not memory.has("boots"):
@@ -283,7 +285,8 @@ func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool,occup
 	# The lens at the glass or the strike is not her eye. She stands at the
 	# door all the same, and nothing there may move meanwhile.
 	var eye:Camera3D=null if modal in ["peephole","strike"] else player.camera
-	step(dt,shift,eye)
+	var talking:bool=speech or items.receiver!=""
+	step(dt,shift,eye,talking)
 	grasp(dt,shift,eye,items.receiver)
 	glimpse(dt,shift,eye,modal,muted)
 	if shift.state.get("campaign",false):

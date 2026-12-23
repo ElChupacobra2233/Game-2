@@ -120,6 +120,7 @@ func run() -> void:
 	_on_the_step(preload("res://sim/shift.gd").new())
 	_on_the_receiver(preload("res://sim/shift.gd").new())
 	_in_the_window(preload("res://sim/shift.gd").new())
+	_boots_and_calls(preload("res://sim/shift.gd").new(),player,items)
 	print("Director ",total," checks, ",failed," failures")
 	quit(int(failed>0))
 
@@ -430,3 +431,31 @@ func _on_the_receiver(shift) -> void:
 	check(early.fingers==0.,"Nobody once the night has gone further")
 	check(fired.is_empty(),"No sound goes with it, and no caption")
 	eye.queue_free()
+
+## Nobody stands on the step while she is on the telephone or the radio.
+func _boots_and_calls(shift,player,items:Dictionary) -> void:
+	shift.horror=2
+	var desk := func(): player.camera.look_at_from_position(Vector3(0.,1.2,.9),Vector3(0.,1.,-3.))
+	var hall := func(): player.camera.look_at_from_position(Vector3(0.,1.2,.9),Vector3(0.,.4,7.9))
+	for busy in ["a bell","a receiver","a voice"]:
+		var director := preload("res://director.gd").new()
+		var run := func(on:bool):
+			shift.ringing="red" if on and busy=="a bell" else ""
+			items.receiver="red" if on and busy=="a receiver" else ""
+			for i in 12: director.frame(.1,shift,player,items,"",on and busy=="a voice")
+		desk.call()
+		run.call(true)
+		check(director.boots==0.,"Nobody comes to the step during "+busy)
+		run.call(false)
+		check(director.boots==1.,"But after it")
+		run.call(true)
+		hall.call()
+		run.call(true)
+		check(director.boots==0. and not director.memory.has("boots"),"Whoever turns round during %s finds nobody" % busy)
+		desk.call()
+		run.call(false)
+		hall.call()
+		run.call(true)
+		check(director.boots==1. and director.memory.has("boots"),"In front of her they stay, whatever begins")
+	shift.ringing=""
+	items.receiver=""
