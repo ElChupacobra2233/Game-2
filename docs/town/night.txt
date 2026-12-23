@@ -96,6 +96,10 @@ Voice: Two one seven four. Dial it.
 == intro_job | speaker
 Voice: There. That's the job. Somebody's headed for the wrong place, and you get there first.
 
+== bus_seen | radio
+= bus_saved_0
+= bus_saved_1
+
 == intro_nobody | speaker
 Voice: Nobody's ever going to know you did that. You get used to it.
 Voice: Everybody with a siren was on the far side when it went. This side's only got you.
@@ -426,6 +430,10 @@ Alice: Oh. Did you take the boots?
 Alice: I heard you come up. And go down. And come up again.
 Alice: Who was the other one?
 
+# With somebody in the truck every other place stays shut.
+== ride_home_first | radio
+Voice: One at a time. Let's get that one on the sheet.
+
 # The number comes first, whichever it is, then the person.
 == count_two | speaker
 Voice: Two.
@@ -654,7 +662,7 @@ Dell: Did he tell you to come and get me?
 == ride_dell_2 | local
 Dell: That's what I was afraid of.
 
-== desk_cable | speaker
+== desk_cable | phone
 Voice: That's only the wire. Did you think I was in the wire?
 
 == tape_cells | red
@@ -673,11 +681,14 @@ Kit (tired): In the car. The phone still works. That's about all that does.
 == kit_second_b | phone
 Kit (tired): I can see my own kitchen from here. Isn't that something.
 
-== kit_pin_1 | phone
-Kit (tired): I'm not on the map. I drew it in, once.
+== kit_second_c | phone
+Kit (tired): Behind the old exchange, down by the river. I'm not on the map. I drew it in, once. It says me.
 
-== kit_pin_2 | phone
-Kit (tired): Behind the old exchange. Down by the river. It says me.
+== kit_pin_1 | speaker
+Voice: He isn't on the map. He drew himself in.
+
+== kit_pin_2 | speaker
+Voice: Behind the old exchange. In blue. It says me.
 
 == you_red | red
 [A gate. Gas catches. A pencil.] | kitchen
@@ -725,6 +736,12 @@ Voice: There you are. There you are. There you are.
 
 == exchange_go | speaker
 Voice: You don't have to go out again. Your sheet's full.
+
+== exchange_pin_1 | speaker
+Voice: You're sure? It's warm in here.
+
+== exchange_pin_2 | speaker
+Voice: Past the packing sheds. You've been by it. If you have to go.
 
 == ride_exchange_out | radio
 Voice: I was hoping you'd stay in.

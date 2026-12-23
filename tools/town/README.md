@@ -36,11 +36,11 @@ All numbers are metres from the middle of the place, as in `_hit()`: +x east, -z
 | `survey` | see below |
 | `save`, `load` | remember this moment, and come back to it as after a restart: the place is freed and built again |
 | `flag NAME`, `flag NAME off`, `water .6`, `lights off` | what the night would have done |
-| `goal`, `hint` | print them |
+| `goal`, `hint`, `where` | print them. `where` = feet and heading |
 | `expect ...` | `flag NAME`, `no flag NAME`, `goal some words`, `place ID`, `at X,Z`, `target ID` (what the eye rests on) |
 | `cost` | triangles, meshes, materials, draws in the picture from here, video memory |
 
-Options: `--from=WAY`, `--dir=FOLDER` for the pictures, `--flags=a,b` set before the place is built, `--script=FILE`, `--cell=.125` for a finer survey, `--quiet`. Outside: `WALK_SIZE=1280x800`, `WALK_LIMIT=900` seconds, `DISPLAY`.
+A script may be named from where you stand or from the top of the repository. Options: `--from=WAY`, `--dir=FOLDER` for the pictures, `--flags=a,b` set before the place is built, `--script=FILE`, `--cell=.125` for a finer survey, `--quiet`. Outside: `WALK_SIZE=1280x800`, `WALK_LIMIT=900` seconds, `DISPLAY`.
 
 ## survey
 
@@ -54,7 +54,7 @@ It fails when there is a hole at the edge of the floor, when a way out cannot be
 
 ## What the tool has instead of the night
 
-A small night that remembers flags and prints what it is told (`SAY JOB PAD CLOCK TELL ASK`). `night.say()` takes as long as the lines in `game/town/lines.json` do, 15 letters a second, and then calls `heard()`. Scenes that are not written yet take 1.5 s.
+A small night that remembers flags and prints what it is told (`SAY JOB PAD CLOCK TELL ASK ABOARD`). `night.say()` prints every line and takes as long as it does, 15 letters a second, and then calls `heard()`. It reads `game/town/lines.json`, or `docs/town/night.txt` as long as that is not made yet. Before a sound in square brackets it asks `cue()` of the place and says so. A scene that is not written takes 1.5 s.
 
 Sounds are named in the log and not played. `sound not made yet` is a remark, not a failure.
 
