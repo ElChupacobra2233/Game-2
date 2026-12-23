@@ -14,7 +14,9 @@ extends "res://../tools/town/test_story.gd"
 ## them. NAME.json has a row [seconds, kind, what] for everything that happens:
 ##   line, end       a line of lines.json begins, and is over
 ##   goal, answers   what stands on her screen from now on, "" when it goes away
-##   rings           which telephone on the desk rings from now on, "" when it is over
+##   rings, booth    which telephone on the desk rings from now on, and the one in the yard,
+##                   "" when it is over
+##   mains           "off" and "on" again
 ##   does, goes      what she does, and where she walks (SPOTS)
 ##   black           so many seconds without a picture, on the way to another place
 ##   reads           a sound in print, for those who cannot hear it
@@ -70,6 +72,8 @@ class Listener extends Desk:
 	var _goal := ""
 	var _answers := ""
 	var _rings := ""
+	var _booth := ""
+	var _mains := true
 	var _dials := 0.
 	var _dialled := ""
 
@@ -207,6 +211,13 @@ class Listener extends Desk:
 			rang = 0.
 			_rings = rings
 			note("rings",rings)
+		var booth: String = "ringing" if night.state.box=="ringing" else ""
+		if booth!=_booth:
+			_booth = booth
+			note("booth",booth)
+		if night.power!=_mains:
+			_mains = night.power
+			note("mains","on" if _mains else "off")
 	func walk(count: int) -> void:
 		for i in count: steps.append(randf_range(.50,.57))
 		rest = count*.55+.3
@@ -364,6 +375,7 @@ func _listen() -> void:
 		if over<=0. or _heard_so_far()>most or night.ending!="": break
 		if is_inf(over) and (she.over or night.state.list=="house"):
 			over = 3.5	# Two seconds of the open room, and hear.sh fades the rest.
+		if she.over: continue	# She sits still and listens.
 		if she.speaking() or night.busy() or night.jumping() or she.rest>0.:
 			idle = 0.
 			continue

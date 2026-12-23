@@ -9,8 +9,9 @@ click     the wave breaks off or begins in its middle, by more than -30 dBFS fro
 loop      a pattern comes again within 20 s, in the pauses where one could notice
 hiss      a telephone, a radio or the speaker sounds above 9 kHz
 line      a line stands less than 12 dB above the rest, or falls out of its row
-knock     the pipe behind him, where he says nothing, stands less than 6 dB out of the rain,
-          or after "Thank you." it is not at least 5 dB above its usual level
+knock     the pipe behind him, where he says nothing, stands less than 5 dB out of the rain;
+          where nobody may miss it less than 10, or after "Thank you." it is not at least 5 dB
+          above its usual level; or it is not there when he says that she should not mind it
 fall      everything drops by more than 12 dB in a moment and stays there
 Ends with 1 when there is something to repair.
 """
@@ -31,6 +32,7 @@ NOTHING, SILENT = -62., 1.2
 JUMP, SHARP = -30., .28
 RHYTHM, SOON = 3., 20.
 LOUD = {"yard_pipe"}  # He thanks her for the silence, and there it is.
+MINDS = "t_intro_room_1"  # "Don't mind the knocking."
 
 
 def clock(t):
@@ -41,6 +43,11 @@ def level(x, n):
     """Course of the level in dB, a value every n samples."""
     x = x[:len(x)//n*n].reshape(-1, n, x.shape[1])
     return 10*np.log10(np.maximum(1e-12, (x**2).mean(axis=(1, 2))))
+
+
+def loudest(x, n):
+    """The loudest n samples in a row, in dB."""
+    return 10*np.log10(max(1e-12, float(ndimage.uniform_filter1d((x.astype(np.float64)**2).mean(axis=1), n)[n//2:len(x) - n//2].max())))
 
 
 def runs(mask):
@@ -165,7 +172,7 @@ class Scene:
         rate, worst = self.rate, []
         sos = signal.butter(8, 9000, "highpass", fs=rate, output="sos")
         for id, a, b in self.spans():
-            if self.rows.get(id, {}).get("channel") not in WIRED or b - a < .4:
+            if self.rows.get(id, {}).get("channel") not in WIRED or self.rows[id].get("speaker") == "You" or b - a < .4:
                 continue
             x = self.parts["speech"][round(a*rate):round(b*rate)]
             worst.append((10*np.log10(max(1e-12, float((signal.sosfilt(sos, x, axis=0)**2).mean()))), id, a, 10*np.log10(max(1e-12, float((x**2).mean())))))
@@ -250,6 +257,14 @@ class Scene:
             if where == "after a sentence" and t - last[0] > 6.:
                 where = "going away"
             groups.setdefault((channel, where), []).append((t, loud, out))
+        for a, b, id in spans:
+            if id != MINDS:
+                continue
+            near = [t for t, kind, what in self.marks if kind == "pipe" and what == "his" and a - 2.3 <= t <= b + .3]
+            loud = [loudest(self.parts["speech"][round((t + .09)*rate):round((t + .35)*rate)], round(.13*rate)) for t in near] or [-99.]
+            print(f"  knock: when he speaks of it: {len(near)}, at the least {min(loud):.0f} dBFS")
+            if len(near) < 4 or min(loud) < -33.:
+                self.tell("knock", a, f"he speaks of a knocking: {len(near)}, at the least {min(loud):.0f} dBFS")
         usual = {channel: float(np.median([row[1] for row in rows])) for (channel, where), rows in groups.items() if where == "after a sentence"}
         for (channel, where), rows in sorted(groups.items()):
             level_, clear = np.median([row[1] for row in rows]), [row[2] for row in rows if row[2] is not None]
@@ -261,14 +276,16 @@ class Scene:
                     print(f"         at {clock(t).strip()} {loud:.1f} dBFS" + (f", {far:.0f} dB out of the rain" if far is not None else ""))
                 if len(rows) < 3 or channel in usual and level_ - usual[channel] < 5.:
                     self.tell("knock", rows[0][0], f"{where}: {len(rows)} knocks{more}")
-            if where != "going away" and out < 6.:
+            if where != "going away" and out < (5. if where == "after a sentence" else 10.):
                 self.tell("knock", rows[0][0], f"{where} on the {channel}: only {out:.0f} dB out of the rain")
 
     def falls(self):
         n = self.rate//20
         course = ndimage.uniform_filter1d(level(self.x, n), 5)
-        turns = [(t, what) for t, kind, what in self.marks if kind == "rings"] + [(len(self.x)/self.rate, "")]
-        bells = [(a, b) for (a, what), (b, _) in zip(turns, turns[1:]) if what]  # Between two peals it is quiet.
+        bells = [(t - .2, t + 1.5) for t, kind, what in self.marks if kind == "mains"]  # That is what it is there for.
+        for each in ("rings", "booth"):  # Between two peals it is quiet.
+            turns = [(t, what) for t, kind, what in self.marks if kind == each] + [(len(self.x)/self.rate, "")]
+            bells += [(a, b) for (a, what), (b, _) in zip(turns, turns[1:]) if what]
         k = 0
         while k < len(course) - 24:
             before, after = np.median(course[max(0, k-14):k+1]), np.median(course[k+4:k+24])

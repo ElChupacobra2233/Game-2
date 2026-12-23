@@ -25,7 +25,8 @@ first, then here.
 | the wipers of the truck | `town.sound.beat()` at every stroke, or `play("wiper...")` |
 | the pipe to run along a wall | `town.sound.pipe.along(points)`, for the hub. Without it: from the clock down the hall to the cord |
 | the loose pipe to hang elsewhere | `mouth("pipe", at)` in `build()`, for the yard. Never knock yourself. The clip snaps by itself when `pipe_fixed` becomes true |
-| the telephone in the yard | it rings by itself while `box` is "ringing": in the lot, dull through the south door, louder down the hall. `mouth("booth", at)` says where it stands, `town.sound.booth(false)` that you ring it yourself with `booth_ring` |
+| the telephone in the yard | it rings by itself while `box` is "ringing": in the lot, dull through the south door, louder down the hall. While she listens into the open line it waits, and rings when he asks "Hear that?". `mouth("booth", at)` says where it stands, `town.sound.booth(false)` that you ring it yourself with `booth_ring` |
+| the lights to go out | nothing. When `mains` becomes false in the station the main switch falls, whatever hums stops with it, and the rain holds its breath for a second. Leave him two seconds before he speaks. Away from the station nobody hears the switch |
 
 Surfaces: asphalt, gravel, concrete (wet), stairs (wood), wood, boards (old, they creak), planks
 (loose, over water), iron, grating, tile, lino, carpet, mud, water (ankle), deep (knee).
@@ -41,16 +42,25 @@ the truck that will not start. A file of the same
 name in `game/sound/town/ride/` wins. Small things: radio_key, radio_off, blanket_unfold,
 blanket_lay, cup_down, pipe_run0 to pipe_run3. Far off: bridge_bell, siren_rise, bridge_crash,
 valley_siren0 to valley_siren5. For the yard: booth_ring, booth_ring_door, pipe_clip, and
-palm_glass, a wet palm that lands on the pane and slips.
+palm_glass, a wet palm that lands on the pane and slips. In the station: mains_out, and tubes,
+the buzz over the hook.
 
 **Voices.** Nobody has to say where a channel is, unless a thing in your place speaks.
 `phone` and `red` are at her ear, and on the red line every word is there very softly a third
 of a second before it is said. `headset` sits on her left. `radio` hangs on her left shoulder;
 in the truck it is the loudspeaker in the dash, right of her, and it must not be given a
 `mouth()` there. `speaker` is on the desk, `door` behind the glass at the end of the hall.
-`house_both` comes out of the receiver and out of her radio in the same instant. The pipe
+`house_both` comes out of the receiver and out of her radio in the same instant. What she says
+herself (speaker `You`) comes out of nothing, whatever channel stands there. The pipe
 always takes the same way as his voice. It waits a little when the wipers turn, so that the
 two are never one beat (at least .2 s apart).
+
+**Nobody may miss it once.** "Don't mind the knocking. There's a pipe loose by the steps." In these
+two sentences and the one before, it knocks five times, 1.8 s apart, in his pauses and as loud as
+it will be after he has thanked her. So she knows it again there. The beat is counted from his last
+word in `t_intro_room_0`; if that is recorded anew, look whether the pauses still fit. In the open
+line before "Hear that?" it is 5.6 dB louder than behind his voice. For somebody who cannot hear it
+"[ A pipe knocks outside. ]" stands there first, later "On the line," and in the end "Behind him,".
 
 **He does not hang up.** After his last word, or when he is cut short, the pipe knocks on in
 the same beat for six seconds and leaves with two softer knocks. The rain comes back slowly

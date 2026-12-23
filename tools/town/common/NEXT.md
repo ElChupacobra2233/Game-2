@@ -9,7 +9,7 @@ For whoever goes on. How to use it as the builder of a place is in README.md bes
   the dark between two places, silence. `town.sound` is this node, `sound.there` too.
 - `game/sound/town/common/pipe.gd` the pipe behind his voice. It alone knows when it knocks.
 - `tools/town/common/make.py` all sounds of `common/`. One recipe each, same noise every time.
-- `test_sound.gd` the rules, about a minute. `listen.gd`, `levels.gd`, `first_word.gd` record a
+- `test_sound.gd` the rules, a quarter of a minute. `listen.gd`, `levels.gd`, `first_word.gd` record a
   real mixer; `measure.py`, `levels.py`, `first_word.py` read the recordings.
 - `hear.sh` records a whole part of the night with `hear.gd` and reads it with `hear.py`.
 
@@ -19,7 +19,7 @@ The pipe (at the desk .1 s after the real one, alone .5 s after his last word, n
 of the wipers, six seconds after he has stopped, alone in the open line before "Loud and clear."),
 every channel, clocks, 15 grounds and two depths of water, rain by place, doors, truck in the
 dark, bridge, the six sirens, silence, the bracketed sounds of the wire, the telephone in the
-yard, table of levels.
+yard, the lights that go out, table of levels.
 
 ## Not done, in the order I would do it
 
@@ -36,8 +36,11 @@ yard, table of levels.
    (-8.05, 1.35, 1.22).
 5. The headset, June and Lyle are recorded now, but not in the table of levels yet.
 6. Thunder is still the old one everywhere, also under a roof.
-7. The opening of `night.gd` must keep `["wait",3]` right behind the step that waits for `help`:
-   sound.gd finds the open line by that. test_sound.gd says so when it changes.
+7. The opening of `night.gd` must keep `["wait",3]` right behind the step in which she calls him
+   (`help|there:yard`): sound.gd finds the open line by that. test_sound.gd says so when it changes.
+8. The buzz of the tubes over the hook is there only from 1 m on (`TUBES`, `TUBES_GAIN` in
+   sound.gd). It is made so that its end is noticed on small loudspeakers too, where the old hum
+   at 120 Hz is not heard. Whether it is unpleasant before that, only an ear can say.
 
 ## What one should know
 
