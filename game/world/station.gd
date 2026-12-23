@@ -193,7 +193,7 @@ func sync(state: Dictionary) -> void:
 	_breath.sync(state.get("breath"))
 	equipment.sync(state)
 	operator_chair.sync(state,restored or not _initialized)
-	entry_contact.sync(state.get("reduced_flashes",false),restored or state.get("title",false))
+	entry_contact.sync(state.get("reduced_flashes",false),restored or state.get("title",false),state.has("place"))
 	replacement.visible = state.get("double",false)
 	if replacement.visible:
 		if state.has("through_door"): replacement.visitor(state.through_door)

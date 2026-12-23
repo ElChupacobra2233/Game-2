@@ -14,6 +14,7 @@ var plate: Node3D
 var pilot: StandardMaterial3D
 var _age := 1.
 var _steady := false
+var _dead := false	# In the new night the door has a bolt and nothing else.
 
 func build(s, door: Node3D) -> void:
 	hall = weakref(s._hall)
@@ -76,12 +77,17 @@ func frame(camera: Camera3D) -> void:
 	camera.look_at(LOOK)
 	camera.fov=FOV
 
-func sync(reduced: bool, reset: bool) -> void:
+func sync(reduced: bool, reset: bool, dead := false) -> void:
 	_steady=reduced
+	if dead!=_dead:
+		_dead=dead
+		pilot.emission_energy_multiplier=0. if dead else .24
+		pilot.albedo_color=Color("4b2410" if dead else "873706")
 	if reset and _age<.24:
 		advance(.25)
 
 func strike() -> void:
+	if _dead: return
 	_age=0.
 	advance(0.)
 
