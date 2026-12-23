@@ -16,6 +16,7 @@ godot --headless --path game --script ../tools/map/inspect.gd
 godot --headless --fixed-fps 60 --path game --script ../tools/map/aim.gd
 godot --headless --path game --script ../tools/map/road_test.gd
 godot --headless --path game --script ../tools/map/desk_test.gd
+godot --headless --path game --script ../tools/map/town_pins.gd
 ```
 
 All seven generators accept `--proof` for a quick plain-stock pass. For roads and documents it replaces the corresponding PNG, so run again without the flag before committing. For the survey and crossing card, use `--output build/proofs --proof` to leave the game textures in place. Binder, evidence and timecard proofs go to the ignored `build/proofs` directory and leave the production assets untouched. The county seal, streets, typography, notes, forms and weathering are constructed in code. All four photographs were generated for this game with OpenAI ImageGen. The two 1965 exchange photographs depict invented people and a fictional building. The two motel snapshots show a still life of a school bag, pails and an ice dispenser, without people. Preserve these four offline assets in the Steam content disclosure inventory.
@@ -23,6 +24,8 @@ All seven generators accept `--proof` for a quick plain-stock pass. For roads an
 `printshop.Sheet` hands its lettering to `hands.py` and its paper to `stock.py`. `struck`, `typed` and `carbon` are a typewriter with plain zeros, a worn ribbon and jumping letters. Its typebars are kept as strokes and struck anew each time. `rowe`, `tess`, `crew` and `orders` are drawn the same way, each hand with its own slope, pen and pressure. Only `kit` starts from a font, the one on her other notes. Keep each with the person `STORY_BIBLE.md` gives the note to. `LIVES` in `stock.py` lists the wear of every sheet: age, creases, nicks, cups, thumbs and what it was punched with. No two share a mark. Brown stock belongs to 1965. Tonight's forms go through `Sheet.photocopy()`, and whatever is written on them afterwards goes on with `Sheet.at()`, since the copy lies half a degree askew. Punched holes are transparent.
 
 The viewer holds each sheet by the table `HELD` in `game/ui/documents.gd`. Positions on a sheet stay where they are printed. `seen()` and `pointed()` convert between the flat sheet and the view, and `held.gdshaderinc` has the same two functions.
+
+Kit’s lane is on no plate. `roads.py` prints the map, and `lane()` then draws the track from the old exchange to the river, the small house and the word “me” over the finished sheet, with the ballpoint that wrote “you are here”. The strokes take the nearest colours of the print, so no dot beside them changes. Drawn before the ageing they would change the palette and with it 53,000 dots all over the sheet. The folded desk survey is another print and does not carry the lane.
 
 The survey grid has 700 image pixels per mile and columns A–H from the west, rows 1–4 from the north. The in-game directory uses the grid cells of the circular map pins. Keep numbers and radio channels aligned with `game/sim/shift.gd`. Preserve the distinction between Cider Bridge and the foot-only pipe crossing. Texture mipmaps support inspection on the wall as well as up close.
 
@@ -49,7 +52,7 @@ godot --headless --fixed-fps 60 --path game -s ../tools/map/inspect.gd -- --capt
 | `inquest` | Read Jean Parr’s testimony against the 1965 duty register. |
 | `relief` | Apply a time format to the first entry on `archive`, then isolate duplicate traffic. The example uses an unrelated time. |
 
-The import test checks 164 observations across the page transcripts. The player still needs the original register to complete the relief test. Review the landscape pages at 938 × 625 and the timecards at 417 × 625 before committing changes to a puzzle. The interaction test checks the aspect ratio and initial position of each page.
+The import test checks 165 observations across the page transcripts. The player still needs the original register to complete the relief test. Review the landscape pages at 938 × 625 and the timecards at 417 × 625 before committing changes to a puzzle. The interaction test checks the aspect ratio and initial position of each page.
 
 `python tools/map/check_binder.py` traces the actual lettering calls, compares 57 clues with the large-print text, checks each new contact against the original survey grid, and follows the phone and VHF inputs for calls, dispatch decisions and callback variants. It checks that the unlisted payphone can be located through Lyle’s dialogue. Add `--pixels` to rebuild the six sheets in temporary storage and compare them pixel for pixel with the shipped PNGs. Exact reproduction depends on the rasterizer and font versions.
 
@@ -86,7 +89,7 @@ The same grease-pencil impression appears on the framed Exchange print and in th
 `game/art/road_card.gd` draws on the same 3,000 × 2,000 plate as `roads.py`. Keep the northern bends registered and the grade crossing south of the freight tunnel. Run `godot --headless --path game -s ../tools/map/road_test.gd` to verify destinations, bounds, zoom and mouse input. For graphical review run from a display without `--headless` and append `-- --capture="$PWD/build/qa/approaches"`.
 
 
-Run `python3 tools/map/check_maps.py` after revising the road index or card. It collects the pin positions and lettering used by the print generators, checks 31 sites against the large-print grid and verifies 28 captions in both versions of the illustrated card. Use `--pixels` to rebuild the three surveys, paper fibres, transfer sheet and Bus 7 in a temporary directory. The check compares each pixel and the complete glTF binary. The full print pass requires the same fonts and rasterizer versions as the originals.
+Run `python3 tools/map/check_maps.py` after revising the road index or card. It collects the pin positions and lettering used by the print generators, checks 31 sites against the large-print grid and verifies 28 captions in both versions of the illustrated card. It also holds the ten pin areas described under [physical dispatch marker](#physical-dispatch-marker) against the circles and lettering that are printed there, and the lane against all lettering. Use `--pixels` to rebuild the three surveys, paper fibres, transfer sheet and Bus 7 in a temporary directory. The check compares each pixel and the complete glTF binary. The full print pass requires the same fonts and rasterizer versions as the originals.
 
 ## Folded desk survey
 
@@ -111,6 +114,10 @@ Run `python3 tools/map/bus.py` to regenerate the original 76 mm school bus with 
 Tap Bus 7 or point to its roof and press the interaction key to circle the road beneath the wheels. Drag to change the bus's position. The roof and hood have separate picking volumes in the casting's local coordinates. Keep these aligned with `bus.py` so a tap beside the hood can still select the paper. Move the pointer or push the pencil beyond a map edge to rest the hand off the sheet. An inward movement brings it back. The interaction key or A marks the current edge position.
 
 The large-print reader and the sheriff use the same rectangles in `Documents.MAP_PIN_AREAS`. Include each structure and its lettering when the plate changes. A named Lift button removes the newest pin in that area. Lift last also works for an unnamed mark. The physical and paper views lift the nearest pin within reach, including after zooming out. Vega keeps the crossing chosen at dispatch.
+
+The night that leaves the station knows ten places. `Documents.TOWN_AREAS`, `TOWN_SPOTS` and `TOWN_NAMES` hold their rectangles, the spots where a button puts the pin, and their names. `documents.areas` and `documents.spots` are the tables in use. They hold the four old places until the host sets `documents.open_town`, because the other nights expect `other` for a pin on the school. The ten rectangles may touch but not overlap. Quarry therefore begins a little further south and east than in the old table and leaves room for the exchange and the lane. The reader lists the ten in the order of the table, in two rows.
+
+`town_pins.gd` presses each of the ten buttons with the mouse, the Enter key and the A button, walks between all controls with the arrow keys and the D-pad, and checks that an ordinary night still has its one row and its four answers. From a display, append `-- --capture="$PWD/build/qa/pins"` to save the reader and the sheet.
 
 Run `godot --headless --path game -s ../tools/map/field_test.gd` for projection, controls and marker geometry at three magnifications. Run `godot --headless --fixed-fps 60 --path game -s ../tools/qa/player/field.gd` for a walk from the chair to the wall board and back through a manual save. Repeat with `-- --pad` and `-- --flat`. From a display, omit `--headless` and add `-- --art --size=1920x1080 --capture="$PWD/build/qa/survey"` to record a new-shift comparison of the paper, stroke and lifted hand.
 

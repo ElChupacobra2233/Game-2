@@ -51,7 +51,7 @@ void ground_cut(float layer, vec2 uv, vec2 dx, vec2 dy, float luck, out vec4 a, 
 	float i = floor(l);
 	float f = l-i;
 	vec2 one = sin(vec2(3.,7.)*(i+layer*3.7))*7.31;
-	vec2 two = sin(vec2(3.,7.)*(i+1.+layer*3.7))*7.31;
+	vec2 two = sin(vec2(3.,7.)*(mod(i+1.,8.)+layer*3.7))*7.31;
 	vec4 a1 = textureGrad(tiles,vec3(uv+one,layer),dx,dy);
 	vec4 a2 = textureGrad(tiles,vec3(uv+two,layer),dx,dy);
 	vec4 b1 = textureGrad(reliefs,vec3(uv+one,layer),dx,dy);
@@ -69,7 +69,7 @@ Ground ground_at(vec2 p, vec4 s, vec4 h, vec3 flat_) {
 	part[1] = s.r;
 	part[2] = s.g;
 	part[3] = s.b;
-	part[4] = s.a*smoothstep(.30,.44,near_.b*.55+broad.g*.45);
+	part[4] = s.a*smoothstep(.37,.52,near_.g*.55+broad.g*.45);
 	part[7] = s.a-part[4];
 	part[5] = h.b;
 	part[6] = h.a;
@@ -86,7 +86,8 @@ Ground ground_at(vec2 p, vec4 s, vec4 h, vec3 flat_) {
 	vec2 at = p/GROUND_TILE;
 	vec2 dx = dFdx(at);
 	vec2 dy = dFdy(at);
-	float luck = fract(near_.g*.8+broad.r*1.4);
+	// Which cut of a tile lies here changes every two or three steps.
+	float luck = fract(textureLod(weather,p*.085,3.).g*1.9+broad.r*1.4);
 	vec4 a;
 	vec4 b;
 	ground_cut(float(first),at,dx,dy,luck,a,b);
@@ -111,7 +112,7 @@ Ground ground_at(vec2 p, vec4 s, vec4 h, vec3 flat_) {
 	g.slope = b.xy*2.-1.;
 	g.cavity = b.w;
 	// No two metres of a road have the same past.
-	g.colour *= mix(.72,1.28,broad.b)*mix(.86,1.14,near_.r);
+	g.colour *= mix(.72,1.28,broad.g)*mix(.86,1.14,near_.r);
 	// Wheels polish the stones and leave their black in the pits between them.
 	float worn = h.g*(1.-g.leaf);
 	g.colour *= mix(1.,.70+.25*b.z,worn);
@@ -152,6 +153,10 @@ float ground_pool(Ground g) {
 // A road is seen in head lamps by the sides of its stones, or it would be black.
 float ground_lift(Ground g) { return clamp(.07+g.height*7.,0.,.30); }
 
+// The same for the flashlight, which stands right beside the eye: there every
+// stone shows the side that is lit, and the pits stay black.
+float ground_hand(Ground g) { return (.08+.62*g.cavity*g.cavity)*(1.-ground_pool(g)); }
+
 vec3 ground_bed(Ground g, vec3 colour) {
 	float murk = 1.-exp(-max(0.,g.level-g.height)*mix(30.,95.,g.thirst));
 	return mix(colour*.62,GROUND_SILT,murk);
@@ -165,11 +170,11 @@ vec3 ground_water(Ground g, vec3 p, vec3 v, float far, out float rough, out floa
 	vec2 bend = ground_rings(p.xz,blur,close,white);
 	vec4 a = texture(weather,p.xz*1.7+vec2(.11,.07)*TIME);
 	vec4 b = texture(weather,p.zx*2.9-vec2(.09,.13)*TIME);
-	vec2 ripple = (a.rg+b.gr-1.)*(.012+.030*storm_state.z)*(.35+.65*smoothstep(.0,.012,g.level-g.height));
+	vec2 ripple = (a.ba+b.ab-1.)*(.012+.030*storm_state.z)*(.35+.65*smoothstep(.0,.012,g.level-g.height));
 	if (dot(run,run)>0.) {
 		vec4 c = texture(weather,p.xz*2.3-run*TIME*2.3);
 		vec4 d = texture(weather,p.zx*5.1-run.yx*TIME*5.1);
-		ripple += (c.rg+d.br-1.)*.34;
+		ripple += (c.ba+d.ab-1.)*.34;
 	}
 	bend += ripple*(1.-smoothstep(9.,30.,far));
 	// From far off its ripples lean every way within a pixel.
@@ -218,7 +223,7 @@ vec3 ground_lit(vec3 p, vec3 flat_, vec3 eye, Ground g, vec4 paint, float beads,
 		// Blades and crumbs hide their own shine from the side.
 		f *= mix(1.,.30,smoothstep(.50,.72,g.thirst));
 		dry += mix(air_deck(p,ray),night_dome(vec3(0.,1.,0.))*.5,smoothstep(.20,.60,rough))*(f*min(1.,open*1.1)*mix(cavity,1.,.4));
-		dry += lit.gloss*mix(cavity,1.,.35)+lit.bead*film/NIGHT_PI;
+		dry += lit.gloss*mix(cavity,1.,.35)+air_sign(film,beads,lit.bead);
 	}
 	if (pool<=.001) return dry;
 	float white;

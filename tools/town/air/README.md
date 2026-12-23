@@ -29,7 +29,7 @@ A picture of it, with the flashlight:
 tools/town/air/look.sh x --dir=/tmp/x "d=8,1.5:a=n" "d=20,1.5:a=n+torch" "p=2,1.51,-4:a=0,1,-12+drive" "d=20,0:a=down+torch+cost"
 ```
 
-`d=20,1.5` stands 20 m along the road and 1.5 m to its right, `p=` is a point of the place, `a=` what is looked at (`n`, `s`, `up`, `down`, or a point). After a plus: `torch`, `drive` (head lamps of a moving car), `flash` (lightning), `dark` (lamps out), `rain=.3`, `seq=5`, `cost`, `lin`. `LOOK_SIZE=1120x630` is three times as fast as the full 1600 x 900. The place needs no story for it. `tools/town/walk.sh` walks the same place.
+`d=20,1.5` stands 20 m along the road and 1.5 m to its right, `p=` is a point of the place, `a=` what is looked at (`n`, `s`, `up`, `down`, or a point). After a plus: `torch`, `nobeam` (without what beams leave in the air), `drive` (head lamps of a moving car), `flash` (lightning), `dark` (lamps out), `rain=.3`, `seq=5`, `cost`, `lin`. `LOOK_SIZE=1120x630` is three times as fast as the full 1600 x 900. The place needs no story for it. `tools/town/walk.sh` walks the same place.
 
 If your ground is made of gray boxes, give them a finish that is wet and answers the flashlight: `mesh.material_override = air.plain(Color("6b675e"),{"rough":.85})` and `mesh.layers = 1024`.
 

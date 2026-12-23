@@ -1,0 +1,217 @@
+# Testing and packing the night in the town
+
+This says which of the old test stages stay, what the new ones prove and how the
+download is made. Times are in UTC.
+
+## 1. The old stages
+
+The Extended tree has 231 stages (`python3 tools/qa/stages.py --list`), the
+Standalone tree 183. © marks the 48 that exist only in the Extended tree. The old
+night stays in the tree, and its stages stay green, until the new night is
+finished. A stage is retired only because its subject is gone, never because it
+fails.
+
+| | Stages | |
+|---|---|---|
+| KEEP | 33 | still true as it is |
+| ADAPT | 57 | the subject stays, the test has to change |
+| RETIRE | 141 | only about the old nights |
+
+The last column says what I know today:
+
+- `passed`: starts only parts of the game. Run on 23 December against this worktree
+  (f2ceab4 plus what lay beside it), 48 of 48 passed.
+- `parts`: starts only parts, can run now, not run.
+- `alone`: real-time sound. Can run now, but only on a machine where nothing else
+  runs. Not run.
+- `game`: starts the whole game without a picture (about 1.2 GB). Can run now, not
+  run. As soon as `game/town/night.gd` is there, the title offers the new night, and
+  these need `HWH_OLD_NIGHTS=1` in the environment.
+
+| Stage | What it proves | | Why, or what has to change | Now |
+|---|---|---|---|---|
+| **Saving, settings, window** | | | | |
+| record | A save is written whole, backed up and replaced; a torn or foreign file is refused | KEEP | The new night saves through the same record.gd | passed |
+| restart_matrix | A restart interrupted at any point on the disk leaves the old or the new night, never half of one | KEEP | Same record.gd | passed |
+| shift_recovery | Save, Continue, Retry and loading a broken file, by the real title | ADAPT | Same mechanics; the slots are now town_auto, town_checkpoint, town_manual, and there is one night | game |
+| profile | The case file on disk and the notice when it cannot be written | ADAPT | The notice stays; the case file of the old nights goes | passed |
+| resolution | The automatic 3D resolution follows slow and fast computers | KEEP | Same resolution.gd | passed |
+| rehearsal | Every material is drawn once before the title, and a key ends it | ADAPT | Has to know the materials of the places too, or the first step out of the door stutters | game |
+| preferences | Options are kept, keys reassigned, a lost controller, contextual keys | ADAPT | Starts the old night; the new key list has T, R, F and Tab | game |
+| held_keys | Holding a key does not type or press twice, foreign number rows dial, losing focus pauses | ADAPT | Starts the old night; the closing shots at its end are gone | game |
+| pause_return | Pause and options before and during a night, read-only profile | ADAPT | Starts the old night | game |
+| switch_inputs | Changing between pad and keyboard in the middle of a call keeps the call and the notes | ADAPT | Starts the old night | game |
+| leave_pause, leave_title, leave_close, leave_stuck | Quitting lets the sound run out cleanly, even when the driver hangs | ADAPT | Quitting stays; the last page of the log and the last bell go | game |
+| last_decision | A night that has ended has nothing to continue | ADAPT | Only this sentence stays; "the last decision" and the end card go | game |
+| personnel | Case files of both editions on one profile | RETIRE | There are no case files and only one edition | game |
+| **Title and first minutes** | | | | |
+| first_impression | The title's lines, buttons and the seated introduction fit every window | ADAPT | New title text and buttons; the introduction is gone | passed |
+| title_place | Where the title is seen from | ADAPT | The new title has its own picture and two buttons | game |
+| guidance | The line that says what to do shows, waits for speech and goes | ADAPT | Now the goal line at the top left with T and R below it | game |
+| first_entry, seated_first, seated_pad, ridge_advice | The first quarter of an hour of the old night by keyboard and pad | RETIRE | The old opening is gone; stage g plays the new one | game |
+| player_keyboard, player_pad | The old night from the title to its end with real input | RETIRE | Replaced by stage g | game |
+| integrated | The old night in the real scene: rays, buttons, queue, restore, retry | RETIRE | Replaced by stages b and g | game |
+| title_skip©, title_ready©, title_immediate©, title_refused©, title_dispose©, title_quit©, title_demo© | The longer night is loaded behind the title without holding it up | RETIRE | There is no second night to load | game |
+| **Walking, sitting, light** | | | | |
+| movement | Walking, turning, sitting down, zoom, measured by real physics | KEEP | Same dispatcher.gd | passed |
+| chair_body | The eye never goes through the chair on the way down or up | ADAPT | Starts the old night in the chair; the new one starts in the hall | game |
+| seat | The desk as it is seen from the chair, everything on it can be aimed at | ADAPT | Starts the old night; SPEAKER key and sheet are new targets | game |
+| torch | The flashlight follows the eyes, lights what it hits and leaves nothing lit when off | ADAPT | Starts the old night; the flashlight must first be taken from its hook | game |
+| office_walk, office_walk_pad | A walk through the whole station with normal controls | ADAPT | Starts the old night | game |
+| station_chair | Both chairs turn and roll the same at every frame rate | KEEP | Same furniture | passed |
+| station_breakroom | The visitors' chair, head room and the marks on the carpet | KEEP | Same room | passed |
+| station_watch | The clock is visible from the chair and both passages are wide enough | KEEP | Same room | passed |
+| station_validate | Everything in the room can be reached and nothing blocks the way | ADAPT | The list of things is the old one; hook, sheet and radio are new | passed |
+| station_equipment_check | Instruments show the same after loading | ADAPT | Only clock and lamps stay in use | passed |
+| station_tracks | Wet prints appear only unseen and stay | ADAPT | They now lie there from the first second | passed |
+| wired_door | The south door with bolt, glass and the hand behind it | ADAPT | Same door and glass; it can now be opened | passed |
+| fixtures_test | The desk lamp's axes, switch and light | KEEP | Same lamp | passed |
+| duty_test | Papers on the desk can be read from floor, seat and standing | KEEP | Same papers | passed |
+| visitor | The visitors' chair has moved once, unseen | RETIRE | An event of the old director | game |
+| field_trip | The children's drawing under the clock changes | RETIRE | The drawing is Owen's now and belongs to the hub's own test | game |
+| **Telephones, hands** | | | | |
+| cable_contact | The telephone shakes with the strokes of its bell and the cable follows | KEEP | Same telephones | passed |
+| winding | The cord is wound evenly, also over the edge of the desk | KEEP | Same cords | passed |
+| dial_reach | Hand and sleeve go through nothing while dialling | KEEP | Same hand | passed |
+| fold_contact | The cord lies on the folded map and not in it | KEEP | Same map | passed |
+| fold_support | The relief of the paper under the cord is up to date | KEEP | Same map | passed |
+| pen_contact | The writing hand rests on the paper, beside receivers and edges | KEEP | Same hand | passed |
+| handset_turn | A receiver turns the short way when it is lifted and laid down | KEEP | Same receivers | passed |
+| desk_receiver_fit | The hand holds both receivers, at low frame rates too | KEEP | Same receivers | passed |
+| desk_hand_test | Both hands move without a jump | KEEP | Same hands | passed |
+| desk_cuff_test | The sleeve keeps its width while the arm turns | KEEP | Same sleeve | passed |
+| desk_press_test | The finger meets the key it presses, also when keys are fast | KEEP | Same keypad | passed |
+| desk_dial_test | Dialling by key, mouse and pad with four digits | KEEP | Same keypad | passed |
+| desk_test | Everything on the desk follows the state it is given | ADAPT | Cards, claim ticket and gates go; SPEAKER key and sheet come | passed |
+| desk_cup_test | The coffee cools, the ring stays, the hand goes round the cup | ADAPT | It steams at the beginning and is full again later | passed |
+| dial_keys, dial_stick | A number is dialled through the real camera, by mouse, keys and pad | ADAPT | Starts the old night | game |
+| equipment | Keypad close-up: every key can be hit, a wrong length is refused, saved in the middle | ADAPT | Starts the old night; the part with the desk radio goes | game |
+| reach_switch, reach_switch_pad, reach_switch_flat | Lifting and laying down both receivers through the real camera | ADAPT | Starts the old night | game |
+| red_cord, red_cord_pad | Walking off with the red receiver ends at the length of its cord | ADAPT | Starts the old night | game |
+| line_echo | A copied key rhythm on the line | RETIRE | An event of the old night | game |
+| handset_echo | The keys that move by themselves | RETIRE | An event of the old night | parts |
+| desk_knock_test | The finger that taps the service plate | RETIRE | Nobody taps the plate any more | parts |
+| station_strike | The reach to the plate at the door | RETIRE | Fitch's service call belongs to the old night | parts |
+| plate_pad | Tapping the plate during the night, by pad | RETIRE | Fitch's service call belongs to the old night | game |
+| contact | The three seconds in which the tap counts | RETIRE | Fitch's service call belongs to the old night | game |
+| **Papers, map, notes** | | | | |
+| map_verify | The map's data: bridges, roads, telephone numbers | KEEP | Numbers and bridges are the same; the places are added | passed |
+| map_inspect | A pin goes where the pointer is, on the wall map and on the sheet | KEEP | Ten pins now, already changed by the map builder | passed |
+| map_desk_test, map_field_test, map_lens_test, map_reach_test | The map on the desk: position, lens, reach of the arm | KEEP | Same map | passed |
+| map_aim | The aim mark on printed evidence is never covered | ADAPT | The terminal's papers go, the map stays | passed |
+| working_survey | Wall map and folded map show the same pins after loading | ADAPT | Starts the old night | game |
+| desk_sheet, map_caption, live_fold, live_stick, live_text, desk_pins | Marking the map from the desk with keys, mouse and pad, also during a call | ADAPT | Starts the old night | game |
+| paper_clearance | Captions and keys never cover the paper that is read | KEEP | Same papers | passed |
+| note_layout | Writing on the pad by keys and by letters on the screen | KEEP | Same pad | passed |
+| note_keys, note_stick | Writing notes in the running game by keys and pad | ADAPT | Starts the old night | game |
+| desk_slow | Pad and mouse mixed at 24 frames a second | ADAPT | Starts the old night; the desk radio part goes | game |
+| free_line | The clock is readable from the chair and nothing covers it | ADAPT | New lines on the screen | passed |
+| reference | Reading papers during a call, captions, the log stays fast | ADAPT | Starts the old night; its clues are the old ones | game |
+| photo_pad | The photograph on the desk is marked | ADAPT | Starts the old night; the photograph shows the old exchange now | game |
+| desk_handheld© | desk_slow at 40 frames a second in the longer night | RETIRE | desk_slow covers it once it begins the new night | game |
+| documents© | The records drawer of the longer night | RETIRE | No records are read | game |
+| note_links©, note_transfer© | Notes that point to papers of the longer night | RETIRE | Those papers are gone | game |
+| map_road_test | The road card laid over the map | RETIRE | There is no road card in the new night | passed |
+| road_sheet, road_overlay | The road card by keys and pad | RETIRE | There is no road card in the new night | game |
+| bus_drag, bus_pad | The model bus is moved on the map | RETIRE | The model bus is not moved in the new night | game |
+| **Things in the room that are of no use tonight** | | | | |
+| tuning_contact, desk_vhf_test | Tuning the desk radio by hand | RETIRE | Nothing is tuned; the radio is the one in her hand | passed |
+| tuning_keys, tuning_pad | Tuning the desk radio through the real camera | RETIRE | Nothing is tuned | game |
+| kit_keys | The tape deck's keys, batteries and hooks | RETIRE | Nobody plays a tape | passed |
+| kit_table, kit_stick | The handover tape by keys and pad | RETIRE | Nobody plays a tape; he speaks for himself | game |
+| desk_drawer_test | The steel drawer moves with its contents | RETIRE | The drawer stays shut | passed |
+| terminal | The terminal's distance and shapes | RETIRE | The terminal shows nothing tonight | game |
+| desk_telemetry_test, storm_test_relay | Levels and gates of the dam | RETIRE | No gates are worked | parts |
+| station_archive_access | The records cabinet | RETIRE | No records are read | game |
+| station_test_patch | The switchboard and the way into the line room | RETIRE | No lines are switched | passed |
+| station_stencil_save | The board label in the hall changes | RETIRE | The board stays as it is | game |
+| at_the_glass | An eye at the peephole of the south door | RETIRE | The peephole is not used; the glass itself is tested by wired_door | game |
+| glass_voice | The whisper at the peephole | RETIRE | The peephole is not used | game |
+| **Sound** | | | | |
+| playback, mixer_lag | The last word of a line is really heard before the next begins, also on a slow driver | KEEP | Same dialogue.gd | alone |
+| dispatch_audio | Bell, pickup, voice and hang-up come out of the right telephone | ADAPT | Voices come from the loudspeaker and the radio as well | alone |
+| audio_overlap | Sounds end cleanly when a night is restored under them | KEEP | Same mixer | alone |
+| audio_test_audio | Every line has a take, takes and captions agree, levels are right | ADAPT | Has to read game/town/lines.json; stage a does the first half already | alone |
+| audio_test_mix, warning_gap | Speech stays on top of rain, bells and fans | ADAPT | Switchboard, old warning and closing song go | alone |
+| audio_test_encounter | Noises of the empty room, their captions, and what keeps quiet for whom | ADAPT | The room's noises stay; the visitor goes | alone |
+| audio_test_score | The music comes in after speech and goes under it | ADAPT | Chapters go | alone |
+| visitor_audio | The visitor's voice moves from the door to the chair | RETIRE | That visitor is gone | game |
+| passing_cruiser | The patrol car that passes at a fixed time | RETIRE | Belongs to an old incident | parts |
+| **Storm and yard** | | | | |
+| storm_test_storm | Rain, lightning, water and power follow the state; the same after loading | ADAPT | Rain and lightning stay; people and cars of the old incidents go | passed |
+| storm_sedan_test | The county car: measures, lights, glass | KEEP | The model stands in the yard | passed |
+| storm_focus | The yard behind a window is drawn by its own camera and handed back | ADAPT | Starts the old night | game |
+| shadow_sweep | Moving shadows are limited without a visible difference | ADAPT | Starts the old night | game |
+| ridge_traffic | Cars of the old incidents pass on the ridge | RETIRE | Those incidents are gone | parts |
+| **Cameras of the station** | | | | |
+| video_cart, video_pad, video_flat | The camera screen on its cart | RETIRE | The cameras show nothing tonight | game |
+| camera_memory, camera_memory_pad, camera_ordinary, camera_pencil, camera_reach | What camera 3 has seen | RETIRE | The cameras show nothing tonight | game |
+| video_loss | Snow on the camera screen | RETIRE | The cameras show nothing tonight | game |
+| other_dispatcher | The other dispatcher on camera 3 | RETIRE | The cameras show nothing tonight | game |
+| **The old night itself** | | | | |
+| shift, smoke | Rules, deadlines and routes of the old night | RETIRE | Incidents and deadlines are gone; stage b proves the new night | parts |
+| director, habits | When the old night may frighten, and what it learns | RETIRE | The new night is a list of steps | parts |
+| shift_rings, standby_bell | Calls that ring back in the old night | RETIRE | No case rings back | parts |
+| ring_back | The same in the running game | RETIRE | No case rings back | game |
+| names | The list of names on the clipboard | RETIRE | The sheet under the lamp has its own six names; stage b counts them | parts |
+| names_host, names_ring | The same in the running game | RETIRE | The sheet under the lamp has its own six names | game |
+| held_door | The bolt held for nine minutes | RETIRE | The new ending is another scene at the same door | parts |
+| wired_host, wired_walk, wired_pad | The knock at the end of the old night, by keys and pad | RETIRE | The new ending is another scene at the same door; stages b and g play it | game |
+| authoring, full_authoring© | Every written scene can be reached | RETIRE | Stages a and b do this for the new script | authoring passed, full_authoring not run |
+| bus_evidence | The clues of Bus 7 in the old night | RETIRE | Bus 7 is a fixed scene of the introduction now | parts |
+| warning_windows, window_memory | The warning on the window | RETIRE | That warning is gone | parts |
+| window_host | The same in the running game | RETIRE | That warning is gone | game |
+| last_nine, sitting_still, slowed_down, empty_desk, work_goes_on | What happens when nobody does anything in the old night | RETIRE | No clock runs any more; stage d proves that waiting costs nothing | game |
+| idle_short, idle_early©, idle_late© | An idle dispatcher in the old nights | RETIRE | No clock runs any more; stage d | game |
+| open_line, open_line_away, open_line_stop, open_line_stamp, open_line_low, open_line_room, open_line_files, open_line_rates, open_line_fast, open_line_keys, open_line_pad | A caller who stays on the line after a rescue | RETIRE | Only in the old incidents | game |
+| afterhours, afterhours_title, off_desk | Calls booked for the next day, and the last page | RETIRE | Nothing is booked, there is no last page | game |
+| sign_off, outros | The endings and the closing report of the old nights | RETIRE | Three new endings without a report; stages b and g play them | game |
+| timecard | The time card and the claimed coat | RETIRE | Nobody stamps, nothing is claimed | game |
+| time_clock | The time card in the wall clock | RETIRE | Nobody stamps | parts |
+| **The longer night** | | | | |
+| full_shift©, first_calls©, full_cases©, quiet_rescues©, all_names©, known_route©, two_callers© | Rules, calls and endings of the longer night | RETIRE | The longer night is gone | parts |
+| testimony© | Two witnesses of the longer night in the running game | RETIRE | The longer night is gone | game |
+| open_lines©, open_lines_high©, open_lines_late©, open_lines_last©, open_lines_left©, open_lines_files©, other_line© | Callers who stay on the line in the longer night | RETIRE | The longer night is gone | game |
+| acoustic_stamp©, handover_paths©, pressure©, full_fairness©, last_departures© | Deadlines and changes of duty of the longer night | RETIRE | The longer night is gone | parts |
+| acoustic_return© | A returning sound of the longer night in the running game | RETIRE | The longer night is gone | game |
+| claims© | The yellow coat's claim ticket | RETIRE | No ticket; the coat only hangs there | parts |
+| receipts© | The same in the running game | RETIRE | No ticket | game |
+| lamp_test©, tower_carrier© | The switchboard and the tower lamp | RETIRE | No lines are switched | parts |
+| full_replay© | The longer night played twice gives the same signals | RETIRE | Stage b saves and loads at every step of the new one | parts |
+| deck© | The county cassette's player | RETIRE | That tape is gone | alone |
+| cassette© | The county cassette in the running game | RETIRE | That tape is gone | game |
+| clock©, night©, night_choices©, night_window©, night_keyboard©, night_pad© | The longer night in real time and with real input | RETIRE | Stage g plays the new one | game |
+
+Before the stages, `verify.sh` runs four Python checks: `tools/audio/inventory.py`
+and `test_inventory.py` (which recordings belong to which edition),
+`test_production.py` (how takes are made) and `tools/qa/samplers.py` (every shader
+stays below 16 textures). The first two have to learn that there is one edition and
+that the town has its own lines. The other two stay.
+
+## 2. The new stages
+
+Each ends with one line, `NAME  ok` or `NAME  NOT OK`, and the exit code follows it.
+None of them needs a picture. Those in GDScript run from the worktree with
+
+    godot --headless --path game -s ../tools/town/qa/<file>.gd -- <arguments>
+
+| Stage | Command | What it proves | On 23 December |
+| --- | --- | --- | --- |
+| a story | `python3 tools/town/qa/story.py [--list] [--release]` | Every scene that a script says is written, `lines.json` is as new as `night.txt`, every recording still speaks the words of its line. It counts lines without a recording and scenes that nobody says; with `--release` these are faults too | NOT OK: two takes were committed without their `.import`. 212 of 359 lines were not recorded yet, 63 scenes wait for the places that say them |
+| b night | `night.gd [players=100] [first=0] [careful=6] [tell=NUMBER]` | Nobody gets stuck. Clumsy players hang up in the middle of a word, dial and pin anything, try the door too early, wait, save, load and retry, two nights each. Careful ones save and load once at every moment, and find everything as it was. Every night ends with six names and six guests | ok, see below |
+| c direction | `moments.gd direction [walks=8] [list=1]` | At every moment at which nobody speaks there is a goal or an answer on the screen, and what it asks for is possible. Key T brings a word, the pipe or the crackle of the radio. Silence is allowed only after the knocks, in "shut" and "open", on the way out to the call box, and in the pause before the pipe knocks | ok: 139 moments, all 52 steps that wait |
+| d time | `moments.gd time [walks=8] [list=1]` | Ten minutes without a touch at each of these moments: the clock stands, nothing is lost, nothing goes on by itself unless the step is made for it, and the night can still be played to its end. No step waits longer than 20 seconds | ok: 139 moments |
+
+`tell=17` prints everything that happens to player 17, `list=1` every moment with its
+goal and what T says.
+
+What they found in the first version of `night.gd` (f784b08), all repaired by its
+builder in c3ec329 and 4c793d2: whoever reached the yard before the clocks had
+finished waited there for ever; in the old exchange there was no goal after the last
+rescue; the goal for the first pin stood in the yard, where no map is; key T brought
+nothing at 22 moments, at two of them although it stood under the goal.
+
+Stage b plays with `tools/town/qa/desk.gd`, a stand-in for `main.gd`, `host.gd` and the
+nine places that knows only words: speech lasts a second, a place is the list of its
+tasks from `game/town/blank/plain.gd`. So it proves the story, not the game around it.
+What the real host does with a receiver, a load or a door only stage g can show.

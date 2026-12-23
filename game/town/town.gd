@@ -11,6 +11,8 @@ signal parted(place_id: String)		# And has just left there.
 
 const Place := preload("res://town/place.gd")
 const Atmosphere := preload("res://world/atmosphere.gd")
+const StandIn := preload("res://town/blank/stand_in.gd")
+const PLAIN := "res://town/blank/plain.gd"
 const HOME := {"at":Vector3(0.,.005,7.2),"yaw":0.,"pitch":-.06}
 const OUT := .34	# Seconds until it is black.
 const UNDER := .55	# And stays so, at the least.
@@ -18,7 +20,7 @@ const IN := .7
 
 var player
 var night
-var sound		# sound.gd, or null in a tool
+var sound		# sound/out_there.gd, or null in a tool
 var place: Place
 var where := ""		# Id of the place. "" is the station.
 var way := ""		# How the player came here.
@@ -26,11 +28,17 @@ var shade := 0.
 var travelling := false
 var exposure := Atmosphere.EXPOSURE*1.05
 var log_sounds := false
+var plain_places := OS.get_environment("HWH_PLAIN_PLACES")!=""	# Gray rooms everywhere, for the test of the whole night.
 var _parts: Array[Node3D] = []	# Of the station. Hidden while the player is away.
 var _kept := {}		# What each place remembered when it was left.
 var _turn := 0
 var _handles := 0
 var _missing := {}
+var _next := ""		# The place that is fetched ahead,
+var _wanted: Array[String] = []	# what of it is still on its way,
+var _fetched: Array[Resource] = []	# and what is here.
+var _lit := false
+var took := {}		# How long each place took to come up, in seconds. For tools.
 
 func _init() -> void:
 	name = "Town"
@@ -53,28 +61,100 @@ func go(new_way: String) -> void:
 	var turn := _turn
 	player.cinematic = true
 	player.velocity = Vector3.ZERO
-	while shade<1.:
-		await get_tree().process_frame
-		if turn!=_turn: return
-		shade = minf(1.,shade+get_process_delta_time()/OUT)
+	expect(new_way.get_slice(Place.WAY,1).get_slice(":",0))
+	if not await _darken(turn,OUT): return
+	var under := UNDER
+	# What is heard of the way takes its time, and the picture waits for it.
+	if sound: under = maxf(under,_heard_of(new_way))
 	# One black picture first, or the work is seen as a frozen one.
-	await get_tree().process_frame
-	if turn!=_turn: return
+	if not await _tick(turn): return
 	_move(new_way)
 	player.cinematic = true
-	var dark := 0.
-	while dark<UNDER:
-		await get_tree().process_frame
-		if turn!=_turn: return
-		# Loading is one long frame. It does not count as waiting.
-		dark += minf(get_process_delta_time(),.1)
+	if not await _stay_dark(turn,under): return
 	travelling = false
 	player.cinematic = false
 	arrived.emit(where)
+	await _brighten(turn)
+
+## It goes black for a moment, for something that nobody sees happen.
+func blink(seconds: float, then := Callable()) -> void:
+	if travelling: return
+	travelling = true
+	_turn += 1
+	var turn := _turn
+	player.cinematic = true
+	player.velocity = Vector3.ZERO
+	if not await _darken(turn,.12): return
+	if then.is_valid(): then.call()
+	if not await _stay_dark(turn,seconds): return
+	travelling = false
+	player.cinematic = false
+	await _brighten(turn)
+
+## One frame further. False when something else has happened meanwhile.
+func _tick(turn: int) -> bool:
+	await get_tree().process_frame
+	while turn==_turn and get_tree().paused: await get_tree().process_frame
+	return turn==_turn
+
+func _darken(turn: int, seconds: float) -> bool:
+	while shade<1.:
+		if not await _tick(turn): return false
+		shade = minf(1.,shade+get_process_delta_time()/seconds)
+	return true
+
+func _stay_dark(turn: int, seconds: float) -> bool:
+	var dark := 0.
+	while dark<seconds:
+		if not await _tick(turn): return false
+		# Loading is one long frame. It does not count as waiting.
+		dark += minf(get_process_delta_time(),.1)
+	return true
+
+func _brighten(turn: int) -> void:
 	while shade>0.:
-		await get_tree().process_frame
-		if turn!=_turn: return
+		if not await _tick(turn): return
 		shade = maxf(0.,shade-minf(get_process_delta_time(),.1)/IN)
+
+func _heard_of(new_way: String) -> float:
+	for each in [sound,sound.ear]:
+		if each and each.has_method("travel"): return each.travel(new_way)
+	return 0.
+
+# Loading ahead. --------------------------------------------------------------
+
+## Fetch what lies in the folder of a place while the player is still on the way.
+func expect(to: String) -> void:
+	if to in ["","station",where,_next] or not ResourceLoader.exists("res://town/%s/place.gd" % to): return
+	_drop_ahead()
+	_next = to
+	for folder in ["res://town/%s/" % to,"res://sound/town/%s/" % to]: _list(folder)
+	for path in _wanted: ResourceLoader.load_threaded_request(path)
+
+func _list(folder: String) -> void:
+	for entry in ResourceLoader.list_directory(folder):
+		if entry.ends_with("/"): _list(folder+entry)
+		elif entry.get_extension() in ["glb","webp","png","exr","res","tres","tscn","ogg","gdshader"]: _wanted.append(folder+entry)
+
+func _fetch() -> void:
+	# One of them a frame, or their way to the graphics card is seen.
+	for path in _wanted:
+		match ResourceLoader.load_threaded_get_status(path):
+			ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue
+			ResourceLoader.THREAD_LOAD_LOADED: _fetched.append(ResourceLoader.load_threaded_get(path))
+		_wanted.erase(path)
+		return
+
+func ready_ahead() -> bool: return _next!="" and _wanted.is_empty()
+
+func _drop_ahead() -> void:
+	# What has been asked for has to be taken, or the loader keeps it for good.
+	for path in _wanted:
+		if ResourceLoader.load_threaded_get_status(path) in [ResourceLoader.THREAD_LOAD_IN_PROGRESS,ResourceLoader.THREAD_LOAD_LOADED]:
+			_fetched.append(ResourceLoader.load_threaded_get(path))
+	_wanted.clear()
+	_fetched.clear()
+	_next = ""
 
 ## Stand at the other end of a way at once, without a black screen. For saves
 ## and tools. Data is what the place gave out in dump().
@@ -88,6 +168,7 @@ func _halt() -> void:
 	shade = 0.
 
 func _move(new_way: String, data: Variant = null) -> bool:
+	var began := Time.get_ticks_msec()
 	var to := new_way.get_slice(Place.WAY,1).get_slice(":",0)
 	if to=="station": to = ""
 	_part()
@@ -102,8 +183,9 @@ func _move(new_way: String, data: Variant = null) -> bool:
 		player.roam(false)
 		player.restore(HOME.merged({"torch":player.torch.visible}))
 		player.camera.environment = null
+		_drop_ahead()
 		return true
-	place = load("res://town/%s/place.gd" % to).new()
+	place = _script(to).new()
 	place.id = to
 	place.name = "Place "+to
 	place.night = night
@@ -132,7 +214,14 @@ func _move(new_way: String, data: Variant = null) -> bool:
 	player.driven = place.drives()
 	if place.drives(): _drive(0.)
 	_tell()
+	_drop_ahead()
+	took[to] = .001*(Time.get_ticks_msec()-began)
 	return true
+
+## A place that nobody has built yet is a gray room.
+func _script(to: String) -> GDScript:
+	var real: GDScript = null if plain_places else load("res://town/%s/place.gd" % to)
+	return load(PLAIN) if not real or real.get_base_script()==StandIn else real
 
 ## Leave whatever place this is. What it knows is kept for the next visit.
 func _part() -> void:
@@ -140,11 +229,14 @@ func _part() -> void:
 	var left := where
 	_kept[where] = place.dump()
 	place._close()
+	if sound: sound.hush()
 	place.get_parent().remove_child(place)
 	place.free()
 	place = null
 	where = ""
 	player.driven = false
+	player.torch.elsewhere = null
+	_lit = false
 	player.camera.environment = null
 	parted.emit(left)
 
@@ -152,6 +244,7 @@ func _part() -> void:
 func clear() -> void:
 	_halt()
 	_part()
+	_drop_ahead()
 	_kept.clear()
 	where = ""
 	way = ""
@@ -172,9 +265,19 @@ func expose(value: float) -> void:
 
 ## Main calls this while the game runs, so that a pause holds a place as well.
 func frame(dt: float) -> void:
+	if not _wanted.is_empty(): _fetch()
 	if not place or travelling: return
 	if place.drives(): _drive(dt)
 	place.frame(dt)
+	_hold_light()
+
+## The lamp in somebody else's hand burns until she has it back.
+func _hold_light() -> void:
+	if not place: return
+	var held: bool = place.light_at is Transform3D
+	player.torch.elsewhere = place.global_transform*place.light_at if held else null
+	if held and not _lit: player.torch.visible = true
+	_lit = held
 
 func _drive(dt: float) -> void:
 	var wish: Vector2 = player.wish() if dt>0. else Vector2.ZERO
@@ -197,6 +300,10 @@ func _physics_process(_dt: float) -> void:
 func use(what: String) -> bool:
 	if not place or travelling: return false
 	if place.use(what): return true
+	if Place.WAY in what and what.get_slice(Place.WAY,1).get_slice(":",0)=="station" and night and night.state.get("barred",false):
+		# The bolt is drawn on the other side.
+		if sound: sound.ear.fx("locked")
+		return true
 	if place and Place.WAY in what and not travelling:
 		go(what)
 		return true
@@ -275,27 +382,27 @@ func _known(from: String, sound_id: String) -> bool:
 
 func shot(from: String, sound_id: String, at: Vector3, gain: float) -> void:
 	if log_sounds: print("TOWN  sound ",sound_id,"" if at==Vector3.INF else " at %s" % (at-(place.position if place else Vector3.ZERO)))
-	if _known(from,sound_id) and sound and sound.has_method("place_shot"): sound.place_shot(sound_path(from,sound_id),at,gain)
+	if _known(from,sound_id) and sound: sound.shot(sound_path(from,sound_id),at,gain)
 
 func loop(from: String, sound_id: String, at: Vector3, reach: float, gain: float) -> int:
 	_handles += 1
 	if log_sounds: print("TOWN  loop  ",sound_id," handle ",_handles)
-	if _known(from,sound_id) and sound and sound.has_method("place_loop"): sound.place_loop(_handles,sound_path(from,sound_id),at,reach,gain)
+	if _known(from,sound_id) and sound: sound.loop(_handles,sound_path(from,sound_id),at,reach,gain)
 	return _handles
 
 func stop(handle: int) -> void:
-	if sound and sound.has_method("place_stop"): sound.place_stop(handle)
+	if sound: sound.stop(handle)
 
 func level(handle: int, gain: float) -> void:
-	if sound and sound.has_method("place_level"): sound.place_level(handle,gain)
+	if sound: sound.level(handle,gain)
 
 func carry(handle: int, at: Vector3) -> void:
-	if sound and sound.has_method("place_carry"): sound.place_carry(handle,at)
+	if sound: sound.carry(handle,at)
 
 func voice(scene: String, at: Vector3, channel: String) -> void:
 	if log_sounds: print("TOWN  voice ",scene," through the ",channel," at %s" % (at-(place.position if place else Vector3.ZERO)))
-	if sound and sound.has_method("place_voice"): sound.place_voice(night.takes(scene) if night.has_method("takes") else [],at,channel)
+	if sound: sound.aside(night.takes(scene) if night.has_method("takes") else [],at,channel)
 
 func mouth(channel: String, at: Vector3) -> void:
 	if log_sounds: print("TOWN  the ",channel," speaks from %s" % (at-(place.position if place else Vector3.ZERO)))
-	if sound and sound.has_method("place_mouth"): sound.place_mouth(channel,at)
+	if sound: sound.mouth(channel,at)
