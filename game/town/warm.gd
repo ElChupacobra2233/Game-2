@@ -31,7 +31,9 @@ static func run(place: Node3D, player) -> int:
 	if not _stands(place): return 0
 	var things := place.find_children("*","GeometryInstance3D",true,false)
 	var kinds := {}
-	var layers := 0
+	var torch: SpotLight3D = player.torch
+	# An eye that does not see the layer of a lamp does not see its light either.
+	var layers := torch.layers
 	for thing in things:
 		layers |= thing.layers
 		for kind: String in Rehearsal.kinds(thing): kinds.get_or_add(kind,[]).append(thing)
@@ -40,7 +42,6 @@ static func run(place: Node3D, player) -> int:
 	RenderingServer.camera_set_transform(eye,Rehearsal.above().translated(place.global_position))
 	RenderingServer.camera_set_cull_mask(eye,layers)
 	if player.camera.environment: RenderingServer.camera_set_environment(eye,player.camera.environment.get_rid())
-	var torch: SpotLight3D = player.torch
 	var light := RenderingServer.spot_light_create()
 	RenderingServer.light_set_shadow(light,torch.shadow_enabled)
 	RenderingServer.light_set_cull_mask(light,torch.light_cull_mask)
