@@ -104,6 +104,8 @@ func finish(stock: StandardMaterial3D) -> Material:
 	else:
 		m.shader = preload("res://world/hall_print.gdshader")
 		m.set_shader_parameter("ink",stock.albedo_texture if stock.albedo_texture else _blank())
+		# Struck, the plate at the entry sinks below the depth from which the door was traced.
+		if stock.resource_name=="ink_entry_disk": m.set_shader_parameter("proud",.008)
 	m.set_shader_parameter("pigment",Color.WHITE if SHEETS.has(stock.resource_name) else stock.albedo_color)
 	m.set_shader_parameter("roughness",stock.roughness)
 	m.set_shader_parameter("metallic",stock.metallic)
