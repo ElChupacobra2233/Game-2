@@ -18,8 +18,20 @@ const vec3 KEPT = vec3(1.10,1.24,1.44);		// The side of the cabinet has not yell
 // The bottle on the top shelf: foot of the hydrometer in it, and which way that leans.
 const vec3 FLOAT_AT = vec3(2.077,.966,7.743);
 const vec3 FLOAT_UP = vec3(-.1220,.9902,-.0692);
+// The west side of the meter cabinet, where the hand lamp hangs.
+const float CABINET = 3.382;
 varying vec3 part;
 varying vec3 part_face;
+
+// What stands behind clear glass on that hook: the cabinet or the wall beside it.
+vec3 behind(vec3 p, vec3 way) {
+	float side = way.x>.02 ? (CABINET-p.x)/way.x : 9.;
+	float wall = way.z<-.02 ? (WING_WALLS.y-p.z)/way.z : 9.;
+	float far = min(side,wall);
+	if (far<0. || far>4.) return vec3(0.);
+	vec3 at = p+way*far, n = side<wall ? vec3(-1.,0.,0.) : vec3(0.,0.,1.);
+	return room_lit(at,n,n,n).falling*(side<wall ? vec3(.075,.094,.088) : vec3(.300,.272,.200));
+}
 
 void vertex() {
 	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -95,19 +107,21 @@ void fragment() {
 		metal = mix(metal,.55,film);
 		slope = pores.xy*.02;
 	} else if (kind==10.) {
-		// Hard rubber. Acid mist has raised a grey bloom on it, most of all under the
-		// rim and at the foot. Pitch is the glossy one: it was poured hot round the lids
-		// and has skinned over ever since.
+		// Hard rubber. It was black once. Light, dust and acid mist have turned it grey
+		// from the outside in, most of all on top, under the rim and at the foot. Pitch is
+		// the glossy one: it was poured hot round the lids and has skinned over ever since.
 		float pitch = step(rough,.25);
 		vec4 worn = textureGrad(brass,at*1.3,dx*1.3,dy*1.3);
 		vec4 veil = textureGrad(grit,at*vec2(.93,.37),dx*vec2(.93,.37),dy*vec2(.93,.37));
 		float up = p.y-(p.y>.545 ? .549 : .142);
-		float bloom = (.20+.62*smoothstep(.13,.30,up)+.30*smoothstep(.06,.0,up))*smoothstep(.22,.80,.55*veil.z+.55*worn.a+.10*pores.z);
+		float top = smoothstep(.6,.95,room_normal.y);
+		float bloom = (.34+.62*smoothstep(.13,.30,up)+.34*smoothstep(.06,.0,up))*smoothstep(.16,.80,.55*veil.z+.55*worn.a+.10*pores.z);
 		bloom = clamp(bloom*(1.-pitch),0.,1.);
-		albedo = mix(stock*(1.+.3*pores.z),vec3(.150,.154,.146),.62*bloom);
-		albedo = mix(albedo,vec3(.060,.058,.052),.35*smoothstep(.35,1.,arris)*(1.-pitch));
-		rough = mix(rough+.34*bloom+.06*pores.w,rough+.16*smoothstep(.35,.75,worn.a)+.04*pores.z,pitch);
+		albedo = mix(stock*(1.+.3*pores.z)*mix(2.6,1.,pitch),mix(vec3(.196,.205,.200),vec3(.268,.282,.276),top),(.62+.20*top)*bloom);
+		albedo = mix(albedo,vec3(.205,.204,.190),.50*smoothstep(.35,1.,arris)*(1.-pitch));
+		rough = mix(rough+.22*bloom+.06*pores.w,rough+.16*smoothstep(.35,.75,worn.a)+.04*pores.z,pitch);
 		slope = pores.xy*.03;
+		ledge *= pitch>.5 ? .35 : .55;
 		metal = 0.;
 	} else if (kind==11.) {
 		// Glass. It is dark in the middle, where one looks through both walls into the
@@ -130,9 +144,10 @@ void fragment() {
 			float up = p.y-1.298;
 			float foot = smoothstep(.972,.996,mid)*smoothstep(.036,.030,up);
 			float wire = smoothstep(.93,.97,mid)*room_bell((up-.0450+.006*mid)/.0011)+smoothstep(.0045,.002,abs(sqrt(max(1.-mid*mid,0.))-.22+.10*smoothstep(.030,.045,up)))*step(.028,up)*step(up,.0450);
-			through = mix(through,vec3(.42,.42,.38),.55*foot)+vec3(.20,.19,.17)*wire;
+			through = .30*through+vec3(.23,.23,.21)*foot+vec3(.20,.19,.17)*wire;
+			glow = behind(p,-v)*(.90-.72*smoothstep(.70,.98,rim))*(1.-.6*foot)*(1.-.8*min(wire,1.));
 		}
-		glow = max(through,vec3(0.))*(wing_power.x*.0021+wing_power.y*.00006);
+		glow += max(through,vec3(0.))*(wing_power.x*.0021+wing_power.y*.00006);
 		albedo = stock*.03;
 		rough = .09+.10*smoothstep(.55,.95,textureGrad(grit,at*2.1,dx*2.1,dy*2.1).z)+.03*pores.w;
 		metal = 0.;
@@ -203,7 +218,7 @@ void fragment() {
 		cavity = shape.a;
 	}
 	float dust = ledge*(.62+.25*pores.z)*smoothstep(.4,1.9,p.y);
-	albedo = mix(albedo,vec3(.082,.074,.060),clamp(dust,0.,.85));
+	albedo = mix(albedo,vec3(.118,.111,.096),clamp(dust,0.,.85));
 	rough = mix(rough,.95,dust);
 	metal *= 1.-dust;
 	vec3 n = normalize(MODEL_NORMAL_MATRIX*wing_bump(f,slope*(1.-.6*dust)));

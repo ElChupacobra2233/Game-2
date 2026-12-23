@@ -40,3 +40,20 @@ float glass_dust(vec2 at, float high, vec4 pores) {
 	float up = at.y;
 	return clamp((.75+.6*pores.z)*exp(-up/.0042)+(.22+.25*pores.z)*exp(-up/.016)+.10*exp(-(high-up)/.005),0.,1.);
 }
+
+// Cells that are not lit stand grey in the dark, five dots by seven, letters being
+// their places in characters. Too far off to tell the dots apart, each is one grey.
+float glass_unlit(vec2 letters) {
+	vec2 wide = fwidth(letters)*vec2(6.,8.);
+	vec2 at = fract(letters)*vec2(6.,8.);
+	float fine = 1.-smoothstep(.16,.42,max(wide.x,wide.y));
+	return mix(.42,smoothstep(.52,.30,length(fract(at)-.5)),fine)*step(at.x,5.)*step(at.y,7.);
+}
+
+// The pane in the header has the lamps right over it. A newer one, clearer than the
+// other and wiped more often, or it would be the brightest thing up there.
+vec3 glass_body(float up, float unlit, inout float dust) {
+	float clear = up>.3 ? .30 : 1.;
+	dust *= mix(.42,1.,step(.9,clear));
+	return mix((vec3(.0060,.0058,.0052)+.0080*unlit)*clear,vec3(.120,.108,.086),clamp(dust,0.,.85));
+}

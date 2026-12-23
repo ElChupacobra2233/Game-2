@@ -663,7 +663,7 @@ def leak():
 
 def rag():
     """Glass cloth from the canteen, a millimetre to the pixel: blue stripes along both
-    sides, washed grey, and holes with bleached lips where it has mopped up acid."""
+    sides, washed grey, and one corner bleached stiff where it has mopped up acid."""
     x, y, w, h = CELLS["rag"]
     v, u = np.mgrid[0:h, 0:w].astype(float)
     r = np.random.default_rng(1301)
@@ -685,12 +685,10 @@ def rag():
     pale, tide = smooth(1.05, .72, far), np.exp(-((far-1.02)/.07)**2)
     base = base*(1-.72*pale[..., None])+rgb("b8b6a6")*(1+.05*weave)[..., None]*.72*pale[..., None]
     base = base*(1-.40*tide[..., None])+rgb("5c4a30")*.40*tide[..., None]
-    eaten = smooth(.700, .715, noise(w, h, 13, 1305, 3)+.30*(pale-1))
     # Hem along the short ends, sewn twice.
     hem = smooth(9, 8, np.minimum(u, w-1-u))
     base *= (1-.10*hem-.28*np.exp(-((np.minimum(u, w-1-u)-7.5)/.7)**2)*((v.astype(int) % 4) < 2))[..., None]
-    fray = np.minimum(np.minimum(v, h-1-v), np.minimum(u, w-1-u)) > 1.2+1.4*noise(w, h, 5, 1306)
-    return np.clip(base, 0, 1), (1-eaten)*fray
+    return np.clip(base, 0, 1), np.ones((h, w))
 
 
 def blister():

@@ -668,22 +668,25 @@ def bottles(fx):
     # A cloth for wiping up, thrown down with one end over the edge. It has dried in
     # the folds it was dropped in, and the corner that was in the acid stands off.
     f, g = lumps(903, .110), lumps(904, .034)
-    edge, bend, lies = .2116, .0090, .1300
+    edge, bend, lies = .2140, .0100, .1180
 
     def rag(u, v):
-        s_, a = u*.2540, np.clip((u*.2540-lies)/bend, 0, pi/2)
+        # It lies askew, so one corner hangs lower than the other.
+        s_ = u*.2540+.034*(v-.5)
+        a = np.clip((s_-lies)/bend, 0, pi/2)
         hung = np.maximum(s_-lies-bend*pi/2, 0)
-        x = (v-.5)*(.150+.022*np.sin(4.2*u+.6))-.030*(u-.5)
+        x = (v-.5)*(.150+.022*np.sin(4.2*u+.6))-.030*(u-.5)-.12*np.maximum(lies-s_, 0)
         z = np.where(s_ < lies, edge-bend-lies+s_, edge-bend+bend*np.sin(a))
         high = y+.0008-bend*(1-np.cos(a))-hung
         q = np.stack([x, 0*x, u*.25], -1)
         fold = np.sin(2*pi*(2.3*v+.34*np.sin(2.6*u+.4)+.12*f(q)))
-        much = (.0095+.0060*np.exp(-((u-.24)/.16)**2))*smooth(-.02, .16, u)*(1-.35*np.exp(-((s_-lies)/.018)**2))
-        off = much*(.5+.5*fold)**1.4+.0022*(1+g(q))+.0200*np.exp(-((u-1.)/.17)**2-((v-.12)/.24)**2)
+        # The weight of the end pulls it flat over the edge. Below, the folds open.
+        much = (.0095+.0060*np.exp(-((u-.24)/.16)**2))*smooth(-.02, .16, u)*(1-.45*np.exp(-((s_-lies)/.022)**2))
+        off = much*(.5+.5*fold)**1.4+.0022*(1+.8*g(q))+.0200*np.exp(-((u-1.)/.17)**2-((v-.12)/.24)**2)
         return x+.0050*g(q+3.), high+off*np.cos(a), z+off*np.sin(a)
-    cloth = sheet(rag, 30, 26, face("rag"), back=False)
+    cloth = sheet(rag, 34, 30, face("rag"), back=False)
     cloth.e[:] = .5			# Tells the finish that it is cloth.
-    fx.add("prints", cloth.turn("y", 7, (0, y, .21)).move(-.1950, 0, 0))
+    fx.add("prints", cloth.move(-.1950, 0, 0))
     # Two tins from somebody's kitchen, their labels soaked off.
     for k, (x, r, h) in enumerate(((-.6600, .0440, .1160), (-.7560, .0370, .0920))):
         beads = [(r-.0012*(j % 2), h*(.30+.060*j), 0) for j in range(7)]

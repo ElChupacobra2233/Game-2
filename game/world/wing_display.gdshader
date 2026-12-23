@@ -41,15 +41,12 @@ void fragment() {
 	if (!inside) ink = 0.;
 	float glow_at = exp(-.47*dot(screen,screen));
 	vec3 glow = brightness*phosphor*(.010*glow_at+1.05*ink)*(.78+.22*glow_at);
-	// Cells that are not lit stand grey in the dark, five dots by seven.
-	vec2 dot_ = fract(letters)*vec2(6.,8.);
-	float fine = 1.-smoothstep(.25,.6,max(fwidth(letters.x)*6.,fwidth(letters.y)*8.));
-	float cell = inside ? smoothstep(.52,.30,length(fract(dot_)-.5))*step(dot_.x,5.)*step(dot_.y,7.) : 0.;
+	float unlit = inside ? glass_unlit(letters) : 0.;
 	vec2 at = board-pane.xy;
 	vec4 pores = wing_grit(board,dFdx(board),dFdy(board));
 	vec4 patina = texture(surface_marks,at*vec2(1.9,2.6)+vec2(.237,.614));
 	float dust = glass_dust(at,pane.w,pores)+.16*smoothstep(.40,.70,patina.r);
-	vec3 body = mix(vec3(.0060,.0058,.0052)+.010*cell*mix(.45,1.,fine),vec3(.120,.108,.086),clamp(dust,0.,.85));
+	vec3 body = glass_body(board.y,unlit,dust);
 	vec3 held = glass_holds(board,door,CAMERA_POSITION_WORLD)*(1.-.7*clamp(dust,0.,1.));
 	ROOM_SURFACE(body,.16+.10*patina.b+.55*clamp(dust,0.,1.),0.,1.,room_linear(glow)+held)
 }

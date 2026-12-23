@@ -44,9 +44,8 @@ void fragment() {
 	float rough = clamp(page.a+.05*pores.w+.10*wrinkle,.1,.95);
 	if (board.x>PANE.x && board.x<PANE.z && board.y>PANE.y && board.y<PANE.w && room_position.x>4.4640 && front>.9) {
 		float dust = glass_dust(board-PANE.xy,PANE.w-PANE.y,pores);
-		vec2 cell = fract((board-PANE.xy-vec2(.010,.016))/vec2(.0214,.0360))*vec2(6.,8.);
-		float unlit = smoothstep(.52,.30,length(fract(cell)-.5))*step(cell.x,5.)*step(cell.y,7.)*glass_within(board.y,PANE.y+.017,PANE.w-.016,.001);
-		albedo = mix(vec3(.0060,.0058,.0052)+.010*unlit,vec3(.120,.108,.086),clamp(dust,0.,.85));
+		float unlit = glass_unlit((board-PANE.xy-vec2(.010,.016))/vec2(.0214,.0360))*glass_within(board.y,PANE.y+.017,PANE.w-.016,.001);
+		albedo = glass_body(board.y,unlit,dust);
 		rough = .16+.55*dust;
 		metal = 0.;
 		slope = vec2(0.);
