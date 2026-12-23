@@ -1236,7 +1236,10 @@ func refresh_log(bookmark:Dictionary={}) -> void:
 	var mark:=bookmark if not bookmark.is_empty() else journal_place()
 	journal_last=str(log_history.back() if not log_history.is_empty() else "")
 	journal_count=log_history.size()
-	var hand:=name_at_hand()
+	# The page is written again under whoever has a name. A pointer that only
+	# rests on one does not take the pencil out of the notes.
+	var at := get_viewport().gui_get_focus_owner() as NameRow
+	var hand := str(at.get_meta("entry")) if at else ""
 	var written:=[] if log_voices else names.duplicate()
 	journal_heading.text = "VOICE LOG" if log_voices else "SHIFT LOG"
 	journal_toggle.text = "Shift log" if log_voices else "Voices"
@@ -1268,7 +1271,7 @@ func refresh_log(bookmark:Dictionary={}) -> void:
 	while journal_rows.get_child_count()>page.size(): _tear_out(journal_rows.get_child(-1))
 	journal_rows.queue_sort()
 	_thread_names()
-	if hand: _take_up(str(hand.get_meta("entry")))
+	if hand!="": _take_up(hand)
 	if mark.get("scroll",0)!=0:
 		journal_rows.sort_children.connect(_restore_log.bind(journal_rows,mark),CONNECT_ONE_SHOT)
 
@@ -1325,8 +1328,11 @@ func _open_names() -> Array:
 ## The name the pencil would go to now, if any.
 func name_at_hand() -> NameRow:
 	if active!="notes" or not is_instance_valid(journal_rows): return null
-	for row in _open_names():
-		if row.has_focus() or row.hovered: return row
+	var open := _open_names()
+	for row in open:
+		if row.has_focus(): return row
+	for row in open:
+		if row.hovered: return row
 	return null
 
 func _take_up(entry:String) -> void:

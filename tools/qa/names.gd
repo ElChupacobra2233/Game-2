@@ -416,6 +416,25 @@ func in_one_go() -> void:
 	key(KEY_ESCAPE,false)
 	key(KEY_ENTER,false)
 
+## The log gains a row, or larger type, while the eyes are somewhere else.
+func a_new_row() -> void:
+	open("lost")
+	game.use("notes",true)
+	frame()
+	check(game.documents.editor.has_focus(),"She writes")
+	row("bus")._near(true)
+	check(row("bus").hovered and game.documents.editor.has_focus(),"With the pointer on a name")
+	for change in ["a row","larger type"]:
+		if change=="a row": game.shift._log("Something new")
+		else: game.documents.journal_zoom(2)
+		frame()
+		check(game.documents.editor.has_focus(),"And goes on writing after "+change)
+	key(KEY_E,true)
+	step(.3)
+	key(KEY_E,false)
+	check(row("bus").row.share==0.,"Her letters draw no line")
+	game._close()
+
 func one_ring() -> void:
 	open("late",2034.)
 	look(-.35,-.12)
@@ -603,7 +622,7 @@ func run() -> void:
 	for part in [game.storm,game.station,game.desk,game.sound,game.documents,game.papers.names]: part.set_process(false)
 	evening()
 	var only := OS.get_cmdline_user_args()
-	for scene in ["unseen_hand","between_two_sheets","a_line","in_one_go","one_ring","large_and_plain","long_shift"]:
+	for scene in ["unseen_hand","between_two_sheets","a_line","in_one_go","a_new_row","one_ring","large_and_plain","long_shift"]:
 		if not only.is_empty() and scene not in only: continue
 		print(scene)
 		call(scene)

@@ -188,7 +188,7 @@ verify open_line_rates --fixed-fps 60 -s ../tools/qa/stay.gd -- rates_30 rates_6
 verify open_line_fast --fixed-fps 60 -s ../tools/qa/stay.gd -- rates_144
 verify open_line_keys --fixed-fps 60 -s ../tools/qa/player/open_line.gd
 verify open_line_pad --fixed-fps 60 -s ../tools/qa/player/open_line.gd -- --pad --size=1280x800
-verify names_host --fixed-fps 60 -s ../tools/qa/names.gd -- unseen_hand between_two_sheets a_line in_one_go large_and_plain
+verify names_host --fixed-fps 60 -s ../tools/qa/names.gd -- unseen_hand between_two_sheets a_line in_one_go a_new_row large_and_plain
 verify names_ring --fixed-fps 60 -s ../tools/qa/names.gd -- one_ring long_shift
 verify note_layout --fixed-fps 60 -s ../tools/map/typewriter.gd
 verify note_keys --fixed-fps 60 -s ../tools/qa/player/notebook.gd -- --size=1280x720
