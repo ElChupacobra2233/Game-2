@@ -40,7 +40,9 @@ func frame() -> void:
 	for node in game.sound.get_children():
 		if _known.has(node.get_instance_id()): continue
 		_known[node.get_instance_id()] = true
-		var take:String = node.stream.resource_path.get_file().get_basename() if node.stream else ""
+		# The far end of the open line keeps its players to itself.
+		var stream = node.get("stream")
+		var take:String = stream.resource_path.get_file().get_basename() if stream else ""
 		if StandIn.WORK.any(func(row): return row.takes.any(func(pair): return pair[1]==take)):
 			heard.append([clock,take,node.global_position if node is Node3D else Vector3.INF])
 	var words:String = game.hud.alert.text if game.hud.alert_timer>0. else ""
@@ -77,12 +79,14 @@ func stand(at:Vector3,yaw:float,pitch:=0.) -> void:
 	game.player.head.rotation.x = pitch
 
 ## In front of the desk with her back to it. Fitch has given up on his plate,
-## the visitor's chair has turned and the payroll clock has printed.
+## the visitor's chair has turned, the payroll clock has printed and the boots
+## have stood on the step.
 func open(id:String,at:=0.) -> void:
 	game.begin(nights[id].duplicate(true))
 	game.director.entry.data.stage = "expired"
 	game.director.memory.punched = true
 	game.director.memory.visitor = true
+	game.director.memory.boots = true
 	if at>game.shift.time: game.shift.tick(at-game.shift.time)
 	game.items.receiver = ""
 	game.silence = 0.
