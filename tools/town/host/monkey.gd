@@ -375,7 +375,7 @@ func settle():
 		elif g.mode=="play" and g.items.receiver!="" and not _in_call(): await key(KEY_ESCAPE)
 		else: return
 		await frames(3)
-	if g.town.travelling and g.mode=="play": return
+	if g.town.travelling and g.mode=="play" or g.mode=="title": return	# Or the last page has come meanwhile.
 	if g.mode!="play" or g.modal!="": fail("Esc does not lead out of %s, %s, %s" % [g.mode,g.menu.active,g.modal])
 
 func _in_call() -> bool:
