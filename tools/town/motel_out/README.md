@@ -9,6 +9,7 @@ key board whose nine is a six, room six, and the way back with Ora holding the f
 | River, both banks, walkway, Fire 2, ground of the court | `walkway*` | `walkway_make.py`, `walkway_paint.py` |
 | Motel, gallery, keys, ice machine, neon fir | `court*` | `court_build.py`, `court_paint.py`, `court_fir.py` |
 | Room six | `room_six.gd`, `set.*`, `light_*` | `tools/town/motel/` |
+| Pad for the corkboard | `../papers/pad.png` | `pad.py` |
 | Sounds | `game/sound/town/motel/` | `sounds.py` |
 
 ## Build and check
