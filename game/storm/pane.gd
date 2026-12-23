@@ -8,12 +8,22 @@ extends RefCounted
 const ROOM := 1 | 32
 ## The south hall has its own light, and the lamps in ROOM must not reach it.
 const HALL := preload("res://world/hall.gd").TRACED
+## The iron frames in the north wall have sagged. Their glass faces a little to
+## the west and to the floor. If it were plumb, the post in the middle would stand
+## before the mirrored door of whoever sits at the desk.
+const SAGGED := Vector3(-.0523,-.0270,1.)
+## Whoever has sat still for so long gets one finer picture. It costs nothing
+## until she moves again, or until her eyes have got used to another light.
+const REST := .35
+const FINER := 3
+const ADAPTED := [1.6,3.6,7.]
 
 var view: SubViewport
 var lens: Camera3D
 var glass: ShaderMaterial
 var center: Vector3
 var normal: Vector3
+var plumb: Vector3	# The way the glass itself faces.
 var side: Vector3
 var width: float
 var height: float
@@ -24,16 +34,22 @@ var active := false
 var in_frame := false
 var captures := 0
 var quality := 0
+var rested := false	# The picture is the fine one.
+var _still := .0
+var _at := Vector3.INF
+var _lately := INF	# Since the light changed.
 var _last_light := -1.
 
 func _init(host: Node3D, surface: MeshInstance3D, span: float) -> void:
 	center = surface.global_position
 	normal = surface.global_basis.z
 	side = -surface.global_basis.x
+	plumb = SAGGED.normalized() if normal.z>.9 else normal
 	width = span
 	height = surface.mesh.size.y
 	glass = surface.material_override
 	glass.set_shader_parameter("sheet_size",Vector2(width,height))
+	glass.set_shader_parameter("plumb",plumb)
 	if DisplayServer.get_name() == "headless":
 		return
 	view = SubViewport.new()
@@ -44,7 +60,6 @@ func _init(host: Node3D, surface: MeshInstance3D, span: float) -> void:
 	view.gui_disable_input = true
 	# A lamp in the glass is as much brighter than the desk as it is indoors.
 	view.use_hdr_2d = true
-	view.msaa_3d = Viewport.MSAA_4X
 	# Compatibility rendering can drop opaque surfaces in a shadowless
 	# secondary viewport when the main camera has a shadow-casting light.
 	# Reserve a small tile for each key light. A cached image only refreshes after translation.
@@ -72,10 +87,12 @@ func _stock() -> void:
 ## Only grow a visible return. A disabled or hidden pane neither allocates
 ## the larger target nor renders a stale corner of the station. Preserve
 ## the angular mesh budget when doubling linear resolution.
-func _set_resolution(mode: int) -> void:
+func _set_resolution(mode: int, fine := false) -> void:
 	quality = clampi(mode,0,1)
+	rested = fine
 	if view:
-		view.size = target_size(quality)
+		view.size = target_size(quality)*(FINER-quality if fine else 1)
+		view.msaa_3d = Viewport.MSAA_2X if fine else Viewport.MSAA_4X
 		view.mesh_lod_threshold = 2. if quality==1 else 1.
 	_dirty = true
 
@@ -88,7 +105,9 @@ func target_size(mode: int) -> Vector2i:
 func invalidate() -> void:
 	_dirty = true
 	_last_light = -1.
+	_lately = INF
 	_timer = .0
+	_still = .0
 	eye = Vector3.INF
 	in_frame = false
 	if view:
@@ -96,6 +115,10 @@ func invalidate() -> void:
 	if active:
 		glass.set_shader_parameter("reflection",false)
 		active = false
+
+## Where a place in the room stands for whoever looks into the glass.
+func twin(place: Vector3) -> Vector3:
+	return place-2.*plumb*(place-center).dot(plumb)
 
 func _seen(cam: Camera3D) -> bool:
 	var p := cam.global_position
@@ -137,22 +160,29 @@ func tick(cam: Camera3D, delta: float, mirrors: bool, room_light: float, busy: b
 	if quality!=detail:
 		_set_resolution(detail)
 	var p := cam.global_position
+	_still = _still+delta if _at.distance_squared_to(p)<.0001 else .0
+	if _still==.0: _at = p
 	var movement := eye.distance_squared_to(p)
 	var refresh := .142 if quality==1 else .218
 	var step2 := .0009 if quality==1 else .0036
+	var used := _lately
+	if _last_light!=room_light: _lately = .0 if _last_light>=.0 else INF
+	else: _lately += delta
+	for moment: float in ADAPTED: _dirty = _dirty or (used<moment and _lately>=moment and _lately<INF)
+	var rest := _still>=REST
 	if not _dirty and _last_light == room_light and movement < .36 and (
-			_timer < refresh or movement < step2):
+			_timer < refresh or movement < step2) and (rested or not rest):
 		return false
+	if rested!=rest: _set_resolution(quality,rest)
 	_dirty = false
 	_last_light = room_light
 	_timer = .0
 	_stock()
 	eye = p
-	var d := (eye-center).dot(normal)
-	lens.global_position = eye-2.*normal*d
+	lens.global_position = twin(eye)
 	lens.look_at(lens.global_position+normal,Vector3.UP)
-	var offset := Vector2((center-eye).dot(side),center.y-eye.y)
-	lens.set_frustum(height,offset,d,24.)
+	var way := center-lens.global_position
+	lens.set_frustum(height,Vector2(way.dot(side),way.y),way.dot(normal),24.)
 	view.render_target_update_mode = SubViewport.UPDATE_ONCE
 	captures += 1
 	glass.set_shader_parameter("capture_eye",eye)
