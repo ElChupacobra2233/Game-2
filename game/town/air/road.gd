@@ -46,9 +46,9 @@ func lay(from_air, points: Array, options_ := {}) -> void:
 		line.add_point(here,-way*back,way*ahead)
 	line.bake_interval = .5
 	length = line.get_baked_length()
-	material = air.finish("road",{"tiles":air.AIR+"ground_tiles.webp","reliefs":air.AIR+"ground_relief.webp","weather":air.STORM+"weather.png",
+	material = air.finish("road",{"tiles":air.AIR+"ground_tiles.webp","reliefs":air.AIR+"ground_relief.webp","weather":air.AIR+"noise.png",
 		"ring":air.STORM+"flood_ring.png","centre":int(options.lines),"edges":options.edges,"faded":options.faded})
-	var mirror: ShaderMaterial = air.finish("road_mirror",{"tiles":air.AIR+"ground_tiles.webp","reliefs":air.AIR+"ground_relief.webp","weather":air.STORM+"weather.png",
+	var mirror: ShaderMaterial = air.finish("road_mirror",{"tiles":air.AIR+"ground_tiles.webp","reliefs":air.AIR+"ground_relief.webp","weather":air.AIR+"noise.png",
 		"ring":air.STORM+"flood_ring.png"},-9)
 	material.next_pass = mirror
 	if not options.stream: show_from(0.,length)

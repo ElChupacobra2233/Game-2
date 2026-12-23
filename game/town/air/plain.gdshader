@@ -29,7 +29,7 @@ void fragment() {
 	vec4 wide = texture(weather,at*.45+still.zx*.13);
 	vec4 near_ = texture(weather,at*mix(vec2(3.1),vec2(11.,.55),grain));
 	vec3 paint = night_linear(clamp(COLOR.rgb,0.,1.))*tint*mix(.62,1.25,wide.r)*mix(1.,mix(.55,1.35,near_.g),mix(.35,1.,grain));
-	float r = clamp(rough+(near_.b-.5)*.25,.08,1.);
+	float r = clamp(rough+(wide.g-.5)*.25,.08,1.);
 	float wet = rain*mix(.5,1.,storm_state.z);
 	AirWet w = air_rained(paint,r,still,flat_,wet,smoothstep(.45,.8,r)*(1.-metal));
 	vec3 side = normalize(cross(vec3(0.,1.,.001),flat_));
@@ -41,7 +41,8 @@ void fragment() {
 	float dull = air_dull(w.rough,n);
 	vec3 light = air_surface(air_point,n,v,w.paint,dull,metal,COLOR.a,seen)+paint*glow;
 	vec3 back = w.paint*film*(1.-.3*w.runs);
-	if (film>0.) light += back*air_lamps(air_point,flat_,v,1.,vec3(0.),seen).bead/NIGHT_PI;
+	if (film>0.) light += air_sign(back,film,air_lamps(air_point,flat_,v,1.,vec3(0.),seen).bead);
 	AIR_HAND(n,light,w.paint*(1.-metal),mix(vec3(.04),w.paint,metal),dull,0.)
 	air_film = back;
+	air_most = max(1.,film);
 }

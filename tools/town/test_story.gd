@@ -1,0 +1,678 @@
+extends SceneTree
+## The engine of the new night without the station: one thing at a time, then the
+## sample night played as badly as possible, then the real night to its three endings,
+## with a load after every event.
+##	godot --headless --path game -s ../tools/town/test_story.gd
+## Ends with 1 when something is wrong, also when a script has reported an error.
+
+const STEP := .1
+const HOST := ["main.gd","dialogue.gd","front.gd","town/host.gd","town/town.gd","town/place.gd"]
+const WORDS := {
+	"a":["speaker",["Voice","One."],["Voice","Two."]],
+	"b":["speaker",["Voice","Three."]],
+	"call":["phone",["Cal","Hello."],["Cal","Goodbye."]],
+	"red":["red",["","[Water.]","drip"],["You","No."]],
+	"h1":["speaker",["Voice","What do you see?"]],
+	"h2":["speaker",["Voice","Over there."]],
+	"h3":["speaker",["Voice","The box."]],
+	"blank_hint_1":["radio",["Voice","What does a lamp need?"]]
+}
+
+## Whatever goes wrong in a script counts, unless it is expected.
+class Ear extends Logger:
+	var wrong := []
+	func _log_error(_function: String, file: String, line: int, code: String, rationale: String, _editor: bool, kind: int, traces: Array[ScriptBacktrace]) -> void:
+		if kind==ERROR_TYPE_WARNING: return
+		var at := "%s:%d" % [file,line]
+		for trace in traces:
+			for i in trace.get_frame_count():
+				if "story" in trace.get_frame_file(i) and "test" not in trace.get_frame_file(i):
+					at = "%s:%d" % [trace.get_frame_file(i),trace.get_frame_line(i)]
+					break
+		wrong.append("%s (%s)" % [rationale if rationale else code,at])
+
+## No story, only ears.
+class Bare extends "res://town/story.gd":
+	var events := []
+	var aim := "Do it."
+	var ways := ["h1","h2","h3"]
+	var likes_speaker := false
+	func lines() -> Dictionary:
+		var book := {}
+		for scene in WORDS:
+			book[scene] = []
+			for row in WORDS[scene].slice(1):
+				book[scene].append({"id":"x_%s_%d" % [scene,book[scene].size()],"channel":WORDS[scene][0],"speaker":row[0],"text":row[1],"cue":row[2] if row.size()>2 else ""})
+		return book
+	func goal() -> String: return aim
+	func hints() -> Array: return ways
+	func on(event: String) -> void:
+		events.append(event)
+		if event=="use:speaker" and likes_speaker: flag("loud")
+
+## Both nights tell the desk what they hear and say.
+class Trial extends "res://town/sample_night.gd":
+	func on(event: String) -> void:
+		host.events.append(event)
+		super(event)
+	func say(scene: String) -> void:
+		if scene!="" and not _speaks(works.saying,scene): host.asked.append(scene)
+		super(scene)
+
+class Real extends "res://town/night.gd":
+	func on(event: String) -> void:
+		host.events.append(event)
+		super(event)
+	func say(scene: String) -> void:
+		if scene!="" and not _speaks(works.saying,scene): host.asked.append(scene)
+		super(scene)
+
+## What the station does for a night: it speaks, lays the receiver down, saves. In the
+## place called blank it is the place as well.
+class Desk:
+	const WORD := .15	# Seconds for a line, so that a night does not take all evening.
+	var night
+	var receiver := ""
+	var queue := []	# The first one is being spoken.
+	var left := 0.
+	var past := {}
+	var asked := []
+	var events := []
+	var done := []
+	var effects := {}
+	var dropped := 0
+	var marked := PackedByteArray()
+	var town: get = _town
+
+	func _init(story) -> void: sit(story)
+	func sit(story) -> void:
+		night = story
+		night.host = self
+		night.line.connect(_line)
+		night.hush.connect(_hush)
+		night.dropped.connect(_dropped)
+		night.effect.connect(_effect)
+		night.checkpoint.connect(_mark)
+	func leave() -> void: night.host = null
+	func _town(): return self if night.state.place=="blank" else null
+	func speaking() -> bool: return not queue.is_empty()
+	func heard(scene: String) -> void: done.append(scene)
+	func remember(key: String, value: Variant) -> void: past[key] = value
+	func recall(key: String) -> Variant: return past.get(key)
+	func _line(id: String, speaker: String, text: String) -> void: queue.append({"id":id,"speaker":speaker,"text":text})
+	func _effect(id: String) -> void: effects[id] = int(effects.get(id,0))+1
+	func _mark() -> void: marked = save()
+	func _hush(scenes: Array) -> void:
+		var gone := []
+		for scene in scenes: gone += night.takes(scene)
+		queue = queue.filter(func(row: Dictionary) -> bool: return row.id not in gone)
+	func _dropped() -> void:
+		dropped += 1
+		receiver = ""
+		night.act("hangup")
+	func save() -> PackedByteArray: return var_to_bytes({"shift":night.dump(),"queue":queue})
+	## Everything is thrown away and comes back out of the bytes.
+	func fetch(bytes: PackedByteArray) -> void:
+		var data: Dictionary = bytes_to_var(bytes)
+		var kind: GDScript = night.get_script()
+		leave()
+		sit(kind.new())
+		night.restore(data.shift)
+		receiver = ""
+		queue = night.restored_speech(data.queue,[])
+		night.act("begin")
+	func tick(dt: float) -> void:
+		night.tick(dt)
+		if queue.is_empty(): return
+		if not queue[0].has("logged"):
+			queue[0].logged = true
+			left = WORD
+		left -= dt
+		if left<=0.: skip()
+	func skip() -> void:
+		if queue: night.finish_take(queue.pop_front().id)
+	func pass_by(seconds: float) -> void:
+		for i in roundi(seconds/STEP): tick(STEP)
+	func do(what: String) -> void:
+		match what.get_slice(":",0):
+			"": pass
+			"load": fetch(save())
+			"skip": skip()
+			"wait": pass_by(float(what.get_slice(":",1)))
+			"replay": night.replay()
+			"red","beige":
+				receiver = what
+				# A silent beige one is only good for dialling.
+				if what=="red" or night.ringing=="beige": night.act(what)
+			"dial":
+				receiver = "beige"
+				night.act(what)
+			"hangup":
+				receiver = ""
+				night.act(what)
+			"there","home":
+				# Nobody arrives where she already is.
+				if night.state.place==(what.get_slice(":",1) if ":" in what else ""): return
+				if receiver: do("hangup")
+				night.act(what)
+			"job":
+				var place := what.get_slice(":",1)
+				night.clack(6)
+				night.flag(place+"_done")
+				for who in night.PLACES[place].who: night.board(who)
+			_:
+				if not (night.state.place=="blank" and use(what)): night.act(what)
+		if night.hands_free and receiver=="beige": receiver = ""
+	func goal() -> String: return "" if night.has("blank_done") else "Put the light on."
+	func hints() -> Array: return ["blank_hint_1","blank_hint_2","blank_hint_3"]
+	func use(id: String) -> bool:
+		if id=="fuse" and not night.has("blank_fuse"):
+			night.flag("blank_fuse")
+			night.tell("fuse")
+		elif id=="fusebox" and not night.has("blank_done"):
+			if not night.has("blank_fuse"): night.say("blank_empty")
+			else:
+				night.job("blank","done")
+				night.tell("done")
+		return id in ["fuse","fusebox"]
+
+var _ear := Ear.new()
+var _checks := 0
+var _failures := 0
+var _runs := 0
+var _loads := 0
+
+func _initialize() -> void:
+	OS.add_logger(_ear)
+	_names()
+	_voices()
+	_receivers()
+	_clocks()
+	_morning()
+	_silence()
+	_answers()
+	_help()
+	_recorder()
+	_paper()
+	_river()
+	_faults()
+	_trial()
+	_real()
+	for text in _ear.wrong: _fail("a script reports: "+text)
+	print("Engine of the night • %d checks • %d nights with %d loads • %d failures" % [_checks,_runs,_loads,_failures])
+	OS.remove_logger(_ear)
+	quit(1 if _failures else 0)
+
+func _fail(label: String) -> void:
+	_failures += 1
+	if _failures<=30: printerr("FAIL  "+label)
+
+func _check(ok: bool, label: String) -> void:
+	_checks += 1
+	if not ok: _fail(label)
+
+func _same(found: Variant, wanted: Variant, label: String) -> void:
+	_check(found==wanted,"%s: %s instead of %s" % [label,found,wanted])
+
+## A desk with nothing going on.
+func _desk() -> Desk:
+	var desk := Desk.new(Bare.new())
+	desk.night.act("begin")
+	desk.night.events.clear()
+	return desk
+
+func _take(desk: Desk) -> Array:
+	var out: Array = desk.night.events.filter(func(event: String) -> bool: return not event.begins_with("still:"))
+	desk.night.events.clear()
+	return out
+
+# One thing at a time. ---------------------------------------------------------
+
+## Whatever the host asks a night for has to be there.
+func _names() -> void:
+	var night := Bare.new()
+	var pattern := RegEx.create_from_string("\\b(?:shift|night)\\.([A-Za-z_]+)")
+	for file in HOST:
+		if not FileAccess.file_exists("res://"+file): continue
+		for found in pattern.search_all(FileAccess.get_file_as_string("res://"+file)):
+			var name := found.get_string(1)
+			if name=="gd": continue
+			_check(name in night or night.has_method(name) or night.has_signal(name),"%s asks for %s" % [file,name])
+
+func _voices() -> void:
+	var desk := _desk()
+	var night = desk.night
+	night.say("a")
+	night.say("a")
+	night.say("b")
+	desk.pass_by(2.)
+	_same(_take(desk),["heard:a","heard:b"],"one after the other, each heard once")
+	night.say("a")
+	desk.tick(STEP)
+	desk.skip()
+	desk.skip()
+	_same(_take(desk),["heard:a"],"skipped is heard")
+	night.say("a")
+	night.say("b")
+	night.quiet()
+	_same([_take(desk),desk.queue.size(),night.busy()],[["heard:a","heard:b"],0,false],"broken off is heard")
+	night.say("a")
+	desk.tick(STEP)
+	desk.skip()
+	desk.do("load")
+	_same(desk.queue.map(func(row): return row.text),["Two."],"a load goes on with the line that broke off")
+	desk.pass_by(1.)
+	_same(_take(desk),["heard:a"],"and is heard once")
+	night = desk.night
+	night.say("a")
+	desk.queue.clear()
+	desk.pass_by(2.)
+	_same(_take(desk),["heard:a"],"what the host has lost is said again")
+	_same([night.takes("red"),night.cue_of("x_red_0"),night.cue_of("x_red_1"),night.channel_of("x_red_0")],[["x_red_0","x_red_1"],"drip","","red"],"names, sounds and channels")
+	desk.leave()
+
+func _receivers() -> void:
+	var desk := _desk()
+	var night = desk.night
+	night.ring("beige","call")
+	night.ring("beige","call")
+	night.ring("red","red")
+	desk.pass_by(1.)
+	_same(night.ringing,"red","the red one goes first")
+	night.say("a")
+	desk.do("red")
+	_same(_take(desk),["heard:a","use:red"],"whoever spoke is cut off by the call")
+	night.say("red")
+	desk.tick(STEP)
+	desk.do("hangup")
+	_same([_take(desk),desk.queue.size()],[["hangup"],0],"hanging up is not hearing")
+	night.ring("red","again")
+	desk.pass_by(1.5)
+	_check(night.ringing!="red","somebody tries again only after a while")
+	desk.pass_by(1.5)
+	_same(night.ringing,"red","but he does")
+	desk.do("load")
+	night = desk.night
+	desk.pass_by(1.)
+	_same(night.ringing,"red","a load lets it ring on")
+	desk.do("red")
+	night.say("red")
+	night.hang_up()
+	_same(desk.dropped,0,"the other end waits for the last word")
+	desk.pass_by(1.)
+	_same([_take(desk),desk.dropped,desk.receiver],[["use:red","heard:red","hangup"],1,""],"then it hangs up, once")
+	night.hang_up()
+	desk.pass_by(1.)
+	_same([_take(desk),desk.dropped],[[],1],"nobody is there to hang up")
+	_same(night.ringing,"beige","the other call is still waiting")
+	desk.do("there:school")
+	_same(night.ringing,"","no bell out there")
+	desk.do("there:yard")
+	_same(night.ringing,"beige","but one in the yard")
+	desk.do("home")
+	desk.do("dial:2174")
+	_same(_take(desk),["there:school","there:yard","home","use:beige"],"dialling into a ringing phone answers it")
+	night.say("call")
+	desk.tick(STEP)
+	desk.do("speaker")
+	_same([_take(desk),night.hands_free],[["use:speaker"],false],"the key does nothing when the night does nothing")
+	night.likes_speaker = true
+	desk.do("speaker")
+	desk.pass_by(1.)
+	_same([_take(desk),night.hands_free,desk.receiver],[["use:speaker","heard:call"],true,""],"on the loudspeaker he goes on without a hangup")
+	night.say("a")
+	desk.do("red")
+	desk.do("hangup")
+	desk.pass_by(1.)
+	_same(_take(desk),["use:red","hangup","heard:a"],"a loudspeaker goes on when a receiver goes down")
+	desk.do("dial:0000")
+	desk.pass_by(1.)
+	_same(_take(desk),["dial:0000","heard:line_dead"],"a number without an answer is dead")
+	desk.leave()
+
+func _clocks() -> void:
+	var desk := _desk()
+	var night = desk.night
+	night.ways = [""]
+	desk.pass_by(100.)
+	_check(night.time<=50.,"no minute passes by itself")
+	night.clack(0)
+	night.until(-13)
+	desk.pass_by(1.)
+	_same([night.jumping(),_take(desk)],[false,[]],"nothing to jump, nothing to say")
+	night.clack(2)
+	night.clack()
+	desk.tick(STEP)
+	_same(int(night.time/60.),1,"the first minute jumps at once")
+	desk.do("load")
+	night = desk.night
+	desk.pass_by(3.)
+	_same([int(night.time/60.),_take(desk),desk.effects.clack],[3,["clacked"],3],"three minutes and one report, over a load")
+	night.until(185)
+	desk.pass_by(4.2)
+	_same([night._clock(night.time),_take(desk),night.jumping()],["03:05",["clacked"],false],"a big jump takes four seconds")
+	night.until(100)
+	_check(not night.jumping(),"no way back")
+	desk.leave()
+
+func _morning() -> void:
+	var desk := _desk()
+	var night = desk.night
+	night.clack(192)
+	desk.pass_by(5.)
+	_take(desk)
+	night.run_clock(true)
+	var before: float = night.time
+	for i in 200:
+		desk.tick(STEP)
+		_check(desk.night.time>=before,"the hands never turn back")
+		before = desk.night.time
+		if i==60: desk.do("load")
+	night = desk.night
+	_same([_take(desk),night._clock(night.time),night.dawn,night.rain],[["clock:dawn"],"06:50",1.,0.],"the morning, with a load on the way")
+	desk.leave()
+
+func _silence() -> void:
+	var desk := _desk()
+	var night = desk.night
+	night.aim = ""
+	night.ways = []
+	desk.pass_by(130.)
+	_same(night.events,["still:5","still:10","still:20","still:40","still:60","still:120"],"silence is counted once")
+	night.events.clear()
+	desk.do("load")
+	night = desk.night
+	night.flag("new")
+	desk.pass_by(4.)
+	night.say("b")
+	desk.pass_by(4.5)
+	_same(night.events,["heard:b"],"whatever happens begins the silence again")
+	desk.leave()
+
+func _answers() -> void:
+	var desk := _desk()
+	var night = desk.night
+	night.offer({"yes":"Yes.","no":"No."})
+	desk.do("say:maybe")
+	desk.do("there:yard")
+	_same(night.offered,{},"nobody answers from another place")
+	desk.do("home")
+	desk.do("load")
+	night = desk.night
+	_same(night.options("say"),{"say:yes":"Yes.","say:no":"No."},"a load keeps the question")
+	desk.do("say:yes")
+	desk.do("say:no")
+	_same([_take(desk),night.offered],[["say:yes"],{}],"one question, one answer")
+	night.offer({"yes":"Yes."})
+	night.offered = {}
+	desk.do("say:yes")
+	_same(_take(desk),[],"the host may take the answers away")
+	desk.leave()
+
+func _help() -> void:
+	var desk := _desk()
+	var night = desk.night
+	for i in 4:
+		desk.do("help")
+		desk.pass_by(.5)
+	_same(_take(desk),["help","heard:h1","help","heard:h2","help","heard:h3","help","heard:h3"],"three helps, the last again")
+	night.aim = "Something else."
+	desk.do("help")
+	desk.pass_by(.5)
+	_same(_take(desk),["help","heard:h1"],"another goal begins again")
+	night.ways = [""]
+	desk.do("help")
+	night.ways = []
+	desk.do("help")
+	night.aim = ""
+	desk.do("help")
+	_same([_take(desk),desk.effects.get("pipe",0)],[["help","help","help"],2],"silence, and the pipe behind it")
+	desk.do("there:blank")
+	desk.do("help")
+	_same(night.works.saying[0].scene,"blank_hint_1","the place is asked first")
+	desk.leave()
+	desk = _desk()
+	night = desk.night
+	desk.pass_by(600.)
+	_same(_take(desk),["heard:h1","heard:h2"],"unasked he helps twice")
+	night.state.list = "door"
+	night.aim = "At the door."
+	desk.pass_by(600.)
+	_same(_take(desk),[],"but not at the door")
+	desk.leave()
+
+func _recorder() -> void:
+	var desk := _desk()
+	var night = desk.night
+	night.state.last_red = "red"
+	desk.do("replay")
+	desk.pass_by(1.)
+	_same([_take(desk),night.replaying],[[],""],"the night does not hear the recorder")
+	desk.do("replay")
+	desk.do("replay")
+	_same([night.replaying,desk.queue.size()],["",0],"the same key stops it")
+	desk.do("replay")
+	night.say("b")
+	_same(desk.queue.map(func(row): return row.id),["x_b_0"],"it stops when somebody speaks")
+	desk.pass_by(1.)
+	desk.do("red")
+	desk.do("replay")
+	_same(night.replaying,"","not with the red receiver in her hand")
+	desk.leave()
+
+func _paper() -> void:
+	var desk := _desk()
+	var night = desk.night
+	night.note("A line.")
+	night.note("A line.")
+	night.cross("A line.")
+	_same(night.state.pad.map(func(row): return [row.text,row.done]),[["A line.",true]],"the pad")
+	night.board("p0")
+	night.board("p0")
+	_same(night.state.aboard,["p0"],"nobody rides twice")
+	for i in 8: night.enter("p%d" % (i/2 if i<4 else i),"Name","There")
+	_same([night.state.sheet.map(func(row): return row.id),night.sheet_full()],[["p0","p1","p4","p5","p6","p7"],true],"six lines on the sheet")
+	desk.leave()
+
+func _river() -> void:
+	var desk := _desk()
+	var night = desk.night
+	night.water = .5
+	desk.tick(STEP)
+	_same([night.water,night.state.stood],[.5,0.],"nobody sees the river rise")
+	night.clack(2)
+	desk.tick(STEP)
+	_same(night.state.stood,.25,"it is higher with each minute")
+	desk.pass_by(1.)
+	_same(night.state.stood,.5,"and there with the last")
+	night.water = 1.
+	desk.do("there:yard")
+	_same(night.state.stood,1.,"or when she comes back")
+	_check(is_equal_approx(night.state.water,7.86),"the storm reads it in metres")
+	_check(night.rain>.9,"the rain follows")
+	desk.leave()
+
+## Mistakes of a writer are told, and the night goes on.
+func _faults() -> void:
+	var desk := _desk()
+	var night = desk.night
+	_ear.wrong.clear()
+	print("Four errors on purpose:")
+	night.say("nowhere")
+	night.ring("green")
+	night.cross("never written")
+	night.say("red")
+	_same([_ear.wrong.size(),_take(desk)],[4,["heard:nowhere"]],"mistakes are reported")
+	_ear.wrong.clear()
+	desk.leave()
+
+# Whole nights. ----------------------------------------------------------------
+
+## What a night comes to, whichever way it went.
+func _outcome(desk: Desk) -> Dictionary:
+	var state: Dictionary = desk.night.state
+	var flags: Array = state.flags.keys()
+	flags.sort()
+	return {"ending":state.ending_id,"flags":flags,"guests":state.guests,"aboard":state.aboard,
+		"pad":state.pad.map(func(row): return [row.text,row.done]),"minute":int(desk.night.time/60.),"mains":state.mains,
+		"past":desk.past.keys(),"left":state.get("queue",[]),"sheet":state.sheet.map(func(row): return row.id),
+		"times":state.sheet.map(func(row): return row.time)}
+
+## how: ending, answer, load ("event", "mark" or "tick", each place in the night once),
+## hang (up in every sentence, once), hasty (waits for no word and no clock), help, idle, seed (that many things at random first).
+func _play(kind: GDScript, how: Dictionary, label: String) -> Desk:
+	_runs += 1
+	var desk := Desk.new(kind.new())
+	var dice := RandomNumberGenerator.new()
+	dice.seed = int(how.get("seed",0))
+	var wild: int = 70 if how.has("seed") else 0
+	var been := {}
+	var plan := []
+	var idle := 0.
+	var before := 0.
+	var heard := 0
+	desk.night.act("begin")
+	for i in 60000:
+		if desk.night.ending: break
+		desk.tick(STEP)
+		var night = desk.night
+		if night.time<before: _fail(label+": time went back")
+		if fmod(night.time,60.)>50.01 and not night.works.running: _fail(label+": a minute passed by itself")
+		before = night.time
+		var spot: String = night._spot()
+		match how.get("load",""):
+			"event":
+				while desk.events.size()>heard and night.ending=="":
+					var key := "%s %s" % [spot,desk.events[heard]]
+					heard += 1
+					if not _once(been,key): continue
+					desk.do("load")
+					_loads += 1
+			"mark":
+				if desk.marked and _once(been,spot):
+					desk.fetch(desk.marked)
+					_loads += 1
+				desk.marked.clear()
+			"tick":
+				if i%7==0 and int(been.get(spot,0))<4:
+					been[spot] = int(been.get(spot,0))+1
+					desk.do("load")
+					_loads += 1
+		night = desk.night
+		if how.has("hang") and desk.receiver and desk.queue and desk.queue[0].has("logged") and _once(been,desk.queue[0].id):
+			desk.do("hangup")
+			continue
+		if wild>0:
+			if dice.randf()<.25:
+				wild -= 1
+				desk.do(_anything(desk,dice))
+			continue
+		if (desk.speaking() or night.busy() or night.jumping()) and not how.has("hasty"):
+			idle = 0.
+			continue
+		idle += STEP
+		if idle<.35: continue
+		if (how.has("help") or how.has("idle")) and _once(been,"%s %s" % [spot,night.goal()]):
+			var minute := int(night.time/60.)
+			var words := desk.asked.size()
+			if how.has("idle"): desk.pass_by(600.)
+			else:
+				for each in 4:
+					desk.do("help")
+					desk.pass_by(1.)
+			_check(night._spot()==spot,"%s: %s went on by itself" % [label,spot])
+			_check(int(night.time/60.)==minute and desk.asked.size()-words<=(2 if how.has("idle") else 4),"%s: too much happened in %s" % [label,spot])
+		if plan.is_empty(): plan = _sample_plan(desk,how) if night is Trial else _real_plan(desk,how,idle)
+		if plan:
+			desk.do(plan.pop_front())
+			idle = 0.
+		elif idle>150.:
+			_fail("%s: waits for ever in %s" % [label,spot])
+			break
+	_check(desk.night.ending!="",label+": no end")
+	# Whatever was asked for and not hung up on has been heard, once.
+	if not (how.has("hang") or how.has("load") or how.has("seed")):
+		_same(desk.done,desk.asked,label+": said and heard")
+	desk.leave()
+	return desk
+
+func _alike(found: Dictionary, wanted: Dictionary, label: String) -> void:
+	for each in wanted: _same(found[each],wanted[each],"%s: %s" % [label,each])
+
+func _once(been: Dictionary, key: String) -> bool:
+	if been.has(key): return false
+	been[key] = 1
+	return true
+
+func _anything(desk: Desk, dice: RandomNumberGenerator) -> String:
+	var night = desk.night
+	var all := ["hangup","hangup","speaker","help","replay","load","load","skip","skip","did:sit","did:stand","look:map","use:sheet",
+		"look:window","pin:School","dial:2174","dial:9","red","beige","wait:3","wait:12","fuse","fusebox","use:door"]
+	if night.ringing: all += [night.ringing,night.ringing]
+	for id in night.offered: all.append("say:"+id)
+	if night.state.way: all.append("there:"+night.state.way.get_slice(">",1))
+	if night.state.place: all.append("home")
+	var what: String = all[dice.randi()%all.size()]
+	return "" if night.state.place and what in ["red","beige","dial:2174","dial:9","look:map","speaker"] else what
+
+func _sample_plan(desk: Desk, how: Dictionary) -> Array:
+	var night = desk.night
+	if night.state.place=="":
+		if night.ringing and desk.receiver!=night.ringing: return [night.ringing]
+	match night.state.beat:
+		"bell": return ["speaker"] if desk.receiver=="beige" else []
+		"map": return ["look:map"]
+		"chair": return ["did:sit"]
+		"question": return ["say:"+how.get("answer","yes")] if night.offered else []
+		"red": return ["there:blank"] if night.state.way else []
+		"shed":
+			if not night.has("blank_done"): return ["there:blank","fusebox","fuse","fusebox"] if night.state.place=="" else ["fusebox","fuse","fusebox"]
+			return ["home"]
+	return ["home"] if night.state.place else []
+
+func _real_plan(desk: Desk, how: Dictionary, idle: float) -> Array:
+	var night = desk.night
+	if night.ringing and desk.receiver!=night.ringing: return ["home"] if night.state.place else [night.ringing]
+	if night.state.list=="": return _roam(night)
+	var step: Array = night._step()
+	match step[0] if step else "":
+		"ask": return [step[2].get_slice("|",0)] if night.state.spoken or how.has("hasty") else []
+		"until": return ["there:yard"] if how.has("hasty") and night.state.place=="poles" else []
+		"offer": return ["say:"+night.offered.keys()[0]] if night.offered else []
+		"call":
+			match step[1]:
+				"_knock":
+					if how.ending=="shut": return ["did:turn_away"]
+					return ["use:bolt"] if night.state.knock>=6 else []
+				"_opened": return ["there:yard" if how.ending=="out" else "did:turn_away"]
+				"_in_the_wall": return ["use:cord"] if night.state.knock>=2 else []
+	return []
+
+func _roam(night) -> Array:
+	if night.state.aboard: return ["there:ride","there:yard","home"]
+	var waiting: Array = night._open_calls()
+	if waiting:
+		var place: String = waiting[0]
+		if night.state.place=="" and not night.has(place+"_pinned"): return ["pin:"+night.PLACES[place].area.get_slice("|",0)]
+		return ["there:yard","there:ride","there:"+place,"job:"+place]+(["there:poles"] if place=="exchange" else [])
+	if night.state.place: return ["home"]
+	return ["did:sit"] if night.state.queue else []
+
+func _trial() -> void:
+	var plain := _outcome(_play(Trial,{},"sample"))
+	_same([plain.ending,plain.flags,plain.sheet.size(),plain.pad],["sample",["blank_called","blank_done","blank_fuse"],1,[["No light in the shed. A fuse.",true]]],"the sample night")
+	var ways := {"other answer":{"answer":"no"},"a load after every event":{"load":"event"},"a load at every retry point":{"load":"mark"},
+		"a load all the time":{"load":"tick"},"hung up in every sentence":{"hang":true},"help everywhere":{"help":true},"ten minutes everywhere":{"idle":true}}
+	for each in 60: ways["at random %d" % each] = {"seed":each+1}
+	for each in ways: _alike(_outcome(_play(Trial,ways[each],"sample, "+each)),plain,"sample, "+each)
+
+func _real() -> void:
+	for ending in ["shut","open","out"]:
+		var plain := _outcome(_play(Real,{"ending":ending},"night, "+ending))
+		_same([plain.ending,plain.sheet.size()],[ending,6],"the night")
+		for each in ["event","mark","tick"]:
+			_alike(_outcome(_play(Real,{"ending":ending,"load":each},"night, %s, loads: %s" % [ending,each])),plain,"night, %s, loads: %s" % [ending,each])
+		_alike(_outcome(_play(Real,{"ending":ending,"hang":true},"night, %s, hung up" % ending)),plain,"night, %s, hung up" % ending)
+		# Whoever does not wait for the clocks writes another time on the sheet.
+		plain.erase("times")
+		_alike(_outcome(_play(Real,{"ending":ending,"hasty":true},"night, %s, in a hurry" % ending)),plain,"night, %s, in a hurry" % ending)

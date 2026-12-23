@@ -26,6 +26,9 @@ uniform bool iron = false;
 uniform bool rim = false;
 uniform vec3 pull = vec3(.0);
 uniform float clasp = 0.;
+// 1 while the receiver is up in the hand. What the cradle hid from the room at
+// rest, the caps and the hollow side of the handle, lies open then.
+uniform float aloft : hint_range(0.,1.) = 0.;
 // How wet somebody's fingers have left the grip: 1 for all five, and at a third
 // of it there is one print that has not dried.
 uniform float wet : hint_range(0.,1.) = 0.;
@@ -175,6 +178,7 @@ void fragment() {
 	// Marks ride with the telephone. On a coil they would only shimmer.
 	DeskTouch marks = desk_handled(at,wt,frame);
 	vec4 form = clamp(COLOR,0.,1.);		// Past a rim it runs on beyond that.
+	if (grip) form.r = mix(form.r,max(form.r,.92),aloft);
 	float curve = form.g;
 	float ring = 0.;
 	if (bed) {

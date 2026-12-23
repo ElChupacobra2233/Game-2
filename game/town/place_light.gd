@@ -1,11 +1,12 @@
 extends RefCounted
 ## The traced light of a place, and the finishes that show it.
 ##
-##     var light := PlaceLight.new(self,"res://town/motel")   # in build(), self stands at ORIGIN
+##     var light := PlaceLight.new(self,"res://town/motel")   # in build(). Any Node3D whose
+##                                         # numbers the model has; it may stand turned
 ##     light.dress(set)                    # hang finishes on a model of tools/kit/shop.py
 ##     light.level(1,.4)                   # turn a group of lamps up or down
 ##     light.loose(bottle,1.)              # it stands elsewhere now: light of the volume
-##     light.turn_to("b")                  # another state of the place, traced on its own
+##     light.turn_to("b",set)              # another state of the place, traced on its own
 ##     light.close()                       # in leave()
 ##
 ## Models and pictures are loaded here and let go again, so a place costs nothing while
@@ -23,7 +24,7 @@ var power := Vector4.ONE
 var materials: Array[ShaderMaterial] = []
 var _place: Node3D
 var _numbers: Dictionary = {}
-var _pictures := {}
+var _states := {}
 var _shaders := {}
 var _shared := {}
 
@@ -43,19 +44,28 @@ static func _announce() -> void:
 		RenderingServer.global_shader_parameter_add(name,kind,null)
 	RenderingServer.global_shader_parameter_add("place_power",RenderingServer.GLOBAL_VAR_TYPE_VEC4,Vector4.ONE)
 
-## Take the light that was traced for a state of the place. "" is the first one.
-func turn_to(state_: String) -> void:
-	state = state_
-	var from := folder+"/light"+("_"+state if state else "")
+## Have the light of a state at hand, so that turn_to() does not stop the picture.
+func ready(state_: String) -> bool:
+	if _states.has(state_): return true
+	var from := folder+"/light"+("_"+state_ if state_ else "")
 	if not ResourceLoader.exists(from+"/numbers.gd"):
 		push_warning("No light in "+from+": run tools/kit/light.py")
-		return
-	_numbers = (load(from+"/numbers.gd") as GDScript).get_script_constant_map()
-	_pictures.clear()
-	for name in SHEETS:
-		_pictures[name] = load(from+"/"+SHEETS[name])
-		RenderingServer.global_shader_parameter_set(name,_pictures[name])
+		return false
+	var it := {"numbers":(load(from+"/numbers.gd") as GDScript).get_script_constant_map()}
+	for name in SHEETS: it[name] = load(from+"/"+SHEETS[name])
+	_states[state_] = it
+	return true
+
+## Take the light that was traced for a state of the place. "" is the first one. With the
+## model it also shows what stands there in this state and hides the rest.
+func turn_to(state_: String, model: Node3D = null) -> void:
+	if not ready(state_): return
+	state = state_
+	_numbers = _states[state].numbers
+	for name in SHEETS: RenderingServer.global_shader_parameter_set(name,_states[state][name])
 	for material in materials: _tell(material)
+	if model:
+		for node in model.find_children("still_*","Node3D",true,false): node.visible = state in String(node.name).trim_prefix("still_").split("_")
 
 func level(group: int, value: float) -> void:
 	power[group] = value
@@ -66,9 +76,11 @@ func level_all(value: Vector4) -> void:
 	RenderingServer.global_shader_parameter_set("place_power",power)
 
 ## Give every surface under root its finish. What stands still shares materials, a part
-## that moves gets its own, so that loose() reaches it alone.
+## that moves gets its own, so that loose() reaches it alone. Name is the table that lies
+## beside the model, or the path of one from somewhere else.
 func dress(root: Node3D, name := "set") -> void:
-	var finish: Dictionary = (load(folder+"/"+name+".gd") as GDScript).get_script_constant_map().FINISH
+	var table := name if name.begins_with("res://") else folder+"/"+name+".gd"
+	var finish: Dictionary = (load(table) as GDScript).get_script_constant_map().FINISH
 	for node: MeshInstance3D in _meshes(root):
 		node.layers = LAYER
 		var still := String(node.name).begins_with("still")
@@ -109,7 +121,7 @@ func make(key: String, what: Dictionary, shared := false) -> ShaderMaterial:
 			material.set_shader_parameter("place_sheen",what.sheen)
 		"print":
 			material.shader = _shader("print")
-			material.set_shader_parameter("atlas",_load(folder+"/prints.png"))
+			material.set_shader_parameter("atlas",_load(what.get("atlas","") if what.get("atlas","") else folder+"/prints.png"))
 			material.set_shader_parameter("rough",what.get("rough",1.))
 		"glass":
 			material.shader = _shader("glass")
@@ -137,10 +149,20 @@ func loose(node: Node3D, amount: float) -> void:
 			var material := mesh.get_surface_override_material(i) as ShaderMaterial
 			if material: material.set_shader_parameter("place_loose",amount)
 
+## A chest that rises under a blanket: cloth within reach of middle, both in the metres of
+## the part, moves out by so much. Call it as often as it breathes.
+func swell(node: Node3D, middle: Vector3, reach: float, by: float) -> void:
+	for mesh: MeshInstance3D in _meshes(node):
+		for i in mesh.get_surface_override_material_count():
+			var material := mesh.get_surface_override_material(i) as ShaderMaterial
+			if not material: continue
+			material.set_shader_parameter("swell",Vector4(middle.x,middle.y,middle.z,reach))
+			material.set_shader_parameter("swell_by",by)
+
 func close() -> void:
 	for name in SHEETS: RenderingServer.global_shader_parameter_set(name,null)
 	materials.clear()
-	_pictures.clear()
+	_states.clear()
 	_shaders.clear()
 	_shared.clear()
 
@@ -158,9 +180,11 @@ func _load(path: String) -> Texture2D:
 func _tell(material: ShaderMaterial) -> void:
 	if _numbers.is_empty(): return
 	var n := _numbers
-	var at := _place.global_position if _place.is_inside_tree() else _place.position
+	var pose := _place.global_transform if _place.is_inside_tree() else _place.transform
+	var at := pose.origin
+	var turned := atan2(pose.basis.x.z*-1.,pose.basis.x.x)
 	var lamps: Array = n.LAMPS
-	var plan := [Vector4(at.x,at.y,at.z,0.),_v(n.LOW,lamps.size()/3),_v(n.SPAN,n.CELLS.x),n.FACES,n.FIELD,n.PICTURE,_v(n.EYE),_v(n.ROOM_LOW),_v(n.ROOM_HIGH),n.DUE,n.LEAN_X,n.LEAN_Y,n.LEAN_Z]
+	var plan := [Vector4(at.x,at.y,at.z,turned),_v(n.LOW,lamps.size()/3),_v(n.SPAN,n.CELLS.x),n.FACES,n.FIELD,n.PICTURE,_v(n.EYE),_v(n.ROOM_LOW),_v(n.ROOM_HIGH),n.DUE,n.LEAN_X,n.LEAN_Y,n.LEAN_Z]
 	material.set_shader_parameter("place_plan",PackedVector4Array(plan))
 	var all := PackedVector4Array(lamps)
 	all.resize(24)

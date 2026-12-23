@@ -33,6 +33,14 @@ const Display := preload("res://desk/terminal.gd")
 const Stock := preload("res://world/stock.gd")
 const Room := preload("res://world/room.gd")
 const ReceiverLead := preload("res://desk/receiver_lead.gd")
+# An open receiver, as the operator sees it on the right. The left hand holds the
+# other one as its mirror image. The way from the ear piece to the mouth piece,
+# and where both of them look: at the face. So the palm is behind the handle, the
+# fingers come round it from the far side, and the forearm rises from the corner
+# below. Turned the other way it looks like a receiver held out to somebody else.
+const HOLD_WAY := Vector3(-.50,-.80,.10)
+const HOLD_FACE := Vector3(-.42,.42,.80)
+const HOLD_AT := Vector2(.855,.62)
 const RADIO_FACE := Vector3(-.047982,0.,.998848)
 const IVORY_CASE := Vector3(.785,.85,.785)
 const REACH_SPEED := 6.2 # Grip closes at the pickup click, 161 ms after input.
@@ -429,7 +437,7 @@ func _phone(kind: String, side: float) -> void:
 		"hook":hook,"closed":hook.position,"body":body, "handset":handset, "hull":hull, "side":side, "cord":fixed_cord,
 		"lead":lead, "rest":handset.transform, "home":body.position,
 		"axis":cable_yaw, "plug":plug, "casting":body.scale.x,
-		"seat":.0,"reach":.0,"arm":null,"clasp":.0,"lift":0.0, "led":_mats[kind+"Ring"], "glow":glow, "skew":0.0
+		"seat":.0,"reach":.0,"arm":null,"clasp":.0,"lift":0.0,"way":0.0,"about":Vector3.ZERO, "led":_mats[kind+"Ring"], "glow":glow, "skew":0.0
 	}
 	if side>0.:
 		add_child(held)
@@ -812,8 +820,9 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float, re
 			hull.transform = Transform3D(angle.orthonormalized(),p.body.scale*(axis.inverse()*rest.origin))
 		if p.handset.transform != rest:
 			p.handset.transform = rest
+		p.way = 0.
 		return
-	var prior := smoothstep(.0,1.,p.lift)
+	var prior := _way(p)
 	p.lift = move_toward(p.lift, 1. if picked else 0., (delta-reaching)*2.47*(1.23 if _hands else 1.))
 	var camera := get_viewport().get_camera_3d()
 	var handset: MeshInstance3D = p.handset
@@ -821,10 +830,12 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float, re
 	p.cord.visible = not up
 	p.lead.visible = up
 	if not up:
+		(_mats.RedLacquer if p.side>0. else _mats.IvoryResin).set_shader_parameter("aloft",0.)
 		p.lead.on_hook()
 		if _hands and not picked:
 			p.seat = .151
 		handset.transform = rest
+		p.way = 0.
 		return
 	var near_right := camera.project_position(get_viewport().get_visible_rect().size*Vector2(.90,.745),.362)
 	var basis := camera.global_basis * Basis(Vector3.BACK,-1.14) * Basis(Vector3.RIGHT,.4)
@@ -836,46 +847,47 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float, re
 	if _hands:
 		var side: float = p.side
 		var pane := _dialer.focused and side<0.
-		# The heavier rescue set sits high under the lamp. Carry the
-		# shorter local set lower to read the stamped time on the CRT.
-		var offset := Vector2(.849,.706) if side>0. else Vector2(.151,.743)
-		var angle := -1. if side>0. else .725
-		if pane:
-			offset = Vector2(-.186,.654)
-			angle = 1.14
+		# In a picture narrower than 16:9 it keeps its place before the lens, or
+		# it would cover the lamp and the terminal, but it stays in the picture.
+		var picture := get_viewport().get_visible_rect().size
+		var out := clampf(.5+(HOLD_AT.x-.5)*16./9.*picture.y/picture.x,HOLD_AT.x,.89)
+		var offset := Vector2(out if side>0. else 1.-out,HOLD_AT.y)
+		if pane: offset = Vector2(-.186,.654)
 		var depth := clampf(.2218/tan(deg_to_rad(camera.fov)*.5),.251,.48)
-		near_right = camera.project_position(get_viewport().get_visible_rect().size*offset,.236 if pane else depth)
-		basis = camera.global_basis*Basis(Vector3.BACK,angle)*Basis(Vector3.RIGHT,.451)
-		if not pane and p.arm!=null:
-			near_right += camera.global_basis*p.arm.offset
-			basis = Basis(camera.global_basis.z,p.arm.tilt*side)*basis
+		near_right = camera.project_position(picture*offset,.236 if pane else depth)
+		if pane:
+			basis = camera.global_basis*Basis(Vector3.BACK,1.14)*Basis(Vector3.RIGHT,.451)
+		else:
+			basis = camera.global_basis*_at_ear(side)
+			if p.arm!=null:
+				near_right += camera.global_basis*p.arm.offset
+				basis = Basis(camera.global_basis.z,p.arm.tilt*side)*basis
 	if (p.side<0.)==held.local: near_right -= camera.global_basis.y*.43*smoothstep(0.,1.,held.shown)
 	if _field_view or (_writer!=null and _writer.visible):
 		# Cradle a live call against the shoulder while drawing on the survey.
 		near_right = camera.global_position+Vector3(.485 if p.side>0. else -.42,-.103,-.067)
 	# Keep the lifted grip aligned with the original wrist pose, regardless
 	# of how the instrument is turned on the desk.
-	basis = basis*Basis(Vector3.UP,-p.side*.244)
-	if p.side>0.: basis = basis*Basis(Vector3.UP,PI)
-	p.held = basis
+	if not _hands or (_dialer.focused and p.side<0.):
+		basis = basis*Basis(Vector3.UP,-p.side*.244)
+		if p.side>0.: basis = basis*Basis(Vector3.UP,PI)
 	basis = (basis*(p.axis as Basis).inverse()).scaled(Vector3.ONE*p.casting)
 	var t := smoothstep(0.,1.,p.lift)
 	var move: Transform3D = p.body.global_transform * rest
-	p.hooked = move.basis*(p.axis as Basis)
-	# Clear the horns before carrying the mouth end across the set.
-	var turn := t
-	if p.side>0.:
-		turn *= smoothstep(.0,.216,t)
-		prior *= smoothstep(.0,.216,prior)
+	var turn := _way(p)
+	p.way = turn
 	move.origin = move.origin.lerp(near_right,turn)
 	if turn>=1.:
 		move.basis=basis
 	elif turn>.0:
 		# Continue from the last actual pose. Resolving a new shortest arc
 		# from the cradle each frame flips sides when the operator turns.
-		var fraction:float = (turn-prior)/maxf(1.-prior,.0000001) if picked else (prior-turn)/maxf(prior,.0000001)
-		var end:=Transform3D(basis,near_right) if picked else move
-		move.basis=handset.global_transform.interpolate_with(end,clampf(fraction,.0,1.)).basis
+		if _hands and p.arm!=null and not (_dialer.focused and p.side<0.):
+			move.basis = p.arm.bring(p,handset.global_basis,basis if picked else move.basis,prior,picked)
+		else:
+			var fraction:float = (turn-prior)/maxf(1.-prior,.0000001) if picked else (prior-turn)/maxf(prior,.0000001)
+			var end:=Transform3D(basis,near_right) if picked else move
+			move.basis=handset.global_transform.interpolate_with(end,clampf(fraction,.0,1.)).basis
 	move.origin.y += (.119 if _hands else .224)*sin(PI*t)
 	if move.origin.y<.98 and not _field_view:
 		# Both ear caps and the jack must clear the worktop even if the
@@ -897,8 +909,24 @@ func _animate_phone(p: Dictionary, picked: bool, ringing: bool, delta: float, re
 			clearance = maxf(clearance,_coffee.clear_by(cup,.055))
 		move.origin.y += clearance
 	handset.global_transform = move
+	(_mats.RedLacquer if p.side>0. else _mats.IvoryResin).set_shader_parameter("aloft",t)
 	var exit: Vector3 = -(handset.global_basis*(p.axis as Basis).x)
 	p.lead.stretch(to_local(handset.to_global(p.plug)),_coffee.rim,exit,-camera.global_basis.x,t)
+
+## How far the receiver is between its hook and the ear. The red one turns right
+## round on the way: it clears the horns first and then keeps an even pace.
+static func _way(p: Dictionary) -> float:
+	if p.side<0.: return smoothstep(0.,1.,p.lift)
+	var x := maxf(0.,p.lift-.16)/.84
+	return lerpf(smoothstep(0.,1.,x),x,2.4*x*(1.-x))
+
+## The receiver in the hand on that side, in the space of the lens.
+static func _at_ear(side: float) -> Basis:
+	var mirror := Vector3(side,1.,1.)
+	var ear := -(HOLD_WAY*mirror).normalized()
+	var back := -HOLD_FACE*mirror
+	back = (back-ear*back.dot(ear)).normalized()
+	return Basis(ear,back,ear.cross(back))
 
 func write(tip: Vector3, down: bool, active: bool, clearance := .0) -> Vector3:
 	if _writer==null:
