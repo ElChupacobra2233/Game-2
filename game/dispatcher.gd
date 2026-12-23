@@ -26,6 +26,7 @@ var seat_blend := 0.
 var _phase := 1.
 var _start_blend := 0.
 var _slide := Vector2.ZERO
+var _to_chair := 0.	# Seconds left to get there, while she walks up to it by herself.
 var _seat_yaw := 0.
 var _seat_pitch := 0.
 var _align := false
@@ -49,6 +50,7 @@ var _inspecting := false	# What is pressed, whatever it did.
 var _lowering := false
 var _afoot := false	# The last tick could walk. The press that closes a page does nothing else.
 var tether := false
+var lets_go := true	# The right mouse button puts the receiver down.
 var lead := SHORT
 var _tied := false
 var _slack := SHORT
@@ -119,6 +121,7 @@ func reset() -> void:
 	seated = false
 	seat_blend = 0.
 	_phase = 1.
+	_to_chair = 0.
 	_start_blend = 0.
 	_align = false
 	_height = EYE
@@ -186,8 +189,18 @@ func take_seat(instant:bool=false) -> bool:
 		chair_moved.emit(true)
 	return true
 
+## The same from a few steps away: she walks up to the chair by herself and sits down.
+## Any walking key ends it.
+func go_and_sit() -> bool:
+	_to_chair = 0.
+	if take_seat(): return true
+	if position.z<=.71 or Vector2(position.x-START.x,position.z-START.z).length()>3.6: return false
+	_to_chair = 3.4
+	return true
+
 func get_up() -> void:
 	oriented=true
+	_to_chair = 0.
 	if not seated: return
 	seated=false
 	_align=false
@@ -319,7 +332,7 @@ func _bend() -> void:
 	var inspect := mouse or Input.get_joy_axis(device,JOY_AXIS_TRIGGER_LEFT)>pulled
 	var pressed := Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_STICK)
 	var lower:bool = Input.is_physical_key_pressed(keys.lower) or pressed and not outdoors
-	var rush:bool = outdoors and not driven and (pressed or Input.is_physical_key_pressed(KEY_SHIFT) and keys.lower!=KEY_SHIFT)
+	var rush:bool = outdoors and not driven and (pressed or Input.is_physical_key_pressed(keys.get("hurry",KEY_SHIFT)))
 	if holds: hurrying = rush
 	elif rush and not _rushing: hurrying = not hurrying
 	elif not outdoors: hurrying = false
@@ -330,8 +343,8 @@ func _bend() -> void:
 			crouch = lower
 	else:
 		if walking and _afoot:
-			# With a receiver in hand the right button hangs up.
-			if inspect and not _inspecting and not (mouse and _tied): zoom = not zoom
+			# With a receiver in hand the right button hangs up, in the old nights.
+			if inspect and not _inspecting and not (mouse and _tied and lets_go): zoom = not zoom
 			if lower and not _lowering: crouch = not crouch
 		else: zoom = false
 		# Nothing shows it in the chair, and the night would wait for it.
@@ -365,12 +378,17 @@ func _physics_process(delta:float) -> void:
 		return
 	if seated and move.length_squared()>.0001:
 		get_up()
+	if _to_chair>0.:
+		_to_chair -= delta
+		if not walking or not move.is_zero_approx(): _to_chair = 0.
+		elif near_seat(): go_and_sit()
 	_phase=minf(1.,_phase+delta/SEAT_TIME)
 	var stride := (0.48 if crouch or zoom else 1.0)
 	# Pressed once to run: standing still ends it.
 	if not holds and move.is_zero_approx(): hurrying = false
 	var pace := HURRY if hurrying and stride==1. else SPEED
 	var direction := transform.basis * Vector3(move.x,0,move.y)
+	if _to_chair>0.: direction = Vector3(START.x-position.x,0.,START.z-position.z).normalized()
 	var horizontal := Vector2(position.x,position.z)
 	var out := Vector2(velocity.x,velocity.z)
 	if seated:

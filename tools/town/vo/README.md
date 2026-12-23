@@ -34,6 +34,8 @@ Speakers are those of `actors.ACTORS`. Deliveries: urgent, panic, tired, grief, 
 
 `takes.json` beside the recordings: `frames` at 24 kHz, `said` the second in which the last word ends, `rests` the pauses inside the line longer than a quarter of a second, `made` a fingerprint of words, spelling and actor. A line whose fingerprint has changed is recorded again. After a change of the treatment in `night.py` itself use `--again`.
 
+Directions for single lines stand in tables at the top of `night.py`: `OWN` (pace, melody, register, lowest note), `RESTS` (pauses), `LEAN` (the word that carries the weight), `QUIET`, `SMILE`, and `CLEAR` for a line that is misheard: each sentence is read alone and ends with its last sound. Whoever changes a line there only runs the second command again.
+
 ## Time
 
 Measured on this machine, 4 cores shared with other work.
@@ -82,6 +84,8 @@ Kokoro-82M v1.0, weights and voices: Apache 2.0. kokoro-onnx: MIT. onnxruntime: 
 ## Limits
 
 - **Nobody has listened to anything here.** Everything was judged by measures, spectrograms and a speech recognizer.
+- The recognizer (Whisper small) misheard 70 of 2,978 words of the night, 2.4 percent, most of them spelling. On 90 lines the game already had it was 3.9 percent. Names, numbers and places that were really unclear have been read again.
+- The reader sometimes hangs a short s on the last word. `CLEAR` takes it away. These lines of the trainer still have it, faintly, and are understood: intro_room_0, intro_speaker_1_0, intro_clock_1, intro_notyet_1, intro_notyet_2, desk_owen_b_0, desk_cable_0, desk_sheet_1_0, catwalk_there_0, house_there_3_0, shed_2_0, six_2_0, pin_wrong_0, dell_pin_1_0, ride_school_0, ride_ora_out_0, school_everybody_0, sheet_full_1, out_you_2_0.
 - Same cast, tried on 85 shipped lines: length within 1.4 percent everywhere (the limit was 3), in the median 4 cents and 0.1 dB of spectral envelope apart. Another actor on the same words is 80 to 550 cents and 0.9 to 1.9 dB away. The shipped `self_0` is the exception: same words, same length, another draw of the noise in the breath, 85 cents and 0.7 dB apart.
 - That the weights are those of the project's file follows from this and from 540 of 554 weight tables being unchanged against the original publication. The project's file itself was not at hand.
 - Lines cut from private masters cannot be made again, among them Kit's handover_0, 3, 4 and 6, weather_1, c5_lights_danger_1 to 3 and c5_lights_loss_0.

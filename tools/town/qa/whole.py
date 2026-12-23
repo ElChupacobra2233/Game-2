@@ -8,7 +8,8 @@
 tools/town/host/bot.gd is the player: keys, feet and eyes, nothing else. It has to come to
 the ending it wants, through all the places on the way there, and neither the game nor the
 player may report a fault. Inside a download this also proves that nothing was left out that
-the night needs. --plain puts gray rooms in place of the nine places.
+the night needs. --plain puts gray rooms in place of the nine places. The word "first" plays
+the version that ends at the south door (tools/package.py --first-part).
 
 One ending takes about five minutes and 1.5 GB. They are played one after the other. The last
 line is WHOLE  ok or WHOLE  NOT OK, and the exit code follows it. Logs lie in build/qa/town.
@@ -26,6 +27,7 @@ import zipfile
 from run import FAULT, ROOT
 
 ENDINGS = ("shut", "open", "out")
+FIRST = "first"  # Not an ending of the night, only as far as the south door.
 PLACES = {"yard", "ride", "poles", "school", "house", "motel", "cells", "kit", "exchange"}
 MISSING = re.compile(r"Failed loading resource|Resource file not found|Cannot open file")
 PACK = "HighWaterHotline/HighWaterHotline.pck"
@@ -43,6 +45,8 @@ def play(ending, game, options):
             env["XDG_" + kind.upper() + "_HOME"] = str(pathlib.Path(home, kind))
         if options.saves:
             env["SAVES"] = "1"
+        if ending == FIRST:
+            env["HWH_FIRST_PART"] = "1"  # A finished first part knows it by itself.
         if options.plain:
             env["HWH_PLAIN_PLACES"] = "1"
         call = [os.environ.get("GODOT", "godot"), "--headless", *game, "--audio-driver", "Dummy", "-s", ROOT / "tools/town/host/bot.gd"]
@@ -62,20 +66,22 @@ def play(ending, game, options):
     elif end[4] != ending:
         wrong.append(f"it ended as '{end[4]}' at {end[1]}:{end[2]}")
     been = set(re.findall(r'"(\w+)": [\d.]+', (re.search(r"seconds each place took: (.*)", text) or [""])[0]))
+    if ending == FIRST and been:
+        wrong.append("it went out to " + ", ".join(sorted(been)))
     return wrong, been
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("ending", nargs="*", metavar="shut|open|out")
+    parser.add_argument("ending", nargs="*", metavar="shut|open|out|first")
     parser.add_argument("--saves", action="store_true")
     parser.add_argument("--plain", action="store_true")
     parser.add_argument("--pack", type=pathlib.Path)
     parser.add_argument("--timeout", type=int, default=1200, help="seconds for one ending")
     options = parser.parse_args()
     endings = options.ending or list(ENDINGS)
-    if set(endings) - set(ENDINGS):
-        parser.error("an ending is one of " + ", ".join(ENDINGS))
+    if set(endings) - {*ENDINGS, FIRST}:
+        parser.error("an ending is one of " + ", ".join((*ENDINGS, FIRST)))
     failed, everywhere = [], set()
     with tempfile.TemporaryDirectory(prefix="hwh-pack-") as folder:
         game = ["--path", "game"]

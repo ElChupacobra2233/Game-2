@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 import printshop
-from printshop import Sheet, spline, walk, font
+from printshop import Sheet, BLUE, spline, walk, font
 
 SIZE = (3000, 2000)
 FIELD = (4500, 3000)
@@ -861,6 +861,28 @@ class Survey(Sheet):
         self.draw=ImageDraw.Draw(self.img)
         self.fold_wear()
         self.finish("desk_survey",(),1.4,proof)
+        lane()
+
+
+def lane():
+    """The lane to Kit's house as on the wall map: the places and the pen are those
+    of roads.lane(). Only the word is larger, as one writes on a sheet that lies there."""
+    def write(page):
+        def pen(width,*points):
+            page.drag([((x+OFFSET[0])*2/3,(y+OFFSET[1])*2/3) for x,y in points],BLUE,"ball",width)
+        pen(3.4,(1453,1345),(1473,1347),(1488,1352),(1505,1353),(1521,1357),(1535,1364),(1552,1367),(1567,1373),(1583,1381),(1601,1387))
+        pen(3.,(1455,1347),(1467,1347),(1482,1351),(1493,1353))
+        # The house, a line at a time.
+        pen(3.,(1602,1366),(1603,1380),(1604,1396))
+        pen(3.,(1594,1371),(1609,1356),(1624,1343))
+        pen(3.,(1622,1342),(1636,1355),(1651,1371))
+        pen(3.,(1645,1367),(1645,1381),(1644,1395))
+        pen(3.,(1600,1395),(1622,1394),(1648,1396))
+        pen(2.6,(1617,1394),(1618,1380),(1623,1378),(1628,1381),(1628,1394))
+        page.label(1950,1091,"me",54,"kit",BLUE,angle=3)
+        pen(3.,(1564,1315),(1579,1319),(1593,1330),(1600,1345))
+        pen(3.,(1588,1338),(1601,1347),(1605,1331))
+    printshop.over("desk_survey",write,30)
 
 
 if __name__=="__main__":

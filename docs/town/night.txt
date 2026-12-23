@@ -36,6 +36,7 @@ Voice: The key marked SPEAKER. Under the numbers.
 
 == intro_room | speaker
 Voice: There. That's better. Now you can put me down.
+Voice: Don't mind the knocking. There's a pipe loose by the steps.
 
 == intro_sheet | speaker
 Voice: There's a sheet under the lamp. Put the date on it.
@@ -54,17 +55,16 @@ Voice: That's the red one. Pick it up and just listen. He can't hear you.
 == intro_notyet | speaker
 Voice: Put it down. Breathe.
 Voice: He isn't dead. Not for another nine minutes. That phone is always nine minutes early.
-Voice: And they only go when the clock goes.
-Voice: Don't tell me what he said. Tell me what was behind him. You can play it again.
+Voice: Never mind what he says. Listen to what's behind him. You can play it again.
 
 == intro_wall | speaker
 Voice: Now. What's on the wall to your right?
 
 == intro_map | speaker
-Voice: That's the one. The whole county. When somebody needs you, that's where you put the pin.
+Voice: That's the whole county. When somebody needs you, that's where you put the pin.
 
 == intro_bridge | speaker
-Voice: One bridge in this county has all three. Put a pin in it. If you're stuck, ask me.
+Voice: Three things tell you where he is. One bridge in this county has all three. Put a pin in it. If you're stuck, ask me.
 
 == intro_bridge_1 | speaker
 Voice: What rings when there's a train coming?
@@ -76,14 +76,17 @@ Voice: Find where the tracks cross the highway. Then go right, to the river.
 Voice: Cider Bridge. Right next to the packing shed.
 
 == intro_quarry | speaker
+You: Quarry Bridge.
 Voice: No tracks at Quarry. Play it again, if you like.
 
 == intro_nowhere | speaker
 Voice: It's a bridge we want. Which one's closest to the tracks?
 
 == intro_cider | speaker
-Voice: Cider Bridge. That's it. Now tell him.
+You: Cider Bridge.
+Voice: That's it. Now tell him.
 Voice: He drives Bus 7. The numbers are in the green book.
+Voice: I'll hold the line.
 
 == intro_cal_1 | speaker
 Voice: Who drives Bus 7?
@@ -95,21 +98,18 @@ Voice: Green book, by the phone. First line. Bus 7.
 Voice: Two one seven four. Dial it.
 
 == intro_job | speaker
-Voice: There. That's the job. Somebody's headed for the wrong place, and you get there first.
+Voice: There. That's the job. You got there first. Now look out of the window.
 
 == bus_seen | radio
 = bus_saved_0
 = bus_saved_1
 
 == intro_nobody | speaker
-Voice: Nobody's ever going to know you did that. You get used to it.
+Voice: Nobody's ever going to know you did that. It won't even go on the sheet.
 Voice: Everybody with a siren was on the far side when it went. This side's only got you.
 
-== intro_rest | speaker
-Voice: So take your time. It's not going to get any later.
-
 == intro_stand | speaker
-Voice: Get up. Stretch your legs. There's a flashlight on the hook by the hall.
+Voice: Get up. There's a flashlight and a radio on the wall by the hall. You'll want them both.
 
 == intro_stand_1 | speaker
 Voice: You can stand up, you know. The chair won't mind.
@@ -117,24 +117,20 @@ Voice: You can stand up, you know. The chair won't mind.
 == intro_stand_2 | speaker
 Voice: On the wall, right where the hall starts.
 
-== intro_light | speaker
+# The lights have just gone out. From here on he is in the radio, in her hand.
+== intro_light | radio
 Voice: Turn it on.
 
-== intro_there | speaker
+== intro_there | radio
 Voice: There you are.
-
-== intro_radio | speaker
-Voice: Take the radio, too. When you're stuck out there, ask me. I'll tell you where to look.
-
-== intro_loud | radio
-Voice: Loud and clear. If once won't do, ask again.
 
 == intro_coat | radio
 Voice: Leave that one. It's spoken for.
 
-# The phone out in the yard rings, and it can be heard in here.
+# The phone out in the yard has been ringing since the bridge went.
 == yard_ring | radio
-Voice: Hear that? If you can get to a ringing phone, you can get to anybody.
+Voice: That's the phone booth, across the yard. It's for you.
+Voice: If you can get to a ringing phone, you can get to anybody.
 
 == intro_hall | radio
 Voice: Down the hall, straight on. There's a bolt. Turn it and pull.
@@ -166,11 +162,20 @@ Voice: Round the corner of the building. There's a light in it.
 Voice: The phone booth. Right off the steps and along the wall.
 
 == yard_lift | phone
-Voice: That's all there is to it.
+Voice: Only me.
 Voice: Now turn around. That's what you look like from out here.
 
+# She has turned round before he could say a word.
+== yard_looks | phone
+Voice: Only me.
+Voice: That's what you look like from out here.
+
+# She has looked at her own window for as long as she likes, and nobody has said a word.
 == yard_seen | phone
+Voice: Lights are back.
 Voice: Leave that lamp on. They can see it for miles.
+
+== yard_key | phone
 Voice: Try the coin return. That's where they leave the truck key.
 
 == yard_ask | radio
@@ -213,7 +218,7 @@ Owen (whisper): When's somebody coming?
 [The hum climbs. Something cracks. Then only water.] | spark
 
 == owen_go | speaker
-Voice: Well. You heard him. I'd go if I could.
+Voice: Well. Nine minutes. Same as the bus. I'd go if I could.
 
 == owen_told | speaker
 Voice: Somebody who knew you'd come.
@@ -238,7 +243,7 @@ Voice: Bellwether Elementary. Up past the sheriff's, and left.
 Voice: Nobody's waiting there. Play it again.
 
 == owen_drive | speaker
-Voice: Don't you worry about the clock. It goes when you go.
+Voice: The truck's out there, under the light.
 
 == ride_first | radio
 Voice: Foot down, she goes. Foot off, she stops. Look where you want to turn.
@@ -638,6 +643,11 @@ Sol: Fella on the phone told me right where to stand.
 
 == tape_motel | red
 [A room with a heater ticking. Somebody turns a cup over and sets it down.] | cup
+
+# 6211 dialled before she has called. Nobody can answer her yet.
+== motel_early | phone
+= motel_0
+= motel_1
 
 ######## 5. Kit
 
@@ -1065,8 +1075,8 @@ Kit: I never got to train anyone.
 
 ######## The second night and every one after it
 
-== again_shut | speaker
+== again_shut | radio
 Voice: One more thing. If somebody knocks, leave it shut.
 
-== again_open | speaker
+== again_open | radio
 Voice: One more thing. If somebody knocks, you open. That's what we're for.

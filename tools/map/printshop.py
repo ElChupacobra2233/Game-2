@@ -65,6 +65,33 @@ def walk(path, spacing):
         remainder -= length
 
 
+def over(name, write, tones=0):
+    """Somebody goes over a finished sheet with a pen: write(page) draws it. Every
+    dot beside the strokes stays as it was. The strokes take their colours from
+    those of the print, and up to so many tones that the print does not have."""
+    path = OUT/f"{name}.png"
+    with Image.open(path) as im:
+        plate = im.copy()
+    page = Sheet(plate.size)
+    page.img = plate.convert("RGB")
+    write(page)
+    if plate.mode != "P":
+        page.img.save(path,compress_level=2)
+        return
+    dots,inks = np.array(plate),np.reshape(plate.getpalette(),(-1,3))
+    after = np.asarray(page.img)
+    wet = (after != np.asarray(plate.convert("RGB"))).any(2)
+    if tones:
+        # A palette has room for 256.
+        printed = int(dots.max())+1
+        strokes = Image.fromarray(after[wet][None]).quantize(min(tones,256-printed),dither=Image.Dither.NONE)
+        inks = np.vstack((inks[:printed],np.reshape(strokes.getpalette(),(-1,3))[:np.asarray(strokes).max()+1]))
+    dots[wet] = np.square(after[wet][:,None].astype(int)-inks).sum(2).argmin(1)
+    signed = Image.frombytes("P",plate.size,dots.tobytes())
+    signed.putpalette(inks.flatten().tolist())
+    signed.save(path,optimize=True)
+
+
 class Sheet:
     def __init__(self, size=(3000,2000), paper=PAPER, seed=1965):
         self.img = Image.new("RGB", size, paper)

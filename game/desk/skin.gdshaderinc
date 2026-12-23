@@ -17,6 +17,7 @@
 #define ROOM_OWN_VERTEX
 #define ROOM_OWN_LIGHT
 #include "res://world/room_light.gdshaderinc"
+#include "res://desk/lamp_beside.gdshaderinc"
 #endif
 
 uniform sampler2D skin_tone : filter_linear_mipmap_anisotropic, repeat_disable;
@@ -45,6 +46,7 @@ struct SkinLight {
 	vec4 toward;
 	vec3 warm;
 	vec3 other;
+	vec3 cold;		// The share of window, tubes and exit unit in what falls on it.
 };
 
 // As room_lobe(), for the round form, the lined skin, the mirror image and
@@ -69,7 +71,7 @@ SkinLight skin_lit(vec3 p, vec3 g, vec3 lined, vec3 r) {
 	vec3 blue = HALL_SKY*hall_struck(.25)*(1.-.44*hall_visitor);
 	vec3 white = hall_office*hall_stood(p);
 	cage = vec4(hall_shaded(cage.x*hall_power.y),hall_shaded(cage.y*hall_power.y),hall_shaded(cage.z*hall_power.y),hall_shaded(cage.w*hall_power.y));
-	SkinLight light = SkinLight(vec3(0.),vec3(0.),vec4(0.),vec3(0.),vec3(0.));
+	SkinLight light = SkinLight(vec3(0.),vec3(0.),vec4(0.),vec3(0.),vec3(0.),vec3(0.));
 	light.falling = blue*glass.xyy+HALL_CAGE*cage.xyy+white*(desk.xyy+.6*HALL_FILL);
 	light.behind = blue*glass.w+HALL_CAGE*cage.w+white*desk.w;
 	light.other = blue*glass.z+HALL_CAGE*cage.z+.7*white*desk.z;
@@ -101,7 +103,9 @@ void skin_volume(bool fine, vec3 p, vec3 g, vec3 lined, vec3 r, float share, ino
 	vec3 little = room_little(p);
 	vec3 white = ROOM_TUBES*room_power.y, blue = ROOM_SKY*room_power.z, red = ROOM_EXIT*room_power.w, alarm = ROOM_ALERT*room_glow.x;
 	// Red follows the form, the other two the lines.
-	light.falling += share*(tint*lamp.xyy+white*tubes.xyy+blue*sky.xyy+red*sign.xyy+alarm*alert.xyy+little*small.xyy);
+	vec3 cold = white*tubes.xyy+blue*sky.xyy+red*sign.xyy;
+	light.falling += share*(tint*lamp.xyy+cold+alarm*alert.xyy+little*small.xyy);
+	light.cold += share*cold;
 	light.behind += share*(tint*lamp.w+white*tubes.w+blue*sky.w+red*sign.w+alarm*alert.w+little*small.w);
 	light.toward += share*vec4(lamp.z,tubes.z,sky.z,sign.z);
 	light.warm += share*tint;
@@ -122,7 +126,7 @@ vec3 skin_bowl(vec3 p, vec3 g, vec3 lined) {
 }
 
 SkinLight skin_lit(vec3 p, vec3 g, vec3 lined, vec3 r) {
-	SkinLight light = SkinLight(vec3(0.),vec3(0.),vec4(0.),vec3(0.),vec3(0.));
+	SkinLight light = SkinLight(vec3(0.),vec3(0.),vec4(0.),vec3(0.),vec3(0.),vec3(0.));
 	vec3 inside = abs((p-ROOM_FINE_ORIGIN)/ROOM_FINE_SPAN-.5)*ROOM_FINE_SPAN;
 	vec3 margin = (.5*ROOM_FINE_SPAN-inside)/.06;
 	float fine = clamp(min(margin.x,min(margin.y+.35,margin.z)),0.,1.);
@@ -214,6 +218,12 @@ void skin_shade(SkinFace face, vec3 normal, vec3 view, mat4 to_world, vec2 pixel
 	vec3 lined = normalize(mix(g,n,.72));
 	vec3 r = reflect(-v,n);
 	SkinLight light = skin_lit(room_position,normalize(mix(g,n,.22)),lined,r);
+#ifndef SKIN_HALL
+	if (beside>0.) {
+		vec3 right = to_world[0].xyz;
+		light.falling += beside_night(room_position,g,right,light.cold)-light.cold+beside_light(room_position,g,lined,right);
+	}
+#endif
 	// The operator's own shoulders stand between the nails and the exit unit.
 	if (nail) light.toward.w *= .35;
 	float open = flesh.x;

@@ -1,77 +1,78 @@
 # HIGH WATER HOTLINE
 
-**November 1997.** The beige line takes calls from Bellwether. The red one takes calls from Bellwether nine minutes from now.
+**November, a river out of its banks, one lit window.** You are alone in a small dispatch station on your first night. The beige telephone takes calls from the county. The red one rings nine minutes before anything has happened. A man called Kit talks you through it from the other end of the line, and he is very good at it.
 
-A private first-person horror game for Windows and Linux. Choose **Begin night shift** in the standalone demo. In the full build, choose **Play demo** for the same opening or **Extended shift** to stay at the desk for six chapters. The two modes keep separate saves and share your case files. Both run offline. Calls use temporary synthetic performances. Some photographs use generated imagery.
+A private first-person horror game for Windows and Linux. It runs offline. There is one night. The station is where it begins and where it keeps coming back to; everything else happens out in the county, alone, with a flashlight.
 
-Allow a little over half an hour for the opening. The station clock runs from 23:47 to 03:32 over a full night. The first sixteen minutes on the clock take four minutes to play. That leaves about 3 hours and 33 minutes of play in all, before pauses, standby or sitting still. How long a first visit takes still needs a human playtest.
+## Where it stands
 
-Nobody has played it yet apart from scripts. No real graphics card and no handheld has drawn it, and Windows was only tried under Wine. See [limitations](KNOWN_ISSUES.md).
+This branch holds the new night, and it is not finished.
+
+- The whole night can be played from the title to each of its three endings.
+- The rooms and roads out in the county are plain gray stand-ins here, with the right doors, keys and distances. The real ones are built separately and will be joined to this branch.
+- Everything that is said has a recording. The performances are synthetic.
+- Only scripts have played it so far. No person, no real graphics card and no handheld has. Windows has only been tried under Wine.
+
+The earlier game, with its two editions and its hours at the desk, is finished and lives on `development`.
 
 ## Play
 
-Extract an entire desktop archive and run `HighWaterHotline.exe` or `./HighWaterHotline.x86_64`. Leave the adjacent PCK in place. Start with the cassette behind the red telephone, next to the coffee cup. Use headphones. The story involves children in peril, flooding, implied deaths, and medical distress. Reduce flashes, in Settings under Accessibility, softens lightning and flickering lamps. The first start takes longer while the game prepares itself for the graphics card. Any key skips that, but the picture may then stop for a moment when something new comes into view.
+Unpack an entire archive into its own folder and run `HighWaterHotline.exe` or `./HighWaterHotline.x86_64`. Leave the PCK file beside it. Use headphones. The story involves flooding, a child in danger, implied deaths and medical distress. Reduce flashes, in Settings under Accessibility, softens lightning and flickering lamps.
+
+What to do next always stands in the upper left corner. The clock only moves when you have got something done, so nobody ever has to wait for it and nobody has to hurry.
 
 | Action | Keyboard and mouse | Controller |
 |---|---|---|
 | Walk, look | WASD, mouse | Left stick, right stick |
-| Sit or stand at the desk | C | D-pad down |
 | Use, pick up, put down | E or click | A |
-| Step away | Esc or right click | B |
-| Inspect, lower viewpoint | Hold right click, Ctrl | LT, left stick press |
-| Turn around, flashlight | R, F | Right stick press, Y |
-| Log and notes | Tab | View |
-| Change notebook text size | Ctrl + minus or plus | LB or RB |
-| Erase digit, place call | Backspace, Enter | LB, RB |
-| Radio presets | 1–4 | LB or RB |
-| Change security camera, county link | 1–3, 1–4 | LB or RB |
-| Stop handover while pointing at deck | Backspace | RB |
-| Cross out a name in the log | Hold click, E or Enter | Hold A |
-| Closing report: next page, then hang up | E or click | A |
-| Closing report: turn back and forth | Up and down, PgUp and PgDn, wheel | LB, RB |
-| Skip a line, skip the closing scene | Space | X |
-| Pause, settings | Esc or P | Menu |
-| Save, restore | F5, F9 | Pause menu |
-| Paper size, pan | Wheel, drag | LB/RB, right stick |
-| Pin, read transcript | Click, T | Left stick + A, Y |
-| Road card, trace route | Q, left or right arrow | D-pad up, left or right |
+| Give an answer | 1–4, or wheel and click | D-pad down, A |
+| Ask him | T | D-pad up |
+| Hear the call again | R | D-pad left |
+| Flashlight | F | Y |
+| Sit or stand at the desk | C | D-pad down |
+| Hurry, outside | Hold Shift | Hold the left stick down |
+| Bend down | Hold Ctrl | Hold the left stick down, inside |
+| Look closer | Hold right click | Hold LT |
+| Turn around | Mouse | Press the right stick |
+| Hang up, put away, step back | Esc | B |
+| Skip a line | Space | X |
+| What to do next | Tab | View |
+| Put a pin in the map, or take it out | Click | A |
+| Drive the truck | Hold W, look where to turn | Left stick, look where to turn |
+| Save the night, load it | F5, F9 | Pause menu |
 
-To write with a controller, open the log with View and choose Write. Move between keys with the D-pad or left stick. Press A to type, X to erase or Y to add a space. Use the right stick to move the caret and B to return to the log. You can switch to a physical keyboard during an edit.
-
-Movement gets you up from the chair. Look left for the directory and dial four digits, then CALL. Choose either the folded map on the desk or the map on the right wall. They share pins. Trace a route to compare the approach to each crossing. The CRT can play an old version of a call and compare it to a revision. Its row Wait for the next incident lets time pass until something needs you. The clock runs while using equipment. Sit still at the desk while nobody is in danger and the clock on the wall runs ahead to whatever comes next. Any movement stops it. Turn this off under Settings, Accessibility. Retry restores the latest incoming incident or chapter handover. A manual save stays independent of autosave. Continue finds the newest successful save for that shift, including a manual save or retry point made just before a failed autosave. Once a night has ended, the title offers Last decision in its place, which goes back to the retry point. Starting over asks for confirmation when recoverable progress exists. Interrupted speech repeats from the start of the sentence.
-
-Some callers put the receiver down without hanging up. You can stay on the line and listen, and Use or Back puts yours down. Some names in the log can be crossed out by hand. The line goes as far as you hold the button and stays there. Turn off Hold buttons down under Settings, Look & movement to press once to start and once more to stop. That covers Inspect and Lower viewpoint as well. Away from the desk you may hear work going on behind you. It belongs to the night.
-
-On a slow computer the 3D resolution goes down by itself and comes back when there is room. Menus and papers keep every pixel of the window. Settings, Picture has fixed values from 60 to 100% too. If the picture still stutters, turn off Detailed reflections under Picture and Depth of field under Look & movement, then Edge smoothing and Dynamic shadows. Leave Window reflections on as long as you can. The order was never measured on a graphics card.
-
-For a comparison, listen through the end of two versions of the same incident. Reading and advancing the captions counts too. The timecard in the hall has the same zoom, pan and transcript controls on both impressions.
+Keys can be changed in Settings. On a slow computer the 3D resolution goes down by itself and comes back when there is room. The first start takes longer, because every surface is drawn once before the title; any key skips that.
 
 ## Run from source
 
-Godot 4.7.2 was used for development and export. Use the matching stable desktop templates to package. No Blender or Python install is required to play. Open `game/project.godot`, or run from this directory.
+Godot 4.7.2 is used for development and export. No Blender or Python is needed to play.
 
 ```sh
 godot --headless --path game --import
 godot --path game
-tools/qa/verify.sh
-python3 tools/package.py --edition demo
-python3 tools/package.py --edition extended
 ```
 
-On a bare Ubuntu machine, `tools/qa/machine.sh` run as root fetches the engine with its export templates, a virtual display, Wine and fonts, and imports the project. `--no-wine` and `--no-import` leave parts out.
+`HWH_OLD_NIGHTS=1` in the environment brings back the title of the earlier game, whose code is still in the tree.
 
-The verification script audits the recording manifest, source files, script signatures and import metadata before Godot opens the project. Run `python3 tools/audio/inventory.py` for that audit alone. On a shared build computer, `export HWH_QA_TIMEOUT=14400` before running verification or packaging gives each stage the same wall-clock allowance as the cloud rehearsal. The default 600 seconds can cut off an entire night in mid-test. Each failure still blocks export. `HWH_QA_JOBS=4` runs four independent stages at a time and those that measure sound or the wall clock alone afterwards. `python3 tools/qa/stages.py --jobs 4 NAME` runs single stages, `--list` names them. See [the director’s report](DIRECTORS_REPORT.md) for the evidence and remaining hardware checks.
+## Test and pack
 
-The packager requires Python 3.12+, Bash, Git and a Linux build host. It builds a clean Git revision, tests it and verifies both archives under `build/packages`. Uncommitted changes are deliberately excluded. For a real-time, headless opening run `godot --headless --max-fps 30 --path game -s ../tools/qa/long_shift.gd`. Use `campaign_clock.gd` in the same directory for the longer shift. See the [input tests](tools/qa/player/README.md) for keyboard and controller routes. Use `tools/qa/capture.sh` with a private display for scripted frame captures, and the [viewing tools](tools/look/README.md) for pictures of the rooms, papers and endings. See [QA](PLAYTEST_RESULTS.md) and [limitations](KNOWN_ISSUES.md).
+```sh
+python3 tools/town/qa/run.py
+tools/qa/verify.sh
+python3 tools/package.py --edition town --ref HEAD --draft
+```
 
-After packaging, [audit the Linux and Windows pair](docs/qa/package-audit.md) against the source commit. The host editor can check the packed scripts, timed audio and edition boundaries without running either executable. Extract the two editions in separate directories for desktop input tests. Each has a data file named `HighWaterHotline.pck`.
+The first command runs the ten stages of the new night: the script, the recordings, the engine, two hundred simulated nights, the story's own rules, the directions on the screen, the clock, the ways, the warming up of the pictures and the map. `--list` names them. The second runs the stages of the earlier game that still apply. The packer builds a clean commit for Windows and Linux under `build/packages`; `--draft` allows gray rooms and lines without a recording. [Testing](docs/town/QA.md) explains all of it, including the bot that plays whole nights in the running game.
 
-The Godot compatibility renderer keeps the room testable with software OpenGL. [Art](ART_DIRECTION.md), [sound](AUDIO_DIRECTION.md) and [printed evidence](tools/map/README.md) have offline source pipelines. The shipped package contains their outputs. The opening simulation lives in `game/sim`, the long shift in `game/campaign`, spatial presentation in `game/desk`, `game/world`, `game/storm` and `game/sound`. `game/main.gd` connects the player, devices and saves.
+## Read on
 
-## Production
+These give the story away.
 
-Use the [private observation sheet](docs/qa/first-watch.md) for a blind opening session. Keep the observer’s copy and the [voice direction](docs/voice/SUPERVISOR.md) away from first-time players.
+- [Design](docs/town/DESIGN.md): the night from beginning to end, and why
+- [Every word that is spoken or shown](docs/town/night.txt)
+- [Building a place](docs/town/BUILD.md) and [how the parts talk to each other](docs/town/INTERFACE.md)
+- [Testing and packing](docs/town/QA.md)
 
-[Design](GAME_DESIGN.md) · [Roadmap](ROADMAP.md) · [Writing](STORY_BIBLE.md) · [Characters](CHARACTER_BIBLE.md) · [Timeline](TIMELINE_RULES.md) · [Incidents](EMERGENCY_DATABASE.md) · [Steam research](docs/MARKET.md) · [Log](DEVELOPMENT_LOG.md) · [Handoff](NEXT_SESSION.md)
+[Art](ART_DIRECTION.md), [sound](AUDIO_DIRECTION.md), [known issues](KNOWN_ISSUES.md) and the other papers in this folder were written for the earlier game. What they say about the station itself still holds.
 
 Keep the repository and builds private. Engine and font notices ship alongside the game. Do not publish or distribute without owner approval. No Steam SDK, telemetry service, online account, microphone or paid runtime service is needed.

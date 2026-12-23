@@ -351,6 +351,7 @@ HANDS = {
     "lyle": dict(form="print", slant=.12, tall=.40, wide=1.1, stray=8, pen="ball", width=.055, shake=4.),
     "tess": dict(form="print", slant=.30, tall=.44, wide=1.12, stray=20, pen="ball", width=.066),
     "clerk": dict(form="print", slant=.05, tall=.50, wide=.95, stray=12, pen="ball", width=.055),
+    "evening": dict(form="print", slant=.12, tall=.46, wide=.92, stray=13, pen="ball", width=.066),
     "glass": dict(form="print", slant=-.10, tall=.45, wide=1., stray=24, pen="ball", width=.062),
     "crew": dict(form="print", slant=.16, tall=.46, wide=1., stray=18, pen="pencil", width=.075),
     "sol": dict(form="print", slant=.22, tall=.42, wide=1.02, stray=13, pen="ball", width=.055),

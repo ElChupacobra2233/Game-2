@@ -110,6 +110,8 @@ class Shop:
         for (node, surface), items in self._surfaces().items():
             for fx, stock, mesh in items:
                 what = self.stocks[stock]
+                far = np.abs(mesh.p).max() if len(mesh.p) else 0
+                if not far < 500: raise SystemExit(f"{fx.name}: a piece of {stock} reaches {far:.0f} m far, some sum in it has gone wrong")
                 size = .5*np.linalg.norm(np.cross(mesh.p[mesh.t[:, 1]]-mesh.p[mesh.t[:, 0]], mesh.p[mesh.t[:, 2]]-mesh.p[mesh.t[:, 0]]), axis=1)
                 mesh = Mesh(mesh.p, mesh.n, mesh.t[size > 1e-10], mesh.e, mesh.uv, mesh.tone)
                 flat, own = light_charts.divide(mesh.p, mesh.t, mesh.n, fx.density) if fx.seen and what["kind"] in ("laid", "part", "print") else ([], np.full(len(mesh.t), -1))
@@ -168,6 +170,8 @@ class Shop:
                  down=np.array([c.down for c in all_charts]).reshape(-1, 3), out=np.array([c.out for c in all_charts]).reshape(-1, 3),
                  size=np.array([c.size for c in all_charts]).reshape(-1, 2), shape=np.array([c.shape for c in all_charts]).reshape(-1, 2),
                  at=np.array([c.at for c in all_charts]).reshape(-1, 2), chart_stock=chart_stock, chart_mask=chart_mask, point_mask=point_mask, digest=digest)
+        # The sign of this model. place_light.gd compares it with that of the light.
+        with open(self.out/f"{name}.gd", "a") as told: told.write(f'const MODEL := "{digest}"\n')
         total = sum(len(p["mesh"].t) for p in pieces if p["fx"].seen)
         self.total = total
         if not quiet:
