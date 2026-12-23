@@ -94,9 +94,9 @@ func fill_in(subject:String,narrative:String,shift) -> void:
 	_light.material.set_shader_parameter("page",_corners(PLACE))
 	_light.material.set_shader_parameter("steady",1.)
 	_light.material.set_shader_parameter("film",film)
+	_lay(_light,whole,top)
 	for part in CORNER:
 		for one in [_sheet,_light]: one.material.set_shader_parameter(part,CORNER[part])
-	_lay(_light,whole,top)
 
 	_strike("11 %d 97"%_day(closed),Vector2(MARGIN-2.,207),23)
 	_strike("BW-02",Vector2(222,207),23)
