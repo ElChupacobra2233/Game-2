@@ -1956,7 +1956,7 @@ func _end(choice: String) -> void:
     var all_safe: bool = state.bus_result == "saved" and state.medic_result == "saved" and state.relay_result == "saved"
     if choice == "open":
         state.ending_id = "relief"
-        state.ending = "CHANGE OF SHIFT\n\nYou let her in. She knows where the cup goes.\nOutside, there are two sets of tracks coming up the steps.\nNeither goes down."
+        state.ending = "CHANGE OF SHIFT\n\nYou drew the bolt. The visitor knows where the cup goes.\nOutside, there are two sets of tracks coming up the steps.\nNeither goes down."
         _clip("operator_open")
     elif choice == "readback" and all_safe:
         state.ending_id = "first_entry"

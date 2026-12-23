@@ -83,6 +83,9 @@ func _afterwards() -> void:
             knocked()
             run(["hold",at,reply])
             verify(s.time==at and s.ending_id==("relief" if reply=="open" else "first_entry"),"%s after all, at once" % reply)
+            var told: String = s.ending.to_lower()
+            for word in ["he","she","him","her","his","hers"]:
+                verify(reply!="open" or RegEx.create_from_string("\\b"+word+"\\b").search(told)==null,"the report leaves open who came in: "+word)
     # The first look has always been worth a sentence. After the answer the
     # glass is only glass.
     knocked()
