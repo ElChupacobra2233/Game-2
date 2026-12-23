@@ -541,11 +541,12 @@ func _then(seconds: float, id: String, gain: float, on := "", pitch := 1.) -> vo
 	_on_the_way.append([seconds,path,gain,on,pitch])
 
 ## Far off, for somebody at the window: the bell of the crossing, the siren twice,
-## and then the bridge goes. Nine seconds, or whatever the story gives it.
+## and then the bridge goes. Nine seconds, or whatever the story gives it. She has just
+## solved a riddle by these sounds, so each has to be known again through the rain.
 func bridge(seconds: float) -> void:
 	var beat := seconds/9.
 	# It breaks loudest two seconds after it has begun, and that must be over when Cal speaks of it.
-	for row in [[0.,"bridge_bell",.34],[1.4,"siren_rise",.30],[3.8,"siren_rise",.27],[4.6,"bridge_crash",1.]]:
+	for row in [[0.,"bridge_bell",.75],[.7,"siren_twice",.8],[4.6,"bridge_crash",1.4]]:
 		later(row[0]*beat,func() -> void:
 			var player := strike(load(COMMON % row[1]),ACROSS if not away else Vector3.INF,row[2],9.)
 			if player: player.bus = bus("weather"))

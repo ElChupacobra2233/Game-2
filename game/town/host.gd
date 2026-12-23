@@ -127,6 +127,8 @@ func bind(owner) -> void:
 ## The station has its hub only in this night.
 func show(on: bool) -> void:
 	if main.storm.has_method("empty_lot"): main.storm.empty_lot(on)
+	# The map of the two old nights takes a pin at any time.
+	if not on and main.documents: main.documents.pins_wanted = true
 	for each: Node3D in [hub,plain]:
 		if not each: continue
 		each.visible = on
@@ -324,7 +326,10 @@ func frame(dt: float) -> void:
 	var now: int = night.state.hash()
 	if now!=_state:
 		_state = now
-		if hub: hub.sync(night.state)
+		if hub:
+			hub.sync(night.state)
+			# Behind her own lit window somebody sits at the desk while she stands outside.
+			if hub.has_method("sitter"): hub.sitter(night.state.get("finale","")=="outside" and night.state.get("barred",false))
 		plain.sync(night.state,night.hands_free)
 	if not town.away(): plain.follow(main.station.operator_chair,main.player.seat_blend>.05)
 	if hub and (not town.away() or town.place.grounds()): hub.frame(dt)
@@ -532,9 +537,7 @@ func _pass_coat(dt: float) -> void:
 		tell("look:coat")
 
 ## Whether the story has an answer to this just now.
-func _replies(event: String) -> bool:
-	var step: Array = main.shift._step() if main.shift.has_method("_step") else []
-	return step.size()>5 and step[0]=="ask" and step[5] is Dictionary and step[5].has(event)
+func _replies(event: String) -> bool: return main.shift.has_method("replies") and main.shift.replies(event)
 
 func _once(event: String) -> void:
 	if _told.has(event): return
@@ -983,6 +986,9 @@ func _practise(dt: float) -> void:
 		_swept += by
 		if _swept>.7: _count("look")
 
+## The story waits for a pin, or a place that has called has none yet.
+func _pin_wanted() -> bool: return main.shift.has_method("wants_pin") and main.shift.wants_pin()
+
 func picture(dt: float) -> void:
 	var player = main.player
 	var hud = main.hud
@@ -991,6 +997,7 @@ func picture(dt: float) -> void:
 	var at := _under_eyes() if free and picked<0 else ""
 	var down: bool = main.items.receiver!=""
 	var ringing: String = main.shift.ringing if not town.away() and main.items.receiver!=main.shift.ringing else ""
+	main.documents.pins_wanted = _pin_wanted()
 	hud.night_frame(dt,{"id":at,"word":word(at),"fresh":fresh(at) or (down and at!=""),"receiver":main.items.receiver,"ringing":ringing,
-		"goal":goal() if _words.is_empty() else "","keys":_keys(),"first":_first(),"listed":main.documents.reading,"skips":not keeps_on(),"guide":main.prefs.guide,"stay":main.prefs.stay,"asked":asked,"free":free,"modal":main.modal,
+		"goal":goal() if _words.is_empty() else "","keys":_keys(),"first":_first(),"listed":main.documents.reading,"skips":not keeps_on(),"guide":main.prefs.guide,"stay":main.prefs.stay,"asked":asked,"free":free,"modal":main.modal,"pins":main.documents.pins_wanted,"panel":main.console.visible,
 		"answers":answers(),"picked":picked,"direct":at=="" and main.modal=="","speaking":main.dialogue.busy(),"shape":player.target_shape,"dark":town.shade})

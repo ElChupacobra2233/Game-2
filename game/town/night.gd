@@ -590,10 +590,17 @@ func _asked_next(event: String) -> bool:
 	var after: Array = steps[state.step+1] if state.step+1<steps.size() else []
 	return not after.is_empty() and after[0]=="ask" and _is(event,after[2])
 
-func _reply(replies: Dictionary, event: String) -> void:
-	for each in replies:
+## Has he an answer to this just now?
+func replies(event: String) -> bool:
+	var step := _step()
+	return step.size()>5 and step[0]=="ask" and step[5].has(event)
+
+func wants_pin() -> bool: return super() or not _unpinned().is_empty()
+
+func _reply(words: Dictionary, event: String) -> void:
+	for each in words:
 		if _is(event,each):
-			if not busy(): say(replies[each])
+			if not busy(): say(words[each])
 			return
 
 ## The bolt is shut. He says why, and only when it is true.
@@ -645,10 +652,12 @@ func _come_home() -> void:
 	if state.aboard: start("home")
 
 ## Ways that are there and lead nowhere now: the truck stands under water at the
-## exchange, and nobody walks home before the six lines are clear.
+## exchange, nobody walks home before the six lines are clear, and nobody drives there
+## before the call: no way leads back.
 func refuses(way: String) -> bool:
 	match way.get_slice(":",0):
-		"exchange>ride": return has("truck_lost")
+		"ride>exchange": return not has("exchange_called")
+		"exchange>ride","yard>ride": return has("truck_lost")
 		"exchange>poles": return not has("exchange_done")
 	return false
 

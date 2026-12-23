@@ -18,9 +18,13 @@ const NAMES := {"ring:intro_first":"first_ring","offer:yes":"answer_him","use:sp
 ## Other looks at the same moment: a name, where she stands, and a point or a thing that
 ## she looks at.
 const MORE := {
+	"ring:intro_first":[["clock_2347",Vector3(1.528,.005,-.8),Vector3(1.528,1.6,-1.6)]],
+	"ring:bus_river":[["clock_0003",Vector3(1.528,.005,-.8),Vector3(1.528,1.6,-1.6)]],
 	"did:torch":[["lights_out",Vector3(-.2,.005,5.1),Vector3(.15,.95,0.)],["the_exit_sign",Vector3(0.,.005,3.6),Vector3(0.,1.5,8.)]],
 	"help":[["light_in_the_hall",Vector3(0.,.005,3.6),Vector3(0.,1.1,8.)]],
 	"there:yard":[["coat_in_the_beam",Vector3(.45,.005,4.35),"coat"],["yellow_coat",Vector3(.3,.005,5.1),"coat"]]}
+## Who speaks into her ear when she uses this at that moment. Only for PLAIN.
+const LISTENS := {"ring:bus_river":["red_listening","red"],"place:box_lift":["booth_listening","box_lift"],"ring:cal_ten":["cal_listening","beige"]}
 ## The answers of an offer may stand in any order.
 func called(event: String) -> String:
 	if not event.begins_with("offer:"): return NAMES.get(event,"")
@@ -90,7 +94,9 @@ func run():
 		done[name_] = true
 		var wanted := func(what: String) -> bool: return only.is_empty() or only.any(func(part): return part in what)
 		var others: Array = MORE.get(event,[]).filter(func(row): return wanted.call(row[0]))
-		if not wanted.call(name_) and others.is_empty():
+		var listens: Array = LISTENS.get(event,[]) if OS.get_environment("PLAIN")!="" else []
+		if listens and (not wanted.call(listens[0]) or (listens[1]=="box_lift")!=(each.at!="")): listens = []
+		if not wanted.call(name_) and others.is_empty() and listens.is_empty():
 			_shots += 1
 			continue
 		g._load_slot(each.slot,"town")
@@ -104,7 +110,7 @@ func run():
 			# The call that she made herself has to be made once more.
 			if i==8 and g.items.receiver=="" and night.goal().begins_with("Call Bus 7"): await wish("dial:2174")
 			await seconds(.2)
-		if event=="ring:intro_first": await picture("inside_the_front_door")
+		if event=="ring:intro_first" and wanted.call("inside_the_front_door"): await picture("inside_the_front_door")
 		for row in others:
 			if g.player.seated:
 				g.player.get_up()
@@ -113,19 +119,18 @@ func run():
 			await frames(3)
 			aim(row[2] if row[2] is Vector3 else g.host._shape(row[2]).global_position)
 			await seconds(1.)
+			if g.player.position.distance_to(row[1])>.05: note("%s: she cannot stand there, she is at %.2v" % [row[0],g.player.position])
 			await picture(row[0])
-		if not wanted.call(name_): continue
+		if not wanted.call(name_):
+			if listens: await listen(listens)
+			continue
 		await pose(each.step,event)
 		await seconds(.8)
 		if event=="call:_run_clock":
 			# The hands need twelve seconds to ten to seven.
 			while night.dawn<.97 and event_of(night._step())==event: await process_frame
 		await picture(name_)
-		if OS.get_environment("PLAIN")!="" and event in ["ring:bus_river","place:box_lift"]:
-			# With the receiver at her ear, while somebody speaks.
-			await use(night.ringing if event=="ring:bus_river" else "box_lift")
-			await seconds(2.)
-			await bare("red_listening" if event=="ring:bus_river" else "booth_listening")
+		if listens: await listen(listens)
 		if event=="pin:School" and wanted.call("the_school_is_marked"):
 			g._panel_command("read")
 			await seconds(.2)
@@ -136,6 +141,25 @@ func run():
 			await picture("the_school_is_marked")
 	g._shut()
 	await create_timer(1.).timeout
+## With the receiver at her ear, while somebody speaks.
+func listen(what: Array):
+	if not g.town.away() and not g.player.seated:
+		g.player.take_seat()
+		await seconds(2.)
+	if what[1]=="beige":
+		for i in 60:
+			if night.ringing==what[1]: break
+			await seconds(.2)
+	await use(what[1])
+	await seconds(2.)
+	note("%s: '%s' at her ear, %s speaks" % [what[0],g.items.receiver,g.dialogue.current.get("speaker","nobody")])
+	await bare(what[0])
+	for i in 200:
+		if night.offered or not g.dialogue.busy(): break
+		g.dialogue.skip()
+		await process_frame
+	await frames(3)
+	note("%s: '%s' at her ear, answers %s, goal '%s'" % [what[0],g.items.receiver,night.offered.keys(),g.host.goal()])
 func pose(step: Array, event: String):
 	if night.offered:
 		if g.modal=="" and not g.town.away(): aim(find("red" if g.items.receiver=="red" else "beige").global_position)

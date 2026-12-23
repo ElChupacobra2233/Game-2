@@ -175,6 +175,12 @@ func waits_for() -> String: return ""
 ## Is this way shut now, although it is there? "exchange>poles" before the lines are clear.
 func refuses(_way: String) -> bool: return false
 
+## Has the story an answer to this just now? A pin in the wrong place has one.
+func replies(_event: String) -> bool: return false
+
+## Does somebody wait for a pin in the map?
+func wants_pin() -> bool: return "pin:" in waits_for()
+
 ## Up to three scenes: he asks back, names the spot, says it outright. "" is silence.
 func hints() -> Array: return []
 

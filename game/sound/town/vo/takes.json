@@ -523,9 +523,9 @@
   },
   "t_count_five_0": {
     "frames": 41280,
-    "made": "11b2572a9e38c6a3e1656e5a1cd2a5f0c149a866d3a760acdc3e2a7dcb461c22",
+    "made": "73f5b74beece908a1476a63e148aa31172c6257822ae2432c7be68439c52d0a7",
     "rests": [],
-    "said": 0.694,
+    "said": 0.667,
     "speaker": "Voice",
     "text": "Five."
   },
@@ -581,9 +581,9 @@
   },
   "t_court_2_0": {
     "frames": 41280,
-    "made": "27a2a784da4c4c6755628ae26525301fef3ce7b3c80815dd7f177dfcf56b8858",
+    "made": "13cd1972bd7a2776135eabde956db4b7a8083825c5f041a68a9168807bd215f3",
     "rests": [],
-    "said": 1.063,
+    "said": 0.987,
     "speaker": "Voice",
     "text": "Look at the nine."
   },
@@ -1533,15 +1533,15 @@
     "text": "Kit?"
   },
   "t_intro_first_2": {
-    "frames": 65569,
-    "made": "42dee4d8be1613fa10c67faf32345a41557f22327ba1b8b346eaddf10cb79058",
+    "frames": 59598,
+    "made": "fb340f20f1ce981a859f125d9fee6d1e074fc647672ddc636107d722369ecd62",
     "rests": [
       [
-        0.92,
-        1.634
+        0.897,
+        1.555
       ]
     ],
-    "said": 2.52,
+    "said": 2.288,
     "speaker": "Voice",
     "text": "That'll do. First night?"
   },
@@ -2011,23 +2011,23 @@
     "text": "There's a whole valley asleep down there, and the sirens won't go. My panel says a line is held. In the old exchange."
   },
   "t_kit_first_0": {
-    "frames": 118699,
-    "made": "7488fd2a1d018a16758fa24221832a0c5e3a5d1a81ca4a0e91c03c75e271b55e",
+    "frames": 106377,
+    "made": "df8176687c7095d71882c78072af4271fddbc8f8064bec77545292f972b44275",
     "rests": [
       [
-        1.098,
-        1.392
+        1.093,
+        1.393
       ],
       [
-        2.145,
-        2.571
+        1.854,
+        2.26
       ],
       [
-        3.559,
-        4.042
+        3.243,
+        3.691
       ]
     ],
-    "said": 4.712,
+    "said": 4.242,
     "speaker": "Kit",
     "text": "Hello? Is this... Oh, thank God. It's Kit."
   },
@@ -2087,10 +2087,10 @@
     "text": "Listen. If somebody knocks, that'll be me. I'm not far."
   },
   "t_kit_last_0": {
-    "frames": 72205,
-    "made": "c1be53974739f21bef622ecfba8d44604fc77c0b331685f8b6056ee01bed9ec8",
+    "frames": 68010,
+    "made": "ee48c255a284dd976eac3a1e8c9278931a71dc7718574ddf255cf005cacc0fec",
     "rests": [],
-    "said": 2.79,
+    "said": 2.629,
     "speaker": "Kit",
     "text": "It's Kit. Is there somebody at your door?"
   },
@@ -2141,32 +2141,44 @@
     "text": "Behind the old exchange. In blue. It says me."
   },
   "t_kit_second_0": {
-    "frames": 186623,
-    "made": "20240ec4ec60ed388f3e934c0d5c2bd230609a4a7eb6a4033808e77d58aaf319",
+    "frames": 239741,
+    "made": "8a1b7b4d99e1ba150b55fae1bba75fabe9e32f7e2a7a3c0fd49a06c9c68111cd",
     "rests": [
       [
-        2.14,
-        2.577
+        1.609,
+        1.873
       ],
       [
-        5.774,
-        6.208
+        2.363,
+        2.671
+      ],
+      [
+        3.161,
+        3.466
+      ],
+      [
+        5.872,
+        6.416
+      ],
+      [
+        7.882,
+        8.415
       ]
     ],
-    "said": 7.497,
+    "said": 9.71,
     "speaker": "Kit",
     "text": "Whoever he is, he's on oh oh oh nine. That's the old exchange. There's one cord left in it. Somebody ought to pull it."
   },
   "t_kit_second_1": {
-    "frames": 120566,
-    "made": "285d071bb8670a4760615dbe73315248e877c6c72d72d7133ed953a7c29d5dee",
+    "frames": 112912,
+    "made": "7a2158cd7e5340a1c8bb81bdebf0c9b0fcc7aea396bb61e7081ca2a8ecee89a4",
     "rests": [
       [
-        1.488,
-        1.904
+        2.483,
+        2.866
       ]
     ],
-    "said": 4.76,
+    "said": 4.506,
     "speaker": "Kit",
     "text": "The key's in my kitchen. In the cup. The house key's under the third pot."
   },
@@ -2354,9 +2366,9 @@
   },
   "t_line_hold_4_0": {
     "frames": 41280,
-    "made": "a9f8064cfb23ab5a78f4250abe5a97bd80e4a0b7de6c2ac6c7c307e5070cd243",
+    "made": "76574658d63a83337d4606963e0f9589f7869d31adff6bb57d935ce0af6e1a86",
     "rests": [],
-    "said": 0.923,
+    "said": 1.09,
     "speaker": "Joe",
     "text": "I'll hold."
   },
@@ -2589,15 +2601,15 @@
     "text": "Somebody came for him."
   },
   "t_ora_go_0": {
-    "frames": 158672,
-    "made": "8f1c0cc97e1b82a259f1c9287a43452aa152e85083f3292c06128d4201d07a11",
+    "frames": 162918,
+    "made": "61d3ca44acd5f60e553ea6703f653ed97d323c072ca60cd6dde36febe46bd1e2",
     "rests": [
       [
-        3.462,
-        4.146
+        3.636,
+        4.322
       ]
     ],
-    "said": 6.39,
+    "said": 6.567,
     "speaker": "Voice",
     "text": "She's on their side of the river, but the road's under all around her. The only way in is from ours, on foot."
   },
@@ -3363,10 +3375,10 @@
     "text": "Is that everybody?"
   },
   "t_school_everybody_1": {
-    "frames": 81514,
+    "frames": 82130,
     "made": "eef7c0c58f02ef3b5c727d5beb03e186020d7cebddd52d1a9857e903bb8aa56b",
     "rests": [],
-    "said": 2.873,
+    "said": 2.899,
     "speaker": "Child",
     "text": "Here."
   },
@@ -3387,15 +3399,15 @@
     "text": "Which side did he answer from?"
   },
   "t_school_find_2_0": {
-    "frames": 69618,
-    "made": "bb9b432089baccfe252421c018d82785bae050e251d36567c2086a9e6da869dc",
+    "frames": 64780,
+    "made": "79bfa7318615a1afa00702583969bdd982374047779a80285596e23d478c8fb5",
     "rests": [
       [
-        1.065,
-        1.747
+        0.9,
+        1.561
       ]
     ],
-    "said": 2.674,
+    "said": 2.473,
     "speaker": "Voice",
     "text": "Past the fish. Under the sun."
   },
@@ -3488,10 +3500,10 @@
     "text": "Carol Fitch."
   },
   "t_school_roll_7": {
-    "frames": 76560,
-    "made": "2ce557bcad8ccef890c6886d89d5b4d9403e4f7450e539277f2537424d807266",
+    "frames": 73938,
+    "made": "6914e53ae075dc9a8feb66e93d32ffcc9442abc167344bcd352c1fec87eca18b",
     "rests": [],
-    "said": 0.936,
+    "said": 0.884,
     "speaker": "Voice",
     "text": "Owen Marr."
   },
@@ -3875,10 +3887,10 @@
     "text": "Not yet, Walter."
   },
   "t_tape_school_1": {
-    "frames": 76560,
-    "made": "3c51161a878c6b9ba95c283df11116a92a128705915aacd444dec07930ed4bc0",
+    "frames": 73938,
+    "made": "ff3c8f9b79c621398345dd9185edf38b8cf666a94e73e939204933623742f80a",
     "rests": [],
-    "said": 0.936,
+    "said": 0.884,
     "speaker": "Voice",
     "text": "Owen Marr."
   },
@@ -4084,9 +4096,9 @@
   },
   "t_walk_ora_0": {
     "frames": 41280,
-    "made": "a7038d43eb4a1c249e8412d91c7685d4f49eb620e2ccf4c90500d4056127e127",
+    "made": "8054e9c5ae44e89716cb098c0077fb95627b17a45d65de7c9de20aa32baabfaa",
     "rests": [],
-    "said": 0.934,
+    "said": 0.874,
     "speaker": "Voice",
     "text": "Ora Bell."
   },
@@ -4100,9 +4112,9 @@
   },
   "t_walk_owen_0": {
     "frames": 41280,
-    "made": "82ddb759df2dc0890ada0d82c999af9d8237cfecb97949ef5f35ed9015c16ebb",
+    "made": "eb40f6534d3da7346bff903899547238cc5bc0ed842939029b15b124cc44c6e5",
     "rests": [],
-    "said": 0.937,
+    "said": 0.885,
     "speaker": "Voice",
     "text": "Owen Marr."
   },

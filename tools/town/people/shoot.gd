@@ -4,11 +4,10 @@ extends SceneTree
 ##	tools/town/people/shoot.sh PLACE --dir=OUT "put=standing sol 0,0,-10 180 wet=.8" "p=0,1.5,0:a=0,1,-10+torch+as=sol"
 ##
 ## PLACE has a place.gd (open air) or a set.glb with traced light. put= is a call of
-## people.gd: its name, who if it wants one, where (g for the height is the ground), the
-## bearing in degrees, values. The
-## same words for a picture as in tools/town/air/look.gd. clear takes everybody away.
+## people.gd: its name, who if it wants one, where (g for the height: on the road of the
+## place), the bearing in degrees, values. The same words for a picture as in tools/town/air/look.gd. clear takes everybody away.
 ## PLACE "line" is the line room of the station with the tubes off. chair= puts a folding
-## chair there: where, the bearing in degrees.
+## chair there: where, the bearing in degrees. door= the same for two leaves with a gap.
 const Night := preload("res://storm/night.gd")
 const Place := preload("res://town/place.gd")
 const PlaceLight := preload("res://town/place_light.gd")
@@ -105,6 +104,7 @@ func run() -> void:
 	for shot in shots:
 		if shot.begins_with("put="): _put(shot.trim_prefix("put=")+(" light=line" if next_door else ""))
 		elif shot.begins_with("chair="): _chair(shot.trim_prefix("chair="))
+		elif shot.begins_with("door="): _door(shot.trim_prefix("door="))
 		elif shot.begins_with("lamp="):		# lamp=0 x,y,z r,g,b [haze]
 			var w := shot.trim_prefix("lamp=").split(" ",false)
 			var a := w[1].split_floats(",")
@@ -126,10 +126,9 @@ func _put(line: String) -> void:
 	var where: String = words.pop_front()
 	var n := where.split_floats(",")
 	var at := Vector3(n[0],n[1],n[2])
-	if ",g," in where:			# on the ground, however high that is
-		var hit := root.world_3d.direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at+Vector3(0.,6.,0.),at-Vector3(0.,6.,0.)))
-		if hit: at.y = hit.position.y
-		print("GROUND ",at)
+	if ",g," in where:			# on the road, however high that is
+		var over: Vector2 = place.road.near(at)
+		at.y = place.road.beside(over.x,over.y).y
 	args.append(at)
 	args.append(deg_to_rad(words.pop_front().to_float()) if words and not "=" in words[0] else 0.)
 	var values := {}
@@ -163,6 +162,25 @@ func _chair(line: String) -> void:
 		bar.material_override = steel
 		bar.layers = 1024
 		it.add_child(bar)
+	put.append(it)
+
+## Only to see what fills a gap: the edges of two leaves and what is over them.
+func _door(line: String) -> void:
+	var words := line.split(" ",false)
+	var n := words[0].split_floats(",")
+	var it := Node3D.new()
+	it.transform = Transform3D(Basis(Vector3.UP,deg_to_rad(words[1].to_float())),Vector3(n[0],n[1],n[2]))
+	place.add_child(it)
+	for row in [[Vector3(.505,1.015,-.02),Vector3(.90,2.03,.04)],[Vector3(-.505,1.015,-.02),Vector3(.90,2.03,.04)],[Vector3(0.,2.23,-.02),Vector3(1.91,.40,.06)]]:
+		var leaf := MeshInstance3D.new()
+		leaf.mesh = BoxMesh.new()
+		leaf.mesh.size = row[1]
+		leaf.position = row[0]
+		leaf.layers = 1024
+		it.add_child(leaf)
+		var paint: ShaderMaterial = people._cloth("door","canvas",people._light(place,{}),{})
+		paint.set_shader_parameter("dye",Vector3(.42,.40,.33))
+		leaf.material_override = paint
 	put.append(it)
 
 func _take(shot: String, out: String) -> void:

@@ -19,9 +19,9 @@ is the bearing of somebody who turns their back to an eye, `People.toward(at,poi
 | `seated(...,{"hood":true})` | the same | the blanket from the crown down, for whoever could be seen from the side or from the front |
 | `seated(...,{"on":"bench"})` | the cushion of the truck, under the hip | turned to the window on their left; `"mirror":true` turns them to the right. Cushion .34 over the floor, .50 deep, tilt 6 degrees, back leans 22 |
 | `crouched(parent,"owen",at,turn)` | the floor under his middle | on his knees and heels, .46 wide, .42 deep, .75 high, looks along turn into a wall, his left shoulder in the corner (`"mirror":true`: the right one). Seen from behind: hood, back, two soles |
-| `standing(parent,who,at,turn)` sol lyle | the ground between the feet, on a slope measured by a ray | Sol 1.87 m, bareheaded, a blanket over his right arm. Lyle 1.73 m with a cap, a lantern in his left hand |
+| `standing(parent,who,at,turn)` sol lyle | the ground between the feet; on a road ask `road.beside(d,side)`, it climbs | Sol 1.87 m, bareheaded, a blanket over his right arm. Lyle 1.73 m with a cap, a lantern in his left hand |
 | `cardigan(parent,at,turn,{"on":"bed"})` | the top of the seat | the woman, bent forward, her left arm goes in under a blanket. `"desk"`: in the dispatcher's chair |
-| `gap(parent,at,turn)` | the floor in the middle of the gap | wool .17 wide and 2.08 high for a gap of .11 x 2.03, seen from +z at 0 |
+| `gap(parent,at,turn)` | the floor in the middle of the gap, in the front plane of the door | three people under blankets for a gap of .11 x 2.03 in a door 4 cm thick, seen from +z at 0. They need .40 in width and .27 in depth behind the door |
 | `hem(parent,at,turn)` | the tread, between the slippers | up to 1.0 m, the toes point along turn |
 | `outline(parent,at,turn)` | the floor between the feet | Ora, 1.58 m, looks along turn at whoever is inside. Only against a light behind her, never where the player's beam reaches her front: she has no face |
 | `bars(parent,at,turn)` | the floor between the feet | Dell, 1.91 m, looks along turn, one forearm up. Bars about .35 before him |
@@ -45,6 +45,8 @@ everybody who is seated. What is still plain stands in `NEXT.md`. Their good sid
 - `standing sol`: from behind, turned away by up to 35 degrees to either side, with his head against the sky.
 - `bars`: from the front and half from the side, in the beam. His face is behind the sleeve, a beard and a cap.
 - `cardigan` "bed": from behind and half from behind. The left cuff is open and belongs under the blanket.
+- `cardigan` "desk": from behind, best through a wet window. Both hands are before her on the desk, unseen.
+- `gap`: from straight in front and up to 45 degrees aside, the flashlight as straight into the gap as possible.
 - `lying`: from behind the back and from the foot. The face is towards the wall.
 - `seated`: from behind and half from behind (60 degrees to both sides), slightly from above. Never from the
   front: there is a head without a face. `"hood"` can be seen from all round.
@@ -61,7 +63,7 @@ everybody who is seated. What is still plain stands in `NEXT.md`. Their good sid
 | `py tools/town/people/make.py [name ...]` | the real ones: hangs the cloth (kept in `build/people`), puts heads, boots and seams to it, writes the GLB |
 | `py tools/town/people/stuffs.py [name ...]` | the tiles of wool, hair, curls, felt, weave and creases |
 | `py tools/town/people/look.py model.glb out.png [angle ...]` | clay pictures of a model |
-| `tools/town/people/shoot.sh sample_road --dir=OUT "put=standing sol 0,g,10 180" "p=0,1.5,18:a=0,1,10+drive"` | figures in a place that is there already, `g` stands them on its ground. `line` is the line room of the station; `chair=x,y,z degrees` puts a folding chair there, `+from=x/y/z+onto=x/y/z` holds the flashlight elsewhere |
+| `tools/town/people/shoot.sh sample_road --dir=OUT "put=standing sol 0,g,10 180" "p=0,1.5,18:a=0,1,10+drive"` | figures in a place that is there already, `g` for the height stands them on its road. `line` is the line room of the station; `chair=x,y,z degrees` puts a folding chair there, `+from=x/y/z+onto=x/y/z` holds the flashlight elsewhere |
 | `godot --headless --path game -s ../tools/town/people/check.gd` | calls everything once and lists the sizes |
 
 `bodies.py` holds the skeletons, `cast.py` who does what, `clothes.py` the patterns and what is cut for whom,

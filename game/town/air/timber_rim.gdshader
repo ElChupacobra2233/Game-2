@@ -9,6 +9,6 @@ void fragment() {
 	vec4 baked;
 	float share = timber_share(plates,UV,baked);
 	if (share>=.72 || share<.03) discard;
-	ALBEDO = timber_seen(baked,COLOR,CAMERA_POSITION_WORLD,FRAGCOORD.xy);
+	ALBEDO = timber_seen(plates,UV,baked,COLOR,CAMERA_POSITION_WORLD,FRAGCOORD.xy);
 	ALPHA = share;
 }

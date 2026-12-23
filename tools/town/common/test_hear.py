@@ -90,6 +90,15 @@ def main():
             v[round(at*RATE):round(at*RATE) + len(pipe)] += loud*pipe
             m = m + [[at, "pipe", "his"]]
         expect(what, found(v, rain, m) - {"line"}, wanted)
+    # "Don't mind the knocking." There has to be some.
+    minds = [[12.6, "line", "t_intro_room_1"], [16., "end", "t_intro_room_1"]]
+    for what, gain, wanted in [("the knock that he speaks of", .22, set()), ("a knock that nobody hears", .02, {"knock"}), ("no knock at all", 0., {"knock"})]:
+        v, m = voice.copy(), marks + minds
+        for at in [10.9, 12.2, 14.5, 15.8] if gain else []:
+            v[round(at*RATE) - 100:round(at*RATE) + len(pipe)] *= 0.  # He makes a pause.
+            v[round(at*RATE):round(at*RATE) + len(pipe)] += gain*pipe
+            m = m + [[at, "pipe", "his"]]
+        expect(what, found(v, rain, m) - {"line", "click"}, wanted)
     x = rain.copy()
     x[30*RATE:] *= .1
     expect("everything falls away", found(voice, x, marks) - {"click"}, {"fall"})
