@@ -10,6 +10,7 @@ mkdir -p build/qa
 python3 tools/audio/inventory.py
 python3 tools/audio/test_inventory.py
 python3 tools/audio/test_production.py
+python3 tools/qa/samplers.py
 # HWH_QA_JOBS runs that many independent stages at once, each with its own
 # profile. Stages that measure the mixer or the wall clock run alone afterwards,
 # so contention can neither fail them nor hide a fault. One job keeps the
