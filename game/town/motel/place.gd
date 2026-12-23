@@ -38,8 +38,10 @@ const People := preload("res://town/people/people.gd")
 const GLARE := Vector3(34.,27.6,18.)
 const CONE := Vector2(.95,.995)
 const HAZE := 5.
-## Where the flashlight lies while both hands work at the bottles.
-const FLOOR_LIGHT := Vector3(6.85,.05,-35.9)
+## Where the flashlight lies while both hands work at the bottles: on the
+## floor. Higher up its shadows fall in stripes.
+const LAID_LIGHT := Vector3(6.85,.05,-35.9)
+const LAID_AT := Vector3(7.6,.5,-37.4)
 const FIR := Vector3(9.2,2.5,-21.6)
 const ARMS := Vector3(0.,-.35,-.42)
 const SIX_STEPS := 4.5		# Metres.
@@ -71,7 +73,7 @@ var _set_here: Area3D
 var _ora: Node3D
 var _ora_stop: StaticBody3D
 var _bottle_stop: StaticBody3D
-var _case: MeshInstance3D	# The flashlight on the floor.
+var _case: MeshInstance3D	# The flashlight, laid down.
 var _chain: Node3D
 var _chain_stop: StaticBody3D
 var _bell := -1
@@ -347,7 +349,7 @@ func _bottle_made() -> void:
 	_case.mesh = barrel
 	_case.material_override = _paint("1b1c1e",.4)
 	add_child(_case)
-	_case.global_transform = global_transform*Transform3D(Basis.IDENTITY,FLOOR_LIGHT).looking_at(DOOR6+Vector3(1.0,.5,-3.4),Vector3.UP)*Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(0.,0.,.12))
+	_case.global_transform = global_transform*Transform3D(Basis.IDENTITY,LAID_LIGHT).looking_at(LAID_AT,Vector3.UP)*Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(0.,0.,.12))
 	_case.visible = false
 	_bottle = _at(self,Vector3.ZERO,0.,true)
 	var body := MeshInstance3D.new()
@@ -838,13 +840,13 @@ func _gone(feet: Vector3, dt: float) -> void:
 			play("cup_down",DOOR6+Vector3(0.,.7,-4.4))
 		return
 	_away += dt
-	if _away<.7 or night.busy(): return
+	if _away<2.2 or night.busy(): return
 	for k in 4: _echo.append([.25+k*.55,"slipper",0.,DOOR6+Vector3(.3+k*.4,0.,.9)])
 	_s.ora = DOOR6+Vector3(1.5,0.,.62)
 	_s.ora_turn = PI
 	_trail.clear()
-	# What lay on the floor goes out. She has it now.
-	play("done_click",FLOOR_LIGHT)
+	# What lay there goes out. She has it now.
+	play("done_click",LAID_LIGHT)
 	_go("along")
 	_show()
 
@@ -900,7 +902,7 @@ func _whose_light() -> void:
 	var lies: bool = _s.beside and _waits() and _s.stage not in ["along","back"]
 	var taken: bool = _s.stage=="along"
 	if lies:
-		light_at = Transform3D(Basis.IDENTITY,FLOOR_LIGHT).looking_at(DOOR6+Vector3(1.0,.5,-3.4),Vector3.UP)
+		light_at = Transform3D(Basis.IDENTITY,LAID_LIGHT).looking_at(LAID_AT,Vector3.UP)
 		if _lying and not player.torch.visible: _notice("It's lying by the bottles.")
 	elif taken:
 		light_at = null
