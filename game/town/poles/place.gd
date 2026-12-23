@@ -99,6 +99,7 @@ func _station() -> void:
 	# Woods all round it, or the water would run to the edge of the world.
 	air.timber([Vector3(-100.,-.4,21.),Vector3(-122.,-.4,20.),Vector3(-129.,-.4,8.),Vector3(-129.,-.4,-10.),Vector3(-122.,-.4,-21.),Vector3(-100.,-.4,-22.)],18.,.09,.4)
 
+# "exchange>poles" is the only way here.
 func enter(_door: String) -> Dictionary: return {"at":road.beside(10.,1.6)+Vector3.UP*.03,"yaw":PI/2.,"pitch":-.02}
 
 ## The scenes of the roll. The last of them is always said at the last pole.

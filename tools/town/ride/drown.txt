@@ -1,10 +1,10 @@
 # tools/town/ride/ride.sh "yard>ride" --flags=<late>,exchange_key,exchange_called --script=tools/town/ride/drown.txt
 # June has called. The water takes the truck before the steps, and nobody gets it back.
-expect no flag truck_dead
+expect no flag truck_lost
 past poles 88
 shot 45_water_ahead
 obey
-expect flag truck_dead
+expect flag truck_lost
 wait 2
 where
 shot 46_lamps_below

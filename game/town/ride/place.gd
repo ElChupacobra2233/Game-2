@@ -96,6 +96,8 @@ func build() -> void:
 	cab = Cab.new(); truck.add_child(cab)
 	cab.make(self)
 	named("door","Get out")
+	# Every way leads through the one door. No body of its own, only the names.
+	for id in STOPS: ways.append({"id":"ride>"+("station" if id=="yard" else id),"node":truck,"half":Vector3.ZERO,"walk":false,"armed":false})
 	_engine = loop("engine")
 	_idle = loop("engine_idle")
 	_tyres = loop("tyres")
@@ -122,7 +124,7 @@ func enter(door: String) -> Dictionary:
 		night.board("lyle")
 	_back = false
 	# It stands there for good. Whoever gets in again can only get out again.
-	if _came=="exchange" and night.has("truck_dead"): _drowned = 60.
+	if _came=="exchange" and night.has("truck_lost"): _drowned = 60.
 	_dead = _came=="yard" and _calls("motel") and not night.has("bottle_full")
 	side.make(self)
 	dress(self)
@@ -265,6 +267,7 @@ func _early() -> bool: return night.has("exchange_key") and not night.has("excha
 func spot(id: String) -> Vector3: return drive.beside(STOPS[id][0],STOPS[id][1]).origin
 
 func use(what: String) -> bool:
+	if WAY in what: return true		# Only the door leads out, and only where there is something.
 	if what=="door":
 		if near=="" or absf(drive.speed)>1.2:
 			play("handle")
@@ -277,6 +280,9 @@ func use(what: String) -> bool:
 		if to=="exchange" and _early():
 			play("handle")
 			_once("exchange_early")
+			return true
+		if to!="yard" and night.has_method("refuses") and night.refuses("ride>"+to):
+			play("handle")
 			return true
 		town.go("ride>"+("station" if to=="yard" and not _dead else to))
 		return true
@@ -383,7 +389,7 @@ func _depth() -> float:
 ## A few metres before the steps. The lamps burn on below the water for a while.
 func _drown() -> void:
 	_drowned = 0.
-	night.flag("truck_dead")
+	night.flag("truck_lost")
 	play("engine_dead")
 
 func _lamps_left() -> float:
