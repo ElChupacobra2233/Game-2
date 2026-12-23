@@ -28,7 +28,7 @@ void fragment() {
 	for (int i=share.x+share.y*2;i<looks;i+=4) {
 		float a = float(i)*2.3999632;
 		float out_ = (float(i)+.5)/float(looks);
-		vec3 c = texture(yard,here+vec2(cos(a),sin(a))*sqrt(out_)*reach).rgb;
+		vec3 c = textureLod(yard,here+vec2(cos(a),sin(a))*sqrt(out_)*reach,0.).rgb;
 		c = c*(c*(c*.305306011+.682171111)+.012522878);
 		float counts = horizon ? 1. : 1.-out_;
 		sum += min(c,vec3(most))*counts;

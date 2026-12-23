@@ -117,7 +117,7 @@ vec3 car_finish(vec3 p, vec3 flat_, vec3 n, vec3 v, vec3 paint, float rough, flo
 	vec3 f0 = mix(vec3(.04),paint,metal);
 	vec3 seen = paint*(1.-metal)*car_matt(p,n,open,lit);
 	float ndv = max(abs(dot(wet,v)),.05);
-	vec3 f = f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-ndv,5.);
+	vec3 f = f0+(max(vec3(1.-rough),f0)-f0)*pow(max(0.,1.-ndv),5.);
 	// Only as much of the round can be mirrored as can be seen from there.
 	float clear = mix(open,smoothstep(.0,.55,open),lacquer);
 	float far = beads*(1.-near)*(1.-strings);

@@ -466,7 +466,7 @@ void fragment() {
 	light = night_eyes(light);
 
 	// The room behind, from the two faces of the glass.
-	float fresnel = (1.-.9*paint)*.04+.96*pow(1.-max(0.,-dot(ray,n)),5.);
+	float fresnel = (1.-.9*paint)*.04+.96*pow(clamp(1.+dot(ray,n),0.,1.),5.);
 	float mirror = 2.*fresnel/(1.+fresnel);
 	vec3 middle = MODEL_MATRIX[3].xyz;
 	vec3 into = world-CAMERA_POSITION_WORLD+2.*dot(CAMERA_POSITION_WORLD-middle,plumb)*plumb;

@@ -70,7 +70,8 @@ void fragment() {
 		lying *= .6;
 	} else {
 		// Arm pads shine from sleeves, the rest has gone grey.
-		float sleeve = finish==4 ? smoothstep(.55,.95,local.y)*exp(-pow((p.z-.02)/.115,2.)) : 0.;
+		float pad = (p.z-.02)/.115;
+		float sleeve = finish==4 ? smoothstep(.55,.95,local.y)*exp(-pad*pad) : 0.;
 		float scuffed = smoothstep(.48,.76,wear.y+.5*(far.y-.45)+.3*wear.b);
 		dye *= .72+.6*wear.y;
 		dye = mix(dye,dye*1.4+vec3(.022,.021,.018),scuffed*(1.-sleeve)*.8);

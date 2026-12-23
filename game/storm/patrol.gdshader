@@ -81,7 +81,7 @@ void fragment() {
 		float fall = q.y/x;	// Under the lamp is less than nothing.
 		float cut = (1.-smoothstep(-.018,.022,fall));
 		float below = exp(-pow(max(0.,-fall)/.16,2.));
-		float air = cut*below+.055*exp(-pow(fall/.30,2.));
+		float air = cut*below+.055*exp(-pow(abs(fall)/.30,2.));
 		float lines = .72+.56*noise(vec2(there.x*.61+there.y*.10,there.y*.13+TIME*.93));
 		float drift = .7+.6*noise(vec2(there.x*.05-TIME*.03,there.y*.11));
 		glow = ROAD_HEAD*(.135*air*lines*drift/(x+.9)*(1.-smoothstep(16.,30.,x))*storm_state.z);

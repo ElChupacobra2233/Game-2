@@ -96,7 +96,7 @@ vec3 hall_lamp(vec3 card, vec3 p, vec3 g, vec3 n, vec3 eye, float rough, vec3 f0
 	vec2 off = vec2(dot(h,s),dot(h,t))/max(dot(h,n),.05);
 	float lean = max((off.x*off.x*wide.y+off.y*off.y*wide.x-2.*off.x*off.y*wide.z)/area,0.);
 	float glint = min(.25/(sqrt(area)*(1.+lean)*(1.+lean)*mix(facing*max(dot(n,v),.05),1.,own)),30.);
-	return card*HALL_DIRECT*facing*past*glint*(f0+(1.-f0)*pow(1.-max(dot(v,h),0.),5.));
+	return card*HALL_DIRECT*facing*past*glint*(f0+(1.-f0)*pow(1.-clamp(dot(v,h),0.,1.),5.));
 }
 
 vec3 hall_desk(vec3 p, vec3 g, vec3 n, vec3 eye, float rough, vec3 f0) {

@@ -43,7 +43,7 @@ void fragment() {
 	float rim = min(min(at.x,size.x-at.x),min(at.y,size.y-at.y));
 	card = mix(card,vec3(.62,.58,.50),.34*exp(-rim/2.4)*smoothstep(.35,.7,stock.b)*worn_by);
 	// Tape shines. The lamp lies along the upper edge of it.
-	card += (1.-worn_by)*vec3(.20,.18,.15)*exp(-pow((at.y-3.4+.5*stock.b)/1.5,2.));
+	card += (1.-worn_by)*vec3(.20,.18,.15)*exp(-pow(abs(at.y-3.4+.5*stock.b)/1.5,2.));
 	float there = 1.-smoothstep(-.6,.6,beyond(at)+1.1*(stock.b-.35));
 	card *= pow(clamp(light,0.,1.),vec3(.4545));
 	card += grain(FRAGCOORD.xy,card);

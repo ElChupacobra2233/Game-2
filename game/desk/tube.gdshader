@@ -75,7 +75,7 @@ void fragment() {
 	float raster = smoothstep(-.012,.022,min(side.x,side.y));
 	float worn = written(burnt,at+vec2(.0081,.0144),max(small,0.));
 	float haze = 2.6*written(page,at,4.4)*raster;
-	float hum = 1.-.045*exp(-90.*pow(fract(TIME*.48)-face.y,2.))+.012*sin(TIME*37.7);
+	float hum = 1.-.045*exp(-90.*pow(abs(fract(TIME*.48)-face.y),2.))+.012*sin(TIME*37.7);
 	float drift = 1.-.20*curvature*curvature*.25-.10*screen.x;
 	float level = brightness*hum*drift;
 	// For eyes that are used to the dark it is a lamp.

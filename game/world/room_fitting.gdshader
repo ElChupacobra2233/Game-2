@@ -132,7 +132,8 @@ void fragment() {
 			float size = .0009+.0026*any.z*any.z*any.z, there = step(any.w,.30*exp(-max(dry,0.)/.016))*(1.-smoothstep(.0009,.0020,fine));
 			float drop = there*(1.-smoothstep(size-.3*fine,size+.3*fine,length(to)))*(1.-pool);
 			// Water stands up to its edge with a round lip.
-			vec2 lip = vec2(0.,.95*exp(-pow((dry+.0014)/.0011,2.))*(1.-smoothstep(.0010,.0030,fine))*(.25+.75*smoothstep(-.5,.5,cloth.w+pores.z)));
+			float brink = (dry+.0014)/.0011;
+			vec2 lip = vec2(0.,.95*exp(-brink*brink)*(1.-smoothstep(.0010,.0030,fine))*(.25+.75*smoothstep(-.5,.5,cloth.w+pores.z)));
 			vec2 dome = .93*to/size;
 			lip += drop*dome/sqrt(max(1.-dot(dome,dome),.10));
 			swell = west ? vec3(lip.y,0.,lip.x) : vec3(lip.x,0.,lip.y);

@@ -31,7 +31,7 @@ void vertex() {
 float lean(float p,vec3 at,out float worn) {
 	vec3 used = step(-1.,at);
 	vec3 d = p-at;
-	vec3 side = mix(vec3(1.),tanh(d/.0024),used);
+	vec3 side = mix(vec3(1.),tanh(clamp(d/.0024,-12.,12.)),used);
 	worn = dot(used,exp(-abs(d)/.0011));
 	float bent = dot(used,exp(-abs(d)/.052));
 	return side.x*side.y*side.z*max(used.x,max(used.y,used.z))*(1.+3.2*bent);

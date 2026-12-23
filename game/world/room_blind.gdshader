@@ -30,8 +30,9 @@ void fragment() {
 	colour = mix(colour,colour*WATER,cloth.g);
 	// Fingers have pulled at the middle of the hem. Dust lies on its seam and
 	// the edges are grey from the frame.
-	colour *= 1.-.40*smoothstep(.7,1.6,hem)*exp(-pow((UV.x-.50)/.12,2.))*(.6+.8*cloth.r);
-	colour *= 1.-.34*exp(-pow((hem-1.)/.13,2.));
+	float pulled = (UV.x-.50)/.12, sewn = (hem-1.)/.13;
+	colour *= 1.-.40*smoothstep(.7,1.6,hem)*exp(-pulled*pulled)*(.6+.8*cloth.r);
+	colour *= 1.-.34*exp(-sewn*sewn);
 	colour *= 1.-.30*exp(-UV2.y/.006);
 	// Twice as thick where it goes round the slat.
 	float thick = mix(1.,.22,smoothstep(.93,1.08,hem));

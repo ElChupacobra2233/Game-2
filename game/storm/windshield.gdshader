@@ -36,7 +36,7 @@ void fragment() {
 	tilt.x += (film-beside)*1.6;
 	vec3 wet = normalize(flat_+along*tilt.x+rise*tilt.y);
 	float ndv = max(dot(wet,v),.05);
-	float f = .045+.93*pow(1.-ndv,5.);
+	float f = .045+.93*pow(max(0.,1.-ndv),5.);
 	vec3 seen = car_round(p,reflect(-v,wet))*f;
 	seen += car_gloss(p,wet,v,.10,vec3(.04),car_lit);
 	seen += car_gloss(p,flat_,v,.40,vec3(.03),car_lit)*.6;

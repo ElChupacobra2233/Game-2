@@ -25,7 +25,7 @@ void fragment() {
 	vec3 seen = figure_lit(p,it.n,v,it.paint,it.rough,it.open,it.see,float(it.kind<3));
 	vec3 bounce = BOX_COLD*(.010*under*smoothstep(-.6,1.6,p.y));
 	float ndv = max(abs(dot(it.n,v)),.05);
-	float f = .04+(max(1.-it.rough,.04)-.04)*pow(1.-ndv,5.);
+	float f = .04+(max(1.-it.rough,.04)-.04)*pow(max(0.,1.-ndv),5.);
 	vec3 ray = reflect(-v,it.n);
 	seen += (it.paint*(box_matt(p,it.n)+bounce)+(box_mirror(p,ray,it.rough)*box_open(p)+bounce*.8)*f)*own;
 	// The dispatch room is across from the door.

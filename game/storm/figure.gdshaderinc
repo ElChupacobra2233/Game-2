@@ -54,7 +54,7 @@ vec3 figure_lit(vec3 p, vec3 n, vec3 v, vec3 colour, float rough, float open, ve
 		shine += e*(f*a2/(NIGHT_PI*d*d)*.25/((ndl*(1.-k)+k)*(ndv*(1.-k)+k)));
 	}
 	vec3 ray = reflect(-v,n);
-	float f = .04+(max(1.-rough,.04)-.04)*pow(1.-ndv,5.);
+	float f = .04+(max(1.-rough,.04)-.04)*pow(max(0.,1.-ndv),5.);
 	shine += night_deck(ray)*(f*open*woods_open(p,ray));
 	return matt+min(shine,vec3(24.));
 }

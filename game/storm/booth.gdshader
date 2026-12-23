@@ -68,7 +68,7 @@ void fragment() {
 	}
 	seen += NIGHT_BOLT*(storm_state.x*.030*(breath+marks.g));
 	float ndv = max(abs(dot(wet,v)),.05);
-	float f = .045+.93*pow(1.-ndv,5.);
+	float f = .045+.93*pow(max(0.,1.-ndv),5.);
 	vec3 ray = reflect(-v,wet);
 	seen += (night_deck(ray)*woods_open(p,ray)+box_window(p,ray,.10)*(.15+.85*storm_state.y))*f;
 	float held = 1.-(1.-f)*exp(-(.06+breath*.72+marks.a*.55+marks.g*.10+cover*.10+strings*.10));

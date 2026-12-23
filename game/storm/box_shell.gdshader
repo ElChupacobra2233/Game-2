@@ -136,7 +136,7 @@ void fragment() {
 	vec3 matt = paint*(1.-metal*.86+chalk*.86);
 	vec3 seen = matt*(tube+ring+NIGHT_LAMP[1]*(street_*storm_state.y)+night_dome(n)*(open*(inside ? .55 : 1.)));
 	float ndv = max(abs(dot(skin,v)),.05);
-	vec3 f = f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-ndv,5.);
+	vec3 f = f0+(max(vec3(1.-rough),f0)-f0)*pow(max(0.,1.-ndv),5.);
 	vec3 ray = reflect(-v,skin);
 	if (inside || loose) {
 		// The panel, the lit wall behind the telephone, and three dark panes.
