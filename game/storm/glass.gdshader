@@ -25,6 +25,8 @@ uniform float beyond = 0.;	// The eye looks through the water and not at it.
 uniform vec2 sheet_size = vec2(3.31,1.358);
 uniform bool reflection = false;
 uniform vec3 capture_eye = vec3(.0);
+uniform vec3 plumb = vec3(0.,0.,1.);	// which way the glass itself faces, pane.gd
+uniform float visitor = 0.;	// Somebody stands at the south door, but only in here.
 uniform bool task_light = false;
 uniform float rain = .63;
 uniform float flash = .0;
@@ -38,7 +40,16 @@ uniform float exposure = 1.0815;	// What the picture behind the pane has been gi
 const float LAMP = .6;		// focus.gdshader leaves out what is brighter
 const float PLATE = 1.3653;	// metres the maps cover each way
 const float PUPIL = .012;	// focus.gd IRIS
+const float WIDER = .46;	// The second set of runs, on a coarser scale,
+const float STOUT = .30;	// and the drops that stand between them.
 const float KEEP = .09;		// How much of the pane's own blur is shown from the desk.
+// What burns out there, and how wide it is: the lamps of the lot, the marks on the
+// mast. The car and the reserve unit bring their own.
+const vec4 BURNING[6] = {vec4(-3.98,5.21,-38.,.30),vec4(-13.,3.76,3.65,.28),vec4(15.6,4.16,-12.,.28),
+	vec4(21.64,28.16,-100.79,.36),vec4(21.05,24.44,-100.27,.17),vec4(22.23,24.44,-100.27,.17)};
+const int SPOTS = 6;
+const float SOFTENED = .45;	// and how much of what it makes of the mirrored room
+const float DIM = 2.6;		// How much more of what is dim in there the eye finds.
 // How far breath has crept along the sill and up the jamb, from both lower corners
 // of each light. The gauge stands behind the corners that are nearly clear.
 const vec2 BREATH[10] = {vec2(.15,.17),vec2(.08,.09),vec2(.11,.13),vec2(.05,.04),vec2(.04,.03),vec2(.17,.20),
@@ -48,6 +59,36 @@ varying vec3 world;
 varying flat vec3 across;	// how the screen moves for a metre along the pane
 varying flat vec3 upward;
 varying float wind;
+varying flat vec4 spot[SPOTS];	// where a lamp is in the picture, how much light it has there, its colour and width
+
+// All the light of one lamp out there above what focus.gdshader has spread already,
+// in the units of the yard's own pixels. Every corner of the pane finds the same.
+vec4 burning(vec4 lamp, mat4 lens_, float zoom) {
+	vec3 p = (lens_*vec4(lamp.xyz,1.)).xyw;
+	if (p.z<1.) return vec4(0.);
+	vec2 at = p.xy/p.z*.5+.5;
+	if (any(greaterThan(abs(at-.5),vec2(.56)))) return vec4(0.);
+	vec2 size = vec2(textureSize(yard,0));
+	float wide = lamp.w*zoom*.5/p.z*size.y;
+	float each = max(1.,wide/4.);
+	vec3 sum = vec3(0.);
+	vec2 middle = vec2(0.);
+	float weight = 0.;
+	for (int j=-6;j<=6;j++) for (int i=-6;i<=6;i++) {
+		vec2 q = at+vec2(float(i),float(j))*each/size;
+		vec3 c = night_linear(textureLod(yard,q,0.).rgb);
+		float top = max(c.r,c.g);
+		if (top<LAMP) continue;
+		c = c*(1.+3.*smoothstep(1.,6.,top))-min(c,vec3(LAMP));
+		sum += c;
+		middle += q*(c.r+c.g);
+		weight += c.r+c.g;
+	}
+	if (weight<=0.) return vec4(0.);
+	float most = max(sum.r,max(sum.g,sum.b));
+	vec3 hue = floor(sum/most*63.+.5);
+	return vec4(middle/weight,most*each*each,hue.r+64.*hue.g+4096.*hue.b+262144.*min(63.,floor(wide*2.)));
+}
 
 void vertex() {
 	world = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -55,36 +96,38 @@ void vertex() {
 	mat4 lens_ = PROJECTION_MATRIX*VIEW_MATRIX;
 	across = (lens_*vec4(normalize(MODEL_MATRIX[0].xyz),0.)).xyw;
 	upward = (lens_*vec4(0.,1.,0.,0.)).xyw;
+	int found = 0;
+	for (int i=0;i<SPOTS;i++) spot[i] = vec4(0.);
+	if (through && iris>0. && distance(CAMERA_POSITION_WORLD,sitter)<.02) {
+		for (int i=0;i<9;i++) {
+			vec4 lamp = i<6 ? BURNING[i] : i==6 ? vec4(stop_left,.16) : i==7 ? vec4(stop_right,.16) : vec4(reserve.xyz,reserve.w>0. ? .3 : 0.);
+			if (lamp.w<=0. || found==SPOTS) continue;
+			vec4 light = burning(lamp,lens_,abs(PROJECTION_MATRIX[1][1]));
+			if (light.z>0.) spot[found++] = light;
+		}
+	}
 }
 
-// Correct the small translation between off-axis renders at an average room depth.
-// Mirrors are horizontally reversed, with left-to-right defined separately per wall.
-vec2 room_sample(vec3 normal, bool north, vec3 eye, vec2 base_uv) {
-	vec3 side = north ? vec3(-1.,0.,0.) : vec3(0.,0.,1.);
-	vec3 captured = capture_eye-world;
-	float old_dist = max(.05,dot(captured,normal));
-	float dist = max(.05,dot(eye,normal));
-	vec3 diff = (captured-eye*(old_dist/dist)) * (3.6 / (old_dist+3.6));
-	vec2 projected = vec2(dot(diff,side),-diff.y)/sheet_size;
-	return vec2(1.-base_uv.x,base_uv.y)+projected;
+// Where the mirrored picture has what lies in this direction, so deep in the room.
+// It was taken from a place at most a few centimetres away.
+vec2 room_sample(vec3 into, vec3 n, vec3 side, vec3 middle, float deep) {
+	vec3 p = world+into*(deep/dot(into,n));
+	vec3 old = capture_eye-2.*dot(capture_eye-middle,plumb)*plumb;
+	vec3 way = p-old;
+	vec3 on = old+way*(dot(middle-old,n)/dot(way,n))-middle;
+	return vec2(.5-dot(on,side)/sheet_size.x,.5-on.y/sheet_size.y);
 }
 
-// The mirrored picture is coarse. Four taps make a smooth curve of it.
-vec3 room_soft(vec2 uv) {
-	vec2 size = vec2(textureSize(room,0));
-	vec2 p = uv*size-.5;
-	vec2 i = floor(p);
-	vec2 f = p-i;
-	vec2 w0 = (1.-f)*(1.-f)*(1.-f)/6.;
-	vec2 w1 = (4.-6.*f*f+3.*f*f*f)/6.;
-	vec2 w3 = f*f*f/6.;
-	vec2 g0 = w0+w1;
-	vec2 g1 = 1.-g0;
-	vec2 a = (i-.5+w1/g0)/size;
-	vec2 b = (i+1.5+w3/g1)/size;
-	vec3 c = texture(room,a).rgb*g0.x*g0.y+texture(room,vec2(b.x,a.y)).rgb*g1.x*g0.y;
-	c += texture(room,vec2(a.x,b.y)).rgb*g0.x*g1.y+texture(room,b).rgb*g1.x*g1.y;
-	return night_linear(c);
+// The mirrored picture, as wide out of focus as the eye has it. The two faces of
+// the glass are not quite parallel, and each gives the room back once.
+vec3 room_soft(vec2 uv, vec2 wide, vec2 apart) {
+	vec3 c = vec3(0.);
+	for (int i=0;i<8;i++) {
+		float a = float(i)*2.3999632;
+		vec2 at = uv+vec2(cos(a),sin(a))*sqrt((float(i)+.5)/8.)*wide+(i%3==2 ? apart : vec2(0.));
+		c += night_linear(texture(room,clamp(at,vec2(.001),vec2(.999))).rgb);
+	}
+	return c*.125;
 }
 
 // How far water of this slope turns the view.
@@ -113,7 +156,7 @@ Lamps lamps_beyond(bool north) {
 	l.arriving[0] = NIGHT_LAMP[i]*share;
 	l.count = 1;
 	if (north) {
-		const vec3 STOP = vec3(4.8,.106,.025);
+		const vec3 STOP = vec3(3.3,.073,.017);
 		vec3 way = stop_left-world;
 		l.way[1] = normalize(way);
 		l.arriving[1] = STOP/dot(way,way);
@@ -154,6 +197,93 @@ vec2 screen(vec2 at, vec2 here, float depth) {
 	return p.xy/p.z*.5+.5;
 }
 
+float within(float d, float s) { return smoothstep(-s,s,d); }
+
+// Metres to the outline of whoever sits at the desk, from where her eyes are: a
+// headset, a neck, the slope of the shoulders.
+float outline(vec2 p) {
+	float a = abs(p.x);
+	float head = (length(p/vec2(.074,.116))-1.)*.082;
+	float cups = length(vec2(a-.082,(p.y+.014)*.74))-.027;
+	float band = max(abs(length(p/vec2(.087,.133))-1.)*.1-.006,-p.y);
+	float neck = max(a-.050,p.y+.05);
+	float body = max((p.y+.136+.30*a+.55*smoothstep(.155,.235,a))*.9,a-.236);
+	return min(min(min(head,cups),band),min(neck,body));
+}
+
+// The room as the glass gives it back. What burns in there is far brighter than
+// what it shines on, and an eye used to the dark has the two closer together.
+vec3 behind(vec3 into, vec3 eye, vec3 n, vec3 side, vec3 middle, bool north, float dist, float px, inout vec3 light) {
+	float run = dot(into,n);
+	// Straight ahead lies the hall, twice as far as the walls.
+	vec2 jamb = (world+into*((4.-world.z)/into.z)).xy;
+	float ahead = north ? within(.89-abs(jamb.x),.1)*within(2.31-jamb.y,.1) : 0.;
+	float deep = mix(3.6,9.4,ahead);
+	float far = length(into)*(1.+deep/run);
+	float bare = px/dist*far;
+	// Of the eye's own blur a part is kept, as with the water.
+	float loose = max(PUPIL*.5*abs(far*power-1.)*SOFTENED,bare*.6);
+	vec2 wide = max(vec2(loose*run/(run+deep))/sheet_size,vec2(.62)/vec2(textureSize(room,0)));
+	vec3 back = room_soft(room_sample(into,n,side,middle,deep),wide,vec2(.0031,.0030));
+	float most = max(back.r,max(back.g,back.b));
+	back *= 1.+DIM/(1.+most*7.);
+	// The tubes overhead are only a trace.
+	vec2 over = (world+into*((2.72-world.y)/max(into.y,.001))).xz;
+	float over_wall = over.y;
+	over = min(abs(over-vec2(.617,.865)),abs(over-vec2(-1.85,2.575)))-vec2(.66,.27);
+	back /= 1.+most*26.*step(.001,into.y)*smoothstep(.24,.02,max(over.x,over.y));
+	// From the hall it is the back of a room, and none of what follows is in it.
+	float seated = 1.-smoothstep(4.4,5.4,eye.z);
+	if (!north || seated<=0.) return back;
+	vec3 bare_room = back, beyond_ = light;
+	// So is what the exit throws on the ceiling.
+	back /= 1.+most*7.*step(.001,into.y)*step(over_wall,4.3)*smoothstep(2.2,3.5,over_wall);
+
+	// The hall is black. In it stands the pane of the south door, and that is cold.
+	vec2 pane = (world+into*((7.977-world.z)/into.z)).xy-vec2(0.,1.604);
+	float brim = loose*1.3+.02;
+	float cold = within(.391-abs(pane.x),brim)*within(.392-abs(pane.y),brim)*ahead;
+	back *= 1.-.72*ahead*(1.-cold);
+	light *= 1.-.40*ahead*(1.-cold);
+	// A shoulder takes the lower two thirds of it, and the light over that goes on.
+	if (visitor>0.) {
+		// Seen through water that runs down, no edge of it is even.
+		vec2 cloth = pane+vec2(.012*sin(pane.y*23.+pane.x*5.),.010*sin(pane.x*37.)+.007*sin(pane.x*71.+2.));
+		float slope = .215-.125*smoothstep(-.46,-.17,cloth.x)-.085*smoothstep(-.16,.14,cloth.x)-.16*smoothstep(.08,.27,cloth.x)-.62*smoothstep(.21,.41,cloth.x);
+		float stands = within(slope-cloth.y,brim*1.2+.022+.03*smoothstep(.1,.3,cloth.x))*visitor;
+		back *= 1.-.90*stands*ahead;
+		light *= 1.-.40*stands*cold;
+	}
+	// Under the door lies a crack of what light there is outside, and the wet
+	// tiles before it have some of that.
+	vec2 foot = (world+into*((7.93-world.z)/into.z)).xy;
+	float lies = foot.y-.008;
+	float crack = exp(-lies*lies/(loose*loose*.6+bare*bare*.4))+.18*exp(min(0.,lies)*9.)*step(lies,0.);
+	crack *= within(.53-abs(foot.x),brim)*ahead;
+	back += mix(vec3(.17,.25,.36),vec3(.80,.43,.16),street_power)*crack;
+
+	// Whoever looks out sits in her own light. Of her there is an outline, twice,
+	// with an edge from the lamp, one from the screen and one from the exit.
+	vec2 me = (world+into*((eye.z-world.z)/into.z)-eye).xy;
+	float near = smoothstep(.7,2.,run);
+	brim = max(loose*.6,bare)*.8+.004;
+	float d = outline(me);
+	float there = .66*within(-d,brim)+.34*within(-outline(me-vec2(.014,.006)),brim);
+	// The desk stands before her.
+	there *= within((world+into*((min(.35,eye.z-.2)-world.z)/into.z)).y-.82,.07);
+	float edge = there*exp(min(0.,d)*80.);
+	back *= 1.-.90*there;
+	light *= 1.-.36*there*near;
+	float turn = me.x/.1;
+	vec3 lit = vec3(.17,.085,.018)*smoothstep(.0,-1.2,turn)+vec3(.12,.020,.012)*smoothstep(-.20,.10,me.y);
+	// The lamp stands low on her right and shines on the desk. She gets it from there.
+	if (task_light) lit += vec3(.30,.16,.06)*smoothstep(-.2,1.2,turn);
+	back += lit*edge*near;
+	if (task_light) back += vec3(.62,.33,.12)*(there*near*.13*smoothstep(-.6,2.,turn)*smoothstep(.12,-.30,me.y));
+	light = mix(beyond_,light,seated);
+	return mix(bare_room,back,seated);
+}
+
 void fragment() {
 	bool north = abs(world.z+1.7)<.04;
 	vec3 n = north ? vec3(0.,0.,1.) : vec3(1.,0.,0.);
@@ -190,6 +320,15 @@ void fragment() {
 	float patch_ = px*sqrt(1.+loose*loose);
 	Descent fall = descend(textureLod(runs,uv,0.).rg,down,high,t,patch_,PUPIL*.29);
 	struck(fall,vec2(uv.x*PLATE,down),t,patch_,PUPIL*.29,rain*(.35+.55*wind));
+	// Some of it is larger and slower, and shows against the sky without a lamp.
+	Descent large = descend(textureLod(runs,uv*WIDER+vec2(.29,.12),0.).rg,down*WIDER,high*WIDER,t*.45+31.,patch_*WIDER,PUPIL*.29*WIDER);
+	struck(large,vec2(uv.x*PLATE,down*.86)*STOUT,t*.07,patch_*STOUT,PUPIL*.29*STOUT,.62);
+	fall.cover = mix(fall.cover,1.,large.cover);
+	fall.slope = fall.slope*(1.-large.cover)+large.slope;
+	fall.spread = fall.spread*(1.-large.cover)+large.spread;
+	fall.clear = max(fall.clear,large.clear);
+	fall.swept = max(fall.swept,large.swept);
+	fall.melted = fall.melted*(1.-large.melted.x-large.melted.y)+large.melted;
 	vec2 melted = vec2(0.);
 	if (past>.001) melted = texture(runs,uv).ba/1.6*(1.-fall.swept)+fall.melted;
 	float cover = 0.;
@@ -230,9 +369,12 @@ void fragment() {
 	float line = .006+corner.y*exp(-jambs.x/corner.x);
 	corner = BREATH[int(k)*2+(north ? 1 : 7)];
 	line += corner.y*exp(-jambs.y/corner.x);
-	// It thins out unevenly, and it is nowhere quite even.
-	line = up/line+(.5-grit.b)*2.;
-	float breath = (1.-smoothstep(-.15,1.6,line))*(.30+.72*grit.b)*smoothstep(.03,.25,grit.b);
+	// It has no edge. Where it has gathered a run goes through, and a bead stands
+	// below that.
+	line = up/line;
+	float bead = smoothstep(.74,.92,grit.b);
+	float breath = .60*exp(-1.15*line-.35*line*line)*smoothstep(.0,.42,grit.b)*(.55+.9*min(grit.b,.7))*(1.-bead);
+	bead *= smoothstep(3.2,1.6,line);
 
 	vec3 seen;
 	if (mine) {
@@ -243,22 +385,22 @@ void fragment() {
 			vec4 part = vec4(.5,.5,-.5,-.5)/vec2(textureSize(soft,0)).xyxy;
 			vec4 blur = .25*(texture(soft,look+part.xy)+texture(soft,look+part.xw)+texture(soft,look+part.zy)+texture(soft,look+part.zw));
 			vec3 spreadout = blur.rgb;
-			if (blur.a>LAMP) {
-				// A lamp stands near. Its disc is a picture of the open pupil, and
-				// whatever water hangs in front of that shows in it.
-				vec2 reach = vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.)*iris;
-				vec2 cone = vec2(flip,1.)*PUPIL*.5*(dist*power-1.)/PLATE;
-				float turn = 6.2831853*lots(vec3(FRAGCOORD.xy,7.)).x;
-				vec3 sum = vec3(0.);
-				for (int i=0;i<80;i++) {
-					float a = float(i)*2.3999632+turn;
-					vec2 o = vec2(cos(a),sin(a))*sqrt((float(i)+.5)/80.);
-					vec3 c = night_linear(texture(yard,look+o*reach).rgb);
-					float top = max(c.r,c.g);
-					if (top<LAMP) continue;
-					sum += (c*(1.+3.*smoothstep(1.,6.,top))-min(c,vec3(LAMP)))*(1.-min(1.,1.7*textureLod(water,uv-o*cone,1.).b));
-				}
-				spreadout += sum/80.;
+			// A lamp opens into a disc. It is a picture of the open pupil, as even as
+			// that, and only water that hangs right before it shows in it.
+			vec2 reach = vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,1.)*iris;
+			vec2 cone = vec2(flip,1.)*PUPIL*.5*(dist*power-1.)/PLATE;
+			for (int i=0;i<SPOTS;i++) {
+				if (spot[i].z<=0.) continue;
+				vec2 o = (spot[i].xy-look)/reach;
+				float r = length(o);
+				float width = floor(spot[i].w/262144.);
+				float brim = (1.+width*.18)/disc;
+				if (r>1.+brim) continue;
+				vec3 hue = mod(floor(mod(spot[i].w,262144.)/vec3(1.,64.,4096.)),64.)/63.;
+				vec4 hung = textureLod(water,uv-o*cone,clamp(log2(abs(cone.y)*2048./disc)+.9,1.2,3.5));
+				float body = smoothstep(.20,.80,hung.b);
+				float even = (.90+.16*r*r)*(1.-.50*body)+.9*body*max(0.,dot(hung.rg*2.-1.,o));
+				spreadout += hue*(spot[i].z/(NIGHT_PI*disc*disc)*even*(1.-smoothstep(1.-brim,1.+brim,r)));
 			}
 			seen = mix(seen,spreadout,smoothstep(.6,1.6,disc));
 		}
@@ -287,6 +429,9 @@ void fragment() {
 		} else calm = night_deck(normalize(ray+side*e.x+vec3(0.,e.y,0.)));
 		drop += calm*.47;
 	}
+	// Large enough, a drop is dark above and has the sky along its lower rim. A
+	// thread is only dark.
+	drop *= clamp(1.+4.5*m.y*(1.-past),.35,2.2);
 	vec3 light = seen*(1.-cover);
 	if (cover>.002) light += (drop+glints(lamps,ray,side,m,spread))*cover;
 	if (past>.001) {
@@ -295,6 +440,8 @@ void fragment() {
 		if (melted.y>.002) thin += glints(lamps,ray,side,vec2(0.),vec2(.125,.036))*melted.y;
 		light = mix(light,thin,past);
 	}
+	light *= 1.-.55*large.line-past*(.52*large.melted.y+.36*large.melted.x);
+	light += past*drop*(large.low>0. ? 1.7 : .30)*large.low;
 
 	// Dust and breath catch the lamp over the panes, lightning and the tubes.
 	float share;
@@ -313,15 +460,17 @@ void fragment() {
 	// The room behind, from the two faces of the glass.
 	float fresnel = (1.-.9*paint)*.04+.96*pow(1.-max(0.,-dot(ray,n)),5.);
 	float mirror = 2.*fresnel/(1.+fresnel);
-	if (reflection) {
-		vec2 back = room_sample(n,north,from,UV)+wave*vec2(2.2,1.6);
-		light += room_soft(clamp(back,vec2(.001),vec2(.999)))*mirror;
-	} else {
-		vec3 back = reflect(ray,n);
-		vec2 overhead = world.xz+back.xz*(2.75-world.y)/max(.015,back.y);
-		vec2 fixture = min(abs(overhead-vec2(.617,.865)),abs(overhead-vec2(-1.85,2.575)))-vec2(.58,.21);
-		light += vec3(.82,.90,.84)*(exp(-max(fixture.x,.0)*10.-max(fixture.y,.0)*12.)*step(.01,back.y)*electricity*mirror*.6);
-	}
+	vec3 middle = MODEL_MATRIX[3].xyz;
+	vec3 into = world-CAMERA_POSITION_WORLD+2.*dot(CAMERA_POSITION_WORLD-middle,plumb)*plumb;
+	into += (side*wave.x+vec3(0.,wave.y,0.))*2.*dist;
+	vec2 overhead = world.xz+into.xz*(2.80-world.y)/max(.015,into.y);
+	vec2 fixture = min(abs(overhead-vec2(.617,.865)),abs(overhead-vec2(-1.85,2.575)))-vec2(.62,.19);
+	if (reflection) light += behind(into,CAMERA_POSITION_WORLD,n,side,middle,north,dist,px,light)*mirror;
+	else light += vec3(.82,.90,.84)*(exp(-max(fixture.x,.0)*10.-max(fixture.y,.0)*12.)*step(.01,into.y)*electricity*mirror*.6);
+	// Seen from the south door the storm is one wet window among the lamps of a
+	// room, and an eye that has them all before it lets less of it in.
+	float peak = max(light.r,max(light.g,light.b));
+	light /= 1.+smoothstep(5.5,7.,CAMERA_POSITION_WORLD.z)*max(0.,peak-.05)*3.4;
 	if (mine) {
 		ALBEDO = night_film_grain(light,FRAGCOORD.xy);
 		ALPHA = 1.;

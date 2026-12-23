@@ -70,6 +70,48 @@ def wiped():
     return np.clip(a, 0, 1)
 
 
+def breath():
+    """How thick breath stands, with half the scale for its mean. Where it has
+    gathered it runs: crooked, now and then into the way of another, and every
+    run stops where its water is used up. There a bead stands, above one half."""
+    r = np.random.default_rng(300)
+    y = np.arange(N, dtype=float)
+    a = .5 + .060 * cloud(46, 6) + .034 * cloud(15, 7) + .016 * cloud(5., 8)
+    runs = []
+    for k in range(26):
+        q = np.random.default_rng(301 + k)
+        x = (k + r.uniform(.05, .95)) / 26 * N + np.cumsum(gaussian_filter1d(q.standard_normal(N), 9)) * r.uniform(.15, .8)
+        # It gives way to a grain of dirt and goes on beside it.
+        for _ in range(r.poisson(2.6)):
+            at = r.uniform(.70, 1.) * N
+            x = x + r.choice([-1, 1]) * r.uniform(1., 6.) * fade(at, at + r.uniform(5, 16), y)
+        top = (1. - r.uniform(.03, .20)) * N
+        runs.append([x, top, min(N + 6., top + r.uniform(.02, .15)**1.0 * N), r.uniform(.55, 1.25) * MM])
+    for i, one in enumerate(runs):
+        for two in runs[:i]:
+            meet = (y > max(one[1], two[1]) + 8) & (y < min(one[2], two[2]) - 6) & (abs(one[0] - two[0]) < 4.5)
+            if meet.any():
+                one[2] = float(np.argmax(meet))
+                two[3] = min(two[3] * 1.2, 1.6 * MM)
+                break
+    clear, bead = np.zeros((N, N)), np.zeros((N, N))
+    for x, top, foot, w in runs:
+        for j in range(int(top), int(min(N, foot))):
+            s = j - top
+            half = w * (1 + .20 * np.sin(s * .19 + x[0]) + .12 * np.sin(s * .47)) * (.4 + .6 * min(1., s / 26.))
+            i = np.arange(int(x[j] - half - 5), int(x[j] + half + 6))
+            clear[j, i % N] = np.maximum(clear[j, i % N], fade(half + 1.6, half - 1.2, abs(i + .5 - x[j])) * fade(0, 22, s) * .86)
+        if foot < N - 4:
+            q, cx = w * r.uniform(1.5, 2.1), x[int(foot) - 1]
+            i, j = np.arange(int(cx - q - 5), int(cx + q + 6)), np.arange(int(foot - q - 6), min(N, int(foot + q * 1.3 + 6)))
+            v, u = np.meshgrid(j + .5 - foot, i + .5 - cx, indexing='ij')
+            k = np.ix_(j, i % N)
+            d = np.hypot(u, v / 1.22)
+            clear[k] = np.maximum(clear[k], fade(q + 1.2, q - .6, d) * .9)
+            bead[k] = np.maximum(bead[k], fade(q + .9, q - .9, d) * fade(-.3 * q, .9 * q, v))
+    return np.maximum(np.clip(a, .30, .70) * (1 - clear), bead * .97)
+
+
 def main():
     rows = np.linspace(0, 1, N)[:, None]
     # Rain has washed the outside in stripes.
@@ -79,17 +121,7 @@ def main():
     specks[R.integers(0, N, 2600), R.integers(0, N, 2600)] = R.random(2600)**2
     specks = gaussian_filter(specks, .55, mode='wrap') * 3.2
     dust = np.clip(dust * .62 + .46 * dried() + specks, 0, 1)
-    # Breath. It thins out unevenly, and here and there a drop has run through it.
-    mist = .5 + .075 * cloud(34, 6) + .05 * cloud(9, 7) + .045 * cloud(2.4, 8) + .07 * cloud(.8, 12)
-    y = np.arange(N)
-    for k in range(34):
-        x = R.random() * N + gaussian_filter1d(np.random.default_rng(300 + k).standard_normal(N), 26) * 14 * R.uniform(.3, 1.4)
-        top = R.uniform(.25, .95) * N
-        w = R.uniform(.9, 1.9) * MM
-        for j in y[int(top):]:
-            i = np.arange(int(x[j] - w * 2 - 2), int(x[j] + w * 2 + 3))
-            gone = fade(w * 1.35, w * .6, abs(i + .5 - x[j])) * fade(0, 40, j - top)
-            mist[j, i % N] *= 1 - .92 * gone
+    mist = breath()
     # A thin sheet of water drains over the glass between the drops.
     yy, xx = np.mgrid[:N, :N]
     sway = gaussian_filter1d(np.random.default_rng(9).standard_normal(N), 40, mode='wrap')

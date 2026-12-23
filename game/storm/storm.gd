@@ -62,6 +62,7 @@ var _reflections := true
 var _reflection_quality := 0
 var _update_glass := true
 var _room_lamp := false
+var _behind := .0	# Somebody at the south door, but only as the glass shows it.
 var _next_pane := 0
 var _return_view: SubViewport
 var _spray: ShaderMaterial
@@ -408,6 +409,10 @@ func sync(state: Dictionary) -> void:
 	focus.allowed = state.get("focus",true)
 	_reflection_quality = clampi(int(state.get("reflection_quality",0)),0,1)
 	_update_glass = _watching or state.get("title",false)
+	var behind := float(state.get("behind",0.))
+	if behind!=_behind:
+		_behind = behind
+		_glass.set_shader_parameter("visitor",behind)
 	var lamp: bool = state.get("lamp",false) and state.get("power",true)
 	if lamp!=_room_lamp:
 		_room_lamp = lamp

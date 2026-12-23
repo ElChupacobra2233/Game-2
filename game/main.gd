@@ -337,6 +337,7 @@ func _apply() -> void:
 	player.field = prefs.field
 	dialogue.prefs = prefs
 	director.vigil.on = prefs.pace
+	director.mirrors = prefs.reflections
 	shift.passes = prefs.pace
 	environment.tonemap_exposure = prefs.brightness*Atmosphere.EXPOSURE
 	sound.levels(prefs.master,prefs.ambience,prefs.speech,prefs.effects)
@@ -392,6 +393,7 @@ func _sync(dt:=0.) -> void:
 		state.threshold_age=maxf(0.,shift.time-float(shift.state.knock_eta))
 	state.boots = 0. if closing.running else director.boots
 	state.fingers = 0. if closing.running else director.fingers
+	state.behind = 0. if closing.running or mode=="title" else director.behind
 	hud.company = director.last.shows(state.threshold_age) and director.last.faced(player.camera)
 	state.hurried = haste>1.
 	state.clock_heard = director.vigil.ran
@@ -2331,8 +2333,8 @@ func _at_the_glass() -> void:
 	var breath := smoothstep(0.,1.3,cycle)*exp(-maxf(0.,cycle-1.3)*.75)
 	if not porch: breath *= 1.-smoothstep(.8,2.2,lens_time)
 	# The drops shine where a lamp is behind them: at the gate and over the
-	# step, or in the dispatch room and out over its lot.
-	var lamps := [Vector3(-.79,3.6,16.408),Vector3(0.,2.58,9.859)] if porch else [Vector3(.617,2.829,.865),storm.LAMP]
+	# step, or over the papers on the desk and out over its lot.
+	var lamps := [Vector3(-.79,3.6,16.408),Vector3(0.,2.58,9.859)] if porch else [Vector3(.37,.87,-.13),storm.LAMP]
 	var frame := get_viewport().get_visible_rect().size
 	var glass:ShaderMaterial = pressed.material
 	glass.set_shader_parameter("lamps",PackedVector2Array(lamps.map(func(at): return player.camera.unproject_position(at)/frame)))

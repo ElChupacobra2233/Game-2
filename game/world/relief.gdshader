@@ -22,6 +22,8 @@ const vec3 POOL = vec3(.43,.93,-.12);
 const vec3 SODIUM = vec3(1.,.47,.17);
 const float LAMPLIT = 3.4;
 const float PANE = 1.1;
+const float RIB = .0115;	// a rib of the county's cardigan, in metres
+const float SHEET = 2.04;	// of cloth on the sheet
 
 // Three joints of index, middle, ring and little finger: height and depth.
 const vec2 JOINT[12] = {vec2(.0018,-.0814),vec2(-.0073,-.1208),vec2(-.0196,-.1412),
@@ -61,6 +63,10 @@ void vertex() {
 	}
 	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
+}
+
+float rib(float x, float seed) {
+	return fract(sin(x*12.9898+seed)*43758.5453);
 }
 
 float shade(vec2 centre, vec2 scale) {
@@ -125,10 +131,20 @@ void fragment() {
 		float linen = smoothstep(.20,.40,colour.g);
 		colour *= mix(vec3(1.),vec3(.74,.70,.62)*(.72+.56*broad.g)*(1.-.45*smoothstep(.594,.612,p.y)),linen);
 		Worn cloth = worn(UV2,colour,rough,broad);
+		// Eleven hours in one cardigan: it hangs in folds, and what is ribbed
+		// lies darker between two ribs. None of them is as wide as the next.
+		float knit = 1.-linen;
+		float across = UV2.x*SHEET/RIB+.35*sin(UV2.y*SHEET*31.);
+		float fine = knit*(1.-smoothstep(.30,.62,fwidth(across)));
+		float one = rib(floor(across),1.);
+		float ridge = .5-.5*cos(6.2832*across);
+		cloth.slope *= 1.+.75*knit;
+		cloth.slope.x += fine*.24*sin(6.2832*across);
+		cloth.cavity *= mix(1.,cloth.cavity,.8*knit);
 		n = normalize(n+TANGENT*cloth.slope.x+BINORMAL*cloth.slope.y);
-		colour = cloth.colour;
+		colour = cloth.colour*(1.+fine*(.40*ridge+.34*one-.37));
 		rough = cloth.rough;
-		open *= cloth.cavity;
+		open *= cloth.cavity*(1.-.26*fine*(1.-ridge));
 		fuzz = cloth.fuzz;
 	} else if (finish==1) {
 		// Combed, sprayed and slept in. Every lock leans its own way and the
@@ -184,6 +200,7 @@ void fragment() {
 			colour *= 1.-.37*cover;
 		}
 	}
+	float lit_by = 0.;	// how much of the wet window a rim of her has behind it
 	// A volume of light knows nothing of her. Behind the rim of a sleeve or a
 	// lock lies the bright side of the room, and loose fibres carry it over.
 	if (finish<=3 || finish==5) {
@@ -209,9 +226,14 @@ void fragment() {
 			float square = dot(way,way);
 			float round_the = clamp((dot(w,way)/sqrt(square)+.38)/1.38,0.,1.);
 			glow += (colour*.55+fuzz*away*away*.9)*ROOM_LAMP*(room_power.x*LAMPLIT*round_the*round_the/square*open);
-			float pane = smoothstep(.98,1.10,room_position.y+.10*w.y)*edge*away;
-			glow += (fuzz*2.2+.03)*pane*(SODIUM*(PANE*storm_state.y)+vec3(.55,.72,1.)*(.8*storm_state.x));
+			lit_by = smoothstep(.96,1.06,room_position.y+.10*w.y)*edge*away;
+			glow += (fuzz*(finish==0 ? 7. : 2.6)+.045)*lit_by*(SODIUM*(PANE*storm_state.y)+vec3(.55,.72,1.)*(.8*storm_state.x));
 		}
+	} else if (!under_glass && finish!=7) {
+		// Vinyl and steel mirror it where they turn away.
+		float away = 1.-clamp(dot(round_,v),0.,1.);
+		lit_by = away*away*away*away*smoothstep(1.02,1.12,room_position.y);
+		glow += .30*lit_by*(SODIUM*(PANE*storm_state.y)+vec3(.55,.72,1.)*(.8*storm_state.x));
 	}
 	NORMAL = n;
 	ROOM_SURFACE(colour,rough,metal,open,glow)
