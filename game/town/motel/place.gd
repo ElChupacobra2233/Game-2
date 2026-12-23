@@ -390,7 +390,7 @@ func _lights() -> void:
 	air.lamp(2,Vector3(.4,2.5,FACE+.3),air.TUBE*.35,Vector3.DOWN,Vector2(-.1,.3),.9)
 	air.lamp(3,DOOR6+Vector3(1.4,1.4,.2),air.BULB*.35,Vector3.BACK,Vector2(-.2,.4),.6)
 	# The flashlight in her hand, for whoever looks into it.
-	air.lamp(7,Vector3(0.,1.4,0.),GLARE,Vector3.DOWN,CONE,.8,HAZE)
+	air.lamp(7,Vector3(0.,1.4,0.),GLARE,Vector3.DOWN,CONE,2.4,HAZE)
 	lamp_level(7,0.)
 	_halos()
 	air.clearing(Vector3(0.,0.,0.),Vector2(180.,64.),0.,12.,.2)
@@ -922,7 +922,11 @@ func _notice(text: String) -> void:
 ## the eyes of whoever turns round.
 func _light(feet: Vector3, looks: bool) -> void:
 	var shake := Vector3(sin(_clock*7.1)+.6*sin(_clock*11.3),sin(_clock*6.3+1.)+.5*sin(_clock*13.7),0.)*.035
-	var at: Vector3 = _s.ora+Vector3(.45 if feet.x<.1 else -.45,1.42,0.)
+	# Seen from in front she stands in the middle of the glare.
+	var side := .3 if looks else .45
+	var at: Vector3 = _s.ora+Vector3(side if feet.x<.1 else -side,1.42,0.)
+	# At arm's length, or she would stick out through the card of its halo.
+	if looks: at += (eye()-at).normalized()*.4
 	var to: Vector3 = eye() if looks else feet+(feet-_s.ora).normalized()*1.1
 	var pose := Transform3D(Basis.IDENTITY,at).looking_at(to+shake*at.distance_to(to)*.5,Vector3.UP)
 	lamp(7,at,GLARE,-pose.basis.z,CONE,HAZE if looks else .2)
