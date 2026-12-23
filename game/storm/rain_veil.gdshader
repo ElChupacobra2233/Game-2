@@ -51,8 +51,8 @@ void fragment() {
 	float speed = 7.4-1.1*layer;
 	// Every width of the tile hangs a good way lower than the one beside it, and
 	// all of it drifts, so that neither the eye nor the clock finds the pattern.
-	vec2 at = vec2(x,centre.y-seen.y-TIME*speed)/(vec2(1.28,5.12)*scale);
-	at += vec2(TIME*.137+layer*.37+centre.x*.11,at.x*.382);
+	vec2 at = vec2(x,centre.y-seen.y)/(vec2(1.28,5.12)*scale);
+	at += vec2(TIME*.137+layer*.37+centre.x*.11,at.x*.382-fract(TIME*speed/(5.12*scale)));
 	vec3 air = texture(veil,at).rgb;
 	float mixed = .55+.9*air.b;
 	float thread = air.r*(255./90.)-1.;

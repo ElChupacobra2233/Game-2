@@ -8,7 +8,7 @@ render_mode unshaded, blend_premul_alpha, depth_draw_never, shadows_disabled, am
 #include "res://world/hall_light.gdshaderinc"
 #include "res://world/hall_runs.gdshaderinc"
 uniform vec4 storm = vec4(.85,.38,.0,1.);
-uniform float water_time = 0.;
+uniform float water_time = -1.;
 uniform float stood = 0.;	// Boots on the step.
 
 const float SADDLE = .0056;
@@ -20,6 +20,7 @@ float between(float y, float low, float high, float pixel) {
 }
 
 void fragment() {
+	float seconds = water_time<0. ? TIME : water_time;
 	vec2 p = hall_position.xy;
 	// From the far end of the hall a pixel is wider than any of this. Things get
 	// broader then and keep the sum of their light.
@@ -32,8 +33,8 @@ void fragment() {
 	lip = max(lip,SADDLE+.0004);
 
 	// The step is never still, and towards the jambs the lip is whole.
-	float waves = hall_ragged(p.x*46.+water_time*.9)*hall_ragged(p.x*88.-water_time*.7+31.);
-	float rises = mix(.20+2.8*waves*waves,.55+1.2*waves,torn)+.03*sin(water_time*1.7+p.x*9.);
+	float waves = hall_ragged(p.x*46.+seconds*.9)*hall_ragged(p.x*88.-seconds*.7+31.);
+	float rises = mix(.20+2.8*waves*waves,.55+1.2*waves,torn)+.03*sin(seconds*1.7+p.x*9.);
 	float jambs = exp(-pow((p.x-.005)/.225,2.));
 	// They stand a hand's breadth behind the leaf, so the light comes round them.
 	float feet = max(smoothstep(.078,.040,abs(p.x-BOOTS.x)),smoothstep(.074,.037,abs(p.x-BOOTS.y)));
@@ -63,14 +64,14 @@ void fragment() {
 		float thread = exp(-run.off*run.off/(wide*wide))*run.thin/wide;
 		light += glow*thread*step(0.,up+.4*pixel.y)*hall_climb(run,up,p.y);
 		// Now and then one of them lets a drop go.
-		float fall = fract(water_time*(.05+.05*run.luck)+hall_chance(run.cell));
+		float fall = fract(seconds*(.05+.05*run.luck)+hall_chance(run.cell));
 		float drop = exp(-pow((up-run.top*(1.-fall*9.))/(.0016+.4*pixel.y),2.))*step(fall,.111);
 		light += .22*glow*thread*drop*step(0.,up)*step(.27,run.luck)*smoothstep(.004,.03,fall);
 		// What lands on the saddle spreads and jumps.
 		float splash = .0050+.0035*run.luck;
 		vec2 flat_ = vec2(splash,.0011)+.45*pixel;
 		vec2 foot = vec2(run.off,up+.0006)/flat_;
-		light += 1.5*glow*step(.27,run.luck)*exp(-dot(foot,foot))*splash*.0011/(flat_.x*flat_.y)*(.5+.5*hall_ragged(p.x*900.+water_time*3.));
+		light += 1.5*glow*step(.27,run.luck)*exp(-dot(foot,foot))*splash*.0011/(flat_.x*flat_.y)*(.5+.5*hall_ragged(p.x*900.+seconds*3.));
 	}
 
 	// Spray stands on the plate in beads, thick above the gap and thin a hand higher.

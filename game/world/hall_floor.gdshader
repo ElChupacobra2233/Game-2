@@ -6,7 +6,7 @@ render_mode ambient_light_disabled, fog_disabled;
 uniform sampler2D surface : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float density = .82021;
-uniform float water_time = 0.;
+uniform float water_time = -1.;
 uniform float stood = 0.;	// Boots on the step, see entry_sill.gdshader.
 // Whoever stands behind the glass, for the shadow in a stroke. See threshold.gdshader.
 uniform sampler2D body : repeat_disable, filter_linear_mipmap;
@@ -56,7 +56,8 @@ void fragment() {
 	vec4 shape = texture(relief,p.xz*density);
 	// Seen from above, the pane lies in the water whole and only its edge is wrinkled.
 	float above = smoothstep(.46,.74,v.y);
-	HallWater w = hall_water(p,water_time,above);
+	float seconds = water_time<0. ? TIME : water_time;
+	HallWater w = hall_water(p,seconds,above);
 	float soaked = max(w.damp,w.film);
 	// From further off dust and old wax show in the joints, not the dark between the tiles.
 	shape.a = mix(shape.a,1.,.60*smoothstep(.0009,.0030,w.foot));
@@ -155,7 +156,7 @@ void fragment() {
 	}
 
 	if (storm.z>.06) {
-		vec3 stroke = HALL_BOLT*storm.z*hall_thrown(p,water_time);
+		vec3 stroke = HALL_BOLT*storm.z*hall_thrown(p,seconds);
 		vec3 to = normalize(vec3(HALL_HIGH,1.));
 		float gloss = hall_facet(max(dot(n,normalize(to+v)),0.),max(rough*rough,.03));
 		seen += stroke*to.y*(albedo*mix(1.,shape.a,.5)+.8*f0*min(gloss,30.));

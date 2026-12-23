@@ -76,7 +76,7 @@ void fragment() {
 	float dark = desk ? 1.-bright : 0.;
 	float open = mix(mix(gain,6.,dark),2.05,bright);
 	// With flashes reduced the noise is fixed to the glass.
-	float field = reduced ? 0. : floor(TIME*24.);
+	float field = reduced ? 0. : mod(floor(TIME*24.),256.);
 	vec3 seen = vec3(0.);
 	if(inside<1.) {
 		seen = .62*back+room*lit.b*2.2;
