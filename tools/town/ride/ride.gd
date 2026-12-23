@@ -12,6 +12,7 @@ extends "../walk.gd"
 ##	obey [S]       do what the hints say and nothing else, until she stops at
 ##	               somebody's by herself or is home. S: no longer than that
 ##	hold S         hold W, look straight ahead, never let go. Ends where she stops
+##	nothing TEXT   the goal must not have this in it any more
 ##	told TEXT      the next hint must be this one
 ##	eyes DEG [DEG] look so far to the left and up, from the seat
 ##	board WHO      somebody is in the truck
@@ -39,6 +40,9 @@ func _do(command: String) -> void:
 				if _d().halted: break
 			_key(player.keys.forward,false)
 			await _wait(1.)
+		"nothing":
+			if rest in town.goal().to_lower(): fail("The goal still is \"%s\"" % town.goal())
+			return
 		"told":
 			var got: Array = town.place.hints()
 			if not rest in got: fail("The hints are %s, not %s" % [got,rest])

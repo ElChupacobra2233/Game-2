@@ -4,6 +4,7 @@ extends "res://town/place.gd"
 ## which roads the river has taken, where one can get out, who waits for a ride,
 ## and what is said on the way.
 
+const Keys := preload("res://controls.gd")
 const Drive := preload("res://town/ride/drive.gd")
 const Cab := preload("res://town/ride/cab.gd")
 const Roadside := preload("res://town/ride/roadside.gd")
@@ -81,6 +82,7 @@ var _stir := 24.		# Until somebody moves under the blanket
 var _meeting := ""
 var _pressed := false
 var _dead := false		# No bottle, no engine
+var _held := 0.			# Seconds with the foot down
 var _asked := 0.		# Seconds at a crossing without a choice
 var _drowned := -1.	# Seconds since the water got into the engine
 var _home := false		# Turned into the lot: the rest is black
@@ -146,6 +148,9 @@ func steer(forward: float, side_: float, dt: float) -> void:
 	if _home: forward = 0.
 	if _drowned<0. and low() and near=="exchange" and drive.road=="poles" and not drive.corner and absf(drive.where()-STOPS.exchange[1])<DROWN: _drown()
 	if _drowned>=0.: forward = 0.
+	if forward>0. and drive.speed>.5 and not said.has("pedal"):
+		_held += dt
+		if _held>=3.: said.pedal = true
 	drive.lead = ""
 	if _first():
 		# The first time she rolls to the way out by herself and blinks where it goes. The
@@ -357,8 +362,10 @@ func waiting() -> Array:
 func goal() -> String:
 	if _meeting or _drowned>=0.: return ""
 	if _first() and near in waiting() and _still>.5: return "Get out. The door is on your left."
-	if _first() and _driven>=ROLLS and _still>4.:
-		return "Hold %s and she drives. Look where you want to turn." % ("the left stick forward" if Input.get_connected_joypads() else OS.get_keycode_string(player.keys.forward))
+	# Until she has driven for three seconds, and never again in this night.
+	if _first() and not said.has("pedal"):
+		var pad: bool = player.device in Input.get_connected_joypads()
+		return "Drive. Hold %s. The road steers. Let go and she stops." % ("the left stick forward" if pad else Keys.name_of(player.keys.forward))
 	if waits("sol") and _came=="motel": return "Stop for the man under the lamp."
 	# Whoever stands at a crossing and holds on needs to know why nothing moves.
 	return "Look left or right, and drive on." if _asked>2. else ""

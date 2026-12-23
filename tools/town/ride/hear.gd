@@ -55,6 +55,8 @@ func _listen() -> void:
 	var strokes := 0
 	var tops := 0
 	var home := false
+	var loaded := false
+	var after := 0.
 	var rest := 0.
 	while _heard_so_far()<260.:
 		await process_frame
@@ -73,6 +75,16 @@ func _listen() -> void:
 			she.note("does","there:ride")
 			town.go("school>ride")
 			continue
+		if not loaded and _heard_so_far()>30.:
+			loaded = true
+			town.restore(town.dump().duplicate(true))
+			ear.there.pipe._strokes.clear()
+			strokes = 0; tops = 0
+			she.note("does","load")
+			after = _heard_so_far()
+		if loaded and after>0. and _heard_so_far()>after+3.:
+			after = 0.
+			print("beat after a load: %s, strokes %s" % ["ok" if ear.there.pipe._strokes.size()==3 else "MISSING",ear.there.pipe._strokes])
 		var place = town.place
 		if place.cab.strokes!=strokes: strokes = place.cab.strokes; she.note("wiper","down")
 		if place.cab.tops!=tops: tops = place.cab.tops; she.note("wiper","top")
