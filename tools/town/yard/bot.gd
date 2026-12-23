@@ -69,3 +69,13 @@ func answer(line: String):
 		if night.ringing==line or g.town.away(): break
 		await secs(.1)
 	await super(line)
+
+## The clock runs to the morning, somebody walks away: that takes as long as it takes.
+func at_the_door(what: String):
+	var ending := OS.get_environment("ENDING") if OS.get_environment("ENDING")!="" else "shut"
+	if what in ["_knock","_opened","_in_the_wall"]: return await super(what)
+	var here := "%s:%s" % [night.state.list,night.state.step]
+	for i in 600:
+		if night.ending!="" or here!="%s:%s" % [night.state.list,night.state.step]: return
+		await secs(.1)
+	fail("%s lasts longer than a minute (%s)" % [what,ending])
