@@ -671,22 +671,31 @@ func frame(dt: float) -> void:
 		_nudge()
 
 
+## True if every ray of the picture goes north (-1) or south (1).
+func _faces(way: float) -> bool:
+	var size: Vector2 = player.camera.get_viewport().get_visible_rect().size
+	for corner in [Vector2.ZERO,Vector2(size.x,0),Vector2(0,size.y),size]:
+		var ray: Vector3 = global_basis.inverse()*player.camera.project_ray_normal(corner)
+		if ray.z*way<.03: return false
+	return true
+
+
 ## What is behind walls is not drawn: the truck from indoors, the rooms from the road.
 func _sort(at: Vector3) -> void:
 	var indoors := at.z<.1 and at.z>-7.95 and at.x>-3. and at.x<1.9
 	_truck.visible = not indoors and (at.z>-7.9 or at.x>2.7)
 	# Yard and trees show indoors only through the window whose curtain is drawn.
-	var yard: bool = not indoors or did.get("curtain",false) and at.y<1.5 and at.z>-5.5
+	var yard: bool = not indoors or did.get("curtain",false) and at.y<1.5 and at.z>-5.5 and not _faces(-1.)
 	for each in _skin: each.visible = not indoors
 	var drawn: bool = did.get("curtain",false)
-	for each in _front: each.visible = not indoors or drawn
+	for each in _front: each.visible = yard
 	_boots.visible = (drawn or at.z>-5.5 or did.get("boots_gone",false)) and not did.get("left",false)
 	_door.visible = _set.get_node("stair").visible and at.x<-1.
 	if _far.size() and _far[0].visible!=yard:
 		for each in _far: each.visible = yard
 	var near := at.z<-7.9 and at.x<4.2
 	var up := at.y>UPPER-.6
-	for pair in [["kitchen",indoors or near],["parlor",(indoors or near) and not up],["stair",indoors and (at.x<.9 or at.z>-4.2)]]:
+	for pair in [["kitchen",(indoors or near) and not (at.z>-3.8 and _faces(1.))],["parlor",(indoors or near) and not up],["stair",indoors and (at.x<.9 or at.z>-4.2)]]:
 		if _set.get_node(pair[0]).visible!=pair[1]:
 			_set.get_node(pair[0]).visible = pair[1]
 			_set.get_node(pair[0]+"_trim").visible = pair[1]
