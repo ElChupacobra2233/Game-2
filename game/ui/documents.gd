@@ -896,20 +896,20 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	var copy := button(self,"review|duty","Duty form",Rect2(199,622,106,31),box,17,true)
 	journal_time = label(self,"DISPATCH   /   "+time,Rect2(330,622,250,31),16,CREAM if plain else PALE,MONO,HORIZONTAL_ALIGNMENT_CENTER)
 	journal_toggle = button(self,"listen_log","Voices",Rect2(668,622,104,31),box,17,true)
-	var smaller := button(self,"notes_smaller","A−",Rect2(812,622,50,31),box,18,true)
+	button(self,"notes_smaller","A−",Rect2(812,622,50,31),box,18,true)
 	journal_point=label(self,str(journal_size),Rect2(864,622,40,31),16,CREAM if plain else PALE,MONO,HORIZONTAL_ALIGNMENT_CENTER)
-	var larger := button(self,"notes_larger","A+",Rect2(906,622,50,31),box,18,true)
-	# A direct path across the fold keeps arrow and D-pad navigation
-	# clear of the text editor when reading the filed copy.
-	journal_toggle.focus_neighbor_left=journal_toggle.get_path_to(copy)
-	copy.focus_neighbor_right=copy.get_path_to(journal_toggle)
+	button(self,"notes_larger","A+",Rect2(906,622,50,31),box,18,true)
+	var upper := actions.slice(actions.find(journal_write))
 	_references(reference.slice(0,9),box)
+	var lower := actions.slice(actions.find(upper.back())+1)
 	first = button(self,"close","Close log",Rect2(1059,622,106,31),box,17,true)
-	# The papers in the row below are nearer than the next words in this one.
-	var along := [journal_toggle,smaller,larger,first]
-	for i in along.size()-1:
-		along[i].focus_neighbor_right = along[i].get_path_to(along[i+1])
-		along[i+1].focus_neighbor_left = along[i+1].get_path_to(along[i])
+	# The two rows lie so close together that the nearest button to the side
+	# can be one in the other row. Left and right stay in their own, and cross
+	# the fold clear of the text editor.
+	for row in [upper+[first],lower]:
+		for i in row.size()-1:
+			row[i].focus_neighbor_right=row[i].get_path_to(row[i+1])
+			row[i+1].focus_neighbor_left=row[i+1].get_path_to(row[i])
 	if ink:
 		for l:Label in [journal_time,journal_point]: shadow(l)
 	_set_type()
