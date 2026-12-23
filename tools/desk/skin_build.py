@@ -233,10 +233,12 @@ def pressing(p):
 	rise = .42*bell((s-77.4)/6.4)*(bell((a-.70)/.50)+.62*bell(a/.36)+.62*bell((a-1.52)/.42))
 	rise -= bell((s-62.)/8.5)*(.60*back+.95*side+.35*front)
 	rise += .80*bell((s-91.)/5.6)*front+.60*bell((s-68.)/5.)*front
+	# Pressed flesh wells up beside the nail and behind its root.
+	rise += .55*bell((a-1.26)/.20)*ramp(91., 95., s)*ramp(107., 102., s)+.30*bell((s-90.6)/1.3)*ramp(1.35, .9, a)
 	# The folds run together towards the axis of the joint.
-	near = ramp(1.25, 2.05, a)
+	near = ramp(1.2, 1.9, a)
 	fan = .42+.58*front
-	for at, deep, wide in ((0., 1.0, 1.9), (-5.2, .34, 1.7), (4.6, .28, 1.7)):
+	for at, deep, wide in ((0., 1.5, 1.75), (-4.9, .55, 1.5), (4.4, .45, 1.5)):
 		rise -= deep*near*bell((s-79.1-at*fan)/wide)
 	rise -= .9*ramp(1.5, 2.2, a)*bell((s-47.5)/2.6)
 	way = unit(y[m, None]*d.d+z[m, None]*d.b)

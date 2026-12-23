@@ -152,8 +152,9 @@ func advance(delta: float, axes: Basis, center: Vector3, keys: Array[MeshInstanc
 	var base := axes*wrist_turn*Basis(Vector3.RIGHT,Vector3.BACK,Vector3.DOWN)*_orientation
 	var pos:Vector3 = _contact-axes*PADS[target]
 	_low = lerpf(_from,float(target==WHEEL),down)
-	# Off the collar it goes straight back, the fingers are still round it.
-	var idle := center+axes*(Vector3(.088,.034,.34) if target==WHEEL else Vector3(.256,.134,.318))
+	# Off the collar it goes straight back, the fingers are still round it, and
+	# high enough that they pass over the edge of the keyboard.
+	var idle := center+axes*(Vector3(.088,.041,.34) if target==WHEEL else Vector3(.256,.134,.318))
 	if not visible:
 		_start = idle
 		_start_basis = base
