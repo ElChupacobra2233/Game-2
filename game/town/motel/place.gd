@@ -69,6 +69,8 @@ var _leaf: Node3D
 var _leaf_shut: StaticBody3D
 var _ora: Node3D
 var _ora_stop: StaticBody3D
+var _bottle_stop: StaticBody3D
+var _leaf_hold: Area3D
 var _chain: Node3D
 var _chain_stop: StaticBody3D
 var _bell := -1
@@ -215,6 +217,7 @@ func _walkway() -> void:
 	wood.mesh = shape
 	wood.material_override = _paint("7d6a4e",.9)
 	if not _thing("walkway","plank",_board): _board.add_child(wood)
+	else: wood.free()
 	_soft(_board,Vector3(0.,.03,0.),Vector3(.46,.12,1.9),"plank")
 	named("plank","Loose plank")
 	# Before its hour, and without a bottle, a chain hangs across.
@@ -227,6 +230,7 @@ func _walkway() -> void:
 	links.material_override = _paint("6d6a60",.5)
 	links.position = Vector3(0.,.8,NEAR)
 	if not _thing("walkway","chain",_chain): _chain.add_child(links)
+	else: links.free()
 	_chain_stop = _hit(self,Vector3(0.,1.,NEAR+.05),Vector3(WIDE,2.,.12),"chain")
 	named("chain","Chain")
 
@@ -308,6 +312,7 @@ func _keys() -> void:
 			var digit := _label(str(n),Vector3.ZERO,.0007)
 			digit.reparent(tag,false)
 			digit.position = Vector3(0.,0.,.006)
+		else: fob.free()
 		var id_ := "key%d" % n
 		_soft(tag,Vector3.ZERO,Vector3(.12,.16,.06),id_)
 		named(id_,"Key, %d" % n)
@@ -323,9 +328,9 @@ func _door_six() -> void:
 	wood.material_override = _paint("47604f",.6)
 	wood.position = Vector3(-.44,LEAF.y*.5,0.)
 	if not _thing("court","leaf",_leaf): _leaf.add_child(wood)
+	else: wood.free()
 	_leaf_shut = _hit(self,DOOR6+Vector3(0.,1.02,-.06),Vector3(.9,2.03,.08),"door6")
-	var held := _soft(_leaf,Vector3(-.7,1.,0.),Vector3(.36,.5,.2),"door6")
-	held.name = "Leaf"
+	_leaf_hold = _soft(_leaf,Vector3(-.7,1.,0.),Vector3(.36,.5,.2),"door6")
 	six = load(SIX if ResourceLoader.exists(SIX) else "res://town/motel/six_plain.gd").new()
 	if six is Node: add_child(six)
 	six.build(self,Transform3D(Basis.IDENTITY,DOOR6))
@@ -361,8 +366,7 @@ func _bottle_made() -> void:
 	neck.material_override = _paint("a08a4e",.4)
 	neck.visible = not done
 	_bottle.add_child(neck)
-	var stop_ := _hit(_bottle,Vector3(0.,.44,0.),Vector3(.18,.88,.18),"bottle")
-	stop_.name = "Bottle"
+	_bottle_stop = _hit(_bottle,Vector3(0.,.44,0.),Vector3(.18,.88,.18),"bottle")
 	named("bottle","Oxygen bottle")
 
 func _lights() -> void:
@@ -437,7 +441,7 @@ func _show() -> void:
 	_chain.visible = shut
 	_block(_chain_stop,shut)
 	_bottle.visible = not _s.carry and _s.at!=Vector3.INF
-	_block(_bottle.get_node("Bottle"),_bottle.visible)
+	_block(_bottle_stop,_bottle.visible)
 	if _s.at!=Vector3.INF:
 		_bottle.position = _s.at
 		_bottle.rotation.y = _s.turn
@@ -477,7 +481,7 @@ func _block(body: CollisionObject3D, on: bool) -> void:
 
 func _swing(open_: bool, at_once := false) -> void:
 	_block(_leaf_shut,not open_)
-	_block(_leaf.get_node("Leaf"),open_ and _s.stage not in ["stands","gone"])
+	_block(_leaf_hold,open_ and _s.stage not in ["stands","gone"])
 	level(_open_rain,0. if open_ else -80.)
 	var to := -1.78 if open_ else 0.
 	if at_once: _leaf.rotation.y = to
