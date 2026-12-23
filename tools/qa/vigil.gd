@@ -471,6 +471,47 @@ func nobody() -> void:
 	step(2.)
 	check(strikes.is_empty() and game.director.vigil.phantom==INF,"The terminal jumps over it")
 
+func in_the_window() -> void:
+	# Somebody comes to the pane behind her, and only the window shows it. That
+	# goes by the time she has looked at it. The clock has slowed down before.
+	# The second time a moment that never was is on its way as well.
+	for power in [true,false]:
+		var label:String = "by lamplight" if power else "by battery"
+		var left := 24. if power else 28.
+		open("quiet",2060.)
+		var director = game.director
+		director.memory.visitor = true
+		if power: director.memory.vigil.append(1)
+		if not power: game.shift.act("breaker")
+		step(1.)
+		settle()
+		director.outlook = director.PATIENCE-(left/director.LAMPLIT if power else left)
+		var began := INF
+		var top := 0.
+		var other := false
+		for i in roundi(60./DT):
+			frame()
+			# As late as it can be, so that the clock is still running then.
+			if director.vigil.phantom<INF:
+				other = true
+				director.vigil.phantom = Vigil.LATEST
+			top = maxf(top,rate)
+			if not usually(): began = INF
+			elif began==INF: began = clock
+			if director.stood>=0.: break
+		check(director.stood>=0. and top>14.,"The night runs until somebody comes "+label)
+		check(clock-began>Vigil.CLEAR-.1,"The clock keeps still for %.1f s before it, %s" % [clock-began,label])
+		check(other!=power and director.vigil.phantom==INF,"Nothing else is due meanwhile, "+label)
+		began = clock
+		var still := true
+		while director.stood>=0.:
+			frame()
+			still = still and usually()
+		check(still and director.memory.has("behind"),"And for as long as somebody stands there, "+label)
+		step(Vigil.LINGER-.1)
+		check(usually(),"It stays a little longer")
+		check(until(func(): return rate>8.,30.),"And the night goes on "+label)
+
 func the_stamp() -> void:
 	# The payroll clock only waits while she sits still. Otherwise it prints
 	# after nine seconds as it always did.
@@ -660,7 +701,7 @@ func run() -> void:
 	game.station.punch_impact.connect(func(): strikes.append(game.shift.time))
 	evening()
 	var scenes := {"the_run":the_run,"touches":touches,"hold_offs":hold_offs,"switched_off":switched_off,"the_key":the_key,"older":older,
-		"the_room":the_room,"mari":mari,"nobody":nobody,"the_stamp":the_stamp,"stand_in":stand_in}
+		"the_room":the_room,"mari":mari,"nobody":nobody,"in_the_window":in_the_window,"the_stamp":the_stamp,"stand_in":stand_in}
 	if ResourceLoader.exists(CAMPAIGN) and ResourceLoader.exists(FIXTURE) and game._campaign_ready(): scenes.longer_nights = longer_nights
 	var only := OS.get_cmdline_user_args()
 	for id in scenes:

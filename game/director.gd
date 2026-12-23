@@ -114,6 +114,19 @@ func next_moment(shift)->float:
 func undisturbed(shift)->bool:
 	return next_moment(shift)-shift.time>CLEAR
 
+## The same for whoever sits still before the window at the desk, where
+## somebody may be about to stand behind her. That goes by her own time and
+## not by the clock on the wall, so the clock is told how far it still gets:
+## it has slowed down when eight seconds are left, on its usual curve. As long
+## as somebody stands there it does not run.
+func next_in_sight(shift)->float:
+	var next:=next_moment(shift)
+	if stood>=0.: return shift.time
+	if gazing<=0.: return next
+	var left:=maxf(0.,maxf(SETTLED-gazing,(PATIENCE-outlook)*(LAMPLIT if shift.power else 1.)))
+	var ahead:=left-vigil.CLEAR
+	return minf(next,shift.time+vigil.CLEAR+(vigil.EASE*exp(ahead/vigil.EASE) if ahead>0. else ahead))
+
 func record_gesture(shift,id:String)->void:
 	reprise.record(shift,id)
 
@@ -242,7 +255,10 @@ func glimpse(dt:float,shift,camera:Camera3D,modal:="",hushed:=false) -> void:
 	gazing=gazing+dt if shown and empty and peace and not met else 0.
 	if gazing<=0.: return
 	outlook+=dt/(LAMPLIT if shift.power else 1.)
-	if outlook>=PATIENCE and gazing>=SETTLED and undisturbed(shift): stood=0.
+	if outlook>=PATIENCE and gazing>=SETTLED and undisturbed(shift):
+		stood=0.
+		# Two things at once would be one too many. The other is told another time.
+		vigil.phantom=INF
 
 ## The dark glass of the tie-line board holds the open doorway behind whoever
 ## works there. Once, late in the longer night and never before her third time at

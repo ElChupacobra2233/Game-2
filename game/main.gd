@@ -2482,7 +2482,7 @@ func _hurry(resting:bool,usual:float) -> Dictionary:
 	var at_desk:bool = player.position.z<3.84 and absf(wrapf(player.rotation.y,-PI,PI))<=1.2
 	var why := {} if full_shift else director.last.haste(shift,at_desk)
 	if not why.is_empty() or not at_desk or modal!="" or items.receiver!="" or not resting or not _uneventful(): return why
-	return director.vigil.haste(shift,director.next_moment(shift),usual,haste)
+	return director.vigil.haste(shift,director.next_in_sight(shift),usual,haste)
 
 ## Whatever she reads or holds keeps the clock at its own speed. After the last
 ## call the red line is only open air at her ear, and the window, the lens and

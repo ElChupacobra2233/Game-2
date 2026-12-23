@@ -102,7 +102,7 @@ verify wired_walk --fixed-fps 60 -s ../tools/station/threshold_play.gd
 verify wired_pad --fixed-fps 60 -s ../tools/station/threshold_play.gd -- --pad --size=1280x800
 verify last_nine --fixed-fps 60 -s ../tools/qa/last_nine.gd
 verify sitting_still --fixed-fps 60 -s ../tools/qa/vigil.gd -- the_run touches hold_offs switched_off the_key older stand_in
-verify slowed_down --fixed-fps 60 -s ../tools/qa/vigil.gd -- the_room mari nobody the_stamp longer_nights
+verify slowed_down --fixed-fps 60 -s ../tools/qa/vigil.gd -- the_room mari nobody in_the_window the_stamp longer_nights
 verify empty_desk --fixed-fps 60 -s ../tools/qa/stand_in.gd -- a_long_quiet her_eyes_on_it she_keeps_watch a_whole_shift_of_it out_of_order kept other_chapters
 verify work_goes_on --fixed-fps 60 -s ../tools/qa/stand_in.gd -- one_more_call in_the_chair at_work clear_of_calls after_fitch before_and_after
 verify idle_short --fixed-fps 60 -s ../tools/qa/idle_nights.gd -- short
