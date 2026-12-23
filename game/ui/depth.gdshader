@@ -27,14 +27,15 @@ void fragment() {
 	// the same places, so the seven close up into a ring.
 	vec2 pixel = FRAGCOORD.xy+5.588*mod(floor(TIME*24.),64.)*step(.0001,film);
 	float turn = fract(52.9829189*fract(dot(pixel,vec2(.06711056,.00583715))));
-	vec3 sum = brought(SCREEN_UV,3.7);
+	float finer = max(0.,-log2(texel.y*1080.));	// The disc has more pixels in a taller window.
+	vec3 sum = brought(SCREEN_UV,3.7+finer);
 	for (int i=0;i<3;i++) {
 		float a = 2.0944*(float(i)+turn);
-		sum += brought(SCREEN_UV+vec2(cos(a),sin(a))*.45*reach,3.7);
+		sum += brought(SCREEN_UV+vec2(cos(a),sin(a))*.45*reach,3.7+finer);
 	}
 	for (int i=0;i<7;i++) {
 		float a = .8976*(float(i)+turn);
-		sum += brought(SCREEN_UV+vec2(cos(a),sin(a))*.87*reach,3.2);
+		sum += brought(SCREEN_UV+vec2(cos(a),sin(a))*.87*reach,3.2+finer);
 	}
 	// Averaged as light. What is dark comes up with the longer exposure, what is
 	// bright runs into the shoulder of the film.

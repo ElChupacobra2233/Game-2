@@ -71,6 +71,7 @@ var typed := Struck.new()
 var stamp := Struck.new()
 var view:SubViewport
 var ground:Control
+var blur:ColorRect
 var _face:FontFile
 var _dice := RandomNumberGenerator.new()
 var film := 0.	# Grain, see film.gdshaderinc.
@@ -251,7 +252,7 @@ func look_down(game) -> void:
 	taken.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
 	add_child(taken)
 	move_child(taken,1)
-	var blur := ColorRect.new()
+	blur = ColorRect.new()
 	blur.material = ShaderMaterial.new()
 	blur.material.shader = DEPTH
 	blur.material.set_shader_parameter("page",_corners(PLACE))
@@ -272,6 +273,10 @@ func _draw_ground() -> void:
 	var wide := Vector2(960,540)*maxf(window.x/960.,window.y/540.)
 	ground.draw_set_transform_matrix(ground.get_global_transform().affine_inverse())
 	ground.draw_texture_rect(view.get_texture(),Rect2((window-wide)*.5,wide),false)
+	var at := get_global_transform()
+	blur.material.set_shader_parameter("origin",at.origin)
+	blur.material.set_shader_parameter("size",at.x.x)
+	blur.material.set_shader_parameter("frame",window)
 
 func _lay(node:Control,box:Rect2,on:Control=self) -> void:
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
