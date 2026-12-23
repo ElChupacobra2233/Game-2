@@ -322,7 +322,7 @@ func goal() -> String:
 	if night.has("kit_gate"): return "Look under the third pot."
 	return "Do what you heard yourself do. The gate first."
 
-func hints() -> Array: return [] if night.has("kit_done") else ["kitchen_1","kitchen_2","kitchen_3"]
+func hints() -> Array: return [] if night.has("kit_done") else ["kitchen_1","kitchen_2"]
 
 # Every frame. -------------------------------------------------------------------
 
@@ -342,7 +342,7 @@ func frame(dt: float) -> void:
 			night.clack(1)
 	river.run(dt)
 	_hear(dt)
-	_idle += dt
+	_point(dt)
 	_watch_the_chair(dt)
 	var feet := here()
 	if feet.z<-5.2 and _looks_at(CAR,.80): _near_the_car()
@@ -367,6 +367,16 @@ func _hear(dt: float) -> void:
 	level(_parts.sound_flame,lerpf(-60.,-9.,sqrt(_flame)))
 
 func _burns() -> bool: return night.has("kit_stove") and _catching<0. and not night.has("kit_home")
+
+## Whoever stands still for a minute hears where the next thing is.
+func _point(dt: float) -> void:
+	if not _hour(): return
+	_idle += dt
+	if _idle<60.: return
+	_idle = 15.
+	if not night.has("kit_gate"): play("gate_shut",GATE+Vector3.UP*.7,-8.)
+	elif not night.has("kit_key"): play("pot_down",Vector3(POT_X,DECK+.1,POTS[2]),-7.)
+	elif not night.has("kit_exchange_key") and night.has("kit_stove"): play("key_up",TABLE+Vector3(.31,.8,-.16),-12.)
 
 func _looks_at(p: Vector3, share: float) -> bool:
 	var way: Vector3 = to_global(p)-player.camera.global_position
