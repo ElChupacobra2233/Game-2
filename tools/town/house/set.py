@@ -34,9 +34,10 @@ for name, what in {
     "paper_kitchen": laid("wallpaper", (1.06, 1.06), worn="b7ab92"),
     "paper_parlor": laid("wallpaper", (1.06, 1.06), tint=(.70, .80, .74), worn="b7ab92"),
     "paint": laid("woodpaint", (.60, 2.40), tint=(.98, .98, .94), by="uv", worn="9a7a52"),
-    "drape": laid("curtain", (.60, .60), tint=(1.25, 1.25, 1.12), by="uv", thin=.05, sheen=.2, worn="5a4c3a"),
+    # The sheets of the kit are red. Here only the line and the exit may be: faded olive and gray-brown.
+    "drape": laid("curtain", (.60, .60), tint=(1.11, 1.31, 1.71), by="uv", thin=.05, sheen=.2, worn="5a4c3a"),
     "cafe": laid("bedlinen", (.60, .60), tint=(.92, .88, .76), by="uv", thin=.2, sheen=.15, worn="b9b1a0"),
-    "rug": laid("carpet", (.90, .90), tint=(1.7, 1.7, 1.6), worn="6b5a40", sheen=.25),
+    "rug": laid("carpet", (.90, .90), tint=(1.22, 1.63, 2.19), worn="6b5a40", sheen=.25),
     "brocade": laid("upholstery", (.40, .40), tint=(1.5, 1.6, 1.5), by="uv", sheen=.3, worn="6b5a40"),
     "plastic": glass((.93, .95, .92), .17, .085), "clear_glass": glass((.93, .97, .95), .05, .02), "green_glass": glass((.52, .72, .54), .08, .16),
     "amber": glass((.92, .55, .20), .10, .16), "dark_water": glass((.72, .74, .72), .03, .02), "net": glass((.30, .31, .30), .6, .30),
