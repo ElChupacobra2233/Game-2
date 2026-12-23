@@ -692,7 +692,7 @@ func _incident_log() -> void:
     _round_trip(s,"partial exchange")
     var unbriefed:Dictionary=s.dump()
     s.act("breaker")
-    _check("breaker off" in s.objective and "Exchange tape" in s.objective and "154.3" in s.objective,"battery replay or live help before switching advice")
+    _check("Main breaker off" in s.objective and "Exchange tape" in s.objective and "154.3" in s.objective,"battery replay or live help before switching advice")
     _check("Keep" not in s.objective and "replay:relay" in s.options("crt"),"safety still actionable without preempting Tess")
     _round_trip(s,"breaker before feed advice")
     _run(s,["replay:relay","heard:relay_dark_0"])

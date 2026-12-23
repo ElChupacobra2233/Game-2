@@ -96,7 +96,7 @@ static func next_step(s,id: String) -> String:
         "ward":
             if not timely(s,id,"stairs"):
                 if s.state.panel.gate==0:
-                    return "Drain set. Restore mains power at the hall breaker."
+                    return "Drain set. Restore mains power at the main breaker."
                 return "No time for the stairs. Ask June about the hospital drain."
         "masons":
             if order=="hold":
@@ -136,7 +136,7 @@ static func next_step(s,id: String) -> String:
             if order=="deny":
                 return "Order rejected. Set the spillway to HOLD by "+s._clock(s._deadline(id),true)+"."
             if order=="brake":
-                return "June needs mains power for the brake. Reset the hall breaker."
+                return "June needs mains power for the brake. Reset the main breaker."
             if replies==1:
                 return "Ask the other caller on 4820 or compare June’s handover at the CRT."
             if s._seen("order:return:dress") or s._seen("order:return:slicker"):

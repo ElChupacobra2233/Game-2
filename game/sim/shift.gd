@@ -998,7 +998,7 @@ func _objective() -> String:
         return "Send a unit or cut power by 00:27:30." if feed else "Send a crew or check with Fire 2 on 154.3."
     if _active("relay") and not state.power and not _relay_arrives():
         if not _seen("relay_feed"):
-            return "Hall breaker off. Check the Exchange tape or call Fire 2 on 154.3."
+            return "Main breaker off. Check the Exchange tape or call Fire 2 on 154.3."
         return "Keep the breaker off until 00:27:30. Check the CRT."
     if not _seen("compare") and state.records.keys().any(func(id): return is_revised(id) and not RingBack.expected(self,id)):
         return "The tape has changed. Compare it at the CRT."

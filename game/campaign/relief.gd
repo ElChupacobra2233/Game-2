@@ -83,7 +83,7 @@ static func dispatch_hint(s) -> String:
     var late: bool = s.time>=s.FINISH-30.0
     if not s._solved("last"):
         if _county(s) and not s.state.power:
-            return "The county pair is connected. Restore power at the hall breaker."
+            return "The county pair is connected. Restore power at the main breaker."
         if late:
             return "Last stamp at 03:32. Check the circuit instructions on Relief."
         if _reverse(s) and s._evidence()<2:
