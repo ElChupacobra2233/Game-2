@@ -1,0 +1,6 @@
+# Before its hour, and without the bottle.
+expect goal chained
+use chain!
+wall 0,17
+go 0,29.2
+expect place ride

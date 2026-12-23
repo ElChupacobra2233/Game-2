@@ -1,0 +1,15 @@
+# Everywhere the player gets to once the plank lies and door six is open.
+# "gap", "chain" and "plank" are out of the way by then and are reported.
+go 0,12
+torch on
+go -.1,4.7
+use plank
+go 0,-2.05
+use gap
+go 0,-24
+go 1.86,-33.1
+use key9
+use key9
+go 6.6,-33.2
+use door6
+survey

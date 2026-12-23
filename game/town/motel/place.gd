@@ -1,20 +1,925 @@
-extends "res://town/blank/stand_in.gd"
-## Stands in for the walkway and the Pine Rest until it is built. Replace this file.
+extends "res://town/place.gd"
+## The walkway behind Fire 2, the black river, and the court of the Pine Rest.
+##
+##	   z -34  | 1 | 2 | 3 | 4 | ice, keys | 5 | 6 | 7 | 8 |  stair    under the gallery
+##	                       court                fir
+##	   z -19  ------------------ landing --------------------
+##	   z  -3                     | gap |
+##	   z   5                     | the board that rocks |
+##	   z  19  ------------------ landing --------------------
+##	   z  29            truck                      Fire 2
+##
+## Everything that has to survive a save stands in _s. Timers do not: whatever
+## was going on starts its last step again.
 
-func tasks() -> Array:
-	return [
-		{"called":"motel_called","done":"motel_done","there":"catwalk_there","person":"ora","steps":[
-			{"id":"plank","name":"Loose plank","goal":"Get the bottle over the gap.","hints":["catwalk_1","catwalk_2","catwalk_3"]},
-			{"id":"key9","name":"Key with a nine","goal":"Find the key to room six.","hints":["court_1","court_2","court_3"]},
-			{"id":"old_valve","name":"Old valve","goal":"Change the oxygen bottle.","hints":["six_1","six_2","six_3"]},
-			{"id":"new_valve","name":"New valve","goal":"Open the new bottle.","hints":["six_1","six_2","six_3"]},
-			{"id":"phone6","name":"Room telephone","goal":"Answer the telephone.","say":"six_phone"},
-			{"id":"ladder","name":"Ladder","goal":"Hold the ladder for Ora.","say":"six_empty"}]}
-	]
+const OpenAir := preload("res://town/open_air.gd")
+const SIX := "res://town/motel/room_six.gd"
 
-func ways_out() -> Dictionary:
-	return {
-		"motel>ride":"The truck"
-	}
+const NEAR := 19.			# Where the walkway begins, and with minus where it ends.
+const WIDE := 1.1
+const LOOSE := 5.5			# The middle of the board that rocks.
+const GAP := Vector2(-2.6,-3.55)	# From, to.
+const RIVER := -1.15
+const FACE := -34.			# The front of the motel.
+const PITCH := 3.6
+const DOORS := [-13.8,-10.2,-6.6,-3.,3.,6.6,10.2,13.8]
+const DOOR6 := Vector3(6.6,0.,FACE)
+const LEAF := Vector3(.88,2.03,.045)
+const UPPER := 2.85			# Floor of the gallery.
+const STAIR := Vector3(16.6,0.,-33.2)
+const BOARD := Vector3(1.86,1.45,FACE+.03)
+const HOOKS := [3,1,8,5,9,4,2,7]	# As the guests have hung them. The nine is a six.
+const FIR := Vector3(6.9,2.5,-21.6)
+const ARMS := Vector3(0.,-.35,-.42)
+const SIX_STEPS := 4.5		# Metres.
+const TRAIL := 2.4			# How far behind the player she walks.
+const ANSWERS := {"six_a":"I'm here with him.","six_b":"He's asleep."}
 
-func shut() -> String: return "The walkway is chained off."
+var air := OpenAir.new()
+var six
+var _s := {
+	"carry":false, "at":Vector3.INF, "turn":0.,	# The bottle: in the arms, or where it stands.
+	"plank":"loose",	# loose, held, laid
+	"moved":false,		# The bottle has been set down a second time.
+	"key":"nine",		# nine, turned, held, used
+	"open":false,		# Door six.
+	"work":0,			# 0 to 3, as in room_six.gd.
+	"beside":false,		# The new bottle stands next to the old one.
+	"stage":"",			# "", rings, asks, answer, coming, stands, gone, along, back, over
+	"ora":Vector3.INF, "ora_turn":0.,
+	"said":{},
+}
+var _bottle: Node3D
+var _board: Node3D
+var _gap_stop: StaticBody3D
+var _gap_floor: StaticBody3D
+var _gap_use: Area3D
+var _tags := {}
+var _leaf: Node3D
+var _leaf_shut: StaticBody3D
+var _ora: Node3D
+var _ora_stop: StaticBody3D
+var _chain: Node3D
+var _chain_stop: StaticBody3D
+var _hand: SpotLight3D	# Her light, as long as nothing else puts the lamp there.
+var _bell := -1
+var _hiss := -1
+var _open_rain := -1
+var _t := 0.			# Seconds in this step of what is going on.
+var _step := 0
+var _idle := 0.
+var _seen := 0.
+var _away := 0.
+var _hush := 0.
+var _trail: Array[Vector3] = []
+var _walked := 0.
+var _echo: Array = []	# Footsteps that are still to come: [seconds, sound, gain]
+var _was_z := 0.
+var _clock := 0.
+var _breath := .3
+var _held := false		# She holds the light.
+
+func build() -> void:
+	_palette()
+	add_child(air)
+	air.build(self)
+	_banks()
+	_walkway()
+	_fire_house()
+	_motel()
+	_keys()
+	_door_six()
+	_people()
+	_bottle_made()
+	_lights()
+	exit(self,Vector3(0.,1.1,29.4),Vector3(5.,2.2,.8),"motel>ride")
+	named("motel>ride","The truck")
+	loop("river",Vector3(0.,RIVER,0.),60.)
+	loop("rain")
+	loop("fir_hum",FIR,16.)
+	loop("ice_machine",Vector3(-.5,.8,FACE+.5),9.)
+	_hiss = loop("old_hiss",DOOR6+Vector3(.9,.9,-3.),6.)
+	_open_rain = loop("rain_door",DOOR6+Vector3.UP,8.,-80.)
+	dress(self)
+	_show()
+
+# What stands there. Gray first. ----------------------------------------------
+
+func _slab(p: Vector3, size: Vector3, colour: String, walked := "", rough := .85, stop := true) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var it := MeshInstance3D.new()
+	it.mesh = mesh
+	it.material_override = _paint(colour,rough)
+	add_child(it)
+	it.position = p
+	if stop:
+		var body := _hit(self,p,size)
+		if walked: surface(body,walked)
+	return it
+
+var _paints := {}
+func _paint(colour: String, rough := .85) -> ShaderMaterial:
+	var key := colour+str(rough)
+	if not _paints.has(key): _paints[key] = air.plain(Color(colour),{"rough":rough})
+	return _paints[key]
+
+func _banks() -> void:
+	for side: float in [1.,-1.]:
+		var near_ := NEAR*side
+		var deep := 14. if side>0. else 28.
+		var it := _slab(Vector3(0.,-.5,near_+side*deep*.5),Vector3(44.,1.,deep),"595850","asphalt")
+		air.rain_on(it.mesh,it.transform)
+		# The edge over the water, open where the walkway comes in.
+		for half: float in [-1.,1.]:
+			_slab(Vector3(half*(11.+WIDE*.25),.45,near_+side*.2),Vector3(22.-WIDE*.5,.08,.08),"6a6f6c","",.6,false)
+			_hit(self,Vector3(half*(11.+WIDE*.25),1.,near_+side*.2),Vector3(22.-WIDE*.5,2.,.3))
+	air.pond(Rect2(-90.,-NEAR-1.,180.,NEAR*2.+2.),RIVER,Vector2(1.5,.1),{"murk":5.})
+	# Nobody walks out of the sides of the picture.
+	for x: float in [-1.,1.]:
+		_hit(self,Vector3(x*18.6,1.5,-27.),Vector3(.3,3.,17.))
+		_hit(self,Vector3(x*17.2,1.5,FACE-.1),Vector3(3.4,3.,.2))
+		_hit(self,Vector3(x*(10. if x<0. else 4.6),1.5,25.),Vector3(.3,3.,13.))
+	_hit(self,Vector3(0.,1.5,30.6),Vector3(20.,3.,.3))
+	air.timber([Vector3(24.,0.,-50.),Vector3(-24.,0.,-50.)],16.)
+	air.timber([Vector3(-20.,0.,-48.),Vector3(-20.,0.,-22.)],14.)
+	air.timber([Vector3(22.,0.,-22.),Vector3(22.,0.,-48.)],14.)
+	air.timber([Vector3(-12.,0.,20.),Vector3(-12.,0.,40.)],14.)
+	air.timber([Vector3(-30.,0.,40.),Vector3(30.,0.,40.)],12.)
+
+func _walkway() -> void:
+	# The water pipe, and what is bolted on top of it.
+	var pipe := MeshInstance3D.new()
+	var tube := CylinderMesh.new()
+	tube.top_radius = .3
+	tube.bottom_radius = .3
+	tube.height = NEAR*2.+2.
+	pipe.mesh = tube
+	pipe.material_override = _paint("4c5350",.6)
+	add_child(pipe)
+	pipe.position = Vector3(0.,-.5,0.)
+	pipe.rotation.x = PI*.5
+	for each: Array in [[NEAR,GAP.x],[GAP.y,-NEAR]]:
+		var from: float = each[0]
+		var to: float = each[1]
+		var it := _slab(Vector3(0.,-.04,(from+to)*.5),Vector3(WIDE,.08,from-to),"4b4f4b","iron",.6)
+		air.rain_on(it.mesh,it.transform)
+	for x: float in [-1.,1.]:
+		_hit(self,Vector3(x*(WIDE*.5+.04),1.,0.),Vector3(.08,2.2,NEAR*2.))
+		for k in 13:
+			_slab(Vector3(x*WIDE*.5,.5,NEAR-1.-k*3.),Vector3(.05,1.05,.05),"5d625e","",.6,false)
+		for y: float in [.55,1.]: air.wire(Vector3(x*WIDE*.5,y,NEAR),Vector3(x*WIDE*.5,y,-NEAR),.02,.014)
+	# The gap. Its stop lets one foot over it.
+	_gap_stop = _hit(self,Vector3(0.,1.,(GAP.x+GAP.y)*.5-.02),Vector3(WIDE,2.,GAP.x-GAP.y-.12))
+	_gap_floor = surface(_hit(self,Vector3(0.,-.02,(GAP.x+GAP.y)*.5),Vector3(WIDE,.04,GAP.x-GAP.y+.1)),"wood")
+	_gap_use = _soft(self,Vector3(0.,.02,GAP.x+.1),Vector3(WIDE,.1,.5),"gap")
+	named("gap","Lay the plank over the gap")
+	_board = _at(self,Vector3.ZERO,0.,true)
+	var wood := MeshInstance3D.new()
+	var shape := BoxMesh.new()
+	shape.size = Vector3(.46,.045,1.9)
+	wood.mesh = shape
+	wood.material_override = _paint("7d6a4e",.9)
+	_board.add_child(wood)
+	_soft(_board,Vector3(0.,.03,0.),Vector3(.46,.12,1.9),"plank")
+	named("plank","Loose plank")
+	# Before its hour, and without a bottle, a chain hangs across.
+	_chain = Node3D.new()
+	add_child(_chain)
+	var links := MeshInstance3D.new()
+	var bar := BoxMesh.new()
+	bar.size = Vector3(WIDE,.04,.04)
+	links.mesh = bar
+	links.material_override = _paint("6d6a60",.5)
+	links.position = Vector3(0.,.8,NEAR)
+	_chain.add_child(links)
+	_chain_stop = _hit(self,Vector3(0.,1.,NEAR+.05),Vector3(WIDE,2.,.12),"chain")
+	named("chain","Chain")
+
+func _fire_house() -> void:
+	# Fire 2 has a door for its engine on both sides. Both are up.
+	_slab(Vector3(9.4,2.,20.8),Vector3(9.,4.,.25),"6e5a50")
+	_slab(Vector3(9.4,2.,32.),Vector3(9.,4.,.25),"6e5a50")
+	_slab(Vector3(13.8,2.,26.4),Vector3(.25,4.,11.),"6e5a50")
+	for z: float in [21.9,30.9]: _slab(Vector3(5.,2.,z),Vector3(.25,4.,2.2),"6e5a50")
+	_slab(Vector3(5.,3.85,26.4),Vector3(.25,.5,7.),"6e5a50")
+	_slab(Vector3(9.4,4.1,26.4),Vector3(9.4,.2,11.6),"3c3d3c")
+	air.roof(Vector3(9.4,4.2,26.4),Vector2(9.4,11.6))
+	_slab(Vector3(4.8,3.2,22.),Vector3(.12,.18,.12),"5a1a14","",.3,false)
+
+func _motel() -> void:
+	var left := DOORS[0]-PITCH*.5 as float
+	var right := DOORS[7]+PITCH*.5 as float
+	# Downstairs in pieces, with a hole for door six.
+	var from := left
+	for x: float in DOORS:
+		if absf(x-DOOR6.x)>.1: _slab(Vector3(x,1.02,FACE+.02),Vector3(.88,2.03,.05),"47604f","",.6,false)
+	for piece: Array in [[left,-1.2],[1.2,DOOR6.x-.45],[DOOR6.x+.45,right]]:
+		_slab(Vector3((piece[0]+piece[1])*.5,1.42,FACE-.1),Vector3(piece[1]-piece[0],2.85,.2),"8a8371")
+	_slab(Vector3(DOOR6.x,2.45,FACE-.1),Vector3(.9,.8,.2),"8a8371")
+	# The niche with the ice machine.
+	_slab(Vector3(0.,1.42,FACE-1.3),Vector3(2.4,2.85,.2),"77715f")
+	for x: float in [-1.3,1.3]: _slab(Vector3(x,1.42,FACE-.7),Vector3(.2,2.85,1.3),"77715f")
+	_slab(Vector3(-.45,.85,FACE-.75),Vector3(1.1,1.7,.8),"a8aca6","",.4)
+	surface(_hit(self,Vector3(0.,-.05,FACE-.7),Vector3(2.4,.1,1.4)),"asphalt")
+	# Upstairs, the gallery and its posts.
+	_slab(Vector3(0.,4.4,FACE-.1),Vector3(right-left,2.9,.2),"8a8371","",.85,false)
+	for x: float in DOORS: _slab(Vector3(x,UPPER+1.05,FACE+.02),Vector3(.88,2.03,.05),"47604f","",.6,false)
+	_slab(Vector3(.6,UPPER-.08,FACE+.75),Vector3(right-left+3.2,.16,1.5),"6c6a62","",.8,false)
+	_slab(Vector3(.6,5.95,FACE-1.),Vector3(right-left+3.2,.2,6.),"33363a","",.8,false)
+	air.roof(Vector3(.6,UPPER,FACE+.6),Vector2(right-left+3.2,1.9))
+	air.roof(Vector3(.6,6.,FACE-3.),Vector2(right-left+3.2,8.))
+	for x: float in [-15.55,-12.,-8.4,-4.8,-1.2,1.2,4.8,8.4,12.,15.55]: _slab(Vector3(x,UPPER*.5,FACE+1.42),Vector3(.09,UPPER,.09),"5c605c")
+	_slab(Vector3(.6,UPPER+.95,FACE+1.45),Vector3(right-left+3.2,.05,.05),"5c605c","",.6,false)
+	for x: float in DOORS:
+		_hit(self,Vector3(x,1.02,FACE+.03),Vector3(.88,2.03,.08),"door%d" % (DOORS.find(x)+1)) if absf(x-DOOR6.x)>.1 else null
+		_label(str(DOORS.find(x)+1),Vector3(x,1.62,FACE+.052),.0022)
+		named("door%d" % (DOORS.find(x)+1),"Door %d" % (DOORS.find(x)+1))
+	# The iron stair. A chain hangs before it: guests only.
+	for k in 14: _slab(STAIR+Vector3(.75,.2+k*.2,3.-k*.24),Vector3(1.,.04,.26),"4f5552","",.6,false)
+	_hit(self,STAIR+Vector3(.75,1.4,1.4),Vector3(1.1,2.8,3.6))
+	# The side walls of the court.
+	surface(_hit(self,Vector3(0.,-.05,FACE+1.),Vector3(34.,.1,2.)),"asphalt")
+
+func _label(text: String, p: Vector3, size: float, turn := 0.) -> Label3D:
+	var label := Label3D.new()
+	add_child(label)
+	label.text = text
+	label.position = p
+	label.rotation.z = turn
+	label.pixel_size = size
+	label.font_size = 72
+	label.outline_size = 0
+	label.modulate = Color("d8cfa8")
+	label.shaded = true
+	return label
+
+func _keys() -> void:
+	_slab(BOARD,Vector3(.62,.5,.03),"5d4632","",.7)
+	_label("COURT  1 TO 8",BOARD+Vector3(0.,.2,.02),.0007)
+	for i in HOOKS.size():
+		var n: int = HOOKS[i]
+		var at := BOARD+Vector3(-.225+(i%4)*.15,.06-.22*int(i/4.),.03)
+		var tag := _at(self,at,0.,true)
+		var fob := MeshInstance3D.new()
+		var shape := BoxMesh.new()
+		shape.size = Vector3(.05,.09,.008)
+		fob.mesh = shape
+		fob.material_override = _paint("3d6b52",.4)
+		tag.add_child(fob)
+		var digit := _label(str(n),Vector3.ZERO,.0007)
+		digit.reparent(tag,false)
+		digit.position = Vector3(0.,0.,.006)
+		var id_ := "key%d" % n
+		_soft(tag,Vector3.ZERO,Vector3(.12,.16,.06),id_)
+		named(id_,"Key, %d" % n)
+		_tags[n] = tag
+
+func _door_six() -> void:
+	_leaf = _at(self,DOOR6+Vector3(-.44,0.,-.06),0.,true)
+	var wood := MeshInstance3D.new()
+	var shape := BoxMesh.new()
+	shape.size = LEAF
+	wood.mesh = shape
+	wood.material_override = _paint("47604f",.6)
+	wood.position = Vector3(.44,LEAF.y*.5,0.)
+	_leaf.add_child(wood)
+	_leaf_shut = _hit(self,DOOR6+Vector3(0.,1.02,-.06),Vector3(.9,2.03,.08),"door6")
+	var held := _soft(_leaf,Vector3(.7,1.,0.),Vector3(.36,.5,.2),"door6")
+	held.name = "Leaf"
+	six = load(SIX if ResourceLoader.exists(SIX) else "res://town/motel/six_plain.gd").new()
+	if six is Node: add_child(six)
+	six.build(self,Transform3D(Basis.IDENTITY,DOOR6))
+	for what: Array in [["old_valve","Old valve"],["collar","Collar and wrench"],["new_valve","New valve"],["phone6","Room telephone"],["pad6","Motel pad"]]:
+		named(what[0],what[1])
+	room(DOOR6+Vector3(0.,1.3,-3.2),Vector3(5.5,2.8,6.1),.2)
+
+func _people() -> void:
+	# One outline. The builder of the people makes the real one.
+	_ora = Node3D.new()
+	add_child(_ora)
+	for part: Array in [[Vector3(0.,.62,0.),Vector3(.46,1.24,.3)],[Vector3(0.,1.22,0.),Vector3(.4,.3,.24)],[Vector3(0.,1.5,0.),Vector3(.19,.24,.21)]]:
+		var it := MeshInstance3D.new()
+		var ball := CapsuleMesh.new()
+		ball.radius = part[1].x*.5
+		ball.height = maxf(part[1].y,part[1].x)
+		it.mesh = ball
+		it.scale.z = part[1].z/part[1].x
+		it.position = part[0]
+		it.material_override = _paint("15161a",.95)
+		_ora.add_child(it)
+	_ora_stop = _hit(_ora,Vector3(0.,.8,0.),Vector3(.5,1.6,.4))
+
+func _bottle_made() -> void:
+	_bottle = _at(self,Vector3.ZERO,0.,true)
+	var body := MeshInstance3D.new()
+	var tube := CylinderMesh.new()
+	tube.top_radius = .09
+	tube.bottom_radius = .09
+	tube.height = .72
+	body.mesh = tube
+	body.position.y = .36
+	body.material_override = _paint("2f7a4c",.35)
+	_bottle.add_child(body)
+	var neck := MeshInstance3D.new()
+	var thin := CylinderMesh.new()
+	thin.top_radius = .025
+	thin.bottom_radius = .05
+	thin.height = .16
+	neck.mesh = thin
+	neck.position.y = .8
+	neck.material_override = _paint("a08a4e",.4)
+	_bottle.add_child(neck)
+	var stop_ := _hit(_bottle,Vector3(0.,.44,0.),Vector3(.18,.88,.18),"bottle")
+	stop_.name = "Bottle"
+	named("bottle","Oxygen bottle")
+
+func _lights() -> void:
+	air.lamp(0,FIR,Vector3(.5,3.4,1.3),Vector3.DOWN,Vector2(-1.4,-1.2),2.6)
+	air.lamp(1,Vector3(-8.4,2.5,FACE+.9),air.BULB*.7,Vector3.DOWN,Vector2(-.1,.3),.9)
+	air.lamp(2,Vector3(.4,2.5,FACE+.3),air.TUBE*.35,Vector3.DOWN,Vector2(-.1,.3),.9)
+	air.lamp(3,DOOR6+Vector3(1.4,1.4,.2),air.BULB*.35,Vector3.BACK,Vector2(-.2,.4),.6)
+	air.clearing(Vector3(0.,0.,0.),Vector2(180.,64.),0.,12.,.2)
+	# A pole, and the fir on it.
+	_slab(FIR-Vector3(0.,1.2,.12),Vector3(.12,FIR.y*2.-.2,.12),"4c4f4c")
+	for k in 4:
+		var wide := 1.5-k*.34
+		_slab(FIR+Vector3(0.,-.65+k*.42,0.),Vector3(wide,.05,.04),"2f6b46","",.4,false)
+	_label("PINE REST",FIR+Vector3(0.,-1.05,.08),.003).rotation.y = 0.
+
+# Coming and going. -----------------------------------------------------------
+
+func enter(_way: String) -> Dictionary:
+	if _waits() and _s.at==Vector3.INF and not _s.beside: _s.carry = true
+	_show()
+	_was_z = 26.
+	return {"at":Vector3(0.,.01,26.4),"yaw":0.,"torch":false} if _s.carry else {"at":Vector3(0.,.01,26.4),"yaw":0.}
+
+## Her hour has struck, the bottle is here, and she is not in the truck yet.
+func _waits() -> bool:
+	return night.has("motel_called") and night.has("bottle_full") and not night.has("motel_done")
+
+func dump() -> Dictionary:
+	var out := _tidy(_s)
+	# Nobody hangs up on a save. The telephone rings again.
+	if out.stage in ["asks","answer"]: out.stage = "rings"
+	return out
+
+## Always in the same order, or a save would look different from what it holds.
+func _tidy(data: Dictionary) -> Dictionary:
+	var out := {}
+	var keys := data.keys()
+	keys.sort()
+	for key: String in keys: out[key] = _tidy(data[key]) if data[key] is Dictionary else data[key]
+	return out
+
+func restore(data: Dictionary) -> void:
+	_s.merge(data.duplicate(true),true)
+	_t = 0.
+	_step = 0
+	_held = false
+	six.work(_s.work)
+	if _s.work>=3: _breath = 1.
+	_show()
+
+func leave() -> void:
+	set("light_at",null)
+	if _hand_lent: _give_back()
+	if six is RefCounted and six.has_method("close"): six.close()
+
+## Everything as _s says.
+func _show() -> void:
+	var shut: bool = not _waits() and _s.stage!="over"
+	_chain.visible = shut
+	_block(_chain_stop,shut)
+	_bottle.visible = not _s.carry and _s.at!=Vector3.INF
+	_block(_bottle.get_node("Bottle"),_bottle.visible)
+	if _s.at!=Vector3.INF:
+		_bottle.position = _s.at
+		_bottle.rotation.y = _s.turn
+	_board.visible = _s.plank!="held"
+	_board.position = Vector3(.04,.022,LOOSE) if _s.plank!="laid" else Vector3(0.,.022,(GAP.x+GAP.y)*.5)
+	_board.rotation.y = .03 if _s.plank!="laid" else 0.
+	for area in _board.find_children("*","Area3D",true,false): _block(area,_s.plank=="loose")
+	_block(_gap_stop,_s.plank!="laid")
+	_block(_gap_floor,_s.plank=="laid")
+	_block(_gap_use,_s.plank=="held")
+	# Whoever looks at the gap itself looks at its stop.
+	if _s.plank=="held": _gap_stop.set_meta("action","gap")
+	elif _gap_stop.has_meta("action"): _gap_stop.remove_meta("action")
+	_tags[9].visible = _s.key in ["nine","turned"]
+	_tags[9].rotation.z = 0. if _s.key=="nine" else PI
+	_block(_tags[9].find_children("*","Area3D",true,false)[0],_tags[9].visible)
+	words.key9 = "Key, 9" if _s.key=="nine" else "Key, 6"
+	_swing(_s.open,true)
+	six.bottle(_s.beside)
+	_state("gone" if _s.stage in ["gone","along","back","over"] else "night")
+	six.breath(_breath)
+	var there: bool = _s.ora!=Vector3.INF
+	_ora.visible = there
+	if there:
+		_ora.position = _s.ora
+		_ora.rotation.y = _s.ora_turn
+	_block(_ora_stop,there)
+
+## show() belongs to every Node3D, so a room that is one calls it show_state().
+func _state(which: String) -> void:
+	if six.has_method("show_state"): six.show_state(which)
+	else: six.show(which)
+
+func _block(body: CollisionObject3D, on: bool) -> void:
+	for node in body.get_children():
+		if node is CollisionShape3D: node.disabled = not on
+
+func _swing(open_: bool, at_once := false) -> void:
+	_block(_leaf_shut,not open_)
+	_block(_leaf.get_node("Leaf"),open_ and _s.stage not in ["stands","gone"])
+	level(_open_rain,0. if open_ else -80.)
+	var to := 1.78 if open_ else 0.
+	if at_once: _leaf.rotation.y = to
+	else: create_tween().tween_property(_leaf,"rotation:y",to,.45).set_trans(Tween.TRANS_SINE)
+
+# The task. -------------------------------------------------------------------
+
+func use(what: String) -> bool:
+	_idle = 0.
+	match what:
+		"motel>ride":
+			# Nobody drives off with a woman on the walkway.
+			return _s.stage in ["stands","gone","along","back"]
+		"chain": play("chain_rattle",Vector3(0.,.8,NEAR))
+		"bottle": _take()
+		"plank":
+			if _s.carry: _put_down()
+			_s.plank = "held"
+			play("plank_lift",_board.position)
+			_show()
+		"gap": _lay()
+		"door6": _at_door()
+		"pad6": play("paper",_spot("pad6"))
+		"old_valve","collar","new_valve": _at_bottles(what)
+		"phone6":
+			if _s.stage=="rings":
+				_quiet_bell()
+				play("receiver_up",_spot("phone6"))
+				_go("asks")
+				night.tell("phone6")
+				_say("six_phone")
+			else: play("receiver_dead",_spot("phone6"))
+		"say:six_a","say:six_b":
+			if _s.stage!="asks": return true
+			_go("answer")
+			_say("six_phone_a" if what=="say:six_a" else "six_phone_b")
+		_:
+			if what.begins_with("key"): _at_key(what)
+			elif what.begins_with("door"): play("door_locked",Vector3(DOORS[int(what.trim_prefix("door"))-1],1.,FACE))
+			else: return false
+	return true
+
+func _take() -> void:
+	if _s.plank=="held":
+		play("bottle_touch",_bottle.position)
+		return
+	_s.carry = true
+	_s.at = Vector3.INF
+	player.torch.visible = false
+	play("bottle_up")
+	_show()
+
+## Upright, beside the feet, where there is floor under it.
+func _put_down() -> void:
+	if not _s.carry: return
+	var feet := here()
+	var spot := feet
+	if _in_six(feet) and feet.distance_to(_spot("old_valve"))<2.6:
+		_beside()
+		return
+	if _on_walkway(feet):
+		# Against the cable, so that there is a way past it.
+		var ahead := -signf((player.basis*Vector3.BACK).z)
+		if ahead==0.: ahead = -1.
+		var z := feet.z+ahead*.5
+		if _s.plank!="laid" and z<GAP.x+.16 and z>GAP.y-.16: z = feet.z+.5 if feet.z>GAP.x-.4 else feet.z-.5
+		spot = Vector3(.4 if feet.x<.12 else -.4,0.,clampf(z,-NEAR,NEAR))
+	else:
+		for k: float in [-.6,.6,-1.2,1.2,-2.,2.,0.,PI]:
+			var way: Vector3 = (player.basis*Vector3.FORWARD).rotated(Vector3.UP,k)*.52
+			if not player.test_move(player.global_transform.translated(Vector3.UP*.04),way):
+				spot = feet+way
+				break
+	spot.y = feet.y
+	_s.carry = false
+	_s.at = spot
+	_s.turn = player.rotation.y
+	play("bottle_down",spot)
+	_show()
+
+func _beside() -> void:
+	_s.carry = false
+	_s.at = Vector3.INF
+	_s.beside = true
+	play("bottle_down",_spot("new_valve"))
+	_show()
+
+func _on_walkway(p: Vector3) -> bool: return absf(p.z)<NEAR+.3 and absf(p.x)<WIDE
+
+func _in_six(p: Vector3) -> bool: return p.z<FACE-.35 and absf(p.x-DOOR6.x)<2.6
+
+func _lay() -> void:
+	if _s.plank!="held": return
+	_s.plank = "laid"
+	_s.moved = false
+	play("plank_lay",Vector3(0.,0.,GAP.x))
+	_show()
+	night.clack(1)
+	night.tell("plank")
+
+func _at_key(what: String) -> void:
+	var tag: Node3D = _tags[int(what.trim_prefix("key"))]
+	if what!="key9":
+		play("key_back",tag.position)
+		return
+	if not _waits(): return
+	if _s.key=="nine":
+		_s.key = "turned"
+		play("tag_turn",tag.position)
+	else:
+		if _s.carry: _put_down()
+		_s.key = "held"
+		play("key_take",tag.position)
+		night.clack(1)
+		night.tell("key9")
+	_show()
+
+func _at_door() -> void:
+	if _s.key in ["nine","turned"]:
+		play("door_locked",DOOR6+Vector3.UP)
+		return
+	if _s.key=="held":
+		if _s.carry: _put_down()
+		_s.key = "used"
+		play("key_turn",DOOR6+Vector3.UP)
+		night.clack(1)
+		night.tell("door6")
+	_door(not _s.open)
+
+func _door(on: bool) -> void:
+	_s.open = on
+	play("door_open" if on else "door_shut",DOOR6+Vector3.UP)
+	_swing(on)
+
+## Old one shut, collar across, new one open. Everything else only makes a sound.
+func _at_bottles(what: String) -> void:
+	var at := _spot(what)
+	if _s.carry:
+		_beside()
+		return
+	if not _s.beside:
+		play("valve_stiff",at)
+		return
+	var order := ["old_valve","collar","new_valve"]
+	var step := order.find(what)
+	if step!=_s.work:
+		# The collar will not move under pressure, and the new valve only sighs.
+		play("done_click" if step<_s.work else ["","collar_stuck","valve_sigh"][step],at)
+		return
+	_s.work += 1
+	six.work(_s.work)
+	play(["valve_shut","collar_move","valve_open"][step],at)
+	night.clack(1)
+	night.tell(["old_shut","collar","new_open"][step])
+	if _s.work==3: _go("wait")
+
+func _spot(what: String) -> Vector3:
+	for node: CollisionObject3D in find_children("*","CollisionObject3D",true,false):
+		if str(node.get_meta("action",""))==what:
+			for child in node.get_children():
+				if child is CollisionShape3D: return to_local(child.global_position)
+	return DOOR6+Vector3(0.,.9,-3.)
+
+# What happens beside it. -----------------------------------------------------
+
+func _go(stage: String) -> void:
+	_s.stage = stage
+	_t = 0.
+	_step = 0
+	_hush = 0.
+
+func _say(scene: String) -> void:
+	_hush = 0.
+	night.say(scene)
+
+func _once(scene: String) -> void:
+	if _s.said.has(scene): return
+	_s.said[scene] = true
+	night.say(scene)
+
+func heard(scene: String) -> void:
+	_idle = 0.
+	match scene:
+		"six_phone": if _s.stage=="asks": night.offer(ANSWERS)
+		"six_phone_a","six_phone_b": if _s.stage=="answer": _say("six_phone_c")
+		"six_phone_c":
+			if _s.stage!="answer": return
+			play("receiver_down",_spot("phone6"))
+			_go("coming")
+		"six_empty": if _s.stage=="gone": _go("gone")
+
+## Whether a point lies in the picture, with something to spare.
+func _in_view(p: Vector3, spare := 1.) -> bool:
+	var cam: Camera3D = player.camera
+	var to: Vector3 = cam.global_transform.affine_inverse()*to_global(p)
+	if to.z>-.05: return false
+	var half := tan(deg_to_rad(cam.fov*.5))*-to.z
+	return absf(to.x)<half*1.9*spare+.4 and absf(to.y)<half*spare+.9
+
+func frame(dt: float) -> void:
+	_t += dt
+	_idle += dt
+	_clock += dt
+	var feet := here()
+	if _s.carry and player.torch.visible: _put_down()
+	_blink()
+	_steps_due(dt)
+	if _waits(): _task(feet,dt)
+	_was_z = feet.z
+	_breath = move_toward(_breath,1. if _s.work>=3 else .3,dt*.18)
+	six.breath(_breath)
+
+func _task(feet: Vector3, dt: float) -> void:
+	if _t>1.5 and _s.stage=="": _once("catwalk_there")
+	_crossing(feet)
+	if _s.plank=="laid" and not _s.moved and not _s.carry and not _s.beside and _s.at!=Vector3.INF: _again(feet)
+	if _s.work<3 and _in_six(feet) and feet.z<FACE-1.2: _once("six_woman")
+	# The rain pushes the door to, when nobody looks and the bottle is inside.
+	if _s.open and feet.z<FACE-1.7 and _in_six(feet) and (_s.beside or _s.carry) and _s.stage in ["","wait","rings","coming"] and not _in_view(DOOR6+Vector3.UP):
+		_door(false)
+	match _s.stage:
+		"wait":
+			if _t>3.4:
+				_go("rings")
+		"rings":
+			if _bell<0: _bell = loop("phone_ring",_spot("phone6"),22.)
+		"asks":
+			if not night.busy():
+				_hush += dt
+				if _hush>.6 and night.offered.is_empty(): night.offer(ANSWERS)
+		"answer":
+			_hush = 0. if night.busy() else _hush+dt
+			if _hush>1.5: heard("six_phone_c")
+		"coming": _coming(feet,dt)
+		"stands": _stands(dt)
+		"gone": _gone(feet,dt)
+		"along","back": _along(feet,dt)
+	if _idle>45. and not night.busy():
+		_idle = 0.
+		_nudge()
+
+func _quiet_bell() -> void:
+	if _bell>=0: stop(_bell)
+	_bell = -1
+
+## One step on the walkway sounds wrong, and one more would be the last.
+func _crossing(feet: Vector3) -> void:
+	if not _on_walkway(feet): return
+	if _s.plank=="loose" and (_was_z-LOOSE)*(feet.z-LOOSE)<0.: play("plank_rock",Vector3(0.,0.,LOOSE))
+	if _s.carry and _s.plank!="laid" and feet.z<GAP.x+.34 and feet.z>GAP.x-.5 and player.wish()!=Vector2.ZERO:
+		if not _s.said.has("catwalk_gap"): play("foot_over",Vector3(0.,-.2,GAP.x))
+		_once("catwalk_gap")
+
+## It is heard being set down a second time, and stands six steps nearer.
+func _again(feet: Vector3) -> void:
+	var from: Vector3 = _s.at
+	if not _on_walkway(from) and from.z<0.:
+		_s.moved = true
+		return
+	var way := signf(feet.z-from.z)
+	var far := absf(feet.z-from.z)
+	var to := from.z+way*SIX_STEPS if far>SIX_STEPS+1.5 else feet.z-way*1.7
+	# Left at the edge of the gap, there is no room. Then it stands further off.
+	if absf(to-from.z)<1.5 or far<1.7: to = from.z-way*SIX_STEPS
+	var spot := Vector3(from.x if _on_walkway(from) else .4,0.,to)
+	if _in_view(from,1.1) or _in_view(spot,1.1): return
+	_s.moved = true
+	_s.at = spot
+	_s.turn += 1.1
+	play("bottle_down",spot)
+	_show()
+
+const DOWN := [	# Seconds after the last one, sound, where. She stops while nobody waits for her.
+	[2.2,"knock_soft",Vector3(6.6,2.75,-36.2)],[.62,"knock_soft",Vector3(6.6,2.75,-36.2)],[.62,"knock_soft",Vector3(6.6,2.75,-36.2)],
+	[1.7,"chain_slide",Vector3(6.6,3.9,-34.)],[1.2,"door_above",Vector3(6.6,3.9,-34.)]]
+
+func _coming(feet: Vector3, dt: float) -> void:
+	# If the player goes out to look, there is nobody, and no step either.
+	if not _in_six(feet) or _s.open:
+		_t = 0.
+		_away += dt
+		return
+	if _step<DOWN.size():
+		if _t<DOWN[_step][0]: return
+		play(DOWN[_step][1],DOWN[_step][2])
+	else:
+		# Along the gallery, down fourteen iron treads, and back along the wall.
+		var k := _step-DOWN.size()
+		if k<14:
+			if _t<.52: return
+			play("slipper",Vector3(6.6+k*.72,UPPER,FACE+.7))
+		elif k<24:
+			if _t<.56: return
+			var down := (k-14)/9.
+			play("slipper_iron",STAIR+Vector3(.75,UPPER*(1.-down),0.).lerp(Vector3(.75,0.,3.),down*.0)+Vector3(0.,0.,3.*down))
+		elif k<38:
+			if _t<.52: return
+			play("slipper",Vector3(lerpf(STAIR.x,DOOR6.x+.3,(k-24)/13.),0.,FACE+.8))
+		else:
+			# She waits until nobody looks at the door.
+			var watched := _in_view(DOOR6+Vector3.UP*1.2,.8)
+			if watched:
+				if _t>5. and _seen==0.:
+					_seen = 1.
+					play("breath_catch",DOOR6+Vector3(0.,.7,-4.4))
+				if _t<22.: return
+			elif _t<1.1: return
+			_seen = 0.
+			_s.ora = DOOR6+Vector3(0.,0.,.28)
+			_s.ora_turn = 0.
+			_go("stands")
+			_door(true)
+			mouth("local",_s.ora+Vector3.UP*1.45)
+			_show()
+			return
+	_t = 0.
+	_step += 1
+
+## She says nothing until the player has turned round. By then the bed is made.
+func _stands(dt: float) -> void:
+	_seen = _seen+dt if _in_view(_s.ora+Vector3.UP*1.2,.55) else 0.
+	var bed: Vector3 = to_local(six.to_global(six.bed_at())) if six is Node3D and six.has_method("bed_at") else DOOR6+Vector3(0.,.6,-4.6)
+	if _seen<.5 or _in_view(bed,.9): return
+	_seen = 0.
+	_go("gone")
+	play("cloth",bed)
+	_show()
+	_say("six_empty")
+	night.tell("made_bed")
+
+## When the player looks at the bed she goes out ahead. Nobody sees her walk.
+func _gone(feet: Vector3, dt: float) -> void:
+	if night.busy(): _t = 0.
+	if _in_view(_s.ora+Vector3.UP,1.15):
+		_away = 0.
+		if _t>5. and _step==0:
+			_step = 1
+			play("cup_down",DOOR6+Vector3(0.,.7,-4.4))
+		return
+	_away += dt
+	if _away<.7 or night.busy(): return
+	for k in 4: _echo.append([.25+k*.55,"slipper",0.,DOOR6+Vector3(.3+k*.4,0.,.9)])
+	_s.ora = DOOR6+Vector3(1.5,0.,.62)
+	_s.ora_turn = PI
+	_trail.clear()
+	_go("along")
+	_show()
+
+## Behind the player, always. Whoever looks round sees her stand.
+func _along(feet: Vector3, dt: float) -> void:
+	if _trail.is_empty() or _trail[-1].distance_to(feet)>.25: _trail.append(feet)
+	if _trail.size()>40: _trail.pop_front()
+	var out := not _in_six(feet) and feet.distance_to(DOOR6)>TRAIL+.6
+	if _s.stage=="along" and out and feet.z<-NEAR+1.6 and feet.z>-NEAR-1.4 and absf(feet.x)<1.2:
+		_go("back")
+		_say("catwalk_back")
+	var looks := _in_view(_s.ora+Vector3.UP*1.2)
+	if out and not looks:
+		var left := TRAIL
+		var spot := feet
+		for i in range(_trail.size()-1,-1,-1):
+			var d := spot.distance_to(_trail[i])
+			if d>=left:
+				spot = spot.lerp(_trail[i],left/d)
+				left = 0.
+				break
+			left -= d
+			spot = _trail[i]
+		if left<TRAIL*.5 and not _in_view(spot+Vector3.UP*1.2):
+			_s.ora = spot
+			var to := feet-spot
+			if to.length()>.1: _s.ora_turn = atan2(to.x,to.z)
+			_ora.position = spot
+			_ora.rotation.y = _s.ora_turn
+	# Three pairs of feet. The third goes on for one step when the player stops.
+	_walked += Vector2(player.velocity.x,player.velocity.z).length()*dt if out else 0.
+	if _walked>.75:
+		_walked = 0.
+		mouth("local",_s.ora+Vector3.UP*1.45)
+		var wood := "slipper_deck" if _on_walkway(_s.ora) else "slipper"
+		_echo.append([.24,wood,0.,_s.ora])
+		if _s.stage=="back" and _on_walkway(_s.ora): _echo.append([.52,"third_step",-2.,_s.ora+Vector3(0.,0.,-1.6)])
+	if _s.stage=="back":
+		_light(feet,looks)
+		_seen = _seen+dt if looks else 0.
+		if _seen>.35 and _step==0:
+			_step = 1
+			_say("catwalk_turn")
+		if not looks and _t>14.: _step = 0
+		if feet.z>NEAR+.6: _over()
+
+## The flashlight in her hand. It looks past the player at the planks, or into
+## the eyes of whoever turns round.
+func _light(feet: Vector3, looks: bool) -> void:
+	var shake := Vector3(sin(_clock*7.1)+.6*sin(_clock*11.3),sin(_clock*6.3+1.)+.5*sin(_clock*13.7),0.)*.035
+	var at: Vector3 = _s.ora+Vector3(.3 if feet.x<.1 else -.3,1.42,0.)
+	var to: Vector3 = eye() if looks else feet+(feet-_s.ora).normalized()*3.2+Vector3.UP*.1
+	var pose := Transform3D(Basis.IDENTITY,at).looking_at(to+shake*at.distance_to(to)*.5,Vector3.UP)
+	player.torch.visible = true
+	if "light_at" in self: set("light_at",pose)
+	else: _lend(pose)
+
+var _hand_lent := false
+## Until place.gd knows light_at: the lamp itself is put into her hand.
+func _lend(pose: Transform3D) -> void:
+	_hand_lent = true
+	player.torch.set_process(false)
+	player.torch.global_transform = global_transform*pose
+	player.torch._heat = 1.
+	player.torch._tell()
+
+func _give_back() -> void:
+	_hand_lent = false
+	player.torch.position = player.torch.HAND
+	player.torch.set_process(true)
+
+func _over() -> void:
+	_go("over")
+	set("light_at",null)
+	if _hand_lent: _give_back()
+	_s.ora = Vector3.INF
+	night.board("ora")
+	night.flag("motel_done")
+	night.tell("back_over")
+	_show()
+
+func _steps_due(dt: float) -> void:
+	for each in _echo: each[0] -= dt
+	while _echo and _echo.any(func(e) -> bool: return e[0]<=0.):
+		for i in _echo.size():
+			if _echo[i][0]<=0.:
+				play(_echo[i][1],_echo[i][3],_echo[i][2])
+				_echo.remove_at(i)
+				break
+
+## An old transformer: on, off, and sometimes it cannot make up its mind.
+func _blink() -> void:
+	var t := fmod(_clock,2.6)
+	var on := 1. if t<1.7 else 0.
+	if fmod(_clock,13.)<.5: on = 1. if sin(_clock*61.)>.2 else .25
+	lamp_level(0,on)
+	lamp_level(3,1. if _s.stage in ["gone","along","back","over"] or not _s.open else 1.)
+
+## Somebody who only stands there hears where to go on.
+func _nudge() -> void:
+	match _now():
+		"plank","look": play("plank_creak",Vector3(0.,0.,LOOSE))
+		"lay": play("water_under",Vector3(0.,RIVER,GAP.x))
+		"bottle": play("bottle_ring",_s.at)
+		"key","turn": play("ice_drop",Vector3(-.45,.8,FACE-.3))
+		"door": play("bed_cough",DOOR6+Vector3(0.,.8,-4.))
+		"old_valve","collar","new_valve": play("hose_sigh",_spot(_now()))
+
+# Words. ----------------------------------------------------------------------
+
+## What comes next.
+func _now() -> String:
+	if not _waits(): return ""
+	if _s.stage!="" : return _s.stage
+	if _s.work>0 or _s.beside: return ["old_valve","collar","new_valve"][mini(_s.work,2)]
+	if _s.plank=="held": return "lay"
+	if _s.plank=="loose": return "look" if _s.carry else "plank"
+	if not _s.carry and _s.at!=Vector3.INF and _s.at.z>GAP.y: return "bottle"
+	if _s.key in ["nine","turned"]: return "key" if _s.key=="nine" else "turn"
+	if _s.key=="held": return "door"
+	return "bring" if _s.carry else "bottle"
+
+func goal() -> String:
+	if night.has("motel_done"): return "Get in the truck."
+	if not _waits(): return "The walkway is chained off. Go back to the truck." if not night.has("motel_called") else "Fetch a full oxygen bottle first."
+	match _now():
+		"look","plank": return "Get the oxygen across to the Pine Rest."
+		"lay": return "Lay the plank over the gap."
+		"bottle": return "Go back for the oxygen bottle."
+		"key","turn","door": return "Get into room six."
+		"bring","old_valve","collar","new_valve": return "Change the oxygen bottle in room six."
+		"wait","coming": return "Stay with him."
+		"rings": return "Answer the telephone."
+		"stands","gone","along": return "Take Ora across to the truck." if _s.stage!="stands" else ""
+		"back": return "Go in front. Don't turn around."
+	return ""
+
+func hints() -> Array:
+	match _now():
+		"look","plank","lay","bottle": return ["catwalk_1","catwalk_2","catwalk_3"]
+		"key","turn","door": return ["court_1","court_2","court_3"]
+		"bring","old_valve","collar","new_valve": return ["six_1","six_2","six_3"]
+		"": return []
+	return [""]
