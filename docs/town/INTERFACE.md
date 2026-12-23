@@ -73,6 +73,10 @@ town_wood_way={
 - (L) Places tell the story: yard `box_lift`, `window_seen`, `truck_key`, `pipe`, `south_door`. Everything else in a place is its own business.
 - (L) place.gd gets `cue(sound_id) -> bool` (a bracketed sound of a scene is due; true = the place plays it itself at its spot) and `voice(scene, at, channel)` (a recorded scene from a point of the place, beside the running dialogue).
 
+- (L) 18:40: every `say(scene)` ends in exactly one `heard:<scene>`, also when it is skipped, replaced or cut off because a receiver was lifted. Only hanging up while the scene comes out of that receiver (channel `phone` or `red`) sends `hangup` alone. What comes out of speaker, radio or the room goes on when she hangs up. Reason: a step of the story that waits for a sentence must never wait for ever.
+- (L) 18:40: `hints()` of a place may be `[""]`: he is silent there, key T brings only the knock (`effect("pipe")`). The same happens in the story where there is neither hint nor goal.
+- (L) 18:40: `ring(set, "again")` only rings, after the player has hung up too soon. The story goes on where it stopped.
+
 ## Host, second round (core, 18:30 UTC)
 - (C) Loading a save: `restore(data.shift)`, then `restored_speech(queue, log) -> Array` returns the lines that shall go on (`[]` for none), then `act("begin")`. `host.queued(scene)` is true while a line of that scene is spoken or waits, so that `begin` need not say it a second time. Reason: a save in the middle of a scene.
 - (C) A scene that has come to its end reaches the place through the host: the story calls `host.heard(scene)` right where it makes `heard:<scene>` for itself (also for scenes made of old recordings, `= bus_saved_0`). Reason: only the story knows which line was the last.
