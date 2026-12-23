@@ -38,12 +38,12 @@ for name, what in {
     "cafe": laid("bedlinen", (.60, .60), tint=(.92, .88, .76), by="uv", thin=.2, sheen=.15, worn="b9b1a0"),
     "rug": laid("carpet", (.90, .90), tint=(1.05, 1.0, .92), worn="6b5a40", sheen=.25),
     "brocade": laid("upholstery", (.40, .40), by="uv", sheen=.3, worn="6b5a40"),
-    "plastic": glass((.93, .95, .92), .10, .05), "clear_glass": glass((.93, .97, .95), .05, .02), "green_glass": glass((.52, .72, .54), .08, .16),
+    "plastic": glass((.93, .95, .92), .17, .085), "clear_glass": glass((.93, .97, .95), .05, .02), "green_glass": glass((.52, .72, .54), .08, .16),
     "amber": glass((.92, .55, .20), .10, .16), "dark_water": glass((.72, .74, .72), .03, .02), "net": glass((.30, .31, .30), .6, .30),
     "icebox_white": part("d6d2c2", .26, 0., "paint"), "iron_white": part("d8d5c8", .18, 0., "plastic"),
     "laminate": part("8f9a8c", .26, 0., "plastic"), "blue": part("4f7690", .35, 0., "plastic"), "pill_white": part("e4e1d8", .7), "pill_yellow": part("d3a52c", .6),
     "phone_ivory": part("cdc19c", .30, 0., "plastic"), "gown": part("bcc1c4", .95, 0., "cloth"), "slipper": part("6f5a63", .95, 0., "cloth"),
-    "boot": part("0a0b0a", .44, 0., "rubber"), "tread": part("64503c", .46, 0., "wood"), "rail": part("3a2a1e", .28, 0., "wood"), "chintz": part("a9a78f", .92, 0., "cloth", .06),
+    "boot": part("0c0d0d", .30), "tread": part("64503c", .46, 0., "wood"), "rail": part("3a2a1e", .28, 0., "wood"), "chintz": part("a9a78f", .92, 0., "cloth", .06),
     "coat": part("4a4238", .94, 0., "cloth"), "kettle": part("5e7f86", .30, 0., "paint"), "red_wax": part("7a5a44", .5, 0., "wax"),
     "flame": glow("ffb45a", 0, 7.), "gap": glow("ffb060", 1, 1.3), "night": glow("8b9aa3", 3, .035),
 }.items(): shop.stock(name, what)
@@ -447,7 +447,7 @@ def bring(title, fx, change=lambda m: m):
     for kind, meshes in things.fixtures[title].items():
         for m in meshes:
             m = change(m)
-            if kind == "rubber_wet": m = Mesh(m.p, m.n, m.t, 1., m.uv, m.tone)		# whole, nothing rubbed through
+            if kind == "rubber_wet": m = Mesh(m.p, m.n, m.t, 0., m.uv, m.tone)		# at 0 no dust settles on them
             if kind in ("platter", "label_white", "label_yellow"): fx.add("print", printed_(m, kind))
             elif kind == "photo": fx.add("print", printed_(m, "photographs"))
             else:
@@ -470,8 +470,8 @@ def furniture():
     bring("drape_right", ROOMS["parlor"], lambda m: m.move(-.85, FLOOR, -.36))
     bring("drape_left", shop.fixture("drape", (.85, FLOOR, -.36), moves=True, states="a"))
     bring("drape_drawn", shop.fixture("drawn", (.85, FLOOR, -.36), moves=True, states="b"))
-    bring("boots", shop.fixture("boots", (.85, FLOOR, -.17), moves=True))
-    bring("wet_marks", shop.fixture("wet", (.85, FLOOR+.001, -.17), moves=True))
+    bring("boots", shop.fixture("boots", (1.0, FLOOR, -.24), moves=True))
+    bring("wet_marks", shop.fixture("wet", (1.0, FLOOR+.001, -.24), moves=True))
     bring("wet_marks", shop.fixture("wet_mat", (.10, FLOOR+.0095, -7.54), 180, moves=True, casts=False))
     bring("platter", shop.fixture("platter", (1.58, 1.45, -6.1), moves=True, casts=False), lambda m: m.turn("x", -90))
     bring("shards", shop.fixture("shards", (.86, FLOOR, -6.1), moves=True, casts=False))

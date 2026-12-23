@@ -519,11 +519,11 @@ func _line_over() -> void:
 	stop(_mutter)
 
 
-## Behind the curtain, until the player is on the way down with her.
+## Behind the curtain, two toes under the hem, until the player is on the way down with her.
 func _stand_boots() -> void:
 	var gone: bool = did.get("boots_gone",false)
 	_boots.visible = not did.get("left",false)
-	_boots.position = MAT+Vector3(0,.0095,-.03) if gone else Vector3(.85,FLOOR,-.17)
+	_boots.position = MAT+Vector3(0,.0095,-.03) if gone else Vector3(1.,FLOOR,-.24)
 	_boots.rotation.y = PI if gone else 0.				# heels to the wall, as he always did
 	_wet.visible = did.get("curtain",false)
 	_wet_mat.visible = gone
@@ -680,7 +680,7 @@ func _sort(at: Vector3) -> void:
 	for each in _skin: each.visible = not indoors
 	var drawn: bool = did.get("curtain",false)
 	for each in _front: each.visible = not indoors or drawn
-	_boots.visible = (drawn or not indoors) and not did.get("left",false)
+	_boots.visible = (drawn or at.z>-5.5 or did.get("boots_gone",false)) and not did.get("left",false)
 	_door.visible = _set.get_node("stair").visible and at.x<-1.
 	if _far.size() and _far[0].visible!=yard:
 		for each in _far: each.visible = yard

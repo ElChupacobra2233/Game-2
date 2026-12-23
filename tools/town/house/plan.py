@@ -13,10 +13,10 @@ CELL = .10
 
 LAMPS = [
     ball((1.30, 1.305, -5.05), .010, (.70, .41, .185), group=0),			# oil lamp, wick low
-    rod((-1.932, 2.958, -1.46), (-1.932, 2.958, -.74), .004, (.050, .029, .012), group=1, samples=96),	# what comes under her door
+    rod((-1.932, 2.958, -1.46), (-1.932, 2.958, -.74), .004, (.15, .086, .035), group=1, samples=96),	# what comes under her door
     ball((.72, .93, 15.25), .075, (190., 165., 120.), group=2, samples=16),		# the good headlight
     sky((.010, .0112, .0122), (.019, .0212, .0230), group=3),
-    pane((-2.935, 3.46, -2.92), (0, 0, -.36), (0, .68, 0), (1.0, 1.12, 1.2), group=3, samples=24),	# the small window on the stair
+    pane((-2.935, 3.46, -2.92), (0, 0, -.36), (.40, .55, 0), (6.5, 7.6, 8.6), group=3, samples=32),	# the small window on the stair, down onto the steps
 ]
 
 
@@ -34,6 +34,7 @@ def wear(p, n, contact):
     leak = np.clip(1.4*bell(-.55, -7.35, .42)-.35, 0, 1)
     damp = leak*((n[:, 1] < -.9)+.35*up)
     damp += .8*np.exp(-((x+.55)/.22)**2)*(z < -7.7)*side*np.clip((y-1.4)/1.3, 0, 1)		# down the wall behind it
+    damp += .9*bell(1.0, -.28, .30)*(y < .8)*(z > -1)		# where the boots drip
     path = np.maximum.reduce([bell(.75, -7.2, .55), bell(.35, -6.3, .55), bell(-.4, -5.7, .5), bell(-1.3, -5.25, .45), bell(.1, -4.4, .55), bell(.75, -6.7, .5)*.9])
     path = np.maximum(path*(y < 1), .8*np.exp(-((x+2.41)/.22)**2)*(y > 2.8))*up
     return np.clip(grime, 0, 1), np.clip(damp, 0, 1), .7*path, 0*grime
