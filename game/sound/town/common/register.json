@@ -14,6 +14,16 @@
   "loop": false,
   "seconds": 1.235
  },
+ "booth_ring": {
+  "made": "the telephone in the lot: two gongs as wide as a hand in a box of glass and aluminium, two seconds",
+  "loop": false,
+  "seconds": 2.86
+ },
+ "booth_ring_door": {
+  "made": "the same bell at the same moment, through the south door and down the hall",
+  "loop": false,
+  "seconds": 3.3
+ },
  "bridge_bell": {
   "made": "the bell of a rail crossing a kilometre away, fourteen strokes, the wind takes two of them",
   "loop": false,
@@ -243,6 +253,16 @@
   "made": "a key goes in tooth by tooth and turns once",
   "loop": false,
   "seconds": 0.962
+ },
+ "palm_glass": {
+  "made": "a wet palm lands on wired glass, stays, and slips a little",
+  "loop": false,
+  "seconds": 1.699
+ },
+ "pipe_clip": {
+  "made": "the same downspout is pushed back along the brick, and the spring of its clip closes",
+  "loop": false,
+  "seconds": 1.785
  },
  "pipe_loudspeaker": {
   "made": "field/downspout.ogg, a tenth of a second late, through the loudspeaker filter of his voice",

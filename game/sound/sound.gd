@@ -61,6 +61,7 @@ const CHAIR_AT := 1.64
 const CHAIR_VOICE_AT := 2.45
 const DEFAULT_CHAIR := Vector3(-.732,.43,1.671)
 const BEYOND := Vector3(0,1.32,8.65)
+const NIGHT := "res://town/night.gd"
 ## The warning from the red line, once more, with a door in between.
 const OUTSIDE := "self_door_0"
 const MEMORY_NAMES := {
@@ -141,6 +142,8 @@ var _rng := RandomNumberGenerator.new()
 var _vol_weather := 1.0
 var _voice_enabled := true
 var _duck := 1.0
+var _answer := -1	# The step of the opening in which she waits for him to answer,
+var _waiting := false	# and whether that is now.
 var _stopped := false
 var _silence := 0.0
 var _live_warning := false
@@ -436,6 +439,7 @@ func reset_timeline() -> void:
 	_drip_at = 11.
 	_introduced.clear()
 	stop_voice()
+	there.pipe.closes()
 	for player in get_children():
 		if player.has_meta("transient") and not player.is_queued_for_deletion():
 			player.stop()
@@ -545,7 +549,16 @@ func sync(state: Dictionary) -> void:
 	aboard = night.get("aboard", []).size() if night.get("aboard", []) is Array else 0
 	_finale(night.get("finale", "") if there.pipe.on else "")
 	there.pipe.fixed = state.get("pipe_fixed", night.get("pipe_fixed", false))
-	there.pipe.box = there.yard and night.get("box", "") == "lifted"
+	var lifted: bool = there.yard and night.get("box", "") == "lifted"
+	if there.pipe.box and not lifted:
+		there.pipe.hangs_up()
+	there.pipe.box = lifted
+	there.ringing = there.pipe.on and night.get("box", "") == "ringing"
+	var called: bool = there.pipe.on and _called(night)
+	if called and not _waiting:
+		fx("radio_key")
+		there.pipe.opens(there.route("radio"))
+	_waiting = called
 	there.pipe.still = there.pipe.on and not there.away and night.get("finale", "") in ["shut", "still"]
 	_muted = state.get("silent", false)
 	_receiver = state.get("receiver", "")
@@ -580,6 +593,19 @@ func sync(state: Dictionary) -> void:
 		stop_memory()
 	if is_instance_valid(_detail) and (_protected() or not _available(_detail.get_meta("transient"))):
 		_stop_detail()
+
+## She has called him on the radio for the first time, and he has not answered yet.
+## Which step of the night that is stands in night.gd: nobody says a word after "help".
+func _called(night: Dictionary) -> bool:
+	if night.get("list", "") != "handover":
+		return false
+	if _answer < 0:
+		_answer = 9999
+		var steps: Array = load(NIGHT).new()._steps("handover")
+		for i in range(1, steps.size()):
+			if steps[i][0] == "wait" and steps[i-1][0] == "ask" and steps[i-1][2] == "help":
+				_answer = i
+	return night.get("radio", false) and int(night.get("step", -1)) == _answer
 
 static func campaign_take(id: String) -> bool:
 	return id.length() > 3 and id[0] == "c" and id[1] in ["2", "3", "4", "5", "6"] and id[2] == "_"
@@ -622,6 +648,8 @@ func voice(id: String, who := "", channel := "", last := true) -> float:
 		there._after(id.trim_prefix("t_").left(id.trim_prefix("t_").rfind("_")))
 	if who == "Voice":
 		there.pipe.begins(id, way if way else there.route("phone"), last, said(id))
+	elif who != "" and who != "You":
+		there.pipe.answered(channel)
 	var path := take_path(id)
 	var cue := cue_of(id)
 	if cue != "" and not ResourceLoader.exists(path):
@@ -1145,6 +1173,8 @@ func fx(id: String, instrument := "") -> void:
 		"archive_open", "archive_close":
 			_shot("file_shut" if id == "archive_close" else "file_open", 0.43, ARCHIVE, 1.9, natural * 0.92)
 		"pickup", "hangup":
+			if id == "hangup":
+				there.pipe.hangs_up()
 			var phone := instrument if instrument != "" else _receiver
 			var where := (RED if phone == "red" else BEIGE) if phone != "" else Vector3.INF
 			_shot(id, .47, where, 2.05)
@@ -1212,8 +1242,10 @@ func _protected() -> bool:
 func _available(id: String) -> bool:
 	match id:
 		"bearing": return _power and _fan and _motor > .94
-		"bleed": return _power and _spooling <= 0. and _carrier <= 0.
-		"siren": return _horror <= 2
+		# In the night that leaves the station the desk radio is dead, and nobody with a
+		# siren is left before the exchange.
+		"bleed": return _power and _spooling <= 0. and _carrier <= 0. and not there.pipe.on
+		"siren": return _horror <= 2 and not there.pipe.on
 		"downspout": return _rain > .36 and not there.pipe.on
 		"ceiling": return _rain > .36
 	return false
@@ -1305,7 +1337,7 @@ func _process(delta: float) -> void:
 	var silent := _muted or _silence > 0
 	var speaking := _speaking()
 	# With one ear on an open line the room is only half as far away.
-	var target := 0.0 if silent else (0.55 if speaking else (0.7 if far.place != "" else 1.0))
+	var target := 0.0 if silent else (0.55 if speaking else minf(there.pipe.listens(), 0.7 if far.place != "" else 1.0))
 	var recalling := memory_playing()
 	var quiet: bool = _brief_quiet or _speech == _local or recalling
 	_soften_thunder(delta, quiet or silent, speaking)
@@ -1318,7 +1350,8 @@ func _process(delta: float) -> void:
 		_level("weather", _vol_weather * _duck)
 	var ear := _listener()
 	_hall = lerpf(_hall, smoothstep(3.72, 5.36, ear.z), 1.0 - exp(-5.0 * delta))
-	_home = move_toward(_home, 0. if there.away else 1., delta / .3)
+	if there._hold <= 0.:
+		_home = move_toward(_home, 0. if there.away else 1., delta / .3)
 	_service_mix(ear, delta)
 	_reflections.wet = there.reverb() if there.away else 0.105 + 0.155 * _hall
 	there.frame(delta)

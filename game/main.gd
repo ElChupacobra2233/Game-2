@@ -284,6 +284,8 @@ func _campaign_ready() -> bool:
 
 func _bind_shift() -> void:
 	documents.open_town = open_town
+	field_view.read_key = documents.read_key
+	field_view.crossings = not open_town
 	if open_town: shift = host.story()
 	else: shift = load(FULL_SHIFT).new() if full_shift else Shift.new()
 	shift.passes = prefs.pace
@@ -361,6 +363,7 @@ func _apply() -> void:
 	director.mirrors = prefs.reflections
 	shift.passes = prefs.pace
 	environment.tonemap_exposure = prefs.brightness*Atmosphere.EXPOSURE
+	town.expose(environment.tonemap_exposure)
 	sound.levels(prefs.master,prefs.ambience,prefs.speech,prefs.effects)
 	vignette.set_shader_parameter("amount",0.021 if prefs.grain else 0.0)
 	vignette.set_shader_parameter("soft",0. if prefs.contrast else 1.)
@@ -484,7 +487,7 @@ func _sync(dt:=0.) -> void:
 		state.silence = false
 		state.silent = false
 		state.ringing = ""
-	if modal=="atlas":
+	if modal=="atlas" and not open_town:
 		var latest:Dictionary=shift.latest_forecast()
 		var stamp:String=latest.time.left(5) if not latest.is_empty() else "  —  "
 		state.screen="LOCAL TIME   "+clock_text().left(5)+"\nCALL LOG     "+stamp
@@ -694,7 +697,7 @@ func begin_night(data:Dictionary={}) -> void:
 	save_sequence = 0
 	last_sheet = "roster"
 	items = INITIAL.duplicate(true)
-	director.restore()
+	director.restore(data.get("director",{}))
 	_bind_shift()
 	front.close()
 	host.show(true)
@@ -992,7 +995,7 @@ func _save(slot:String, clean:bool=false) -> bool:
 		data.retry = checkpoint_data
 	var ok := record.write(_slot(slot),data,_valid_save.bind(_edition()))
 	if not ok:
-		var warning := "Unable to save shift. Check available disk space."
+		var warning := "The night could not be saved. Check the free space on your disk." if open_town else "Unable to save shift. Check available disk space."
 		hud.message(warning)
 		if mode=="pause": menu.storage_notice(warning)
 	return ok
@@ -1008,7 +1011,7 @@ func _load_slot(slot:String,extended:Variant=null) -> void:
 	if not data.is_empty():
 		begin(data)
 	else:
-		var warning := "No readable save in that slot."
+		var warning := "There is no saved night that can be read." if host.leads() else "No readable save in that slot."
 		hud.message(warning)
 		if mode!="play": menu.storage_notice(warning)
 
@@ -1162,7 +1165,7 @@ func _quit(discard_changes:=false,card:=false) -> void:
 	# An ending has no live shift to save.
 	if not discard_changes and in_game and shift.ending=="" and not _save("auto"):
 		if mode=="play": _pause()
-		menu.confirm("discard","Could not save this shift. Quit and lose the changes since your last save?","Quit anyway")
+		menu.confirm("discard","The night could not be saved. Quit anyway? What you did since the last save is lost." if open_town else "Could not save this shift. Quit and lose the changes since your last save?","Quit anyway")
 		return
 	_remember()
 	# A closing window leaves at once. Only the menu turns to the last page.
@@ -1253,7 +1256,7 @@ func _command(id:String) -> void:
 		"night_continue": _load_slot("auto","town")
 		"night":
 			if not record.recover(_slot("","town")):
-				menu.storage_notice("Could not recover the last night. Check save storage and try again.")
+				menu.storage_notice("The saved night could not be read. Check your disk and try again.")
 			elif _open_night(): menu.confirm("night","Start over? The night you are in is lost.","Begin the night")
 			else: begin_night()
 		"yes|night":
@@ -1264,15 +1267,18 @@ func _command(id:String) -> void:
 		"resume": _resume()
 		"save":
 			if shift.ending!="":
-				menu.storage_notice("This shift has ended. There is nothing left to save.")
+				menu.storage_notice("The night is over. There is nothing left to save." if open_town else "This shift has ended. There is nothing left to save.")
 			elif _save("manual"):
 				_save("auto")
 				_resume()
-				hud.message("Shift saved   /   "+clock_text())
-		"load": menu.confirm("load","Load the saved shift and leave the current moment?","Load shift")
+				hud.message("The night is saved." if open_town else "Shift saved   /   "+clock_text())
+		"load":
+			if open_town: menu.confirm("load","Load the saved night? What you did since then is lost.","Load")
+			else: menu.confirm("load","Load the saved shift and leave the current moment?","Load shift")
 		"yes|load": _load_slot("manual")
 		"retry":
 			if mode=="ending": _load_slot("checkpoint")
+			elif open_town: menu.confirm("retry","Go back to the last call? What you did since then is lost.","Go back")
 			else: menu.confirm("retry","Return to the most recent incoming incident?","Retry")
 		"yes|retry": _load_slot("checkpoint")
 		"title":
@@ -1333,7 +1339,7 @@ func _outside_tap(index:int)->void:
 	hud.message("[ "+text+" ]",4.2)
 
 func _goal()->String:
-	return host.goal() if open_town else director.entry.task(shift.objective)
+	return hud.with_keys(host.goal()) if open_town else director.entry.task(shift.objective)
 
 func _acoustic_caption(text:String)->void:
 	if mode!="play" or dialogue.busy() or standing_by or shift.ringing!="" or not shift.ending.is_empty(): return
@@ -1378,6 +1384,7 @@ func _speech_started(id:String,who:String,words:String) -> void:
 	# Avoid printing the measured delay in the log before it is played.
 	if id in dialogue.PENCIL: return
 	_append_transcript(id,who,words)
+	if open_town: host.begins(id)
 
 func _append_transcript(id:String,who:String,words:String) -> void:
 	if not in_game: return
@@ -1483,7 +1490,7 @@ func _input(event:InputEvent) -> void:
 	if event is InputEventMouseButton: mouse = event.button_index
 	var action:Variant=prefs.keys_map.find_key(Keys.physical(event)) if event is InputEventKey else null
 	if modal=="map" and key in [KEY_Q,KEY_LEFT,KEY_RIGHT]: action=null
-	if modal in Documents.SHEETS and (key==KEY_T or (key in [KEY_LEFT,KEY_RIGHT,KEY_Q,KEY_X] and (modal in Documents.BINDER or modal in Documents.EVIDENCE))):
+	if modal in Documents.SHEETS and (key==documents.read_key or (key in [KEY_LEFT,KEY_RIGHT,KEY_Q,KEY_X] and (modal in Documents.BINDER or modal in Documents.EVIDENCE))):
 		action=null
 	var cancel := key==KEY_ESCAPE or pad==JOY_BUTTON_B
 	var pause:bool = pad==JOY_BUTTON_START or action=="pause"
@@ -1529,19 +1536,20 @@ func _input(event:InputEvent) -> void:
 			use("notes",false)
 	elif typing: return
 	elif action=="skip" or pad==JOY_BUTTON_X:
-		if dialogue.busy(): dialogue.skip()
+		if open_town and host.keeps_on(): pass
+		elif dialogue.busy(): dialogue.skip()
 		# Space is also Godot's ui_accept. A second tap between lines
 		# must not sign a readback or send the desk into standby.
 		elif not event.is_action("ui_accept"): return
 	elif action=="save":
 		if _save("manual"):
 			_save("auto")
-			hud.message("Shift saved   /   "+clock_text())
+			hud.message("The night is saved." if open_town else "Shift saved   /   "+clock_text())
 	elif action=="load":
 		if _has("manual"):
 			_pause()
 			_command("load")
-		else: hud.message("No manual save.")
+		else: hud.message("Nothing is saved yet. %s saves the night." % Keys.name_of(prefs.keys_map.save) if open_town else "No manual save.")
 	elif modal=="dial" and equipment_view=="" and pad in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
 		_digit("DEL" if pad==JOY_BUTTON_LEFT_SHOULDER else "CALL")
 	elif modal=="radio" and equipment_view=="":
@@ -1570,7 +1578,7 @@ func _input(event:InputEvent) -> void:
 		elif modal in Documents.BINDER and (key in [KEY_X,KEY_RIGHT] or pad==JOY_BUTTON_DPAD_RIGHT):
 			_sheet(Documents.BINDER[posmod(Documents.BINDER.find(modal)+1,Documents.BINDER.size())])
 		elif modal in Documents.BINDER and number>=KEY_1 and number<=KEY_6: _sheet(Documents.BINDER[number-KEY_1])
-		elif key==KEY_T or pad==JOY_BUTTON_Y: documents.toggle_read()
+		elif key==documents.read_key or pad==JOY_BUTTON_Y: documents.toggle_read()
 		elif key in [KEY_EQUAL,KEY_PLUS] or pad==JOY_BUTTON_RIGHT_SHOULDER: documents.change_zoom(1.25,documents.cursor)
 		elif key==KEY_MINUS or pad==JOY_BUTTON_LEFT_SHOULDER: documents.change_zoom(0.8,documents.cursor)
 		elif pad==JOY_BUTTON_A and not documents.reading and (documents.active=="map" or documents.routing):
@@ -2645,6 +2653,7 @@ func _something_on() -> bool:
 
 ## The lamp over the west booth burns while its line is open or ringing.
 func _west_booth() -> bool:
+	if open_town: return shift.state.get("box","")=="ringing"
 	return shift.called_back=="0188" or (items.receiver=="beige" and items.number=="0188")
 
 ## Whoever rings back waits for the last word in the room and a breath after.
@@ -2795,7 +2804,11 @@ func _night_frame(dt:float) -> void:
 	hud.instrument = modal
 	tail_space = .45 if hud.caption_bg.visible else maxf(0,tail_space-dt)
 	if not documents.dragging and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-		documents.reserve(62.+2.5*int(prefs.caption_size) if tail_space>0 and documents.active!="" else 0.)
+		# Beside the map and the green book stands what she wants with them. They keep
+		# their size while he speaks.
+		var beside:bool = modal in ["map","directory"]
+		var low := 62.+2.5*int(prefs.caption_size)
+		documents.reserve(low if beside or (tail_space>0 and documents.active!="") else 0.,(640.-28.)*low/720.+10. if beside else 0.)
 	_sync(dt)
 	hud.reading = documents.active!="" or modal=="atlas"
 	host.picture(dt)

@@ -61,6 +61,13 @@ var stick:=Vector2.ZERO
 var wheel:=.0
 var keys:Dictionary={}
 var hotspots:Array[Rect2]=[]
+## The night that leaves the station has no crossings, and T asks the man on the
+## loudspeaker there. Both set by the host.
+var crossings := true:
+	set(on):
+		crossings = on
+		_arrange()
+var read_key := KEY_T
 var hover:=-1
 var hint_time:=.0
 var snap_offset:=Vector2.ZERO
@@ -98,6 +105,7 @@ func _arrange() -> void:
 	for i in range(WIDTHS.size()-1,-1,-1):
 		var width:float=WIDTHS[i]
 		if i==0: width=clampf(wide,width,172.)
+		if i==4 and not crossings: width=0.
 		right-=width
 		hotspots.push_front(Rect2(15. if i==0 else right,11,width,42))
 	queue_redraw()
@@ -511,8 +519,8 @@ func handle(event:InputEvent) -> bool:
 	if not event.is_pressed() or event.is_echo(): return false
 	if key==KEY_ESCAPE or pad==JOY_BUTTON_B: _command("close")
 	elif key==KEY_SPACE or pad==JOY_BUTTON_RIGHT_SHOULDER: _command("map")
-	elif key==KEY_Q or pad==JOY_BUTTON_DPAD_UP: _command("crossings")
-	elif key==KEY_T or pad==JOY_BUTTON_Y: _command("text")
+	elif crossings and (key==KEY_Q or pad==JOY_BUTTON_DPAD_UP): _command("crossings")
+	elif key==read_key or pad==JOY_BUTTON_Y: _command("text")
 	elif key==KEY_M or pad==JOY_BUTTON_X: _command("bus")
 	elif key in [KEY_ENTER,KEY_KP_ENTER] or pad==JOY_BUTTON_A: _command("mark")
 	elif key in [KEY_EQUAL,KEY_PLUS,KEY_KP_ADD] or pad==JOY_BUTTON_DPAD_RIGHT: _zoom(.15)
@@ -565,7 +573,7 @@ func _labels() -> Array:
 	var mark:=first+("  Place" if held else "  Mark")
 	var bus:=second+("  Drop bus" if held else "  Move bus")
 	if use_pad: return [mark,bus,"RS  Zoom","RB  Road index","↑  Crossings","Y  Read","B  Back"]
-	return [mark,bus,"Wheel  Zoom","Space  Index","Q  Crossings","T  Read","Esc  Back"]
+	return [mark,bus,"Wheel  Zoom","Space  Index","Q  Crossings",Keys.name_of(read_key)+"  Read","Esc  Back"]
 
 func _draw() -> void:
 	if not camera: return
@@ -573,6 +581,7 @@ func _draw() -> void:
 		var labels:=_labels()
 		for i in hotspots.size():
 			var rect:=hotspots[i]
+			if rect.size.x<=0.: continue
 			var color:=Color("111817fa") if settings.get("contrast",false) else Color("111817d9")
 			draw_rect(rect,Color("723521") if hover==i else color)
 			if i>1: draw_rect(Rect2(rect.position+Vector2(0,11),Vector2(1,20)),Color("e1d8b43d"))

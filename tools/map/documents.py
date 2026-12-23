@@ -2,7 +2,9 @@
 import sys
 from printshop import Sheet, RED, BLACK, DARK, GREEN, BLUE, LEAD
 
-def directory():
+def directory(town=False):
+    """The page of the green book. The new night has no breaker to look for, so its
+    page comes without the note about it. The rest is the same sheet, dot for dot."""
     s = Sheet(paper="#ffffff",seed=97)
     label,box,line,circle = s.label,s.box,s.line,s.circle
     line([(186,85),(186,1915)],DARK,4)
@@ -57,9 +59,10 @@ def directory():
     s.loop(*s.at(2656,897),150,56,BLUE,.06,"ball",6.5)
     label(*s.at(2915,888),"beds?",50,"kit",BLUE,angle=8)
     s.drag([s.at(*spot) for spot in [(290,1622),(1085,1605),(1730,1592),(2390,1610),(2766,1596)]],RED,width=11)
-    label(1466,1716,"Dispatch, the tower and the old exchange are on one breaker.",80,"kit",BLUE,angle=1)
-    label(1425,1824,"Battery keeps local radio up. Valley calls roll over.    — Kit",80,"kit",BLUE,angle=1)
-    s.finish("directory",[("y",1025)],.88,"--proof" in sys.argv)
+    if not town:
+        label(1466,1716,"Dispatch, the tower and the old exchange are on one breaker.",80,"kit",BLUE,angle=1)
+        label(1425,1824,"Battery keeps local radio up. Valley calls roll over.    — Kit",80,"kit",BLUE,angle=1)
+    s.finish("directory_town" if town else "directory",[("y",1025)],.88,"--proof" in sys.argv)
 
 def archive():
     stock = "#eedab7"
@@ -112,4 +115,5 @@ def archive():
 
 if __name__ == "__main__":
     directory()
+    directory(town=True)
     archive()
