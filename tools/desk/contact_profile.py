@@ -44,7 +44,7 @@ def generate():
     ]
     for x in range(24, 170, SIZE):
         strip = points[abs(points[:, 0] - x) <= MARGIN]
-        for z in range(-45, 82, SIZE):
+        for z in range(-54, 91, SIZE):
             section = strip[abs(strip[:, 2] - z) <= MARGIN]
             if not len(section):
                 continue

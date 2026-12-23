@@ -102,6 +102,7 @@ def main():
             for license_file in (stage/"game/ui/fonts").glob("*.txt"):
                 z.write(license_file, "HighWaterHotline/Notices/"+license_file.name)
             z.write(stage/"tools/map/fonts/OFL.txt","HighWaterHotline/Notices/Caveat-OFL.txt")
+            z.write(stage/"tools/desk/skin_source.txt","HighWaterHotline/Notices/Hand-CC0.txt")
         with zipfile.ZipFile(temp) as z:
             assert z.testzip() is None
             assert len(z.namelist())>=8

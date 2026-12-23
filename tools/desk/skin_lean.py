@@ -1,19 +1,14 @@
-"""One lean mesh of the hand at rest and its unwrap, shared by every pose.
+"""The unwrap of the hand at rest, shared by every pose.
 
 The skin is cut like a glove: a back and a palm, and for each digit a half
-above and a half below the line along its side. Run with Blender's Python.
+above and a half below the line along its side. unwrap() needs Blender's bpy.
 """
-import sys
 from pathlib import Path
 import numpy as np
-from scipy.sparse import coo_matrix
 import skin_hand as hand
-from skin_hand import DIGITS, FINGERS, SCALE, ramp, unit
-from surface_net import polygonize
+from skin_hand import DIGITS, SCALE, ramp, unit
 
 CACHE = Path(__file__).resolve().parents[2]/"build"/"skin"
-STEP = .66
-FACES = 30500
 CUT = dict(index=20.5, middle=21., ring=20., little=17., thumb=47.)
 
 
@@ -42,80 +37,6 @@ def chart(p):
 	level = level-6.5*ramp(-24., -40., q[..., 2])*ramp(30., 56., q[..., 0])
 	palm = np.where(q[..., 1] > level, 0, 1)
 	return np.where(on, 2+2*who+(y < low), palm)
-
-
-def dense():
-	path = CACHE/"dense.npz"
-	if not path.exists():
-		CACHE.mkdir(parents=True, exist_ok=True)
-		f = hand.shell(STEP)
-		v, n, t = polygonize(f, hand.LOW, STEP)
-		np.savez(path, v=v.astype('f'), n=n.astype('f'), t=t)
-	d = np.load(path)
-	return d["v"].astype(float), d["n"], d["t"]
-
-
-def care(p):
-	"""How finely each part is divided: nails and tips first, the wrist last."""
-	who, s, y, z = nearest(p)
-	q = np.asarray(p)/SCALE
-	long = np.array([d.length for d in DIGITS])[who]
-	start = np.array([d.nail[0] for d in DIGITS])[who]
-	tip = ramp(start-9., start, s)*(np.hypot(y, z) < 16.)
-	bed = tip*ramp(-1., 3., y)*ramp(start-4., start-1., s)
-	joint = np.zeros(len(q))
-	for i, d in enumerate(DIGITS):
-		for j in d.joints[:3]: joint = np.maximum(joint, (who == i)*np.exp(-((s-j)/8.)**2))
-	return np.clip(.30+.22*tip+.42*bed+.16*joint-.22*ramp(6., -14., q[..., 0]), .04, 1.)
-
-
-def simplify(v, t, faces):
-	import bpy
-	bpy.ops.wm.read_factory_settings(use_empty=True)
-	me = bpy.data.meshes.new("skin")
-	me.from_pydata(v.tolist(), [], t.tolist())
-	ob = bpy.data.objects.new("skin", me)
-	bpy.context.scene.collection.objects.link(ob)
-	bpy.context.view_layer.objects.active = ob
-	group = ob.vertex_groups.new(name="care")
-	w = care(v)
-	for level in range(1, 21):
-		at = np.flatnonzero(np.round(w*20) == level)
-		if len(at): group.add(at.tolist(), level/20., 'REPLACE')
-	mod = ob.modifiers.new("lean", 'DECIMATE')
-	mod.ratio = faces/len(t)
-	mod.use_collapse_triangulate = True
-	mod.vertex_group = "care"
-	mod.invert_vertex_group = True
-	mod.vertex_group_factor = 1.
-	graph = bpy.context.evaluated_depsgraph_get()
-	out = ob.evaluated_get(graph).to_mesh()
-	p = np.empty(len(out.vertices)*3)
-	out.vertices.foreach_get("co", p)
-	f = np.empty(len(out.polygons)*3, np.int32)
-	out.polygons.foreach_get("vertices", f)
-	return p.reshape(-1, 3), f.reshape(-1, 3)
-
-
-def neighbours(t, n):
-	i = np.r_[t[:, 0], t[:, 1], t[:, 2]]
-	j = np.r_[t[:, 1], t[:, 2], t[:, 0]]
-	m = coo_matrix((np.ones(len(i)), (i, j)), shape=(n, n)).tocsr()
-	m = ((m+m.T) > 0).astype(float)
-	return m.multiply(1./np.maximum(m.sum(1), 1)).tocsr()
-
-
-def even(v, t, rounds=6):
-	"""Slide the points along the skin until the triangles are regular."""
-	m = neighbours(t, len(v))
-	g = unit(hand.gradient(v))
-	keep = 1.-.75*np.clip((care(v)-.5)*3., 0., 1.)
-	for _ in range(rounds):
-		d = m@v-v
-		d -= (d*g).sum(1, keepdims=True)*g
-		v = hand.onto(v+.45*keep[:, None]*d, 2)
-		g = unit(hand.gradient(v))
-	return hand.onto(v, 4)
 
 
 def face_charts(v, t):
@@ -218,19 +139,3 @@ def tangents(v, n, uv, t):
 	x[weak] = unit(np.cross(n[weak], np.where(np.abs(n[weak][:, :1]) > .7, [0., 1., 0.], [1., 0., 0.])))
 	side = np.where((np.cross(n, x)*y).sum(1) < 0., -1., 1.)
 	return np.column_stack((x, side))
-
-
-def build(faces=FACES):
-	v, n, t = dense()
-	p, f = simplify(v, t, faces)
-	p = even(hand.onto(p, 5), f)
-	c, _ = face_charts(p, f)
-	uv = unwrap(p, f, c)
-	at, sheet, corners = split(p, f, uv)
-	normal = unit(hand.gradient(p, .12))
-	np.savez(CACHE/"lean.npz", p=p, f=f, n=normal, chart=c, at=at, uv=sheet, t=corners)
-	print("Lean hand /", len(p), "points /", len(f), "faces /", len(at), "with seams")
-
-
-if __name__ == "__main__":
-	build(int(sys.argv[1]) if len(sys.argv) > 1 else FACES)

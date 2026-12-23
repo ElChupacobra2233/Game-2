@@ -141,7 +141,7 @@ def audit(opts):
     def read(path):
         return git("show", rev + ":" + path)
 
-    texts = {"Notices/Caveat-OFL.txt": read("tools/map/fonts/OFL.txt")}
+    texts = {"Notices/Caveat-OFL.txt": read("tools/map/fonts/OFL.txt"), "Notices/Hand-CC0.txt": read("tools/desk/skin_source.txt")}
     for family in ("barlow", "barlowcondensed", "ibmplexmono"):
         name = family + "-LICENSE.txt"
         texts["Notices/" + name] = read("game/ui/fonts/" + name)

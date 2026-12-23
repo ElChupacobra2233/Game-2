@@ -23,10 +23,10 @@ const BENDS := [
 # Centroids of the contact patch for each wrist rotation, in the radio plane,
 # from tools/desk/skin_contact.py.
 const PADS := [
-	Vector3(-0.025032,0.000550,-0.009290),
-	Vector3(-0.022708,0.008814,-0.008672),
-	Vector3(-0.020952,0.013971,-0.009571),
-	Vector3(-0.025371,-0.003769,-0.010573),
+	Vector3(-0.023032,0.002903,-0.013126),
+	Vector3(-0.021360,0.008870,-0.012905),
+	Vector3(-0.017057,0.015905,-0.013003),
+	Vector3(-0.023778,0.001228,-0.012561),
 	Vector3.ZERO]
 const STRIKE := [-0.012,0.012,0.0,-0.012]
 const LAND := .061

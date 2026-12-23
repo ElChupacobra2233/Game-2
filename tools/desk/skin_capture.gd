@@ -80,7 +80,8 @@ func pose(id: String, frames := 0) -> Array:
 			desk._dialer._focus_key(frames)
 			step(30)
 			desk._dialer._activate(frames)
-			step(5)
+			# Four more frames pass before the picture is taken; the finger stays down for a tenth of a second.
+			step(1)
 			return [desk._dialer._index._hand,Vector3(.035,.02,-.01),.17]
 		"key","wheel":
 			desk.radio_enter(camera,"155.7")

@@ -43,12 +43,12 @@ class RedGrip(Checks, TestCase):
 			self.assertLess(self._facing(i)[0], .35)
 
 	def test_thumb_nail_on_the_held_line(self):
-		# The thumb lies along the near side with its plate to the operator. A
-		# grown hand's has 120 to 190, no sliver and no shield.
+		# The thumb lies along the near side with its plate to the operator. The plate
+		# of this hand has 100 square millimetres; seen from the chair no sliver may be left.
 		facing, area = self._facing(4)
 		self.assertGreater(facing, .5)
-		self.assertGreater(area, 90.)
-		self.assertLess(area, 165.)
+		self.assertGreater(area, 50.)
+		self.assertLess(area, 120.)
 
 	def test_closes_on_the_casting(self):
 		self._closes(mould(1., -.45))

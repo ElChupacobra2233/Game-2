@@ -21,19 +21,14 @@ import skin_hand as hand
 import skin_poses as holds
 from skin_hand import DIGITS, SCALE, ramp, unit
 from skin_lean import CACHE, nearest, tangents
+from skin_model import nails, rest
 from skin_pose import Skin, normals, stiffness, turn
 import skin_glb
 
 OUT = Path(__file__).resolve().parents[2]/"game"/"desk"
 PENCIL_SCALE = 1.174	# writing.gd enlarges the whole pose by this.
-NAIL_ACROSS, NAIL_ALONG = 13, 11
 # How far each digit opens on its way to a handset, as in grip.gdshader.
 OPEN = np.array([(.34, .66, .40), (.36, .74, .42), (.42, .80, .44), (.48, .84, .44), (.40, .16, .34)])
-
-
-def rest():
-	d = np.load(CACHE/"lean.npz")
-	return {k: d[k] for k in d.files}
 
 
 def along_skin(n):
@@ -140,60 +135,13 @@ def part_ways(p, start, faces, flesh, hard, rounds=3):
 	return p
 
 
-def nails():
-	"""The five plates at rest: points, faces, uv, the digit and the way out."""
-	out = []
-	for i, d in enumerate(DIGITS):
-		u, t = np.meshgrid(np.linspace(-1., 1., NAIL_ACROSS), np.linspace(0., 1., NAIL_ALONG))
-		u = .35*np.sin(u*np.pi*.5)+.65*u
-		start, long, wide, bow = d.nail
-		z = .5*wide*u
-		a, b = d.fold_line(z)-1.7, d.free_line(z)
-		s = a+(b-a)*t
-		z = u*(d.half_nail(s)+.42)
-		# Worn nails follow the fingertip down at their free end.
-		top = d.plate(s, z)-.05*np.maximum(s-start-.55*long, 0.)**2
-		# Long ridges and a slight unevenness, so that no two shine alike.
-		phase = 1.7*i
-		top = top+.035*np.sin(3.1*u+phase)*np.sin(2.3*t+phase)+.03*np.cos(5.*u*1.3+phase)
-		shape = u.shape
-		p = d.out(s, top, z)*SCALE
-		e, f = np.gradient(p, axis=1), np.gradient(p, axis=0)
-		n = unit(np.cross(f, e))
-		n = n*np.sign((n*d.d).sum(-1, keepdims=True))
-		at = np.arange(p.shape[0]*p.shape[1]).reshape(shape)
-		q = np.stack((at[:-1, :-1], at[:-1, 1:], at[1:, :-1], at[1:, 1:]), axis=-1).reshape(-1, 4)
-		faces = np.vstack((q[:, [0, 1, 2]], q[:, [2, 1, 3]]))
-		uv = np.stack((u, t), axis=-1)
-		# The cut edge is seen from the front, a little of the underside with it.
-		rim = np.concatenate((at[:, 0], at[-1, 1:-1], at[::-1, -1]))
-		edge = p.reshape(-1, 3)[rim]
-		m = n.reshape(-1, 3)[rim]
-		away = unit(np.gradient(edge, axis=0))
-		away = unit(np.cross(away, m))
-		away = away*np.sign((away*(edge-p.reshape(-1, 3).mean(0))).sum(-1, keepdims=True))
-		low = edge-m*.33
-		inner = low-m*.02-away*1.2
-		k = p.shape[0]*p.shape[1]
-		c = len(rim)
-		ring = np.vstack((edge, low, low, inner))
-		ring_n = np.vstack((unit(away+.25*m), unit(away-.25*m), -m, -m))
-		b = np.arange(c-1)
-		wall = [np.stack(x, axis=-1) for x in [(k+b, k+b+1, k+c+b), (k+b+1, k+c+b+1, k+c+b), (k+2*c+b, k+2*c+b+1, k+3*c+b), (k+2*c+b+1, k+3*c+b+1, k+3*c+b)]]
-		points = np.vstack((p.reshape(-1, 3), ring))
-		way = np.vstack((n.reshape(-1, 3), ring_n))
-		sheet = np.vstack((uv.reshape(-1, 2), np.repeat(uv.reshape(-1, 2)[rim][None], 4, 0).reshape(-1, 2)*[1., 1.]-np.column_stack((np.zeros(4*c), np.repeat([2., 2., 2., 3.], c)))))
-		faces = np.vstack([faces]+wall)
-		cross = np.cross(points[faces[:, 1]]-points[faces[:, 0]], points[faces[:, 2]]-points[faces[:, 0]])
-		back = (cross*way[faces].sum(1)).sum(1) < 0.
-		faces[back] = faces[back][:, ::-1]
-		out.append(dict(p=points, n=way, uv=sheet, f=faces, digit=np.full(len(points), i)))
-	base, all_ = 0, []
-	for o in out:
-		o["f"] = o["f"]+base
-		base += len(o["p"])
-		all_.append(o)
-	return {k: np.concatenate([o[k] for o in all_]) for k in all_[0]}
+def settled(v, f):
+	"""No point stands out from all of its neighbours: a ray through a crack makes a speck."""
+	i, j = f[:, [0, 1, 2, 1, 2, 0]].T.ravel(), f[:, [1, 2, 0, 0, 1, 2]].T.ravel()
+	low, high = np.full(len(v), np.inf), np.full(len(v), -np.inf)
+	np.minimum.at(low, i, v[j])
+	np.maximum.at(high, i, v[j])
+	return np.clip(v, low, high)
 
 
 def bones(p, pose):
@@ -468,6 +416,9 @@ def make(name):
 	p, n, su, sv, u, v = carried(p0, n0, pose, arm, part, form=form)
 	if name == "pinch": p, n = flowing(p, n, p0, f)
 	before, even = normals(p, f), p.copy()
+	# A short step can cross from one digit's share to the next. There the faces know better.
+	lost = (n*before).sum(1) < .8
+	n[lost] = before[lost]
 	hard = by_nails(p0) if hold.firm else np.zeros(len(p0))
 	if name == "pencil": p = eased(p, p0, f)
 	if name == "tap": p = eased(p, p0, f, 60, 26., 0.)
@@ -503,6 +454,7 @@ def make(name):
 	horn = [(np_, plates["f"])]
 	see = past_horn(p, n, f, extra, horn, hold.solid)
 	thin = light_behind(p, n, f, extra+horn, p, n)
+	for _ in range(2): see, thin, loose = settled(see, f), settled(thin, f), settled(loose, f)
 	see_n = openness(p, n, f, extra, np_+nn*.5, nn)
 	out = dict(p=p, n=n, f=f, see=see, thin=thin, loose=loose, share=share, at=r["at"], uv=r["uv"], t=r["t"], rest=p0,
 		nail=dict(p=np_, n=nn, uv=plates["uv"], f=plates["f"], see=see_n, share=share_n, digit=plates["digit"]))

@@ -116,7 +116,7 @@ class Checks:
 
 	def test_size(self):
 		# One hand with its nails, from the same mould in every pose.
-		self.assertEqual(len(self.hand.f)+sum(len(f) for *_, f in self.hand.nails), 32340)
+		self.assertEqual(len(self.hand.f)+sum(len(f) for *_, f in self.hand.nails), 56208)
 
 	def test_nails_grow_out_of_their_folds(self):
 		self.assertEqual(len(self.hand.nails), 5)
@@ -124,14 +124,14 @@ class Checks:
 			gap = self.hand.height(p)
 			u, v = np.abs(uv[:, 0]), uv[:, 1]
 			with self.subTest(nail=i):
-				# The bed carries the plate: a band of one millimetre, as before.
+				# The bed carries the plate: nowhere through it, nowhere far above it.
 				bed = gap[(v > .2) & (v < .75) & (u < .8)]
-				self.assertGreater(float(bed.min()), -.16)
-				self.assertLess(float(bed.max()), .90)
-				self.assertGreater(float(gap[(v >= 0.) & (uv[:, 0] == 0.)].mean()), .17)
+				self.assertGreater(float(bed.min()), .04)
+				self.assertLess(float(bed.max()), .55)
+				self.assertGreater(float(gap[(v >= 0.) & (uv[:, 0] == 0.)].mean()), .10)
 				# Its root lies under the cuticle, its corners a little.
-				self.assertLess(float(gap[v == 0.].mean()), -.64)
-				self.assertLess(float(gap[(v == 0.) & (u < (.7 if i in self.beside else 1.1))].max()), -.12)
+				self.assertLess(float(gap[v == 0.].mean()), -.15)
+				self.assertLess(float(gap[(v == 0.) & (u < (.7 if i in self.beside else 1.1))].max()), -.06)
 				# The free edge stands clear of the tip.
 				self.assertGreater(float(gap[(v > .99) & (u < .8)].min()), .10)
 				tip, back = p[v > .91].mean(axis=0), p[(v >= 0.) & (v < .11)].mean(axis=0)

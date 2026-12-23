@@ -399,17 +399,8 @@ def form(size, anew=False):
 	T = (tan[f][..., :3]*b).sum(1)
 	T = unit(T-N*(T*N).sum(1, keepdims=True))
 	B = np.cross(N, T)*tan[f[:, 0], 3][:, None]
-	G = np.zeros_like(P)
 	print("Texels", len(P), "of", size*size, flush=True)
-	step = 200000
-	for i in range(0, len(P), step):
-		k = slice(i, i+step)
-		q = P[k]
-		g = hand.gradient(q, .05)
-		q = q-np.clip(hand.field(q), -.6, .6)[:, None]*g/np.maximum((g*g).sum(1, keepdims=True), .1)
-		P[k], G[k] = q, unit(hand.gradient(q, .05))
-		print("%d%%" % (100*min(i+step, len(P))//len(P)), end=" ", flush=True)
-	print()
+	G = N
 	out = dict(mask=mask, strict=best > -1e-3, p=P.astype('f'), g=G.astype('f'), t=T.astype('f'), b=B.astype('f'))
 	np.savez(path, **out)
 	return out

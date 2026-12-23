@@ -5,15 +5,15 @@ from scipy.spatial.transform import Rotation
 import skin_hand as hand
 from skin_hand import DIGITS, SCALE, unit, ramp
 from skin_lean import nearest
+from skin_model import on_nail, wall
 from skin_pose import Skin, Pose
 
 
 def spot(i, s, angle=180.):
 	"""A place on the skin of a digit. 0 is the nail's side, 90 towards the little finger."""
-	d = DIGITS[i]
 	a = np.radians(angle)
-	r = d.wall(np.array([float(s)]), np.array([np.cos(a)]), np.array([np.sin(a)]))[0]
-	return d.out(float(s), r*np.cos(a), r*np.sin(a))*SCALE
+	r = wall(i, float(s), a)
+	return DIGITS[i].out(float(s), r*np.cos(a), r*np.sin(a))*SCALE
 
 
 def pad(i, share=.5, angle=180.):
@@ -28,18 +28,12 @@ def middle(i, share=.5, angle=180.):
 
 def brink(i, across):
 	"""A point on the free edge of a nail, from -1 at one corner to 1 at the other."""
-	d = DIGITS[i]
-	s = float(d.free_line(np.array([across*.5*d.nail[2]]))[0])
-	z = np.array([across*(float(d.half_nail(np.array([s]))[0])+.42)])
-	return d.out(s, float(d.plate(np.array([s]), z)[0]), float(z[0]))*SCALE
+	return on_nail(i, across, 1.)
 
 
 def plate(i, share, across):
 	"""A point on a nail: from root to free edge, from side to side."""
-	d = DIGITS[i]
-	s = np.array([d.nail[0]+share*d.nail[1]])
-	z = across*d.half_nail(s)
-	return d.out(float(s[0]), float(d.plate(s, z)[0]), float(z[0]))*SCALE
+	return on_nail(i, across, share)
 
 
 def root(i, share=.7, angle=180.):
@@ -54,9 +48,9 @@ class Bones:
 		at, r, who, along = [], [], [], []
 		for i, d in enumerate(DIGITS):
 			for s in np.linspace(.30*d.joints[1] if i < 4 else .55*d.joints[1], d.length-7., 13):
-				row = d.section(np.array([s]))[0]
-				at.append(d.out(s, .5*(row[1]-row[2])*.6, 0.)*SCALE)
-				r.append(row[0]*SCALE*.98)
+				side, back, front = .5*(wall(i, s, np.pi*.5)+wall(i, s, -np.pi*.5)), wall(i, s, 0.), wall(i, s, np.pi)
+				at.append(d.out(s, .5*(back-front)*.6, 0.)*SCALE)
+				r.append(side*SCALE*.98)
 				who.append(i)
 				along.append(s)
 		self.at, self.r, self.who, self.along = np.array(at), np.array(r), np.array(who), np.array(along)

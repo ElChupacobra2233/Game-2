@@ -1,7 +1,7 @@
 extends SceneTree
 ## Verify that the middle finger follows the operating stroke and clears the return.
 const Plate := preload("res://world/entry_contact.gd")
-const TARGET := Vector3(-.015,-.010,.0)
+const TARGET := Vector3(-.016,-.010,.0)
 var desk
 var camera: Camera3D
 var checks := 0

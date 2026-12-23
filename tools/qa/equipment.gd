@@ -67,6 +67,7 @@ func run() -> void:
 	game=preload("res://main.tscn").instantiate()
 	game.record.directory="user://qa-equipment-"+str(OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute(game.record.directory)
+	game.record.write("settings",{"hands":true})
 	root.add_child(game)
 	game.begin()
 	game.curtain=0

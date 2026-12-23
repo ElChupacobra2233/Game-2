@@ -159,13 +159,13 @@ SkinFace skin_nail(vec2 uv, vec4 tone, vec3 n, vec3 t, float bed_pressure) {
 	float finger = floor(tone.g*5.);
 	float side = abs(uv.x);
 	float bow = uv.x*uv.x;
-	float edge = .925-.040*bow+.006*sin(9.*uv.x+finger*2.1);
+	float edge = .940-.035*bow+.006*sin(9.*uv.x+finger*2.1);
 	float past = smoothstep(edge-.012,edge+.018,uv.y);
-	float moon = (1.-smoothstep(-.045,.045,uv.y-(finger>3.5 ? .385 : .32-.035*finger)+.20*bow))*(1.-smoothstep(.62,.80,side));
+	float moon = (1.-smoothstep(-.07,.07,uv.y-(finger>3.5 ? .33 : .255-.035*finger)+.26*bow))*(1.-smoothstep(.50,.80,side));
 	// Pressed against something the blood leaves the bed from the front.
 	float pale = bed_pressure*smoothstep(.30,.80,uv.y)*(1.-smoothstep(.55,.95,side));
-	vec3 bed = mix(vec3(.490,.300,.236),vec3(.585,.425,.335),pale);
-	bed = mix(bed,vec3(.575,.425,.350),.70*moon);
+	vec3 bed = mix(vec3(.462,.262,.194),vec3(.560,.385,.290),pale);
+	bed = mix(bed,vec3(.545,.385,.305),.55*moon);
 	bed *= 1.-.16*smoothstep(.6,1.,side);
 	float ridge = sin(23.*uv.x+finger)+.7*sin(41.*uv.x+2.*finger+.8*uv.y)+.5*sin(67.*uv.x-finger);
 	// What nights of paper and pencils leave under the edge.

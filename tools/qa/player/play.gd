@@ -1219,9 +1219,12 @@ func run() -> void:
 		push_error("Unable to isolate test saves")
 		quit(1)
 		return
-	# Fresh-shift routes leave the production defaults untouched. Other paths
+	# The hand is played whether or not it is switched on by default. Otherwise
+	# fresh-shift routes leave the production defaults untouched. Other paths
 	# use the same scene and explicitly select the accessible flat controls.
-	if not default_controls() and not game.record.write("settings",{"physical":false}):
+	var chosen := {"hands":true}
+	if not default_controls(): chosen.physical = false
+	if not game.record.write("settings",chosen):
 		push_error("Could not write isolated QA preferences")
 		quit(1)
 		return

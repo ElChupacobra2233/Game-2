@@ -27,12 +27,12 @@ const HANGUP := 12
 ## how much that changes to the columns beside it on the first row, and its rise
 ## over the keyboard at the last.
 ## tools/desk/dial_reach.gd feels for everything it could go through.
-const TURN := Vector3(-1.505,.435,.335)
+const TURN := Vector3(-1.54,.54,.335)
 const ELBOW := Vector3(-.335,.89,.205)	# In the room, where the forearm comes from.
 ## Between two keys the finger waits here, from the middle of the 2, and turned
 ## so far: clear of the last column, so that every figure can be read.
-const WAITING := Vector3(.060,.094,.108)
-const ASIDE := -.95
+const WAITING := Vector3(.060,.094,.138)
+const ASIDE := -1.15
 
 var switches := ShaderMaterial.new()
 var lcd := ShaderMaterial.new()
@@ -458,10 +458,11 @@ func _finger(delta: float) -> void:
 		reach = down*(1.-up)
 		var chord := _start.distance_to(cap)
 		var crown := clampf(.24*chord,.009,.024)
-		tip = _start.lerp(cap,down).lerp(rest,up)
-		# Round the corner of the computer: over first and then up, and back the same way.
-		var ahead := (_start-cap).dot(x)*down*(1.-down)*(1.-up)+(rest-cap).dot(x)*up*(1.-up)
-		tip -= x*maxf(ahead,0.)*1.8
+		# Round the corner of the computer: over the keys first and then up to the switch,
+		# and back the same way, towards the operator before it goes aside.
+		var there := Vector3(smoothstep(.0,.034,_age),down,smoothstep(.018,.052,_age))
+		var back := Vector3(smoothstep(.165,.249,_age),smoothstep(.103,.235,_age),smoothstep(.114,.200,_age))
+		tip = _start+axes*(((cap-_start)*axes)*there+((rest-cap)*axes)*back)
 		tip += axes.y*crown*(4.*down*(1.-down)+3.*up*(1.-up))
 		press = _travel[_struck]*reach
 		flex = 1.-reach
@@ -476,7 +477,7 @@ func _finger(delta: float) -> void:
 	var center := _body.to_global(CENTER+_axes.y*PLANE)
 	var off := (tip-center)*axes
 	var low := smoothstep(.0,.078,off.z)
-	var angle := lerpf(TURN.x-TURN.y*(1.-low)*clampf(off.x/.052,-1.,1.),ASIDE,smoothstep(.004,.015,off.y)*smoothstep(.03,.09,off.z))
+	var angle := lerpf(TURN.x-TURN.y*(1.-low)*clampf(off.x/.052,-1.,1.),ASIDE,smoothstep(.012,.045,off.y)*smoothstep(.03,.09,off.z))
 	flex *= smoothstep(.004,.016,off.y)
 	_index.place(tip,axes,angle,flex,press,TURN.z*low)
 	_index.lean(ELBOW)

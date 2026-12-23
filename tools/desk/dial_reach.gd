@@ -3,7 +3,9 @@ extends SceneTree
 ## hovers over every switch, presses it and goes back, and no part of it or of
 ## the sleeve in view may lie inside the things that stand round the telephone.
 ## usage: godot --headless --path game -s ../tools/desk/dial_reach.gd
-const UP := Vector3(.0137,1.,.0091)	# A little off the vertical, to miss the edges.
+# A little off the axes, to miss the edges. The shell of the computer is open at
+# its corner, so one ray alone can miscount: two of the three have to agree.
+const WAYS := [Vector3(.0137,1.,.0091),Vector3(.0191,.31,1.),Vector3(-1.,.29,.127)]
 const EVERY := 23	# One vertex in so many is enough to feel with.
 var desk
 var dial
@@ -14,14 +16,18 @@ var failed := 0
 func _init() -> void: run.call_deferred()
 
 func inside(mesh: TriangleMesh, point: Vector3) -> bool:
-	var way := UP.normalized()
-	var walls := 0
-	for i in 32:
-		var hit := mesh.intersect_ray(point,way)
-		if hit.is_empty(): break
-		walls += 1
-		point = hit.position+way*.00005
-	return walls%2==1
+	var votes := 0
+	for each in WAYS:
+		var way: Vector3 = each.normalized()
+		var from := point
+		var walls := 0
+		for i in 32:
+			var hit := mesh.intersect_ray(from,way)
+			if hit.is_empty(): break
+			walls += 1
+			from = hit.position+way*.00005
+		votes += walls%2
+	return votes>1
 
 ## Nothing in view may lie inside a solid, and at least so many points must be in view.
 func feel(what: String, least: int) -> void:

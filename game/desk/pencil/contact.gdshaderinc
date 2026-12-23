@@ -2,12 +2,12 @@
 // Match the yaw of the wrist to the mark in writing.gd. Units are metres.
 // The long shadow comes from the physical lamp.
 // Written by tools/desk/skin_shade.py.
-const float HAND_NEAR_0 = 0.855;
-const vec2 HAND_AT_0 = vec2(0.0637,0.0016), HAND_WAY_0 = vec2(0.9646,0.2638), HAND_SIZE_0 = vec2(0.0512,0.0410);
+const float HAND_NEAR_0 = 0.709;
+const vec2 HAND_AT_0 = vec2(0.0651,0.0027), HAND_WAY_0 = vec2(0.9754,0.2207), HAND_SIZE_0 = vec2(0.0463,0.0500);
 const float HAND_NEAR_1 = 0.960;
-const vec2 HAND_AT_1 = vec2(0.1707,0.1017), HAND_WAY_1 = vec2(0.6362,0.7715), HAND_SIZE_1 = vec2(0.1483,0.0342);
-const float HAND_NEAR_2 = 0.710;
-const vec2 HAND_AT_2 = vec2(0.2517,0.2142), HAND_WAY_2 = vec2(0.6524,0.7579), HAND_SIZE_2 = vec2(0.2274,0.0873);
+const vec2 HAND_AT_1 = vec2(0.1795,0.1154), HAND_WAY_1 = vec2(0.6424,0.7664), HAND_SIZE_1 = vec2(0.1661,0.0368);
+const float HAND_NEAR_2 = 0.628;
+const vec2 HAND_AT_2 = vec2(0.2559,0.2233), HAND_WAY_2 = vec2(0.6303,0.7764), HAND_SIZE_2 = vec2(0.2280,0.0969);
 
 float contact_profile(vec2 p, vec2 radii) {
 	vec2 q = p/radii;

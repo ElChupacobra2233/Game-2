@@ -295,7 +295,7 @@ func credits() -> void:
 	var p := card(self,Rect2(212,65,856,590),DARK)
 	picture(p,TITLE,Rect2(45,43,250,138)).texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	label(p,"BELLWETHER   /   NIGHT SHIFT",Rect2(48,202,736,50),32,CREAM,DISPLAY)
-	label(p,"A work of fiction set in the Washington Cascades.\n\nCreated in Godot with original models, materials, writing and sound.\nTemporary synthetic voices. Some photographs use generated imagery.\n\nType    Barlow, Barlow Condensed, IBM Plex Mono and Caveat\nEngine and font licenses are included in the Notices folder.",Rect2(48,264,774,219),20,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	label(p,"A work of fiction set in the Washington Cascades.\n\nCreated in Godot with original models, materials, writing and sound.\nTemporary synthetic voices. Some photographs use generated imagery.\n\nHands    MakeHuman base mesh, CC0\nType      Barlow, Barlow Condensed, IBM Plex Mono and Caveat\nThe licenses are included in the Notices folder.",Rect2(48,264,774,219),20,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	button(p,"back","Back",Rect2(658,511,148,44),"primary",20,true)
 	focus_first()
 

@@ -1,9 +1,9 @@
-"""The operator's right hand at rest, in millimetres.
+"""The bones of the operator's right hand at rest, in millimetres.
 
 X runs from the wrist to the fingertips, Y out of the back of the hand and Z
-towards the little finger. Every digit is straight here. A section of a digit
-is measured from the middle of its bones: half its breadth W, the height D of
-the skin on the back and the depth P of the pad. skin_pose.py bends it.
+towards the little finger. Every digit is straight here. skin_model.py lays
+the skin over these bones, skin_pose.py bends them, skin_paint.py finds the
+joints, nails, tendons and veins by them.
 
 One hand serves every pose, so whoever picks up the telephone also holds the
 pencil: about forty, 182 mm from the wrist to the middle fingertip, dry, lean.
@@ -24,15 +24,6 @@ def unit(v):
 def ramp(a, b, x):
 	t = np.clip((x-a)/(b-a), 0., 1.)
 	return t*t*(3.-2.*t)
-
-
-def smooth_min(a, b, k):
-	h = np.maximum(k-np.abs(a-b), 0.)/k
-	return np.minimum(a, b)-h*h*k*.25
-
-
-def smooth_max(a, b, k):
-	return -smooth_min(-a, -b, k)
 
 
 def girth(row, cos, sin):
@@ -143,60 +134,27 @@ def finger(f, joints):
 
 
 INDEX = Digit("index", (88., .2, -24.), (1., -.012, -.075), (.02, 1., -.06), (0., 41., 65., 88.6),
-	finger(.98, (0., 41., 65., 88.6)), 8.8, (76.2, 11.9, 12.9, 9.6), [(0., 0., 0.), (41., 0., -.4), (65., 0., .1), (88.6, 0., .9)])
+	finger(.98, (0., 41., 65., 88.6)), 8.8, (74.6, 12., 8.4, 9.6), [(0., 0., 0.), (41., 0., -.4), (65., 0., .1), (88.6, 0., .9)])
 MIDDLE = Digit("middle", (91.5, 1.6, -4.2), (1., -.012, .004), (0., 1., 0.), (0., 45.5, 73., 97.6),
-	finger(1.0, (0., 45.5, 73., 97.6)), 9., (84.4, 12.6, 13.4, 10.), [(0., 0., 0.), (45.5, 0., .1), (97.6, 0., .2)])
+	finger(1.0, (0., 45.5, 73., 97.6)), 9., (83.7, 11.3, 8.2, 10.), [(0., 0., 0.), (45.5, 0., .1), (97.6, 0., .2)])
 RING = Digit("ring", (85.5, -1.0, 14.6), (1., -.015, .072), (0., 1., .09), (0., 42., 68., 91.6),
-	finger(.94, (0., 42., 68., 91.6)), 8.5, (79.2, 11.9, 12.3, 9.3), [(0., 0., 0.), (42., 0., .5), (68., 0., .2), (91.6, 0., -.6)])
+	finger(.94, (0., 42., 68., 91.6)), 8.5, (79.5, 10.6, 8.2, 9.3), [(0., 0., 0.), (42., 0., .5), (68., 0., .2), (91.6, 0., -.6)])
 LITTLE = Digit("little", (76.5, -5.6, 31.), (1., -.02, .165), (0., 1., .24), (0., 33.5, 52.5, 73.2),
-	finger(.825, (0., 33.5, 52.5, 73.2)), 7.4, (62.6, 9.9, 10.1, 7.7), [(0., 0., 0.), (33.5, 0., .8), (52.5, 0., .5), (73.2, 0., -.7)])
+	finger(.825, (0., 33.5, 52.5, 73.2)), 7.4, (64.1, 6.9, 6.6, 7.7), [(0., 0., 0.), (33.5, 0., .8), (52.5, 0., .5), (73.2, 0., -.7)])
 THUMB = Digit("thumb", (16., -8.5, -20.5), (.80, -.235, -.552), (.26, .66, -.70), (0., 46., 79.5, 108.), [
 	(-12., 7., 6., 7., 2., 2.), (0., 11., 9., 11.5, 2.1, 2.1), (12., 12.8, 10.6, 15.6, 2.1, 2.1), (24., 13., 10.8, 16.6, 2.1, 2.1),
 	(36., 12.6, 11.2, 15.4, 2.1, 2.1), (44., 12.7, 11.7, 13.7, 2.2, 2.2), (48.5, 12.5, 11.4, 12.7, 2.2, 2.2),
 	(57., 11.2, 9.7, 11.8, 2.3, 2.3), (66., 10.7, 9.0, 11.8, 2.4, 2.35), (74., 11.1, 9.2, 10.8, 2.4, 2.4),
 	(79., 11.75, 9.4, 10.0, 2.4, 2.45), (83.5, 11.65, 8.8, 10.4, 2.5, 2.35), (89., 11.5, 8.2, 11.2, 2.45, 2.25),
 	(95., 11.45, 7.4, 11.4, 2.4, 2.2), (101., 10.9, 6.6, 10.5, 2.3, 2.1), (108., 10., 5.6, 8.8, 2.2, 2.05)],
-	10.6, (92.6, 14.6, 16.6, 12.6))
+	10.6, (93.7, 12.9, 10.2, 12.6))
 
 DIGITS = [INDEX, MIDDLE, RING, LITTLE, THUMB]
 FINGERS = DIGITS[:4]
 
 # Sections of the hand and the forearm: to the side, half breadth, back, palm.
-PALM = np.array([
-	(-90., .0, 30.5, 23.0, 25.0, 2.1, 2.1), (-60., .0, 28.6, 20.5, 22.5, 2.15, 2.15), (-30., .0, 27.6, 18.0, 19.5, 2.3, 2.2),
-	(-12., .4, 27.9, 16.8, 18.6, 2.4, 2.25), (0., .8, 27.7, 15.6, 18.6, 2.4, 2.3), (12., 2., 29.6, 15.0, 18.9, 2.35, 2.3),
-	(28., 4., 33.6, 14.8, 17.4, 2.35, 2.35), (46., 4.8, 36.6, 14.7, 15.4, 2.4, 2.5), (64., 4.7, 38.4, 14.1, 14.4, 2.5, 2.7),
-	(78., 4.4, 39.0, 12.8, 14.4, 2.5, 2.7), (88., 3.8, 38.2, 11.0, 14.4, 2.4, 2.6), (97., 3.4, 36.0, 8.4, 13.4, 2.3, 2.5),
-	(106., 3., 32., 5.4, 11.2, 2.2, 2.3), (113., 3., 24., 2.6, 7.6, 2.1, 2.1), (118., 3., 10., 1., 3., 2., 2.)])
 CUFF = -40.	# Where the skin ends, well inside the sleeve.
-PALM_AT = PchipInterpolator(PALM[:, 0], PALM[:, 1:], axis=0)
-KNUCKLES = PchipInterpolator([-60., -36., -24., -4.2, 14.6, 31., 44., 60.], [82., 86.5, 88., 91.5, 85.5, 76.5, 72., 70.])
 ARCH = PchipInterpolator([-60., -36., -24., -4.2, 14.6, 31., 44., 60.], [-6., -2.6, -.8, .9, -.9, -5.6, -9.6, -14.])
-
-
-def palm(p):
-	x, y, z = np.moveaxis(np.asarray(p, float), -1, 0)
-	# Straighten the row of knuckles and the arch across the hand.
-	side = np.clip(z, -60., 60.)
-	u = x+(91.5-KNUCKLES(side))*ramp(6., 84., x)
-	y = y-ARCH(side)*ramp(0., 80., x)
-	row = PALM_AT(np.clip(u, PALM[0, 0], PALM[-1, 0]))
-	z = z-row[..., 0]
-	r = np.maximum(np.sqrt(y*y+z*z), 1e-6)
-	wall = girth(row[..., 1:], y/r, z/r)
-	ahead = girth(PALM_AT(np.clip(u+.8, PALM[0, 0], PALM[-1, 0]))[..., 1:], y/r, z/r)
-	slope = (ahead-wall)/.8
-	f = (r-wall)/np.sqrt(1.+np.minimum(slope*slope, 24.))
-	return smooth_max(f, np.maximum(CUFF-x, u-118.), 3.)
-
-
-def blob(p, centre, radii, axes=None):
-	q = np.asarray(p)-np.array(centre, float)
-	if axes is not None: q = q@np.array(axes, float).T
-	r = np.array(radii, float)
-	k = np.linalg.norm(q/r, axis=-1)
-	g = np.linalg.norm(q/(r*r), axis=-1)
-	return k*(k-1.)/np.maximum(g, 1e-6)
 
 
 def capsule(p, a, b, ra, rb):
@@ -204,33 +162,6 @@ def capsule(p, a, b, ra, rb):
 	ab = b-a
 	t = np.clip((p-a)@ab/(ab@ab), 0., 1.)
 	return np.linalg.norm(p-a-t[..., None]*ab, axis=-1)-(ra+(rb-ra)*t)
-
-
-def turned(along, up):
-	a, u = unit(along), np.array(up, float)
-	u = unit(u-a*(a@u))
-	return np.stack((a, u, np.cross(a, u)))
-
-
-def digit_field(digit, p):
-	s, y, z = digit.local(p)
-	r = np.sqrt(y*y+z*z)
-	k = np.maximum(r, 1e-6)
-	at = np.minimum(s, digit.length-.02)
-	wall = digit.wall(at, y/k, z/k)
-	slope = (digit.wall(at-.35, y/k, z/k)-wall)/.35
-	f = (r-wall)/np.sqrt(1.+np.minimum(slope*slope, 60.))
-	return np.maximum(f, np.maximum(s-digit.length, digit.stations[0]-s))
-
-
-def nail_bed(digit, p):
-	"""Height of the skin over the plate that hides its floor: a hollow with
-	sloping walls, whose rim is the fold around the nail."""
-	s, y, z = digit.local(p)
-	side = np.abs(z)-digit.half_nail(s)
-	root = digit.fold_line(z)-s
-	out = np.maximum(smooth_max(side, root, 2.4), 0.)
-	return y-(digit.plate(s, z)-.34+1.25*out+.28*out*out)
 
 
 # What runs under the skin of the back, as places (x, z) and heights.
@@ -273,142 +204,3 @@ def _run_past(x, z, line, wander):
 		near = np.where(less, r, near)
 		at = np.where(less, g+(h-g)*u, at)
 	return near, at
-
-
-def under_skin(p):
-	"""Tendons and veins, in millimetres above the even back of the hand."""
-	x, y, z = np.moveaxis(np.asarray(p, float), -1, 0)
-	out = np.zeros(x.shape)
-	at = np.flatnonzero((y.ravel() > 1.) & (x.ravel() > -44.) & (x.ravel() < 104.))
-	if len(at):
-		u, v = x.ravel()[at], z.ravel()[at]
-		rise = np.zeros(len(at))
-		for line in CORDS:
-			r, h = run_past(u, v, line, 0.)
-			rise += h*np.exp(-(r/line[2])**2)
-		for line in VEINS:
-			r, h = run_past(u, v, line)
-			rise = np.maximum(rise, rise*.6+h*np.exp(-(r/line[2])**2))
-		out.reshape(-1)[at] = rise*ramp(1., 7., y.ravel()[at])
-	# The long tendon of the thumb.
-	s, h, w = THUMB.local(p)
-	return out+.75*np.exp(-((w+1.2)/1.9)**2)*ramp(2., 16., s)*ramp(80., 60., s)*ramp(1., 6., h)*(np.abs(w) < 9.)
-
-
-def join(f, p, shape, middle, reach, k, blend=smooth_min):
-	"""Work a shape into the field, only where it can be felt."""
-	m = np.flatnonzero(((p-np.asarray(middle, p.dtype))**2).sum(1) < reach*reach)
-	if len(m): f[m] = blend(f[m], shape(p[m]), k)
-
-
-def field(p, nails=True):
-	"""Negative inside the hand. Close to a distance in millimetres near the skin."""
-	shape = np.shape(p)[:-1]
-	p = np.asarray(p, float).reshape(-1, 3)/SCALE
-	f = np.full(len(p), 60.)
-	m = np.flatnonzero(p[:, 0] < 136.)
-	if len(m): f[m] = palm(p[m])
-
-	def add(centre, radii, k, axes=None, blend=smooth_min):
-		if blend is smooth_min: join(f, p, lambda q: blob(q, centre, radii, axes), centre, max(radii)+18., k)
-		else: join(f, p, lambda q: -blob(q, centre, radii, axes), centre, max(radii)+18., k, blend)
-
-	def rod(a, b, ra, rb, k):
-		a, b = np.array(a, float), np.array(b, float)
-		join(f, p, lambda q: capsule(q, a, b, ra, rb), .5*(a+b), .5*np.linalg.norm(b-a)+max(ra, rb)+16., k)
-
-	def limb(digit, k):
-		join(f, p, lambda q: digit_field(digit, q), .5*(digit.pivot(3)+digit.root-digit.a*12.), .5*digit.length+36., k)
-
-	# Ball of the thumb, the heel across from it, and the hollow between.
-	add((31., -15., -20.5), (27., 13.2, 15.), 9., turned((.80, -.30, -.52), (0., 1., 0.)))
-	add((27., -11., 24.), (29., 14., 13.5), 9., turned((1., .0, .16), (0., 1., 0.)))
-	add((55., -26.5, 6.), (30., 13., 15.), 10., turned((1., 0., .12), (0., 1., 0.)), smooth_max)
-	# The muscle between thumb and first finger, and the web in front of it.
-	add((54., -2.5, -30.), (27., 9.6, 10.5), 8., turned((.93, .02, -.36), (0., 1., 0.)))
-	rod((56., -9.5, -35.), (72., -6.5, -31.), 8., 6.4, 9.)
-	rod((42., -14., -34.), (60., -12.5, -38.), 9.2, 7., 8.)
-	limb(THUMB, 7.)
-	# Heads of the ulna and the radius.
-	add((-15., 8.2, 17.), (9., 7.8, 8.), 7.)
-	add((-8., 1., -21.5), (12., 10., 6.2), 8.)
-	# Knuckles, and the pads between the roots of the fingers.
-	for i, digit in enumerate(FINGERS):
-		k = 1.-.12*(i == 3)
-		add(digit.root+[-1.5, 2.2, 0.], (12.5*k, 10.6*k, 8.4*k), 6.)
-	for a, b, x in zip(FINGERS, FINGERS[1:], (100., 99., 90.)):
-		mid = .5*(a.root+b.root)
-		add((x, mid[1]-8.4, mid[2]), (9.5, 6.4, 7.4), 5.)
-	for digit in FINGERS: limb(digit, 5.)
-	# A web of skin hangs between each pair, lowest towards the palm.
-	for a, b, x in zip(FINGERS, FINGERS[1:], (20.5, 21., 19.)):
-		mid = .5*(a.root+a.a*x+b.root+b.a*(x+3.))
-		rod(mid+[-15., 1.5, 0.], mid+[-1.6, -5.6, 0.], 5.4, 3.4, 5.)
-	f = f-under_skin(p)
-	if nails:
-		for digit in DIGITS:
-			join(f, p, lambda q: nail_bed(digit, q)*.62, digit.pivot(3), 24., .7, smooth_max)
-	return (f*SCALE).reshape(shape)
-
-
-LOW = np.array([-44., -58., -96.])
-HIGH = np.array([194., 26., 56.])
-
-
-def shell(step, coarse=4):
-	"""The field on a fine grid. Far from the skin a coarse one is enough."""
-	n = (np.ceil((HIGH-LOW)/(step*coarse)).astype(int))*coarse+1
-	big = n//coarse+1
-	axes = [LOW[i]+np.arange(big[i])*step*coarse for i in range(3)]
-	rough = np.empty(tuple(big), 'f')
-	yz = np.stack(np.meshgrid(axes[1], axes[2], indexing='ij'), axis=-1)
-	for i, x in enumerate(axes[0]):
-		rough[i] = field(np.concatenate((np.full(yz.shape[:2]+(1,), x), yz), axis=-1), nails=False)
-	from scipy.ndimage import zoom, map_coordinates
-	fine = [np.arange(n[i])/coarse for i in range(3)]
-	out = np.empty(tuple(n), 'f')
-	near = 2.2*step*coarse
-	for i, x in enumerate(fine[0]):
-		a = min(int(x), big[0]-2)
-		t = x-a
-		layer = rough[a]*(1.-t)+rough[a+1]*t
-		g = np.stack(np.meshgrid(fine[1], fine[2], indexing='ij'))
-		layer = map_coordinates(layer, g, order=1)
-		at = np.argwhere(np.abs(layer) < near)
-		if len(at):
-			q = np.column_stack((np.full(len(at), LOW[0]+x*step*coarse), LOW[1:]+at*step))
-			layer[at[:, 0], at[:, 1]] = field(q)
-		out[i] = layer
-	return out
-
-
-CORNERS = np.array([(1., 1., 1.), (1., -1., -1.), (-1., 1., -1.), (-1., -1., 1.)])
-
-
-def gradient(p, h=.05):
-	"""From the four corners of a small tetrahedron."""
-	return sum(field(p+h*c)[..., None]*c for c in CORNERS)/(4.*h)
-
-
-def onto(p, rounds=4):
-	"""Pull points onto the skin."""
-	p = np.array(p, float)
-	for _ in range(rounds):
-		f, g = field(p), gradient(p)
-		p -= np.clip(f, -1.5, 1.5)[..., None]*g/np.maximum((g*g).sum(-1), .05)[..., None]
-	return p
-
-
-def plate_mesh(digit, across=17, along=21, thick=.42):
-	"""The nail itself, with its thickness at the free edge. Returns points, faces, uv."""
-	start, long, wide, bow = digit.nail
-	u, t = np.meshgrid(np.linspace(-1., 1., across), np.linspace(0., 1., along))
-	u, t = np.sin(u*np.pi*.5)*.35+u*.65, t
-	z = u*.5*wide
-	a, b = digit.fold_line(z)-1.5, digit.free_line(z)
-	s = a+(b-a)*t
-	z = u*(digit.half_nail(s)+.35)
-	top = digit.plate(s, z)
-	points = digit.out(s, top, z)*SCALE
-	under = digit.out(s, top-thick, z)*SCALE
-	return points, under, np.stack((u, t), axis=-1)

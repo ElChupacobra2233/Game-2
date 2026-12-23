@@ -63,25 +63,28 @@ def beige(): return receiver(.785, -.45, "beige")
 
 # The way of the knock in the space of the fist, and right and up for the operator who watches it.
 KNOCK, RIGHT, UP = np.array([[.05, -.59, -.81], [.76, .61, -.22], [-.61, .57, -.55]])
+WATCH = np.array([-.508, .429, .747])	# From the fist to the eye.
 
 
-def fist():
+def fist(over=(0, .66, -95.), bends=(15., 24.), rest=((62., 2., 0., 98., 50.), (64., 0., 0., 102., 54.), (70., -3., 0., 102., 54.), (76., -7., 0., 98., 50.)), thumb=(10., -20., -20., 14., 22.), pull=.12, nail=.8, behind=9.):
 	"""Knocking: the middle joints of the first two fingers go ahead of the rest. The thumb
-	lies folded along the side of the first, its end behind the knuckle."""
+	lies folded along the side of the first, its nail to the operator, its end behind the knuckle."""
 	a = np.radians(20.)
 	frame = np.array([(-np.sin(a), 0., -np.cos(a)), (0., 1., 0.), (np.cos(a), 0., -np.sin(a))])
-	f = Fit(frame, [(64, 0, 0, 100, 50), (66, -2, 0, 102, 52), (70, -5, 0, 102, 52), (76, -9, 0, 96, 48)], (20, -12, 10, 14, 16), (25, 33, 62), 9, loose=.45)
+	want = np.array(rest)
+	f = Fit(frame, rest, thumb, (25, 33, 62), 9, loose=.45)
 	f.firm = True
 	i, arm = DIGITS[0], np.array(SLEEVE["fist"][1])
 	f.contact(CUFF, np.array(SLEEVE["fist"][0]), .4)
-	for q in (pad(4, .5), middle(0, .9, -130.), pad(4, 1.), spot(0, i.joints[1]-2., 0.), spot(0, i.joints[1]-1., -90.), pad(4, 1.05, 0.)):
+	for q in (pad(4, .55), middle(*over), pad(4, 1.), spot(0, i.joints[1]-2., 0.), centre(4, .55)):
 		f.contact(q, np.zeros(3), 0.)
 
 	def shape(pose, p):
-		thumb, side, end, knuckle, edge, nail = p[1:7]
+		touch, side, end, knuckle, bone = p[1:6]
+		g = pose.fingers
 		return np.r_[26.*min(-(pose.basis[:, 0]@arm)-.93, 0.), 25.*(pose.basis[:, 0]-frame[0]), 25.*(pose.basis[:, 1]-frame[1]),
-			.5*(thumb-side), .25*(pose.thumb[3:]-[22., 30.]), .5*min((knuckle-end)@KNOCK-12., 0.),
-			.4*min((end-edge)@RIGHT+2., 0.), .4*min((nail-edge)@RIGHT+2., 0.), .5*min((edge-nail)@UP-10., 0.)]
+			.6*(touch-side), .25*(pose.thumb[3:]-np.array(bends)), .5*min((knuckle-end)@KNOCK-behind, 0.), 9.*min(unit(bone-touch)@WATCH-nail, 0.),
+			pull*(g[:, [0, 3]]-want[:, [0, 3]]).ravel(), .12*(g[:, 1]-want[:, 1]), .12*g[:, 2]]
 	f.aim(shape)
 	return f
 
@@ -97,49 +100,60 @@ RADIO = [(about((0, 1, 0), a)@about((0, 0, 1), b)@about((1, 0, 0), c))[1]
 	for a, b, c in ((.7127, .898, -1.0436), (.4827, .7337, -1.2305), (.0341, .9778, -.9053), (.419, 1.1305, -.4512))]
 
 
-def point():
-	"""One finger on a key, the others folded away from its neighbours."""
+# The hand in the room on the fourth switch, and as it lifts off again. The operator's cup stands beside it.
+FOURTH = np.array([[.345485, -.938419, -.003128], [.173401, .067114, -.982562], [.922265, .338918, .185910]])
+LIFTED = np.array([[94.40, 800.54, -121.62], [94.18, 800.54, -117.02], [93.96, 803.84, -114.35]])
+
+
+def about_cup(q):
+	"""Room between points in the space of that hand and the cup, as radio_reach_test.gd has it."""
+	p = (q@FOURTH.T)[None]+LIFTED[:, None]
+	return np.maximum(p[..., 1]-848.5, np.hypot(p[..., 0]-174., p[..., 2]+38.)-42.)
+
+
+def point(first=(24., 30., 0.), rest=((50., 0., 0., 98., 58.), (54., -3., 0., 102., 60.), (54., -7., 0., 100., 57.)), thumb=(20., 2., 12., 12., 24.), pull=.10):
+	"""One finger on a key of the radio, the others folded away. radio_reach.gd turns the hand
+	at every switch, so what must stay clear is measured there and not in this space."""
+	want = np.array(rest)
 	x = unit([-.965, .06, .245])
 	y = unit(np.array([.05, 1., -.10])-x*(np.array([.05, 1., -.10])@x))
-	f = Fit([x, y, np.cross(x, y)], [(30, 2, 0, 28, 14), (42, 0, 0, 104, 60), (46, -1, 0, 106, 62), (50, -4, 0, 98, 58)], (16, -8, 14, 18, 26), (149, 45, -21), 8)
-	f.solid = lambda p: p[..., 1]
+	f = Fit([x, y, np.cross(x, y)], [(first[0], 2, 0, first[1], first[2]), *rest], thumb, (149, 45, -21), 8)
+	f.solid = lambda p: np.where(np.hypot(p[..., 0]-5., p[..., 2]+1.) < 15., p[..., 1], 1e3)	# The cap under the finger.
 	f.contact(pad(0, .66), np.array([5., -.6, -1.]), 2.)
 	f.contact(CUFF, np.array(SLEEVE["point"][0]), .35)
-	for i in (1, 2, 3): f.contact(pad(i, .8), np.zeros(3), 0.)
-	f.contact(pad(4, .5), np.array([52., 24., 14.]), .03)
 	tips = Skin(np.array([pad(0, t, a) for t in (.45, .6, .75, .9, 1.02) for a in (150., 180., 210.)]))
-	folded = Skin(np.array([spot(i, DIGITS[i].joints[1]+t, a) for i in (1, 2, 3) for t in (-7., 0., 7., 15., 22.) for a in (0., 60., 110., -60., -110.)]))
+	folded = Skin(np.array([spot(i, DIGITS[i].joints[1]+t, a) for i in (1, 2, 3) for t in (-7., 0., 7., 15., 22., 28., 34.) for a in (0., 45., 90., 135., -45., -90., -135.)]
+		+[spot(4, DIGITS[4].joints[2]+t, a) for t in (0., 12., 24.) for a in (0., 90., 180., 270.)]))
 
 	def shape(pose, p):
-		d = pose.fingers[0]
-		out = [.10*(d[[0, 3, 4]].sum()-58.), .25*np.minimum(p[2:6, 1]-12., 0.), .06*(d[3]-30.), .16*max(pose.thumb[1]-3., 0.)]
+		d, a = pose.fingers[0], pose.fingers[1:]
+		out = [.10*(d[0]-first[0]), .10*(d[3]-first[1]), .06*(d[4]-first[2]), pull*(a[:, [0, 3]]-want[:, [0, 3]]), .10*(a[:, 1]-want[:, 1]), .10*a[:, 2], .10*(pose.thumb-thumb)]
 		straight = pose.fingers.copy()
 		straight[0, 3] -= 29.5
+		# A key goes down 5.7 mm. Nothing else may reach the switches beside it.
 		tip, rest = tips.bend(Pose(straight, pose.thumb, pose.cup, pose.basis, pose.origin)), folded.bend(pose)
-		for up in RADIO: out.append(.30*np.minimum(rest@up-(tip@up).min()-6., 0.))
+		for up in RADIO: out.append(.30*np.minimum(rest@up-(tip@up).min()-7., 0.))
+		out.append(1.5*np.minimum(about_cup(rest)-3., 0.))
 		return out
 	f.aim(lambda pose, p: np.concatenate([np.ravel(a) for a in shape(pose, p)]))
 	f.clear([0], .6)
-	f.clear([1, 2, 3], 10., .9)
-	# A key goes down 5.7 mm. Nothing else may reach the switches beside it.
-	f.spare([1, 2, 3, 4], 10.5, .9)
 	return f
 
 
 STROKE = 5.4	# A key of the telephone goes down so far.
 
 
-def tap():
-	"""The first finger goes ahead to a key of the telephone, nearly straight and so low that the
-	operator sees all of it. The others lie folded beside it, clear of the keys because the hand
-	leans on its thumb side, and the thumb stands off a little."""
-	slope, roll = np.radians((12., 40.))
+def tap(slope=7.5, roll=34., at=1.8, first=(10., -7., 0., 12., 2.), rest=((17., 2., 0., 71., 38.), (23., 1., 0., 75., 40.), (29., -2., 0., 76., 42.)), thumb=(16., 24., 6., 14., 24.)):
+	"""The first finger goes ahead to a key of the telephone, a little bent. The others lie loosely
+	folded beside it, clear of the keys because the hand leans on its thumb side, and the thumb
+	rests along them."""
+	slope, roll = np.radians((slope, roll))
 	x = np.array([-np.cos(slope), -np.sin(slope), 0.])
 	y = unit(np.array([0., 1., 0.])-x*x[1])
 	z = np.cross(x, y)
 	up = y*np.cos(roll)-z*np.sin(roll)
-	f = Fit([x, up, z*np.cos(roll)+y*np.sin(roll)],
-		[(12, -3, 0, 12, -4), (34, 2, 0, 106, 62), (38, -2, 0, 106, 62), (40, -7, 0, 102, 58)], (15, 42, 8, 5, 19), (145., 73., -4.5), 8)
+	want, easy = np.array([first, *rest]), np.array(thumb)
+	f = Fit([x, up, z*np.cos(roll)+y*np.sin(roll)], want, thumb, (145., 73., -4.5), 8)
 
 	def key(p):
 		"""The cap that goes down under the finger, and those that stay up behind it. In the
@@ -148,13 +162,13 @@ def tap():
 		edge = np.hypot(np.maximum(over, 0.), np.maximum(near, 0.))
 		return np.minimum(p[..., 1], np.where((over > 0.) & (near > 0.), edge, np.maximum(over, near)))
 	f.solid = key
-	f.contact(pad(0, .60), np.array([2., -.7, 0.]), 2.)
-	f.contact(CUFF, np.array(SLEEVE["tap"][0]), .10)
+	f.contact(pad(0, .60), np.array([at, -.7, -4.]), 2.)	# The fingertip ends short of the next cap.
+	f.contact(CUFF, np.array(SLEEVE["tap"][0]), .05)
 
 	def shape(pose, p):
 		a = pose.fingers
-		return np.r_[.5*(a[0]-[12., -3., 0., 12., -4.]), .14*(a[1:, 0]-[34., 38., 40.]), .06*(a[1:, 3]-[106., 106., 102.]), .10*(a[1:, 1]-[2., -2., -7.]), .10*a[1:, 2],
-			.12*(pose.thumb-[15., 42., 8., 5., 19.]), 30.*(pose.basis[:, 0]-x), 20.*(pose.basis[:, 1]-up)]
+		return np.r_[.35*(a[0]-want[0]), .14*(a[1:, 0]-want[1:, 0]), .06*(a[1:, 3]-want[1:, 3]), .10*(a[1:, 1]-want[1:, 1]), .10*a[1:, 2],
+			.12*(pose.thumb-easy), 30.*(pose.basis[:, 0]-x), 20.*(pose.basis[:, 1]-up)]
 	f.aim(shape)
 	f.clear([0], .6)
 	f.spare([1, 2, 3, 4], 3.4, .9)

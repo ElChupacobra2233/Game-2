@@ -8,9 +8,9 @@ const FIST := preload("res://desk/skin_fist.glb")
 const SKIN := preload("res://desk/skin_knock.gdshader")
 const SLEEVE := preload("res://desk/skin_knock_sleeve.gdshader")
 # The middle knuckle of the fist, from tools/desk/skin_contact.py.
-const CONTACT := Vector3(-0.016761409,-0.011890752,-0.035026900)
+const CONTACT := Vector3(-0.015826313,-0.002707059,-0.046153165)
 const FACING := Basis(Vector3.UP,PI)
-const ASIDE := Vector3(-.015,-.010,.0)	# From the middle of the disc, below its legend.
+const ASIDE := Vector3(-.016,-.010,.0)	# From the middle of the disc, below its legend.
 const BEAT := .224
 var _shadow := MeshInstance3D.new()
 var _at := BEAT
