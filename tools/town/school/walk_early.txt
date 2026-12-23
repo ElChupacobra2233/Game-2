@@ -1,0 +1,9 @@
+# Before his hour the kitchen door is shut and the way back is open.
+go 18,8
+go 18,0
+wall 14,0
+use kitchen
+go 18,0
+go 18,8
+go 9,20
+leave ride

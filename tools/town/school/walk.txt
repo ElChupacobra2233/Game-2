@@ -1,0 +1,85 @@
+# Outside. The front is chained, the way in is round the right.
+expect goal way into the school
+go -.5,7
+use front
+go 18,8
+go 18,0
+wall 11,0
+# The water is live. The bar holds her back and he says so.
+expect goal water is live
+hint
+go 15,0
+save
+go 15.2,-.6
+go 15.25,-1.9
+use switch
+expect flag school_power
+load
+expect no flag school_power
+go 15.2,-.6
+go 15.25,-1.9
+use switch
+expect goal Find Owen
+# Down into the corridor, the roll is called.
+go 15.2,-.4
+go 13.6,0
+go 8.6,0
+wait 1
+wait quiet
+survey
+# The office.
+go 4.75,0
+go 4.75,2.6
+go 7.4,2.7
+use receiver
+use drawing
+use drawing
+expect flag school_drawing
+go 4.75,2.6
+go 4.75,0
+# Left at the end, past the fish and under the sun.
+go -11.8,0
+go -11.8,8.4
+# The wrong order: his door before the card.
+go -14.2,11.7
+go -14.2,9.5
+use door_1
+go -14.2,11.7
+use door_3
+wait quiet
+say dispatch
+wait quiet
+expect goal rabbit
+hint
+save
+load
+go -14,9
+go -10.2,8.9
+go -9.5,10.4
+use card
+expect goal under Owen's door
+save
+load
+go -10.2,8.9
+go -13.6,9
+go -14.2,11.7
+use door_3
+wait quiet
+expect goal Carry Owen
+save
+load
+go -13.6,9
+go -11.8,8.4
+go -11.8,0
+go 9,0
+wait quiet
+go 14,0
+go 18,0
+wait .5
+expect flag school_done
+expect goal truck
+save
+load
+go 18,8
+go 9,20
+leave ride
