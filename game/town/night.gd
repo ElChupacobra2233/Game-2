@@ -136,7 +136,7 @@ func _steps(list: String) -> Array:
 			["wait",5],
 			["say","yard_keys"],
 			["until",17],
-			["ring","beige","cal_ten","Go in and answer the phone.","",["yard_keys_1","yard_keys_2","yard_keys_3"]],
+			["ring","beige","cal_ten","Answer the phone.","",["yard_keys_1","yard_keys_2","yard_keys_3"]],
 			["offer",{"go":"I'll find him.","wait":"Stay where you are."},{"go":"cal_ten_a","wait":"cal_ten_a"}],
 			["drop"],
 			["go","school"],
@@ -717,13 +717,14 @@ func pad() -> Dictionary:
 # What the player reads and asks. ----------------------------------------------
 
 func goal() -> String:
-	if state.cut!="": return "Pick up the red phone." if state.cut=="red" else "Answer the phone."
+	if state.cut!="": return _indoors("Pick up the red phone." if state.cut=="red" else "Answer the phone.")
 	if state.list=="": return _free_goal()
 	var step := _step()
 	if step.is_empty(): return ""
 	match step[0]:
-		"ring": return "Listen." if state.spoken else step[3]
+		"ring": return "Listen." if state.spoken else _indoors(step[3])
 		"ask":
+			if _back_out(): return "Go down the hall and out into the yard again."
 			# The map hangs indoors. Whoever is out already may just as well drive.
 			if state.list=="school" and state.place!="": return "Go out to the truck."
 			if step.size()>6: return "Answer him."
@@ -731,6 +732,14 @@ func goal() -> String:
 			return step[3]
 		"offer": return step[4] if step.size()>4 else "Answer him."
 	return ""
+
+## Both phones stand in the station, and it can be that she does not.
+func _indoors(words: String) -> String:
+	return words if state.place=="" or words=="" else "Go in and "+words[0].to_lower()+words.substr(1)
+
+## What he asks for in the introduction is out in the yard, and she has gone in again.
+func _back_out() -> bool:
+	return state.list=="handover" and state.place=="" and waits_for().begins_with("place:")
 
 ## The three sounds behind Bus 7 are hers to find. Whoever has asked him, played the
 ## call again or sat over it for a while reads them in the goal as well.
@@ -778,6 +787,7 @@ func hints() -> Array:
 	var step := _step()
 	if step.is_empty(): return []
 	if state.list=="school" and step[0]=="ask" and state.place!="": return ["desk_truck_1","desk_truck_1","desk_truck_1"]
+	if _back_out(): return ["intro_hall_1","intro_hall_2","intro_hall_3"]
 	if step[0]=="ask" and step.size()>4 and step[4]: return step[4]
 	if step[0]=="ring": return step[5] if step.size()>5 else _at_the_phone(step[1])
 	if step[0]=="ask" and step[2].begins_with("use:sheet") and state.list=="home": return ["desk_sheet_1","desk_sheet_1","desk_sheet_1"]

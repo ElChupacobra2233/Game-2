@@ -13,6 +13,7 @@ const WORDS := {
 	"b":["speaker",["Voice","Three."]],
 	"call":["phone",["Cal","Hello."],["Cal","Goodbye."]],
 	"red":["red",["","[Water.]","drip"],["You","No."]],
+	"room":["local",["Dell","In here."],["Dell","It's in the wall."]],
 	"h1":["speaker",["Voice","What do you see?"]],
 	"h2":["speaker",["Voice","Over there."]],
 	"h3":["speaker",["Voice","The box."]],
@@ -203,6 +204,9 @@ func _initialize() -> void:
 	_dawn()
 	_marks()
 	_numbers()
+	_outside()
+	_dark()
+	_left_behind()
 	if "short" not in OS.get_cmdline_user_args():
 		_trial()
 		_real()
@@ -638,6 +642,14 @@ func _marks() -> void:
 		_same(desk.night.state.handed,ending=="open","the last column in "+ending)
 		desk.leave()
 
+## Both phones stand indoors.
+func _outside() -> void:
+	var desk := _reach("the first call out there",func(night) -> bool: return night.ringing=="beige" and night.state.place=="yard")
+	_same(desk.night.goal(),"Go in and answer the phone.","a phone rings and she is in the yard")
+	desk.do("home")
+	_same(desk.night.goal(),"Answer the phone.","and once she is in")
+	desk.leave()
+
 ## Whom she can call too early, and what is not in the notebook of this night.
 func _numbers() -> void:
 	var desk := _reach("the open town",func(night) -> bool: return night.state.list=="" and night.state.place=="")
@@ -649,6 +661,50 @@ func _numbers() -> void:
 	desk.do("archive")
 	desk.do("map")
 	_same([desk.night.state.seen.has("archive"),desk.night.state.seen.has("map")],[false,true],"the notebook")
+	desk.leave()
+
+## Saved, or left for the title, while it was black: she is there already, and nobody
+## has said so yet.
+func _dark() -> void:
+	var desk := _reach("the way out",_waits("there:yard"))
+	desk.night.state.place = "yard"
+	desk.do("load")
+	desk.pass_by(1.)
+	_same([desk.night.waits_for(),desk.events.count("there:yard")],["place:box_lift",1],"she has come to the yard in the dark")
+	desk.do("load")
+	desk.pass_by(1.)
+	_same(desk.events.count("there:yard"),1,"she comes to a place once")
+	desk.do("place:box_lift")
+	desk.tick(STEP)
+	_same(desk.speaking(),true,"he speaks out of the booth")
+	desk.night.state.place = ""
+	desk.do("load")
+	desk.tick(STEP)
+	_same([desk.speaking(),desk.events.slice(-2)],[false,["heard:yard_lift","home"]],"the booth is out there, and she is at home")
+	desk.do("help")
+	_same([desk.night.goal(),desk.asked.back()],["Go down the hall and out into the yard again.","intro_hall_1"],"and he sends her out again")
+	desk.leave()
+	desk = _reach("a rescue",func(night) -> bool: return night.state.list=="" and night.state.aboard)
+	desk.do("there:ride")
+	desk.night.state.place = ""
+	desk.do("load")
+	_same([desk.night.state.list,desk.night.state.come],["home",["owen"]],"she has come home in the dark")
+	desk.leave()
+
+## Whoever speaks next door does not come along to the yard, and whoever sits in the
+## truck speaks on when it stops.
+func _left_behind() -> void:
+	var desk := _desk()
+	desk.night.say("room")
+	desk.tick(STEP)
+	desk.do("there:yard")
+	_same([_take(desk),desk.speaking()],[["heard:room","there:yard"],false],"a voice of the station stays there")
+	desk.do("there:ride")
+	desk.night.board("dell")
+	desk.night.say("room")
+	desk.tick(STEP)
+	desk.do("home")
+	_same(desk.speaking(),true,"whoever comes along speaks on")
 	desk.leave()
 
 # Whole nights. ----------------------------------------------------------------

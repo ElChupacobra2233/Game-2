@@ -292,6 +292,10 @@ func right(calm: bool):
 	night = g.shift
 	if not g.in_game or night.ending!="" or g.town.travelling: return
 	if g.dialogue.busy() and not calm and dice.randf()<.6: return
+	if night.state.cut!="":
+		did_("right, lifts the "+night.state.cut+" one again")
+		await answer(night.state.cut)
+		return
 	var step: Array = night._step() if night.state.list!="" else []
 	if mood==2 and night.offered and not calm:
 		await nonsense()

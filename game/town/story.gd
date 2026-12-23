@@ -68,7 +68,7 @@ const DEFAULTS := {
 	"level":-1., "stood":0., "rain":-1.
 }
 const WORKS := {
-	"due":["begin"], "midway":false, "saying":[], "offer":{},
+	"due":["begin"], "midway":false, "saying":[], "offer":{}, "here":"",
 	"bells":[], "rung":0, "pause":0., "talk":{}, "leaves":false, "number":"",
 	"jumps":0, "gap":JUMP, "wait":0., "running":false, "swept":0., "from":0.,
 	"still":0., "goal":"", "helped":0, "nudged":0
@@ -592,8 +592,16 @@ func _arrive(place: String) -> void:
 	state.place = place
 	state.stood = water
 	_lay_down()
-	_cut(func(entry: Dictionary) -> bool: return entry.place!=place and _channel(entry.scene) in FIXED)
+	works.here = place
+	_cut(func(entry: Dictionary) -> bool: return entry.place!=place and _stays(entry.scene))
 	_send("there:"+place if place else "home")
+
+## Does this voice belong to a place? Out of a room only that of somebody in the truck
+## comes along.
+func _stays(scene: String) -> bool:
+	var channel := _channel(scene)
+	if channel!="local": return channel in FIXED
+	return not _clips[scene].any(func(row: Dictionary) -> bool: return row.speaker.to_lower() in state.aboard)
 
 # Paper. -----------------------------------------------------------------------
 
@@ -718,6 +726,8 @@ func _wake() -> void:
 	for entry in works.saying:
 		if entry.scene not in _handed: _give(entry)
 	_handed = []
+	# Saved while it was black: she stands there already, and nobody has said so.
+	if works.here!=state.place: _arrive(state.place)
 
 func _count_silence(dt: float) -> void:
 	if busy() or replaying or jumping() or works.due: works.still = 0.
