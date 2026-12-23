@@ -245,7 +245,7 @@ func place_caption() -> void:
 	set_caption_width()
 	caption_bg.reset_size()
 	var base := _floor
-	if reading: base = 716.0
+	if reading and not answer_box.visible: base = 716.0
 	if instrument in ["remote","feeds"]: base = 513.0
 	if instrument in ["patch","telemetry","base"]: base = 710.0
 	var center := 942 if instrument in ["call","dial","radio","cabinet","door"] else 640
@@ -351,7 +351,7 @@ func _caps(into:Control,ids:Array,room:float) -> Vector2:
 	var at := Vector2.ZERO
 	var most := 0.
 	for id in ids:
-		var sign := with_keys("{%s}" % id).replace("D-pad up","↑").replace("D-pad left","←").replace("Left stick","L").replace("Right stick","R")
+		var sign := with_keys("{%s}" % id).replace("D-pad up","↑").replace("D-pad down","↓").replace("D-pad left","←").replace("Left stick","L").replace("Right stick","R")
 		var wide := maxf(22.,MONO.get_string_size(sign,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+12.)
 		var cap := card(into,Rect2(at.x,at.y,wide,22),Color("22302fee"),3,2)
 		label(cap,sign,Rect2(0,1,wide,20),14,AMBER,MONO,HORIZONTAL_ALIGNMENT_CENTER)
@@ -427,7 +427,7 @@ func _answer_rows(list:Dictionary,picked:int) -> void:
 			label(row,"" if use_pad else str(i+1),Rect2(18,5,24,26),18,AMBER,MONO)
 			label(row,str(list[id]),Rect2(22 if use_pad else 48,4,wide-60,28),21,CREAM if lit or picked<0 else PALE,BOLD)
 			if use_pad and (lit or (picked<0 and i==0)):
-				label(row,"A" if lit else "↑ ↓",Rect2(wide-62,5,50,26),16,AMBER,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
+				label(row,"A" if lit or list.size()==1 else "↓",Rect2(wide-62,5,50,26),16,AMBER,MONO,HORIZONTAL_ALIGNMENT_RIGHT)
 			i += 1
 	answer_box.visible = not list.is_empty()
 	_floor = 651. if list.is_empty() else 690.-ROW*list.size()-12.
