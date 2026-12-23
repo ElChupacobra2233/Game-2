@@ -1,0 +1,82 @@
+# The way in, before the hour
+expect goal nobody
+go -1.5,20
+go -1.4,2
+use gate
+expect no flag kit_gate
+# The hour strikes. First the river
+flag kit_called
+expect goal gate
+go .3,-3.2
+go .3,-6.2
+look .5,-1.4,-9.2
+wait .5
+expect flag kit_car
+shot car
+wait quiet
+go .3,-3.2
+go -1.5,1
+use gate
+wait 1.6
+expect goal third pot
+go -3.4,1
+go -6.0,.95
+go -7.3,.95
+use kitchen_door
+expect no flag kit_door
+go -7.35,-.4
+use pot_1
+use pot_2
+use pot_3
+wait .6
+shot pots
+use house_key
+expect goal unlock
+save
+go -7.35,.95
+use kitchen_door
+load
+expect no flag kit_door
+go -7.35,.95
+use kitchen_door
+wait 1.4
+go -9.1,.95
+use light_switch
+shot kitchen_dark
+expect goal light
+go -9.35,-.5
+use stove
+wait 1.8
+shot stove
+go -10.2,-.2
+use pad
+shot table
+wait 1
+use cup
+wait 1
+save
+load
+wait 2
+shot poured
+use exchange_key
+expect flag kit_pad
+expect no flag kit_done
+go -9.6,.3
+go -9.0,.95
+wait .3
+expect flag kit_done
+look -11.6,1,.55
+wait 1
+shot got_up
+wait quiet
+go -9.6,.6
+use wall_phone
+go -9.0,.95
+go -7.3,.95
+go -5.8,.95
+go -3.4,.95
+go -1.6,.95
+go -1.5,20
+go -1.5,31.8
+look -.9,1,32.4
+expect target kit>ride
