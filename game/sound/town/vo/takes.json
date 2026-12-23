@@ -1,4 +1,34 @@
 {
+  "t_again_open_0": {
+    "frames": 131133,
+    "made": "dd7c1e115e0890c15c5be0af0893e2fc93a437aca0a935ab7d966d8b8eb367a7",
+    "rests": [
+      [
+        1.09,
+        1.798
+      ],
+      [
+        3.422,
+        4.108
+      ]
+    ],
+    "said": 5.229,
+    "speaker": "Voice",
+    "text": "One more thing. If somebody knocks, you open. That's what we're for."
+  },
+  "t_again_shut_0": {
+    "frames": 92478,
+    "made": "f19c07de29150cbf6b795980c27d8b524e5e2d1088890163cf694d1448d4f6be",
+    "rests": [
+      [
+        1.091,
+        1.803
+      ]
+    ],
+    "said": 3.611,
+    "speaker": "Voice",
+    "text": "One more thing. If somebody knocks, leave it shut."
+  },
   "t_alice_go_0": {
     "frames": 106750,
     "made": "30fc20d0b4116e0e6104055f56bef7ed155c94aeec5a459ff3d714bf7f35db80",
@@ -782,6 +812,22 @@
     "speaker": "Voice",
     "text": "You don't have to call. I'm right here."
   },
+  "t_door_alice_0": {
+    "frames": 47065,
+    "made": "eaccad7fad67ec7ed9bc1612a3e544ed9628d5cee485db826b26a1cfce64a1e6",
+    "rests": [],
+    "said": 1.681,
+    "speaker": "Alice",
+    "text": "Ask him what I take at ten."
+  },
+  "t_door_dell_0": {
+    "frames": 41280,
+    "made": "5ed39b13cc96d0eca752e7ffd0e3bf21f77642be8c733376b747a5abde206c92",
+    "rests": [],
+    "said": 1.069,
+    "speaker": "Dell",
+    "text": "Don't you touch it."
+  },
   "t_door_early_0": {
     "frames": 77324,
     "made": "22fde0885fb998c1fb74d574ab49d2527581f4f602ddd9ef6117959ca3b48bf2",
@@ -802,6 +848,77 @@
     "said": 1.297,
     "speaker": "Voice",
     "text": "Get the phone first."
+  },
+  "t_door_ora_0": {
+    "frames": 51473,
+    "made": "6b4a08a6995cf6019c3193ebd04be5f1ab34cb0a2fb50ee9a7752a4552385a94",
+    "rests": [],
+    "said": 1.867,
+    "speaker": "Ora",
+    "text": "You can't leave a body out in that."
+  },
+  "t_door_owen_0": {
+    "frames": 52307,
+    "made": "dc296648774657b8f9eaebe34be8658d3abc933f143753d07e7b5ce34810a15b",
+    "rests": [],
+    "said": 1.932,
+    "speaker": "Owen",
+    "text": "That's not anybody."
+  },
+  "t_exchange_1_0": {
+    "frames": 102317,
+    "made": "6de2e3e1c6eb2fc32288b89352adc5ac111ab432cc3b38ca749f89fda331ccae",
+    "rests": [
+      [
+        1.753,
+        2.454
+      ]
+    ],
+    "said": 4.006,
+    "speaker": "Voice",
+    "text": "They've been holding a long time. What do you think they want to hear?"
+  },
+  "t_exchange_2_0": {
+    "frames": 61377,
+    "made": "74ffd52d12fcb5569c90e478e4a6fae3bb1fc0864b94752f803044f520f890a8",
+    "rests": [],
+    "said": 2.301,
+    "speaker": "Voice",
+    "text": "The sheet on the desk says who called first."
+  },
+  "t_exchange_3_0": {
+    "frames": 115197,
+    "made": "06f0eb3f1417e25c1e6d84d7a72114c120dd3e7a600a2f40935370f5ccc8dd8a",
+    "rests": [
+      [
+        2.756,
+        3.441
+      ]
+    ],
+    "said": 4.573,
+    "speaker": "Voice",
+    "text": "Plug in, find the name, tell him somebody's coming. Then pull the cord."
+  },
+  "t_exchange_cord_0": {
+    "frames": 41280,
+    "made": "f122ae115898c45ae4658018d1d016ef7a54673fef7fe296e8bd3855d0c3ea39",
+    "rests": [],
+    "said": 1.201,
+    "speaker": "Voice",
+    "text": "That's the wrong end."
+  },
+  "t_exchange_early_0": {
+    "frames": 68606,
+    "made": "3994579e33181a722c868dbb8959ca93ec8ce4221511768b3fe1df717d0b089a",
+    "rests": [
+      [
+        0.845,
+        1.539
+      ]
+    ],
+    "said": 2.635,
+    "speaker": "Voice",
+    "text": "Not yet. That one will keep."
   },
   "t_exchange_go_0": {
     "frames": 86643,
@@ -828,6 +945,77 @@
     "said": 2.649,
     "speaker": "Voice",
     "text": "You're sure? It's warm in here."
+  },
+  "t_exchange_pin_2_0": {
+    "frames": 134806,
+    "made": "ce04401e2fa27bb5cd517f213a5c52ceaee23e361a4eaf68bcf4c7ac0ba31f82",
+    "rests": [
+      [
+        1.822,
+        2.504
+      ],
+      [
+        3.573,
+        4.27
+      ]
+    ],
+    "said": 5.391,
+    "speaker": "Voice",
+    "text": "Follow our own road to the right. You've been by it. If you have to go."
+  },
+  "t_exchange_sirens_0": {
+    "frames": 88623,
+    "made": "bc7aa93ce65a912359403ee2330bca33f2c41dc0006ade859d4d19b87e846f39",
+    "rests": [
+      [
+        1.108,
+        1.852
+      ]
+    ],
+    "said": 3.458,
+    "speaker": "Voice",
+    "text": "Listen to that. The whole valley's gone up the hill."
+  },
+  "t_exchange_sirens_1": {
+    "frames": 41280,
+    "made": "ed7073288115aee39e7844d9ae26257e3dd43aefc9b0a7f4810204cfa82d903a",
+    "rests": [],
+    "said": 1.116,
+    "speaker": "Voice",
+    "text": "Just us now."
+  },
+  "t_glass_dell_0": {
+    "frames": 44659,
+    "made": "4ba9d1775a84a2da733068e29cbc8fa6503d88eab38cbec42e69c0a677f8114e",
+    "rests": [],
+    "said": 1.198,
+    "speaker": "Dell",
+    "text": "What was I in for?"
+  },
+  "t_glass_right_0": {
+    "frames": 64971,
+    "made": "42658bb066cbc1f11a8a30a4fd1a839ddd21c6488a1306187a13b92a3299257f",
+    "rests": [
+      [
+        0.546,
+        0.813
+      ],
+      [
+        1.233,
+        1.491
+      ]
+    ],
+    "said": 2.049,
+    "speaker": "Dell",
+    "text": "All right. All right. Come on."
+  },
+  "t_glass_wrong_0": {
+    "frames": 47497,
+    "made": "80be3221d707c0fa78d3cf33af5c4df8eb899aa7df6321c28238a1a071eeb368",
+    "rests": [],
+    "said": 1.326,
+    "speaker": "Dell",
+    "text": "Then you stay right there."
   },
   "t_house_boots_0": {
     "frames": 127431,
@@ -1135,6 +1323,19 @@
     "said": 1.889,
     "speaker": "Alice",
     "text": "That's for mornings. Go away."
+  },
+  "t_inside_dell_0": {
+    "frames": 64501,
+    "made": "a0abff9aee1e4e62938b4f520b8406d124e6bc61d9d2026783ceb805be205184",
+    "rests": [
+      [
+        1.482,
+        1.748
+      ]
+    ],
+    "said": 2.419,
+    "speaker": "Dell",
+    "text": "Nobody's touched your chair. I'd have seen."
   },
   "t_intro_bridge_0": {
     "frames": 149504,
@@ -1877,6 +2078,30 @@
     "speaker": "Kit",
     "text": "Listen. If somebody knocks, that'll be me. I'm not far."
   },
+  "t_kit_last_0": {
+    "frames": 72205,
+    "made": "c1be53974739f21bef622ecfba8d44604fc77c0b331685f8b6056ee01bed9ec8",
+    "rests": [],
+    "said": 2.79,
+    "speaker": "Kit",
+    "text": "It's Kit. Is there somebody at your door?"
+  },
+  "t_kit_last_1": {
+    "frames": 41280,
+    "made": "225b4997a6bdfffe6f98daf5a88a96e62fef5f67aa055334dc9f615d2c1f95d2",
+    "rests": [],
+    "said": 1.301,
+    "speaker": "Kit",
+    "text": "What have they got on?"
+  },
+  "t_kit_last_a_0": {
+    "frames": 44262,
+    "made": "7440e1f0ae069204dada1b4f8bcc8918471a1a23816397186d86b543bd2e2245",
+    "rests": [],
+    "said": 1.506,
+    "speaker": "Kit",
+    "text": "Mine's hanging in your hall."
+  },
   "t_kit_pin_1_0": {
     "frames": 82303,
     "made": "50abe6970551238e33508b8ea1c8a3230f0d5b20801209324c7cbdee6405197a",
@@ -2017,6 +2242,293 @@
     "speaker": "Voice",
     "text": "There you are."
   },
+  "t_line_ahead_2_0": {
+    "frames": 64047,
+    "made": "43398a809ccc51309142356240f55a30ea69a6976f7ade6ea1d927cb8b6ce047",
+    "rests": [
+      [
+        1.464,
+        1.739
+      ]
+    ],
+    "said": 2.393,
+    "speaker": "Pete",
+    "text": "There's somebody ahead of me. I'll hold."
+  },
+  "t_line_ahead_3_0": {
+    "frames": 56937,
+    "made": "c3fabd57f9ec46e21f765893778e7b57953b20f12cf4a7c6465a847914d36199",
+    "rests": [
+      [
+        1.254,
+        1.521
+      ]
+    ],
+    "said": 2.104,
+    "speaker": "Wesley",
+    "text": "There's somebody ahead of me. I'll hold."
+  },
+  "t_line_ahead_4_0": {
+    "frames": 56019,
+    "made": "20dc0a036023dc9e132bb4d771c53c32882d7a5e892988035db331b5329f0a18",
+    "rests": [
+      [
+        1.196,
+        1.493
+      ]
+    ],
+    "said": 2.062,
+    "speaker": "Joe",
+    "text": "There's somebody ahead of me. I'll hold."
+  },
+  "t_line_ahead_5_0": {
+    "frames": 72386,
+    "made": "4e0a9c867a62741ac360df3c628f9392416fd6a508a607f815ea884857feb32f",
+    "rests": [
+      [
+        1.473,
+        1.819
+      ]
+    ],
+    "said": 2.546,
+    "speaker": "Manny",
+    "text": "There's somebody ahead of me. I'll hold."
+  },
+  "t_line_ahead_6_0": {
+    "frames": 70630,
+    "made": "ae10fc717c32cd59457e31f9c0ae916c1fb101d82b2a66fab6a141adae6c858d",
+    "rests": [
+      [
+        1.554,
+        1.877
+      ]
+    ],
+    "said": 2.651,
+    "speaker": "Glen",
+    "text": "There's somebody ahead of me. I'll hold."
+  },
+  "t_line_glen_0": {
+    "frames": 127976,
+    "made": "ffee7ecc95c333efe5d6d1b1850c57c915b82d4ca569c80569788101a61856a0",
+    "rests": [
+      [
+        1.783,
+        2.286
+      ]
+    ],
+    "said": 5.16,
+    "speaker": "Glen",
+    "text": "Glen Yates, operator. Before I go, could I have the time, please?"
+  },
+  "t_line_hold_1_0": {
+    "frames": 41280,
+    "made": "dd7f912d8031afbe3a2cd30348f3b29bc9ee806eaa9dcfa503b646676c747c75",
+    "rests": [],
+    "said": 1.045,
+    "speaker": "Tomas",
+    "text": "I'll hold."
+  },
+  "t_line_hold_2_0": {
+    "frames": 41280,
+    "made": "520e9477952fe12f9a590886505dc3309e2053da8cf2d704b38c9dbada1610b0",
+    "rests": [],
+    "said": 0.976,
+    "speaker": "Pete",
+    "text": "I'll hold."
+  },
+  "t_line_hold_3_0": {
+    "frames": 41280,
+    "made": "da51f0378ca2f01cb39c192c9ebdff549ed42dd7e9221cf6e0af94bd72c638d1",
+    "rests": [],
+    "said": 0.837,
+    "speaker": "Wesley",
+    "text": "I'll hold."
+  },
+  "t_line_hold_4_0": {
+    "frames": 41280,
+    "made": "7614b472dcc65b7fd3a344bbf0daab9f5bbf442accecbf5b8dd5d3ea4d7edd93",
+    "rests": [],
+    "said": 0.762,
+    "speaker": "Joe",
+    "text": "I'll hold."
+  },
+  "t_line_hold_5_0": {
+    "frames": 41280,
+    "made": "abcddcbbb9a16115f6af81d75d4578a2636f006fb34180869db54e84e5af988d",
+    "rests": [],
+    "said": 1.062,
+    "speaker": "Manny",
+    "text": "I'll hold."
+  },
+  "t_line_hold_6_0": {
+    "frames": 41280,
+    "made": "135f51292a3afc5538e891abfc1c2f2e55ba0c1e735238af1b2d89a9bd1290e6",
+    "rests": [],
+    "said": 1.156,
+    "speaker": "Glen",
+    "text": "I'll hold."
+  },
+  "t_line_joe_0": {
+    "frames": 90022,
+    "made": "74bb2fc07e03e1c400686a02c66ae9e96e46e71a36846eb20a63139d203732dd",
+    "rests": [
+      [
+        0.711,
+        1.138
+      ],
+      [
+        2.05,
+        2.464
+      ]
+    ],
+    "said": 3.525,
+    "speaker": "Joe",
+    "text": "Joe Lim. There's six of us. Did the others get through?"
+  },
+  "t_line_manny_0": {
+    "frames": 96095,
+    "made": "84f2e94f8c3da077592d54859837e9707e984c55d508269631b8fcb81cdbbefd",
+    "rests": [
+      [
+        1.201,
+        1.586
+      ]
+    ],
+    "said": 3.737,
+    "speaker": "Manny",
+    "text": "Manny Romero. We put the lamp in the window, like you said."
+  },
+  "t_line_pete_0": {
+    "frames": 80930,
+    "made": "f2846688412886cfd4b71be071195661f259876d339642aa82a313c107166c6b",
+    "rests": [
+      [
+        1.157,
+        1.624
+      ]
+    ],
+    "said": 3.174,
+    "speaker": "Pete",
+    "text": "It's Pete Ames. Can a bus turn round down here?"
+  },
+  "t_line_seven_0": {
+    "frames": 47745,
+    "made": "8b240aa89d1e2f8f01e31c398c6d3b7b6d6fa3b27a774f3e73a0e48b071794ef",
+    "rests": [],
+    "said": 1.741,
+    "speaker": "Owen",
+    "text": "Is somebody coming?"
+  },
+  "t_line_seven_a_0": {
+    "frames": 41280,
+    "made": "bfe4b797cc045654aba921cae72cdaef83ec1727acff73eecb60c74d2836564a",
+    "rests": [],
+    "said": 1.154,
+    "speaker": "Owen",
+    "text": "Okay."
+  },
+  "t_line_thanks_1_0": {
+    "frames": 45431,
+    "made": "0160503149545a8748afc383e6d14610ea6ab25897f58698e5f84ea435740293",
+    "rests": [],
+    "said": 1.614,
+    "speaker": "Tomas",
+    "text": "Thank you, operator."
+  },
+  "t_line_thanks_2_0": {
+    "frames": 63353,
+    "made": "82c895b48bcc91bf619dc96d9baa9bab6724bf5fb5dc865fd8fe6db36f9e11fd",
+    "rests": [
+      [
+        1.221,
+        1.634
+      ]
+    ],
+    "said": 2.398,
+    "speaker": "Pete",
+    "text": "That's fine, then. We'll wait."
+  },
+  "t_line_thanks_3_0": {
+    "frames": 69672,
+    "made": "f076c971755169662982c77576cd7f1101d24fa49f7d4578cbfd73f6f794b6db",
+    "rests": [
+      [
+        1.006,
+        1.626
+      ]
+    ],
+    "said": 2.672,
+    "speaker": "Wesley",
+    "text": "Hear that, girl? Somebody's coming."
+  },
+  "t_line_thanks_4_0": {
+    "frames": 41280,
+    "made": "7119f41cf5084c662a1f008d1ff80aed3b77a6a75c5e48078e49c44e4ffd29f4",
+    "rests": [],
+    "said": 1.084,
+    "speaker": "Joe",
+    "text": "I'll tell the others."
+  },
+  "t_line_thanks_5_0": {
+    "frames": 71085,
+    "made": "60c8fc701e2f493020d47324bf6679451be796fbeb5740b8486040f8b86814e6",
+    "rests": [
+      [
+        0.909,
+        1.39
+      ]
+    ],
+    "said": 2.642,
+    "speaker": "Manny",
+    "text": "All right. We'll keep it lit."
+  },
+  "t_line_thanks_6_0": {
+    "frames": 90060,
+    "made": "5b28ccf4f0b3bef68be5a9f763c44ee3124a7a49d87a2465dffe8b05206507c6",
+    "rests": [
+      [
+        1.313,
+        1.645
+      ]
+    ],
+    "said": 3.471,
+    "speaker": "Glen",
+    "text": "Much obliged. What time did you say it was?"
+  },
+  "t_line_tomas_0": {
+    "frames": 101760,
+    "made": "a385a4b7ae75b6148c26f684134963e362961bb784f499f316c9e056d35227ee",
+    "rests": [
+      [
+        1.159,
+        1.477
+      ],
+      [
+        2.513,
+        2.775
+      ]
+    ],
+    "said": 3.961,
+    "speaker": "Tomas",
+    "text": "Tom\u00e1s R\u00edos. R, I, O, S. There's a mark on the I."
+  },
+  "t_line_wesley_0": {
+    "frames": 99300,
+    "made": "f9d54c800684ca850bcbf07e8b77ec562158110b0cd8c12a0bc23f1aed322f78",
+    "rests": [
+      [
+        0.897,
+        1.317
+      ],
+      [
+        2.341,
+        2.761
+      ]
+    ],
+    "said": 3.896,
+    "speaker": "Wesley",
+    "text": "Wesley Du. We're in the bunkhouse. I can't leave the dog."
+  },
   "t_lyle_lane_0": {
     "frames": 140012,
     "made": "f3672a806d142f594c34c3e006dbcab200a10356c57adbadc44f02196a29cb5b",
@@ -2029,6 +2541,44 @@
     "said": 5.609,
     "speaker": "Lyle",
     "text": "Is that somebody? He said stand by the mailbox and look for one good headlight."
+  },
+  "t_open_cal_0": {
+    "frames": 48488,
+    "made": "7ddf5c59cf8a071038d579e4bfc55e962faa5172313cd00f0bc49b7a75f6edb1",
+    "rests": [
+      [
+        0.81,
+        1.26
+      ]
+    ],
+    "said": 1.793,
+    "speaker": "Cal",
+    "text": "Oh, good. Who?"
+  },
+  "t_open_new_0": {
+    "frames": 90835,
+    "made": "9d574b591225cd9d50864eca48d5129f7298ec39b746a5d72c01db548aafd589",
+    "rests": [
+      [
+        0.829,
+        1.264
+      ],
+      [
+        2.184,
+        2.621
+      ]
+    ],
+    "said": 3.583,
+    "speaker": "Cal",
+    "text": "It's Cal. I can't sleep. Is Owen all right?"
+  },
+  "t_open_you_0": {
+    "frames": 49856,
+    "made": "2c6db31ce4fda259f578dc66555ef4c83f0c2c8b17178867c6fc924711314e93",
+    "rests": [],
+    "said": 1.805,
+    "speaker": "You",
+    "text": "Somebody came for him."
   },
   "t_ora_go_0": {
     "frames": 158672,
@@ -2136,6 +2686,100 @@
     "said": 3.06,
     "speaker": "Ora",
     "text": "I've hummed him the whole hymnal. I'm on Christmas now."
+  },
+  "t_out_door_0": {
+    "frames": 86214,
+    "made": "7c4e504dd53f7e99401dee7ee550db40328d3d7b44882f06ae5c819d0d95c3dd",
+    "rests": [
+      [
+        1.785,
+        2.412
+      ]
+    ],
+    "said": 3.326,
+    "speaker": "You",
+    "text": "There's somebody at the door. What do I do?"
+  },
+  "t_out_door_a_0": {
+    "frames": 41280,
+    "made": "601bba83f7e8152e71347d4ba90c4e5651543d7053e227576e9e1595593d6831",
+    "rests": [],
+    "said": 1.276,
+    "speaker": "You",
+    "text": "Leave it shut."
+  },
+  "t_out_door_b_0": {
+    "frames": 60362,
+    "made": "096ad5b1d94500572182758847cd1f04a3206601436d26c5f09180acba49fdd0",
+    "rests": [
+      [
+        0.892,
+        1.169
+      ]
+    ],
+    "said": 2.245,
+    "speaker": "You",
+    "text": "Open it. That's what we're for."
+  },
+  "t_out_kit_0": {
+    "frames": 96558,
+    "made": "8de765e596cededbf30067d467f55b21eea4782918995402a35fb43faccb5d8e",
+    "rests": [
+      [
+        2.129,
+        2.416
+      ]
+    ],
+    "said": 3.751,
+    "speaker": "Kit",
+    "text": "Six people, and every one of them fine. One bed too many, though."
+  },
+  "t_out_kit_1": {
+    "frames": 47873,
+    "made": "23b3e502f631a183faa410b20abb06a715aff1b2b1dc08f94e43153ea139175b",
+    "rests": [],
+    "said": 1.694,
+    "speaker": "Kit",
+    "text": "I never got to train anyone."
+  },
+  "t_out_ring_0": {
+    "frames": 42133,
+    "made": "6c59762509219b6ed9c7b8e3796c48049a552b3ffbe6082b38cbab6be2378452",
+    "rests": [
+      [
+        0.774,
+        1.18
+      ]
+    ],
+    "said": 1.557,
+    "speaker": "You",
+    "text": "Hello? Kit?"
+  },
+  "t_out_you_0": {
+    "frames": 74609,
+    "made": "949a934bca2a441b50abf0d8a1b1b95f845f4d9e9bca93e6e271538566dabff0",
+    "rests": [
+      [
+        0.784,
+        1.474
+      ]
+    ],
+    "said": 2.838,
+    "speaker": "Voice",
+    "text": "Evening. I see you found the chair."
+  },
+  "t_out_you_2_0": {
+    "frames": 89336,
+    "made": "7bae56d86486267a5f71e6ab051b6c8e1db1a7987c5eba1e0e78c8bebb2abff3",
+    "rests": [
+      [
+        1.075,
+        1.778
+      ]
+    ],
+    "said": 3.48,
+    "speaker": "Voice",
+    "text": "Take your time. It's not going to get any later."
   },
   "t_owen_ask_0": {
     "frames": 104992,
@@ -2427,6 +3071,14 @@
     "said": 2.848,
     "speaker": "Voice",
     "text": "He's heard you go by. Blue lamp."
+  },
+  "t_ride_exchange_out_0": {
+    "frames": 45300,
+    "made": "7102dee0654f88f763d9c205d168c37d28675e7f756219f8c6b2f9b5272e2f57",
+    "rests": [],
+    "said": 1.626,
+    "speaker": "Voice",
+    "text": "I was hoping you'd stay in."
   },
   "t_ride_first_0": {
     "frames": 134075,
@@ -2887,6 +3539,87 @@
     "speaker": "Voice",
     "text": "Sit down. You've earned it. It won't be long now."
   },
+  "t_shut_dell_0": {
+    "frames": 56380,
+    "made": "68dbbb0206d3c11155fa1276a5adbbce1a8b6eccf97a434cbc37fe5933f568c1",
+    "rests": [
+      [
+        0.973,
+        1.252
+      ]
+    ],
+    "said": 2.074,
+    "speaker": "Dell",
+    "text": "Oh oh oh nine. I cut mine."
+  },
+  "t_shut_kit_0": {
+    "frames": 67229,
+    "made": "1a3130a053e1d13bfa4aaee252bc2450de44dad4599db66102e2a97176cfa850",
+    "rests": [
+      [
+        0.709,
+        1.179
+      ]
+    ],
+    "said": 2.513,
+    "speaker": "Kit",
+    "text": "Morning. I see you found the chair."
+  },
+  "t_shut_lyle_0": {
+    "frames": 115708,
+    "made": "33f46ef13d22e1df863b113b7d8a318ecb876cb55076c262e697d88ddcea76d1",
+    "rests": [
+      [
+        0.885,
+        1.41
+      ],
+      [
+        2.551,
+        3.136
+      ]
+    ],
+    "said": 4.568,
+    "speaker": "Lyle",
+    "text": "You hear that? It's in the wall. It comes out in here."
+  },
+  "t_shut_vega_0": {
+    "frames": 120695,
+    "made": "06e6239396d9a3435156fc9e53503cfc60403a5b5a1c43a7fd45a863417fedad",
+    "rests": [
+      [
+        1.44,
+        1.922
+      ],
+      [
+        2.745,
+        3.209
+      ]
+    ],
+    "said": 4.773,
+    "speaker": "Vega",
+    "text": "Bellwether, Vega. We're over. It's getting light out here."
+  },
+  "t_shut_vega_1": {
+    "frames": 90053,
+    "made": "b2141409c6b44fc1647cb03a65b7ac9628713a502667394a4208cb8774a4f0a6",
+    "rests": [
+      [
+        1.97,
+        2.462
+      ]
+    ],
+    "said": 3.551,
+    "speaker": "Vega",
+    "text": "That's Kit coming up to your door. Let him in, would you?"
+  },
+  "t_shut_voice_0": {
+    "frames": 41280,
+    "made": "3a4e479057d52dd6ff53a25a74d38916b4547eb3e57a7e953b0f1ac17fa59245",
+    "rests": [],
+    "said": 0.888,
+    "speaker": "Voice",
+    "text": "All right."
+  },
   "t_six_1_0": {
     "frames": 48913,
     "made": "6d981a313d7d889c4c57e59bd3c5c7e7ce6c85f48e1aa5a73d18732bb489e413",
@@ -3197,6 +3930,118 @@
     "said": 2.368,
     "speaker": "Voice",
     "text": "Nobody. All right."
+  },
+  "t_walk_alice_0": {
+    "frames": 41280,
+    "made": "23430c4da93b11d9e7bc44485bba1a498c887e58876fe457a743710794ef1e71",
+    "rests": [],
+    "said": 0.973,
+    "speaker": "Voice",
+    "text": "Alice Dunn."
+  },
+  "t_walk_alice_1": {
+    "frames": 41280,
+    "made": "bff6c56a468bf1797f5765002380a9e75844da2533544d26aab84095874298fe",
+    "rests": [],
+    "said": 0.626,
+    "speaker": "Alice",
+    "text": "Here."
+  },
+  "t_walk_dell_0": {
+    "frames": 41280,
+    "made": "3f9bbf05d64d968ab43231ee6dbec3effaa6194258bcedad1711313b71641a27",
+    "rests": [],
+    "said": 1.161,
+    "speaker": "Voice",
+    "text": "Dell Haskins."
+  },
+  "t_walk_dell_1": {
+    "frames": 41280,
+    "made": "51abbcd13c5aee6313ef7e8d27d83a07559085f31d94e958189a5f5fa8dc36f7",
+    "rests": [],
+    "said": 0.83,
+    "speaker": "Dell",
+    "text": "Go to hell."
+  },
+  "t_walk_here_0": {
+    "frames": 41280,
+    "made": "083c9aec5f9ad8424be31fcde13f8fa81d20a488103afd8a7a4ce38cfa24b6f9",
+    "rests": [],
+    "said": 0.861,
+    "speaker": "You",
+    "text": "Here."
+  },
+  "t_walk_lyle_0": {
+    "frames": 41280,
+    "made": "a09b78c8f0040757bd27df996594244b589666189c87a1fbc3f71d6466d3625d",
+    "rests": [],
+    "said": 0.954,
+    "speaker": "Voice",
+    "text": "Lyle Fitch."
+  },
+  "t_walk_lyle_1": {
+    "frames": 41280,
+    "made": "668a31e9bfc87dd3dbccd1a0892d5c230d658853917de6b5e612d15112560914",
+    "rests": [],
+    "said": 0.772,
+    "speaker": "Lyle",
+    "text": "Here."
+  },
+  "t_walk_ora_0": {
+    "frames": 41280,
+    "made": "a7038d43eb4a1c249e8412d91c7685d4f49eb620e2ccf4c90500d4056127e127",
+    "rests": [],
+    "said": 0.934,
+    "speaker": "Voice",
+    "text": "Ora Bell."
+  },
+  "t_walk_ora_1": {
+    "frames": 41280,
+    "made": "9d9815ae2d789a562e934b34c92cc095473acfb092090da3309f34caa2cb098b",
+    "rests": [],
+    "said": 0.888,
+    "speaker": "Ora",
+    "text": "Here, hon."
+  },
+  "t_walk_owen_0": {
+    "frames": 41280,
+    "made": "82ddb759df2dc0890ada0d82c999af9d8237cfecb97949ef5f35ed9015c16ebb",
+    "rests": [],
+    "said": 0.937,
+    "speaker": "Voice",
+    "text": "Owen Marr."
+  },
+  "t_walk_owen_1": {
+    "frames": 41280,
+    "made": "747a8b901420c101a73992902922302dc19663bf4550dbee8a2ed3721f138da0",
+    "rests": [],
+    "said": 0.905,
+    "speaker": "Owen",
+    "text": "Here."
+  },
+  "t_walk_sol_0": {
+    "frames": 41280,
+    "made": "a9f0f5e5120a0a27aa103f7f5ae2a57252474b853ae1aa04fc93c309514f70d8",
+    "rests": [],
+    "said": 1.02,
+    "speaker": "Voice",
+    "text": "Sol Levin."
+  },
+  "t_walk_sol_1": {
+    "frames": 41280,
+    "made": "ccf7a1ac6a7877a795af30377fc337ee1ad33370309f0ea6202ae9a1021968cf",
+    "rests": [],
+    "said": 0.652,
+    "speaker": "Sol",
+    "text": "Here."
+  },
+  "t_walk_you_0": {
+    "frames": 41280,
+    "made": "92746323c1594535e85f5819a3b62bdb04e5be0b0e707f358d436dea1a9590af",
+    "rests": [],
+    "said": 0.848,
+    "speaker": "Voice",
+    "text": "And you?"
   },
   "t_way_back_0": {
     "frames": 67067,
