@@ -302,6 +302,7 @@ func hush() -> void:
 	_asked = ""
 	if _fall>0.: back(1.5)	# Silence belongs to a place.
 	_mouths.clear()
+	_ours = true
 	_clocks = []
 	_sky = []
 	_depth = 0.
@@ -415,6 +416,51 @@ func about(id: String) -> float:
 	var turned := camera.global_basis.get_euler().y if camera else 0.
 	strike(stream,ear._listener()+Vector3(ABOUT[id][0]).rotated(Vector3.UP,turned),ABOUT[id][1],8.)
 	return stream.get_length()
+
+# The telephone in the yard. --------------------------------------------------
+
+const BOOTH := Vector3(-8.05,1.35,1.22)	# Beside the station, if the yard does not say it: mouth("booth",at).
+const SOUTH := Vector3(0.,1.25,7.95)	# The door between her and the yard.
+const PEAL := 6.	# Two seconds of bell, four of rain.
+var ringing := false	# The story says so,
+var _ours := true	# and the yard does not do it itself.
+var _peal := 0.
+var _open := 0.		# 1 outside, 0 behind the door.
+var _bells := []
+var _in_print := 0
+
+## booth(false): this yard rings its telephone itself, until she leaves.
+func booth(ours := true) -> void: _ours = ours
+
+## Twice the same bell at the same moment, in the lot and on her side of the door. She
+## opens it, and the one becomes the other.
+func _booth(dt: float) -> void:
+	_peal -= dt
+	_open = move_toward(_open,1. if away and _hold<=0. else 0.,dt/.3)
+	var on := ringing and (place=="yard" and _ours or place=="")
+	if on and _peal<=0. and not ear._muted and ear._silence<=0.:
+		_peal = PEAL
+		var at := spot("booth")
+		if at==Vector3.INF and (yard or not away): at = BOOTH
+		_bells = [strike(load(COMMON % "booth_ring"),at,.5,5.5),strike(load(COMMON % "booth_ring_door"),SOUTH,.5,1.7)]
+		for each in _bells:
+			if not each is AudioStreamPlayer3D: continue
+			each.max_db = linear_to_db(.5)
+			each.attenuation_filter_cutoff_hz = 1600.
+			each.attenuation_filter_db = -15.
+		# Whoever cannot hear it reads it, as soon as nobody speaks.
+		if _in_print<3 and not ear._speaking():
+			_in_print += 1
+			ear.sound_caption.emit("[ A telephone rings outside. ]" if not away else "[ The telephone in the booth rings. ]")
+	if not on:
+		_peal = 0.
+		_in_print = 0
+	for i in _bells.size():
+		if not is_instance_valid(_bells[i]): continue
+		# Lifted in the middle of a stroke. Nobody can cut a bell off without a click.
+		var goal: float = .5*left("booth")*(.45 if ear._speaking() and i==0 else 1.)*(_open if i==0 else 1.-_open) if on else 0.
+		_bells[i].volume_linear = maxf(.00001,lerpf(_bells[i].volume_linear,goal,1.-exp(-dt/(.10 if on else .03))))
+		if not on and _bells[i].volume_linear<.0005: _free(_bells[i])
 
 # In the dark between two places. ---------------------------------------------
 
@@ -545,8 +591,9 @@ func frame(dt: float) -> void:
 		each.player.play()
 		each.rest = .16
 	pipe.frame(dt)
-	if not _made and not away: return
+	if not _made and not away and not ringing: return
 	_make()
+	_booth(dt)
 	_hold = maxf(0.,_hold-minf(dt,.1))	# As the noises of the way are counted.
 	if _hold>0.: return
 	_weather(dt)

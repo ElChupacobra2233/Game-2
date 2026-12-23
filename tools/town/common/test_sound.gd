@@ -1,7 +1,7 @@
 extends SceneTree
 ## The rules of his voice and of the pipe behind him, without a picture.
 ##
-##     godot --headless --path game -s ../tools/town/common/test_sound.gd
+##     godot --headless --path game -s ../tools/town/common/test_sound.gd [-- NAME ...]
 ##
 ## Time is counted here and not on a clock: an hour of the night takes a second.
 
@@ -13,11 +13,15 @@ const YARD := {"place":"yard","grounds":true,"rain":.8}
 const SCHOOL := {"place":"school","echo":.5,"rain":.8}
 const RIDE := {"place":"ride","echo":.12,"rain":.8}
 
+const ALL := ["channels","desk","away","fixed","still_there","called","key_t","favour","call_box","wall","same_line","clocks","boots",
+	"rain","on_the_way","in_the_truck","brackets","near","booth","silence","old_nights"]
+
+var _stale := 0.
 var ear
 var camera := Camera3D.new()
 var failed := 0
 var now := 0.
-var knocks := []	# [seconds, which, where]
+var knocks := []	# [seconds, which, where, how loud]
 var said := []
 
 func _initialize() -> void: _run.call_deferred()
@@ -27,7 +31,7 @@ func check(good: bool, what: String) -> void:
 	failed += 1
 	push_error(what)
 
-func _struck(which: String, at: Vector3) -> void: knocks.append([now,which,at])
+func _struck(which: String, at: Vector3) -> void: knocks.append([now,which,at,ear.there.get_child(-1).volume_linear if which!="real" else 0.])
 
 func _all(which: String) -> Array: return knocks.filter(func(row): return row[1]==which)
 
@@ -35,6 +39,19 @@ func _pass(seconds: float) -> void:
 	for i in roundi(seconds/STEP):
 		now += STEP
 		ear._process(STEP)
+		_stale += STEP
+		if _stale>30.: _sweep()
+
+## No frame passes, so nothing ends by itself, and the mixer would have hundreds at once.
+## What began more than thirty of these seconds ago is long over.
+func _sweep() -> void:
+	_stale = 0.
+	var there: Node = ear.there
+	for each in there.get_children()+ear.get_children().filter(func(one): return one.has_meta("transient")):
+		if each in [there,there._placed,there._second] or each in there._beds.values(): continue
+		if there._loops.values().any(func(row): return row.player==each) or there._asides.any(func(row): return row.player==each): continue
+		if each.has_meta("stale"): each.free()
+		else: each.set_meta("stale",true)
 
 ## The night as main.gd describes it in every frame.
 func _be(where: Dictionary, night := {}) -> void:
@@ -84,24 +101,10 @@ func _run() -> void:
 	await process_frame
 	# First of all, because it needs the real clock. What follows gives the mixer
 	# hundreds of players in one frame, and after that a second can take ten.
-	await _channels()
-	_desk()
-	_away()
-	_fixed()
-	_key_t()
-	_favour()
-	_call_box()
-	_wall()
-	_same_line()
-	_clocks()
-	_boots()
-	_rain()
-	_on_the_way()
-	_in_the_truck()
-	_brackets()
-	_near()
-	_silence()
-	_old_nights()
+	for each in OS.get_cmdline_user_args() if OS.get_cmdline_user_args() else ALL:
+		var began := Time.get_ticks_msec()
+		await call("_"+each)
+		if OS.get_cmdline_user_args(): print("  %-13s %5.1f s" % [each,.001*(Time.get_ticks_msec()-began)])
 	await ear.drain()
 	ear.queue_free()
 	ear = null
@@ -118,7 +121,9 @@ func _desk() -> void:
 	_pass(120.)
 	check(_all("real").size() in range(9,24),"The pipe outside does not knock all night: %d in two minutes" % _all("real").size())
 	check(_all("his").is_empty(),"The pipe behind him knocks although he says nothing")
+	# Nobody with a siren is left, and the desk radio is dead.
 	_again(HOME)
+	for id in ["siren","bleed","downspout"]: check(not ear._available(id),"The old %s comes in the new night" % id)
 	_says(120.)
 	var real := _all("real")
 	var his := _all("his")
@@ -128,9 +133,30 @@ func _desk() -> void:
 	for each in ["phone","speaker","radio","loudspeaker"]:
 		var late := _onset("res://sound/town/common/pipe_%s.ogg" % each)-_onset("res://sound/field/downspout.ogg")
 		check(absf(late-.1)<.012,"Behind the %s it comes %.3f s after the real one" % [each,late])
+	# He has said his last word and does not hang up. What goes on is what went on before.
+	for i in 12:
+		_again(HOME)
+		_says(randf_range(2.,9.))
+		_leaves("At the desk")
+		real = _all("real")
+		his = _all("his")
+		for row in his: check(real.any(func(each): return is_equal_approx(each[0],row[0])),"At the desk his knocks without the real one")
+		check(his.is_empty() or his[0][0]<3.1,"At the desk the first one after his last word comes after %.1f s" % (now_of(0) if knocks else 99.))
+
+## Six seconds as while he spoke, then two that go away, and then nothing for a minute.
+func _leaves(where: String) -> void:
 	knocks.clear()
-	_pass(3.)
-	check(_all("his").is_empty(),"At the desk he leaves a knock behind")
+	now = 0.
+	_pass(60.)
+	var his := _all("his")
+	check(his.size() in range(3,6),"%s: %d knocks after his last word" % [where,his.size()])
+	if his.size()<3: return
+	var usual: float = his[0][3]
+	for row in his.slice(0,-2): check(row[0]<6.1 and is_equal_approx(row[3],usual),"%s: it goes away too early: %s" % [where,his])
+	for i in 2:
+		var row: Array = his[i-2]
+		check(row[0]>5.9 and row[0]<20. and is_equal_approx(row[3],usual*ear.there.pipe.FADES[i]),"%s: it does not go away: %s" % [where,his])
+	for i in range(1,his.size()): check(his[i][0]-his[i-1][0]<7.4,"%s: %.1f s without a knock while he is there" % [where,his[i][0]-his[i-1][0]])
 
 # Out there only his is left. ---------------------------------------------------
 
@@ -146,11 +172,8 @@ func _away() -> void:
 		for i in range(1,his.size()):
 			var gap: float = his[i][0]-his[i-1][0]
 			check(gap>3. and gap<7.2,"%.2f s between two knocks" % gap)
-		knocks.clear()
-		now = 0.
-		_pass(90.)
-		check(_all("his").size()==1,"%d knocks after he has stopped" % _all("his").size())
-		if knocks: check(absf(now_of(0)+.1-.5)<.03,"The last knock comes %.2f s after his last word" % (now_of(0)+.1))
+		_leaves("Out there")
+		if knocks: check(absf(now_of(0)+.1-.5)<.03,"The knock after his last word comes after %.2f s" % (now_of(0)+.1))
 	# Two sentences are one speech. Only after the second one he has stopped.
 	_again(SCHOOL)
 	ear.voice("t_none_0","Voice","radio",false)
@@ -162,18 +185,26 @@ func _away() -> void:
 	_pass(.4)
 	check(knocks.is_empty(),"A knock between two sentences")
 	ear.stop_voice()
-	# Somebody else answers him. He is still there.
+	# Somebody in the room answers him. He is still on the radio, and he goes.
 	ear.voice("t_none_2","Owen","local")
 	_pass(3.)
 	check(_all("his").size()==1,"The knock after his last word is missing when another answers")
+	_pass(60.)
+	check(_all("his").size() in range(3,6),"%d knocks from the radio while another speaks" % _all("his").size())
 	ear.stop_voice()
-	_pass(9.)
-	check(_all("his").size()==1,"The pipe knocks behind somebody else")
+	# But two do not speak out of one thing. Nothing of his is behind the others.
+	for row in [["phone","Cal","phone"],["red","Owen","red"],["speaker","Cal","speaker"],["radio","Vega","radio"],["headset","Joe","headset"],["phone","Owen","red"]]:
+		_again(SCHOOL)
+		_says(4.,"t_none_0",row[0])
+		knocks.clear()
+		ear.voice("t_none_2",row[1],row[2])
+		_pass(30.)
+		check(knocks.is_empty(),"The pipe knocks behind %s: %s" % [row[1],knocks])
+		ear.stop_voice()
 	# A recording has silence at its end. His last word counts, not the file.
 	_again(SCHOOL)
 	ear._takes = {"t_none_3":{"said":.8}}
 	_says(3.,"t_none_3","radio")
-	_pass(4.)
 	check(_all("his").size()==1 and absf(now_of(0)+.1-1.3)<.03,"The knock waits for the end of the file: %s" % [knocks])
 	ear._takes = null
 
@@ -195,8 +226,104 @@ func _fixed() -> void:
 	check(_all("his").size()>7,"Pushing the pipe into its clip has silenced the one behind him")
 	knocks.clear()
 	now = 0.
+	_leaves("With the pipe in its clip")
+	check(absf(now_of(0)+.1-.5)<.03,"With the pipe in its clip nothing knocks after his last word")
+
+## What ends it is not his silence but the end of the line.
+func _still_there() -> void:
+	# Cut short, and a sentence later he goes on: one beat through all of it.
+	_again(HOME)
+	for i in 30:
+		ear.voice("t_none_%d" % i,"Voice","speaker",i%3==2)
+		_pass(randf_range(.4,3.))
+		ear.stop_voice()
+		_pass(randf_range(.16,2.6))
+	var his := _all("his")
+	for i in range(1,his.size()): check(his[i][0]-his[i-1][0]<7.2,"The pipe stops between two sentences for %.1f s" % (his[i][0]-his[i-1][0]))
+	check(his.size()==_all("real").size(),"Between two sentences the real one knocks alone")
+	# A receiver goes down. The loudspeaker on the desk has none.
+	for row in [["phone",0],["red",0],["headset",0],["speaker",3],["radio",3]]:
+		_again(HOME,{"pipe_fixed":true})
+		_says(4.,"t_none_0",row[0])
+		knocks.clear()
+		ear.fx("hangup")
+		_pass(30.)
+		check(_all("his").size()>=row[1] and (row[1]>0 or knocks.is_empty()),"She hangs up on the %s: %s" % [row[0],knocks])
+	# He is cut off in the middle of a word because she hangs up.
+	_again(HOME,{"pipe_fixed":true})
+	ear.voice("t_none_0","Voice","phone")
+	_pass(1.)
+	ear.fx("hangup")
+	ear.stop_voice()
+	knocks.clear()
 	_pass(30.)
-	check(_all("his").size()==1 and absf(now_of(0)+.1-.5)<.03,"With the pipe in its clip nothing knocks after his last word")
+	check(knocks.is_empty(),"She hangs up on him, and the telephone knocks on in the cradle")
+	# She goes away. The radio comes along, and in the truck it is the one in the dash.
+	for row in [["speaker",0],["radio",2]]:
+		_again(HOME,{"pipe_fixed":true})
+		_says(4.,"t_none_0",row[0])
+		_pass(1.)
+		knocks.clear()
+		_be(RIDE,{"pipe_fixed":true})
+		_pass(30.)
+		check(_all("his").size()>=row[1] and (row[1]>0 or knocks.is_empty()),"She drives away from the %s: %s" % [row[0],knocks])
+		if row[1]: check(ear.there.pipe._way.bus=="dash","In the truck the radio knocks on her shoulder")
+	# A loaded save: nobody is on the line yet.
+	_again(HOME,{"pipe_fixed":true})
+	ear.voice("t_none_0","Voice","speaker")
+	_pass(1.)
+	ear.reset_timeline()
+	knocks.clear()
+	_pass(30.)
+	check(knocks.is_empty(),"A save is loaded, and he is still on the line of the last one")
+	# While he is there the rain stays half as far away, and comes back when he goes.
+	_again(HOME)
+	_says(2.)
+	_pass(3.)
+	check(ear._duck>.62 and ear._duck<.74,"After his last word the room is at %.2f" % ear._duck)
+	_pass(9.)
+	check(ear._duck>.97,"The room does not come back: %.2f" % ear._duck)
+
+## For the first time she presses the key of the radio. Three seconds, and then he answers.
+func _called() -> void:
+	var steps: Array = load("res://town/night.gd").new()._steps("handover")
+	var wait := steps.find(["wait",3])
+	check(wait>0 and steps[wait-1].slice(0,3)==["ask","","help"] and steps[wait+1]==["say","intro_loud"],"The opening has changed: %s" % [steps.slice(maxi(0,wait-1),wait+2)])
+	for fixed in [false,true]:
+		var night := {"list":"handover","radio":false,"pipe_fixed":fixed}
+		for i in range(maxi(0,wait-4),wait):
+			night.step = i
+			night.radio = i>=wait-1
+			_again(HOME,night)
+			_heard()
+			_pass(.5)
+			check(not _heard().any(func(each): return each[0]=="radio_key"),"The line opens before she has pressed the key")
+		_pass(4.)
+		_heard()
+		said.clear()
+		knocks.clear()
+		now = 0.
+		night.step = wait
+		_be(HOME,night)
+		check(_heard().map(func(each): return each[0]).count("radio_key")==1,"The line opens without a click")
+		_pass(3.)
+		var his := _all("his")
+		check(his.size()==2 and absf(now_of(0)-.8)<.03 and his[1][0]<2.7,"Three seconds of open line: %s" % [knocks])
+		check(_all("real").size()==(0 if fixed else 2),"The pipe outside in these three seconds: %s" % [knocks])
+		check(said==["[ Water knocks in the gutter. ]"],"In print: %s" % [said])
+		check(ear._duck<.6,"The room does not step back for the open line")
+		check(ear.there.pipe._way.bus==("shoulder"),"The line opens somewhere else than on the radio")
+		# He answers. The beat behind him is the one that was there before.
+		var next: float = ear.there.pipe._gust
+		night.step = wait+1
+		_be(HOME,night)
+		ear.voice("t_none_0","Voice","radio")
+		check(is_equal_approx(ear.there.pipe._gust,next),"He begins, and the beat begins again")
+		_pass(4.)
+		check(_all("his").size()==(3 if next<4. else 2),"The beat has changed with his first word")
+		check(is_equal_approx(_all("his")[-1][3],his[0][3]),"In the open line it is louder than behind his voice")
+		check(_heard().map(func(each): return each[0]).count("radio_key")==0,"The line opens twice")
+		ear.stop_voice()
 
 func _key_t() -> void:
 	for row in [[HOME,{},["real","his"]],[HOME,{"pipe_fixed":true},["his"]],[SCHOOL,{},["his"]]]:
@@ -210,21 +337,45 @@ func _key_t() -> void:
 ## "Thank you. That's been driving me up the wall." Five seconds without a word.
 func _favour() -> void:
 	_again(YARD,{"pipe_fixed":true})
+	_says(12.,"t_none_0","radio")
+	var usual: float = _all("his")[0][3]
+	said.clear()
 	_says(3.,"t_yard_pipe_0","radio")
 	knocks.clear()
 	now = 0.
 	_pass(5.)
 	check(_all("real").is_empty() and _all("his").size()==3,"He thanks her and it does not go on knocking: %s" % [knocks])
+	for row in _all("his"): check(is_equal_approx(row[3],2.*usual),"It is not 6 dB louder than behind his voice: %.3f and %.3f" % [row[3],usual])
+	check(said==["[ Water knocks in the gutter. ]"],"In print: %s" % [said])
+	check(ear._duck<.6,"The rain comes back before it has been heard")
+	# What he says next has the usual one behind it.
+	knocks.clear()
+	_says(20.,"t_yard_keys_0","radio")
+	check(not _all("his").is_empty() and is_equal_approx(_all("his")[0][3],usual) and _all("his").all(func(row): return row[3]<1.01*usual),"It stays loud: %s" % [knocks])
 
 # Beside her in the call box, and along the wall in the end. --------------------
 
 func _call_box() -> void:
+	# Out there the real one is where she has to look for it.
+	_again(YARD)
+	_pass(40.)
+	check(_all("real").size()>1 and _all("real").all(func(row): return row[2].is_equal_approx(ear.there.pipe.CLIP)),"The loose pipe knocks on the wrong side of the house")
+	ear.there.mouth("pipe",Vector3(2.,1.,9.))
+	knocks.clear()
+	_pass(40.)
+	check(_all("real").size()>1 and _all("real")[0][2].is_equal_approx(Vector3(2.,1.,9.)),"The yard cannot say where the pipe hangs")
+	ear.there.hush()
 	_again(YARD,{"box":"lifted"})
 	camera.position = Vector3(-8.15,1.55,1.9)
 	_says(40.,"t_none_0","phone")
 	var beside := _all("beside")
 	check(beside.size()>4 and _all("his").is_empty(),"In the call box it does not knock beside her")
 	for row in beside: check(row[2].distance_to(camera.position)<1. and row[2].is_equal_approx(beside[0][2]),"The knock in the call box wanders")
+	knocks.clear()
+	_be(YARD,{"box":""})
+	_pass(30.)
+	check(_all("his").is_empty() and _all("beside").is_empty(),"She has hung up in the call box and it knocks on: %s" % [knocks])
+	_be(YARD,{"box":"lifted"})
 	_says(20.,"t_none_0","radio")
 	check(not _all("his").is_empty(),"On the radio the call box has nothing to do with it")
 	camera.position = Vector3(0,1.5,1.24)
@@ -437,6 +588,63 @@ func _on_the_way() -> void:
 		for row in ear.there._on_the_way: check(ResourceLoader.exists(row[1]),"%s is missing" % row[1])
 	ear.there.hush()
 	ear.aboard = 0
+
+## The telephone in the yard is heard at the desk, through the south door.
+func _booth() -> void:
+	var there: Node = ear.there
+	var bells := func() -> Array: return there._bells.filter(func(each): return is_instance_valid(each) and not each.is_queued_for_deletion())
+	_again(HOME)
+	_pass(20.)
+	check(bells.call().is_empty(),"The booth rings before the story says so")
+	_heard()
+	said.clear()
+	_be(HOME,{"box":"ringing"})
+	_pass(.4)
+	var both: Array = bells.call()
+	check(both.size()==2 and both[0].position.is_equal_approx(there.BOOTH) and both[1].position.is_equal_approx(there.SOUTH),"The booth does not ring: %s" % [both])
+	check(both[0].volume_linear<.01 and both[1].volume_linear>.4,"Behind the shut door the bell is clear")
+	check(said==["[ A telephone rings outside. ]"],"Nobody can read that it rings: %s" % [said])
+	_pass(18.)
+	check(_heard().filter(func(each): return each[0]=="booth_ring_door").size()==4,"It does not ring every six seconds")
+	# She opens the door in the middle of it.
+	_again(HOME)
+	_be(HOME,{"box":"ringing"})
+	_pass(.5)
+	ear.travel("station>yard")
+	_be(YARD,{"box":"ringing"})
+	_pass(.5)
+	check(there._open<.01,"The door is open before the bolt has been turned")
+	_pass(1.2)
+	both = bells.call()
+	check(both[0].volume_linear>.45 and both[1].volume_linear<.05,"The door is open and the bell stays behind it")
+	# He speaks, and it leaves him room.
+	ear.voice(SPOKEN,"Voice","radio")
+	_pass(1.)
+	check(both[0].volume_linear<.26,"The bell covers him")
+	ear.stop_voice()
+	_pass(5.)
+	# The yard knows better where the booth stands, and may ring it itself.
+	there.mouth("booth",Vector3(4.,1.,9.))
+	_pass(6.)
+	check(bells.call()[0].position.is_equal_approx(Vector3(4.,1.,9.)),"The booth does not stand where the yard says")
+	there.booth(false)
+	_pass(7.)
+	check(bells.call().is_empty(),"The yard rings it itself, and it rings twice")
+	there.hush()
+	_pass(1.)
+	check(not bells.call().is_empty(),"The next time nobody rings it")
+	# Lifted: over, but not within a sample.
+	_be(YARD,{"box":"lifted"})
+	_pass(STEP)
+	check(not bells.call().is_empty(),"The bell is cut off")
+	_pass(.4)
+	check(bells.call().is_empty(),"She has lifted it and it rings on")
+	# Two kilometres away nobody hears it.
+	_be(RIDE,{"box":"ringing"})
+	_pass(8.)
+	check(bells.call().is_empty(),"The booth is heard in the truck")
+	_be(HOME)
+	_pass(1.)
 
 func _silence() -> void:
 	var there: Node = ear.there

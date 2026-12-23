@@ -320,6 +320,9 @@ func use(what: String) -> bool:
 		# The bolt is drawn on the other side.
 		if sound: sound.ear.fx("locked")
 		return true
+	if Place.WAY in what and night and night.has_method("refuses") and night.refuses(what):
+		if sound: sound.ear.fx("locked")
+		return true
 	if place and Place.WAY in what and not travelling:
 		go(what)
 		return true

@@ -41,6 +41,9 @@ const SWELL := Vector2(22,16)	# As far as the leaves carry the writing from its 
 const PEN := Color(.19,.24,.50)	# A ballpoint takes this much of the light.
 const RED_PEN := Color(.66,.13,.11)
 const REFERENCES := {"timecard":"Time card","roster":"Field binder","archive":"Exhibit B","directory":"Phone book","map":"County map","evidence":"Effects file","photo":"Exchange print"}
+## All that lies in the notebook of the night that leaves the station, by the names
+## that stand over the things and that the man on the phone has for them.
+const TOWN_REFERENCES := {"map":"Wall map","directory":"Green book","photo":"Photograph"}
 const STOCK := preload("res://ui/paper.gdshader")
 const LIGHT := preload("res://ui/page_light.gdshader")
 const DEPTH := preload("res://ui/depth.gdshader")
@@ -530,7 +533,9 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 	active = id
 	pins = marks
 	_backdrop(.80)
-	var texture = load("res://art/"+id+".png")
+	# The green book of the night that leaves the station has a page of its own.
+	var printed := "directory_town" if id=="directory" and open_town else id
+	var texture = load("res://art/"+printed+".png")
 	zoom_factor = 1
 	rest=Rect2(171,32,938,625)
 	if active in CARDS or active=="duty":
@@ -553,7 +558,7 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 	if id=="map" and open_town: tall -= 58	# Ten places need a second row.
 	var stack := scroll_stack(transcript,Rect2(41,33,976,tall))
 	reader = stack.get_parent()
-	typescript=label(stack,transcripts.get(id,""),Rect2(0,0,945,420),transcript_scale,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	typescript=label(stack,transcripts.get(printed,""),Rect2(0,0,945,420),transcript_scale,CREAM,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	if id=="map": _pin_buttons()
 	if routing:
 		var index:=0
@@ -902,7 +907,7 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	active = "notes"
 	var box := "paper" if plain else "bare"
 	_open_book()
-	journal_heading = _line("SHIFT LOG",0,RIGHT,300,penned(18),PEN)
+	journal_heading = _line("",0,RIGHT,300,penned(18),PEN)
 	log_history = history
 	log_lines = lines
 	log_voices = voices
@@ -952,15 +957,15 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	journal_write=button(self,"write_notes","Write",Rect2(115,622,76,31),box,17,true)
 	# Nobody hands in a duty form in the night that leaves the station.
 	if not open_town: button(self,"review|duty","Duty form",Rect2(199,622,106,31),box,17,true)
-	journal_time = label(self,"DISPATCH   /   "+time,Rect2(330,622,250,31),16,CREAM if plain else PALE,MONO,HORIZONTAL_ALIGNMENT_CENTER)
-	journal_toggle = button(self,"listen_log","Voices",Rect2(668,622,104,31),box,17,true)
+	journal_time = label(self,_desk_time(time),Rect2(330,622,250,31),16,CREAM if plain else PALE,MONO,HORIZONTAL_ALIGNMENT_CENTER)
+	journal_toggle = button(self,"listen_log","",Rect2(668,622,132 if open_town else 104,31),box,17,true)
 	button(self,"notes_smaller","A−",Rect2(812,622,50,31),box,18,true)
 	journal_point=label(self,str(journal_size),Rect2(864,622,40,31),16,CREAM if plain else PALE,MONO,HORIZONTAL_ALIGNMENT_CENTER)
 	button(self,"notes_larger","A+",Rect2(906,622,50,31),box,18,true)
 	var upper := actions.slice(actions.find(journal_write))
-	_references(reference.slice(0,9),box)
+	_references(reference.filter(func(id): return not open_town or TOWN_REFERENCES.has(id)).slice(0,9),box)
 	var lower := actions.slice(actions.find(upper.back())+1)
-	first = button(self,"close","Close log",Rect2(1059,622,106,31),box,17,true)
+	first = button(self,"close","Close" if open_town else "Close log",Rect2(1059,622,106,31),box,17,true)
 	# The two rows lie so close together that the nearest button to the side
 	# can be one in the other row. Left and right stay in their own, and cross
 	# the fold clear of the text editor.
@@ -1136,15 +1141,16 @@ func _slip() -> void:
 
 func _references(keys:Array,box:String) -> void:
 	var face := BOLD
+	var names_:Dictionary = TOWN_REFERENCES if open_town else REFERENCES
 	var wide := []
 	var all := 0.
 	for key:String in keys:
-		var caption:String = REFERENCES.get(key,key.capitalize())
+		var caption:String = names_.get(key,key.capitalize())
 		wide.append(face.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,16).x+26.)
 		all += wide.back()
 	var x := 640.-all*.5
 	for i in keys.size():
-		button(self,"review|"+keys[i],REFERENCES.get(keys[i],keys[i].capitalize()),Rect2(roundf(x),655,roundf(wide[i]-2.),29),box,16,true)
+		button(self,"review|"+keys[i],names_.get(keys[i],keys[i].capitalize()),Rect2(roundf(x),655,roundf(wide[i]-2.),29),box,16,true)
 		x += wide[i]
 
 func _note_status()->void:
@@ -1217,7 +1223,7 @@ func _journal_hint()->String:
 	if use_pad:
 		return "B  /  Close     •     R  Scroll the log     •     LB / RB  Text size"+("     •     D-pad  Done writing" if typing else "")
 	if typing: return "Esc  /  Close     •     Ctrl + / −  Text size     •     Shift + Tab  Done writing"
-	return "Esc  /  Close     •     Ctrl + / −  Text size     •     Notes are kept with your shift"
+	return "Esc  /  Close     •     Ctrl + / −  Text size     •     "+("Your notes are saved with the night" if open_town else "Notes are kept with your shift")
 
 func _fit_task() -> void:
 	# The order of the hour has four rulings, whatever the size of the notes.
@@ -1230,9 +1236,16 @@ func _fit_task() -> void:
 	_stand(journal_task,1,points)
 	journal_task.size = Vector2(450,4.*PITCH)
 
+## The clocks of the night that leaves the station jump from one minute to another.
+## Nobody there reads or writes down seconds.
+func _desk_time(time:String) -> String: return "DISPATCH   /   "+_stamped(time)
+
+func _stamped(row:String) -> String:
+	return row.erase(5,3) if open_town and row.substr(5,1)==":" else row
+
 func journal_status(objective:String,time:String,history:Array) -> void:
 	if active!="notes": return
-	journal_time.text="DISPATCH   /   "+time
+	journal_time.text=_desk_time(time)
 	if journal_task.text!=objective:
 		journal_task.text=objective
 		_fit_task()
@@ -1299,8 +1312,12 @@ func refresh_log(bookmark:Dictionary={}) -> void:
 	var at := get_viewport().gui_get_focus_owner() as NameRow
 	var hand := str(at.get_meta("entry")) if at else ""
 	var written:=[] if log_voices else names.duplicate()
-	journal_heading.text = "VOICE LOG" if log_voices else "SHIFT LOG"
-	journal_toggle.text = "Shift log" if log_voices else "Voices"
+	if open_town:
+		journal_heading.text = "WHAT WAS SAID" if log_voices else "NIGHT LOG"
+		journal_toggle.text = "Night log" if log_voices else "What was said"
+	else:
+		journal_heading.text = "VOICE LOG" if log_voices else "SHIFT LOG"
+		journal_toggle.text = "Shift log" if log_voices else "Voices"
 	var rows := log_lines if log_voices else log_history
 	var page := []	# From the top down: a name, or a row with its text.
 	for i in range(rows.size()-1,maxi(rows.size()-251,-1),-1):
@@ -1309,7 +1326,7 @@ func refresh_log(bookmark:Dictionary={}) -> void:
 			page.append({"name":written.pop_back()})
 		page.append({"entry":str(rows[i]),"row":rows[i]})
 	while not written.is_empty(): page.append({"name":written.pop_back()})
-	if rows.is_empty(): page.push_front({"entry":"","row":"No audio logged." if log_voices else "23:47   Shift opened."})
+	if rows.is_empty(): page.push_front({"entry":"","row":"Nothing yet." if open_town else "No audio logged." if log_voices else "23:47   Shift opened."})
 	# Late in the night there are hundreds of rows. Whatever is on the page in
 	# this type already stays, and only what is new is written. The names are
 	# few and are written again each time.
@@ -1345,9 +1362,9 @@ func _write_row(row:Variant,entry:String) -> void:
 		var pair := VBoxContainer.new()
 		pair.add_theme_constant_override("separation",_spacing(penned(journal_size),HAND_FACE) if ink else 2)
 		journal_rows.add_child(pair)
-		_entry(pair,str(row.at)+"   "+str(row.who).to_upper(),true)
+		_entry(pair,_stamped(str(row.at))+"   "+str(row.who).to_upper(),true)
 		_entry(pair,str(row.words))
-	else: _entry(journal_rows,str(row))
+	else: _entry(journal_rows,_stamped(str(row)))
 	journal_rows.get_child(-1).set_meta("entry",entry)
 
 func _entry(list:Control,words:String,who:=false) -> void:

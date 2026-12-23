@@ -3288,6 +3288,69 @@
     "speaker": "Voice",
     "text": "That's the sheriff's on your right. He's not in. None of them are."
   },
+  "t_room_alice_0": {
+    "frames": 62667,
+    "made": "9001a533bd3228dd92a24ac0eb33bb33d2b7c0adfbdd68380d003ff1ca80798a",
+    "rests": [],
+    "said": 2.224,
+    "speaker": "Alice",
+    "text": "He goes right on talking when you're out, dear."
+  },
+  "t_room_dell_0": {
+    "frames": 68276,
+    "made": "4351912a6c61c3ddfcd84811f7b969c8c30a694a8d4bc668ece92e965a8c418b",
+    "rests": [
+      [
+        1.303,
+        1.576
+      ]
+    ],
+    "said": 2.578,
+    "speaker": "Dell",
+    "text": "I'm not lying down. You can tell him that."
+  },
+  "t_room_lyle_0": {
+    "frames": 87152,
+    "made": "f80e78a363e18ac657e224bd1221d6b820968a1482d408f81762ad2116493414",
+    "rests": [
+      [
+        1.651,
+        2.047
+      ]
+    ],
+    "said": 3.358,
+    "speaker": "Lyle",
+    "text": "I put that phone in, you know. It never had a speaker."
+  },
+  "t_room_ora_0": {
+    "frames": 46578,
+    "made": "cc5c7db5dc540097065da0870e7352e43d52fd03db36222471afa51326967e6e",
+    "rests": [],
+    "said": 1.649,
+    "speaker": "Ora",
+    "text": "Where did you put Amos, hon?"
+  },
+  "t_room_owen_0": {
+    "frames": 54251,
+    "made": "18e9db88027a41191024712544703758a4b035ddfcbb3fdc2e5aa2789c4c3ccf",
+    "rests": [],
+    "said": 2.024,
+    "speaker": "Owen",
+    "text": "Am I doing it right?"
+  },
+  "t_room_sol_0": {
+    "frames": 96349,
+    "made": "1becc63daf2dda740c0155f86c25274860fb04c9c4fe6a7e7565eb5bffe5a32a",
+    "rests": [
+      [
+        1.703,
+        2.225
+      ]
+    ],
+    "said": 3.753,
+    "speaker": "Sol",
+    "text": "He said bring a blanket. Said it might be a while."
+  },
   "t_school_everybody_0": {
     "frames": 86451,
     "made": "12cae332585fc17b5d1f54fb5050309be5b6f31524dcc43c412cf62c983d5230",

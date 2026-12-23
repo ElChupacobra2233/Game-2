@@ -21,6 +21,9 @@ import time
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 GODOT = [os.environ.get("GODOT", "godot"), "--headless", "--path", "game", "-s"]
 FAULT = re.compile(r"SCRIPT ERROR:|ERROR:|[Ll]eaked at exit|Missing station sound|No recorded take|Unknown station effect")
+# The engine's test makes these mistakes on purpose and counts that all four are reported.
+PROVOKED = {"engine": ("There is no scene called nowhere", "There is no phone called green", "cross out: never written",
+                       "Nobody can hear red, the line is not open")}
 STAGES = {
     "notes": [sys.executable, "tools/town/qa/notes.py"],
     "lines": [sys.executable, "tools/town/lines.py", "--check"],
@@ -65,7 +68,7 @@ def main():
                 code = 124
         shutil.rmtree(home, ignore_errors=True)
         lines = [line for line in log.read_text(errors="replace").splitlines() if line.strip()]
-        faults = [line for line in lines if FAULT.search(line)]
+        faults = [line for line in lines if FAULT.search(line) and not any(each in line for each in PROVOKED.get(name, ()))]
         good = code == 0 and not faults
         print(f"{name:12}{'PASS' if good else 'FAIL'}  {time.monotonic() - start:4.0f} s   {lines[-1].strip()[:150] if lines else ''}", flush=True)
         if not good:

@@ -639,6 +639,11 @@ Sol: Fella on the phone told me right where to stand.
 == tape_motel | red
 [A room with a heater ticking. Somebody turns a cup over and sets it down.] | cup
 
+# 6211 dialled before she has called. Nobody can answer her yet.
+== motel_early | phone
+= motel_0
+= motel_1
+
 ######## 5. Kit
 
 == kit_first | phone
