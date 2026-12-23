@@ -1,0 +1,317 @@
+{
+ "rain": {
+  "place": "yard",
+  "loop": true,
+  "frames": 624000,
+  "how": "Shaped noise for the whole yard, 1,300 fine and 42 heavy drops a second, each a slap and a closing air bubble",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "706bfb6e20bccbbbafdd9ca94ee834e53de50c76cccf604ba8da92c9e36dec30"
+ },
+ "eaves": {
+  "place": "yard",
+  "loop": true,
+  "frames": 408000,
+  "how": "Six drip points in their own time over a runnel of bubbles and a pipe that gulps, one wall behind",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "8b9c2f7ded0526c4a5e966b0076d22964ec728625f0dbd246a1469ea92489b7a"
+ },
+ "shed_roof": {
+  "place": "yard",
+  "loop": true,
+  "frames": 456000,
+  "how": "1,500 drops a second on 120 spots of a corrugated sheet, 34 plate modes each, heard from the shed under it",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "aa176b2122f6a68b225015e291248a69f0632d9514bfc5d6e34911c03af4e198"
+ },
+ "box_ring": {
+  "place": "yard",
+  "loop": true,
+  "frames": 288000,
+  "how": "Two brass gongs on 20 Hz, 2 s on and 4 s off, twice, inside a small cabin and through its pane",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "280ebbe15af1bc04b433cea9228a5796e4e07bd7457dcdc18f542bea220239b9"
+ },
+ "box_ring_near": {
+  "place": "yard",
+  "loop": false,
+  "frames": 72000,
+  "how": "The same two gongs for one ring of 2 s, heard with the door open",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "86c36a2756987379b62d0f2b62a7b0f3f2ee81f119d1e0f96da590f55d9e0b31"
+ },
+ "box_door": {
+  "place": "yard",
+  "loop": false,
+  "frames": 31680,
+  "how": "Modes of a hollow aluminium leaf and its pane, a dry hinge, the flood pushed aside, the stop after .7 s",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "0dfc0af269375d26055ea162761e2d882f169a8373530000df2565c55ea572af"
+ },
+ "box_lift": {
+  "place": "yard",
+  "loop": false,
+  "frames": 20640,
+  "how": "Handset out of a steel hook, the hook spring and switch, links of the armoured cord",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "179d47e00a61b0dc95efd3e87875f425ff9e1eb8940429e2ee4b9d0ad89f8ec3"
+ },
+ "box_tone": {
+  "place": "yard",
+  "loop": false,
+  "frames": 64800,
+  "how": "350 and 440 Hz with mains hum and crackle through an earpiece, sagging",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "57f8298ebb114e1e0609882be29a6bd9d0e216bc4f1ad7e19aac9703d094617e"
+ },
+ "box_hang": {
+  "place": "yard",
+  "loop": false,
+  "frames": 23520,
+  "how": "Handset into the hook, hook to its stop, the cord swinging back against the case",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "0598055fac59e4aafcc108a4ceeb41d2f87114c268bb565165bf4fec064a3beb"
+ },
+ "coin_flap": {
+  "place": "yard",
+  "loop": false,
+  "frames": 15840,
+  "how": "Modes of a small steel flap, pushed in and clapping shut in shrinking bounces",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "fb5aa864c60910fda5b0ba52c16ba124d965eda6ad55c6f2a8456e1baec29e94"
+ },
+ "truck_key": {
+  "place": "yard",
+  "loop": false,
+  "frames": 25200,
+  "how": "Key and brass tag down a sheet chute, seven bounces in a steel cup",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "d4513b3fc35e9ffd470a5f4c3915ecf2ae19b42d561def6490aae06cdf608dd6"
+ },
+ "pipe_knock_1": {
+  "place": "yard",
+  "loop": false,
+  "frames": 38880,
+  "how": "The modes of field.py downspout, its air column and the clapboard, struck at .31 of the length",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "a7870f97208d7dd195507f6eed9a2e276a6ab385569d3ae5cad85da9661f6ba7"
+ },
+ "pipe_knock_2": {
+  "place": "yard",
+  "loop": false,
+  "frames": 38880,
+  "how": "The same pipe struck at .43, with three bounces",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "642fb682cba7c1dd1e111d256ed4406c12d71044f212d68c754337fbf12786da"
+ },
+ "pipe_knock_3": {
+  "place": "yard",
+  "loop": false,
+  "frames": 38880,
+  "how": "The same pipe struck at .24, two slower blows",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "8c3841151f607df21820468eb599563b3494d34525ae68a228743c6397abf436"
+ },
+ "pipe_clip": {
+  "place": "yard",
+  "loop": false,
+  "frames": 30720,
+  "how": "The pipe rubbed along the wall, a spring clip, then its modes damped to a fifth",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "2447f38278a05806aef9ba2ea4bac5515b0edff4d1b42dab913b085017cfc5e3"
+ },
+ "bottle_full": {
+  "place": "yard",
+  "loop": false,
+  "frames": 17280,
+  "how": "Three heavily damped shell modes and the floor boards",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "0d546f408a7a805cc442c57bb03a4d94f1cf1aba8279412fae62260be8a9b918"
+ },
+ "bottle_ring_1": {
+  "place": "yard",
+  "loop": false,
+  "frames": 64800,
+  "how": "Shell modes of an empty steel cylinder of 17 by 84 cm in split pairs",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "a670932da9b09415ada32ef78ac57899ecfd8f3b6d2426ee5709fa8b7010640b"
+ },
+ "bottle_ring_3": {
+  "place": "yard",
+  "loop": false,
+  "frames": 64800,
+  "how": "The same cylinder with a slightly thicker wall, 4 % higher",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "7bce9bccd3303ebf32b3d23a55a5bbad085774351dbc7105c87f5e31bb96f86b"
+ },
+ "bottle_lift": {
+  "place": "yard",
+  "loop": false,
+  "frames": 36000,
+  "how": "Coat on steel, the foot rolling over boards, weight taken off the floor",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "7cfe2471847ff439b34d63954cc11d2ac8e69949b061e420065cbdd5be54f756"
+ },
+ "shed_door": {
+  "place": "yard",
+  "loop": false,
+  "frames": 32640,
+  "how": "Wet planks dragging, stick and slip in a strap hinge, the stop after .8 s",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "2af40310efa60fdfc6291c14fe655675774b5f7315bd1cf2c68804a5b7ecae1e"
+ },
+ "truck_door": {
+  "place": "yard",
+  "loop": false,
+  "frames": 55200,
+  "how": "Latch, stuck rubber, hinge, bench seat, then sheet-metal modes of the slam at 1.45 s",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "6d31e143efc72183917b26f64e870c38cf725f80913aa89b5bd47cde8236c27a"
+ },
+ "truck_locked": {
+  "place": "yard",
+  "loop": false,
+  "frames": 17760,
+  "how": "The outside handle lifted twice, the door skin answering",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "d6be3af732319a9e50aa96b7166ee32a0f107f18e19d689f7a86bc793455f838"
+ },
+ "door_out": {
+  "place": "yard",
+  "loop": false,
+  "frames": 46800,
+  "how": "Knob, seal, two slow hinges, the closing of a heavy wooden door",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "76aebd7851a74a42526f137a7c54bd18b1470e6775bae24ae487a3886fb7d9f1"
+ },
+ "door_bolted": {
+  "place": "yard",
+  "loop": false,
+  "frames": 24480,
+  "how": "Knob, then the door leaf twice against a loose iron bolt",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "177c9d472aba6c7ccb6b4f5c7ba8bf7d764ca589d1381bde11f399d4088c82ab"
+ },
+ "bolt": {
+  "place": "yard",
+  "loop": false,
+  "frames": 22080,
+  "how": "Iron running back in its keeps, filtered by the door between",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "04a4add1dca915999337ad460247cc260ab8155f30235f7ef98c3469b73a67e2"
+ },
+ "desk_ring": {
+  "place": "yard",
+  "loop": false,
+  "frames": 60000,
+  "how": "equipment.py telephone, the room round it and a single pane between",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "8b31eafb6a26bd431d29da8834d87ad4dd51f7d6d7bd987af0edd8b076a064dc"
+ },
+ "wade_1": {
+  "place": "yard",
+  "loop": false,
+  "frames": 27840,
+  "how": "Water piled up by a shin, about a hundred bubbles as it closes, the foot under water, drops off the leg",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "78ee4fad589865551d1c4fc6e02315a4fea71d97b7a3e7a25d9e0ce6fd8978fb"
+ },
+ "wade_2": {
+  "place": "yard",
+  "loop": false,
+  "frames": 27840,
+  "how": "Water piled up by a shin, about a hundred bubbles as it closes, the foot under water, drops off the leg",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "d902fdd7604ad38691656f6a39d2eb67511d5487934bb965946ccd480fb13d48"
+ },
+ "wade_3": {
+  "place": "yard",
+  "loop": false,
+  "frames": 27840,
+  "how": "Water piled up by a shin, about a hundred bubbles as it closes, the foot under water, drops off the leg",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "f64f22bd8665e0e0ec228ffd6e2760516150d88674e6b46eb22ef6bf13fc765a"
+ },
+ "wade_4": {
+  "place": "yard",
+  "loop": false,
+  "frames": 27840,
+  "how": "Water piled up by a shin, about a hundred bubbles as it closes, the foot under water, drops off the leg",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "64e1b5de2ce3e6b5e3fd3c28f249c44090a6055a0004f8e998a2d2600f69f147"
+ },
+ "wade_5": {
+  "place": "yard",
+  "loop": false,
+  "frames": 27840,
+  "how": "Water piled up by a shin, about a hundred bubbles as it closes, the foot under water, drops off the leg",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "88fa76baa588c2c7f54e43c0fdb182d10a094d7bf16baaa68284293c28a37c9c"
+ },
+ "chair_turn": {
+  "place": "yard",
+  "loop": false,
+  "frames": 105600,
+  "how": "Stick and slip in a dry bushing, five turns that get longer, behind the pane",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "38d83ca8696ecdcb98f78293844ef3b2e82ff8944348891e95eee3d49cd74416"
+ },
+ "far_bell": {
+  "place": "yard",
+  "loop": false,
+  "frames": 276000,
+  "how": "The crossing bell of the scene bus_river, 22 strokes at .382 s, over 2 km of river",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "16bd37c7e8bb1ec795cf3fdfa0fe1b045f67d23d6bdbbf62a024947356627e49"
+ },
+ "far_siren": {
+  "place": "yard",
+  "loop": false,
+  "frames": 292800,
+  "how": "The two rotors of the scene bus_river, twice, at a quarter of the speed, over 2 km of river",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "02c31771fa8ad7534ab9b39beec3bb06bfe6703c37f278fe733e61c8d93faa8b"
+ },
+ "far_crash": {
+  "place": "yard",
+  "loop": false,
+  "frames": 264000,
+  "how": "Eight blurred falls, bending girders, then water, over 2 km of river",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "a783982695f030f90a264b9d78ce4df6762b9b1fe50616600237d4b15c446924"
+ }
+}
