@@ -7,17 +7,17 @@ extends Node3D
 ## highlight over the disc of an open pupil.
 
 const Focus := preload("res://storm/focus.gd")
-const ROWS := 204		# It is never sharp, so it needs few pixels.
+const ROWS := 300		# It is never sharp, so it needs few pixels.
 const FIELD := 43.		# Its place on screen holds while the real view zooms.
-const IRIS := .0145		# Radius of the disc in picture heights.
+const IRIS := .0115		# Radius of the disc in picture heights.
 const PLUG := Vector3(-.138,-.0196,0.)	# In the receiver's own axes.
-const PLACE := Vector3(.0596,-.0995,-.31)	# From the left edge of the frame.
+const PLACE := Vector3(.0635,-.0925,-.31)	# From the left edge of the frame.
 const BESIDE := .098	# Clear of the menu's column.
 const TALL := 1.12		# So close to the lens it draws out, and its cheek leaves the frame.
 # A dark red keeps a quarter of its light in green and blue, or the film
 # turns it into a flat red cut out of paper.
 const COAT := Color(.200,.054,.045)
-const LEAD := Color(.115,.033,.028)
+const LEAD := Color(.180,.044,.037)
 # The local set. The desk lamp behind her would turn the ivory from
 # lacquer.gdshader brown, so it is paler and greener here.
 const IVORY := Vector3(.50,.53,.41)
@@ -79,11 +79,15 @@ func bind(handset: MeshInstance3D, axis: Basis) -> void:
 	_rig.add_child(body)
 	for i in body.mesh.get_surface_count():
 		var dull: bool = body.mesh.surface_get_material(i)!=null and body.mesh.surface_get_material(i).resource_name=="Rubber"
-		body.set_surface_override_material(i,_stock(Color(.012,.011,.010) if dull else COAT,.34 if dull else .17))
+		body.set_surface_override_material(i,_stock(Color(.012,.011,.010) if dull else COAT,.34 if dull else .22))
 	var cord := MeshInstance3D.new()
 	cord.mesh = _coil()
-	cord.material_override = _stock(LEAD,.30)
-	cord.material_override.set_shader_parameter("shine",Vector4(.10,.05,0.,1.7))
+	# One round glint to every turn, and dark red between them.
+	cord.material_override = _stock(LEAD,.28)
+	cord.material_override.set_shader_parameter("shine",Vector4(.10,.05,0.,5.2))
+	cord.material_override.set_shader_parameter("haze",0.)
+	cord.material_override.set_shader_parameter("wound",1.)
+	cord.material_override.set_shader_parameter("tint",Vector3(1.,.66,.63))
 	_rig.add_child(cord)
 	_sheet = MeshInstance3D.new()
 	_sheet.name = "Across the lens"
@@ -119,7 +123,7 @@ func lend(ivory: bool) -> void:
 
 ## The lead leaves the plug towards the operator's feet, wound tightly.
 static func _coil() -> ArrayMesh:
-	const TURNS := 33
+	const TURNS := 32
 	const STEPS := 18
 	const SIDES := 9
 	var guide := Curve3D.new()
@@ -145,16 +149,18 @@ static func _coil() -> ArrayMesh:
 			var x: float = laid.call(at)-crossing
 			var a := TAU*(crossing-sqrt(x*x+6.))
 			var size := .95+.05*sin(31.*at)-.17*exp(-x*x/5.)
-			return pose.origin+pose.basis*Vector3(cos(a),sin(a),0.)*.0056*size*open
+			return pose.origin+pose.basis*Vector3(cos(a),sin(a),0.)*.0057*size*open
 		var here: Vector3 = ring.call(t)
 		var along: Vector3 = (ring.call(minf(1.,t+.0004))-ring.call(maxf(0.,t-.0004))).normalized()
 		var out := along.cross(Vector3.UP).normalized()
 		var up := out.cross(along)
+		var away: Vector3 = (here-guide.sample_baked(span*t,true)).normalized()
 		for j in SIDES:
 			var a := TAU*j/SIDES
 			var n := out*cos(a)+up*sin(a)
 			tool.set_normal(n)
-			tool.add_vertex(here+n*.0024)
+			tool.set_uv(Vector2(n.dot(away),0.))
+			tool.add_vertex(here+n*.0026)
 	for i in rings:
 		for j in SIDES:
 			var a := i*SIDES+j
@@ -175,6 +181,7 @@ func follow(eye: Camera3D, wanted: bool, sway: float, delta: float) -> void:
 	var size := Vector2i(roundi(rows*frame.x/frame.y),rows)
 	if view.size!=size: view.size = size
 	_overlay.set_shader_parameter("iris",IRIS if soft else 0.)
+	_overlay.set_shader_parameter("region",Vector2(.46+.16*aside,.50))
 	# It trails a turn of the head by a finger's width.
 	var turned := _last.inverse()*eye.global_basis
 	_last = eye.global_basis

@@ -8,6 +8,9 @@ uniform float grit = .2;
 uniform vec3 toward[4];
 uniform vec4 power = vec4(1.);	// 1 for each at its usual strength.
 uniform vec4 shine = vec4(.085,.05,.10,.05);
+uniform float haze = 1.;	// How much of the grey veil this piece wears.
+uniform vec3 tint = vec3(1.);	// Thin red rubber lets its colour into every glint.
+uniform float wound = 0.;	// A coil: UV.x says how far a face looks out of it.
 const vec3 COLOUR[4] = vec3[4](vec3(.62,.78,1.),vec3(1.,.46,.27),vec3(1.,.68,.48),vec3(1.,.62,.49));
 const vec4 FALL = vec4(.50,.22,.12,.05);
 
@@ -22,6 +25,9 @@ void fragment() {
 	float worn = .19+a;
 	// Whatever stands round the hall lights the side that no lamp sees.
 	vec3 seen = coat*(.034+.020*n.y)+vec3(.0040,.0056,.0050);
+	// Hardly any light finds its way between the turns.
+	float outside = mix(1.,smoothstep(-.25,.55,UV.x),wound);
+	seen *= mix(.5,1.,outside);
 	for (int i=0;i<4;i++) {
 		vec3 l = toward[i];
 		vec3 h = normalize(l+v);
@@ -39,7 +45,12 @@ void fragment() {
 			float g = kh*kh*(.0036-1.)+1.;
 			veil += .30*.0036/(g*g);
 		}
-		seen += power[i]*(mix(COLOUR[i],vec3(.86),.7)*coat*wrap*FALL[i]*.7+COLOUR[i]*fresnel*open*(.72*lobe+(i==0 ? .07 : .22)*veil)*shine[i]);
+		// Lightning is far away behind wet glass. It strikes a spark on the gloss
+		// and hardly lifts the red.
+		float lit = i==0 ? .82+.18*power[i] : power[i];
+		float struck = i==0 ? min(power[i],2.4) : power[i];
+		seen += mix(.3,1.,outside)*lit*mix(COLOUR[i],vec3(.86),.7)*coat*wrap*FALL[i]*.7;
+		seen += outside*struck*COLOUR[i]*tint*fresnel*open*(.72*lobe+(i==0 ? .07 : .22)*haze*veil)*shine[i];
 	}
 	ALBEDO = vec3(encode(seen.r),encode(seen.g),encode(seen.b));
 }

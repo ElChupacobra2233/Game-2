@@ -4,13 +4,13 @@ render_mode unshaded, depth_test_disabled, depth_draw_never, cull_disabled, fog_
 // the lower left of the view. Averages light and not its display value.
 uniform sampler2D picture : repeat_disable, filter_linear;
 uniform float iris = .0145;
-const vec2 REGION = vec2(.46,.50);	// The part of the frame it can reach.
+uniform vec2 region = vec2(.46,.50);	// The part of the frame it can reach.
 
 vec3 decode(vec3 v) { return mix(v/12.92,pow((max(v,vec3(0.))+.055)/1.055,vec3(2.4)),step(vec3(.04045),v)); }
 vec3 encode(vec3 v) { return mix(v*12.92,1.055*pow(max(v,vec3(0.)),vec3(.4166667))-.055,step(vec3(.0031308),v)); }
 
 void vertex() {
-	vec2 at = (VERTEX.xy+.5)*REGION*2.-1.;
+	vec2 at = (VERTEX.xy+.5)*region*2.-1.;
 	// This renderer may draw its picture upside down.
 	POSITION = vec4(at.x,at.y*sign(PROJECTION_MATRIX[1][1]),1.,1.);
 }
