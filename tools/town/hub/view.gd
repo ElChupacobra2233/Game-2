@@ -203,6 +203,10 @@ func shot(title: String) -> void:
 		chair._blend = 1.
 		chair._place(0.)
 		chair._lap.visible = false
+	if not west.is_empty() and west[2]=="1":
+		# Out there nobody holds the chair at the desk.
+		game.station.operator_chair._blend = 0.
+		game.station.operator_chair._place(0.)
 	for i in 2: await physics_frame
 	for i in 3: await process_frame
 	if flash: game.storm._set_flash(1.)

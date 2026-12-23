@@ -300,6 +300,8 @@ func sync(state: Dictionary) -> void:
 	for node in _asks:
 		var on: bool = node.visible
 		_asks[node][1].collision_layer = 2 if on else 0
+		# The host takes the voice from the first body whose shape is in use.
+		for shape in _asks[node][1].find_children("*","CollisionShape3D",true,false): shape.set_deferred("disabled",not on)
 		if on: heads[_asks[node][0]] = _asks[node][2].global_position
 	for id in heads.keys():
 		if id not in guests or empty or gap: heads.erase(id)

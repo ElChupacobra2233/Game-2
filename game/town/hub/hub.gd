@@ -327,7 +327,10 @@ func sitter(on: bool) -> void:
 	chair._place(0.)
 	_sitter = People.cardigan(self,Vector3(chair.HOME.x,.475,chair.HOME.y),PI/2.,{"on":"desk","light":"air"})
 	for part: MeshInstance3D in _sitter.find_children("*","MeshInstance3D",true,false): part.layers = 1
-	for cloth in _sitter.materials: cloth.shader = preload("res://town/hub/cloth.gdshader")
+	for cloth in _sitter.materials:
+		cloth.shader = preload("res://town/hub/cloth.gdshader")
+		# The model is one undyed piece. From the booth it is only an outline before the map.
+		cloth.set_shader_parameter("dye",Vector3(.105,.080,.062))
 
 ## Where the voice of somebody next door comes from. INF when nobody of that name is in.
 func head(id: String) -> Vector3: return waiting.heads.get(id,Vector3.INF)
