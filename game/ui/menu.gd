@@ -258,7 +258,7 @@ func help(legends:Dictionary={},page:int=0) -> void:
 		[
 			["Walk",k.walk,"Left stick"],
 			["Sit / stand at desk",k.seat,"D-pad down"],
-			["Look","Mouse","Right stick"],
+			["Look","Mouse or arrow keys","Right stick"],
 			["Use / lift / put down",k.use+"  or  Left click","A"],
 			["Back / hang up","Esc  or  Right click","B"],
 			["Inspect closely","Hold right click" if holds else "Right click","Left trigger"],
@@ -310,7 +310,7 @@ func help(legends:Dictionary={},page:int=0) -> void:
 func _help_tonight(k:Dictionary) -> void:
 	var hold := "Hold" if holds else "Press"
 	var rows := [
-		["Look around",["Mouse"],["R","stick"]],
+		["Look around",["Mouse","or","Arrows"],["R","stick"]],
 		["Walk",[k.forward,"",k.left,"",k.backward,"",k.right],["L","stick"]],
 		["Use what you look at",[k.use,"or","Left click"],["A"]],
 		["Give an answer",["1","","2","","3","or","Wheel","then","Left click"],["↓","D-pad, then","A"]],

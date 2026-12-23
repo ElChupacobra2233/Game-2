@@ -62,7 +62,7 @@ const HINTS := {
 	"hq_glass":"When reflections are on, draw windows and wet floor at a higher resolution.",
 	"grain":"A faint layer of noise across the picture.",
 	"sensitivity":"Set how far the camera turns when you move the mouse.",
-	"look_speed":"Set how fast you turn with the right stick.",
+	"look_speed":"Set how fast you turn with the right stick or the arrow keys.",
 	"dead_zone":"Increase this if your view drifts or you walk without touching the stick.",
 	"field":"A wider angle shows more of the room. Equipment uses a closer view.",
 	"sway":"Reduce head movement while walking. Zero removes the walking bob.",
