@@ -48,4 +48,5 @@ goes through the whole of it with the checks. Pictures land in `build/town/kit/`
 - Faces nobody can see from where she can stand are cut away in both models. A camera anywhere else sees holes.
 - The kitchen has a finish of its own and does not use the traced light of the room kit yet.
 - The wall telephone belongs to the kitchen model, not to `people.gd`.
+- `solve.gd` leads the bot of the whole night (`tools/town/host/bot.gd`) through the place.
 - `real.sh kit --script=tools/town/kit/real_a.txt` (and `real_b.txt`, another order of the night) plays the place with the real `night.gd`, with a load in the middle and key T at every step. `walk.txt` uses the stand-in night.

@@ -390,6 +390,7 @@ func _loops_on() -> void:
 
 # Coming, going, using. ---------------------------------------------------------
 
+## There is one way in, "ride>kit", and one out.
 func enter(_door: String) -> Dictionary: return {"at":Vector3(-1.55,.01,31.2),"yaw":0.,"pitch":-.03}
 
 ## The hour has struck, and nobody has been here for it yet.
@@ -629,7 +630,7 @@ func _pose() -> void:
 	_parts.cup.rotation.z = 1.75*t
 	_parts.old_key.visible = _pour>.5 and not night.has("kit_exchange_key")
 	_parts.old_key_zone.collision_layer = 1 if _parts.old_key.visible and _pour>.6 else 0
-	river.tell(RIVER+RISES*clampf(night.water,0.,1.),0. if night.has("kit_home") else 1.)
+	river.tell(RIVER+RISES*clampf(night.water if "water" in night else 0.,0.,1.),0. if night.has("kit_home") else 1.)
 	var burn := 1. if _burns() else 0.
 	var flicker := 1.+.045*sin(_clock*11.)*sin(_clock*7.3)+.02*sin(_clock*29.)
 	_parts.flame.visible = _flame>.02
