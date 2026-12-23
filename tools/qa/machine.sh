@@ -30,6 +30,10 @@ packages() {
   DEBIAN_FRONTEND=noninteractive apt-get install -y -q "${list[@]}" >>build/qa/machine-apt.log 2>&1
   python3 -c "import numpy, PIL, Xlib" 2>/dev/null ||
     pip install -q --break-system-packages numpy pillow python-xlib >>build/qa/machine-apt.log 2>&1
+  # Without this folder the Wine of Ubuntu 24.04 aborts at once ("free():
+  # invalid pointer") when WINEPREFIX is set. A login would have made it.
+  local seat=/run/user/$(id -u)
+  [[ -d "$seat" ]] || mkdir -p -m 700 "$seat"
 }
 
 curl -sSfL --retry 4 -o "$store/SHA512-SUMS.txt" "$base/SHA512-SUMS.txt"
