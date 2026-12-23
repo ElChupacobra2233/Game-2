@@ -57,14 +57,17 @@ func _outdoors() -> void:
 	road = air.road([Vector3(44.,GROUND,15.),Vector3(12.,GROUND,13.4),Vector3(-14.,GROUND,13.4),Vector3(-52.,GROUND,17.)],{"left":"flat","right":"flat","lines":1,"faded":.6,"timber":false})
 	road.turnout(24.,60.,road.RIGHT,14.,"gravel")
 	place.surface(place._hit(self,Vector3(2.,GROUND-.2,7.),Vector3(19.,.4,14.4)),"water")
-	_water = air.pond(Rect2(-80.,-4.,160.,48.),0.,Vector2(-.35,.12),{"murk":2.6})
+	_water = air.pond(Rect2(-70.,-4.,140.,36.),0.,Vector2(-.35,.12),{"murk":2.6})
 	air.roof(Vector3(4.6,3.5,-3.2),Vector2(12.4,7.2))
 	air.haze(1.,.35,GROUND,1.6)
 	air.clearing(Vector3(0.,0.,10.),Vector2(80.,30.),0.)
 	var poles := []
 	for at: Vector3 in [Vector3(30.,GROUND,8.6),Vector3(-6.4,GROUND,9.4),Vector3(-36.,GROUND,11.4)]: poles.append(air.pole(at,0.,2 if at.x==-36. else -1))
 	air.wires(poles)
-	air.timber([Vector3(60.,GROUND,24.),Vector3(-60.,GROUND,26.)],14.)
+	# Round the bends as well, or the world ends there against the sky.
+	air.timber([Vector3(56.,GROUND,-5.),Vector3(60.,GROUND,24.),Vector3(-56.,GROUND,26.),Vector3(-52.,GROUND,-5.)],14.)
+	# Where the wood beside the building begins nobody may see that its dark is a straight wall.
+	air.timber([Vector3(13.5,GROUND,-19.),Vector3(8.,GROUND,-19.)],3.,.6)
 	# What grows beside the building closes the gap to the slope behind it.
 	for side: Array in [[-60.,-2.2],[10.6,70.]]:
 		var line := [Vector3(side[0],GROUND,-4.4),Vector3(side[1],GROUND,-4.4)]

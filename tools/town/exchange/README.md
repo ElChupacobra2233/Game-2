@@ -35,3 +35,14 @@ without the flashlight, on purpose.
 
 `night.txt` is one straight night at the board. `hear.gd` plays it with the real mixer and voices and leaves the sound for
 `tools/town/common/hear.py FOLDER night`; the command stands at its top. It takes about five minutes.
+
+`real.gd` plays the exchange inside the real night (`town/night.gd`), without a picture: the desk of tools/town/qa brings somebody
+to the turnout, `real.txt` is walked in the real place with that story, then the desk plays on to the ending. Eight seconds each:
+
+    godot --headless --path game --fixed-fps 60 -s ../tools/town/exchange/real.gd -- exchange \
+        --script=../tools/town/exchange/real.txt --order=kit --ending=shut
+
+`--order` is who is fetched last, `cells` or `kit`. `--ending` is `shut`, `open` or `out`.
+
+`drowned_truck.py` cuts `truck.glb` out of `storm/car_truck.glb`: what shows over the water, 3,400 of 33,400 triangles. It borrows
+the sheets of the truck. After it: import, no light to trace.
