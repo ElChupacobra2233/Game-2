@@ -32,7 +32,7 @@ const ROLL := .86						# How far a cell door runs.
 const LEVELS := [-.935,-.785,-.625,-.465,-.385]	# The river, one after each clack from the second to the fifth.
 const RELEASE := Vector3(-1.4,.36,-14.47)
 const TRUCK := Vector3(4.7,-.16,-8.6)
-const LAMP := Vector3(-1.4,1.32,-9.6)
+const LAMP := Vector3(-1.4,1.52,-9.6)
 const YARD := -.16
 ## The way out of cell two, by its corners: corridor, gate, counter, door, lot, pickup.
 const WALK: Array[Vector2] = [Vector2(.1,-11.55),Vector2(-1.35,-11.5),Vector2(-1.4,-4.5),Vector2(1.0,-4.25),Vector2(1.4,-2.4),Vector2(1.45,2.),Vector2(4.1,1.7),Vector2(3.3,-6.2)]
@@ -70,6 +70,10 @@ var _paced := 0.
 var _burns := 1.
 var _flicker := 0.
 var _hum := {}
+var _wettable: Array[ShaderMaterial] = []
+var _mirror: Node
+var _wet := INF
+var _ripple := 0.
 
 func build() -> void:
 	_palette()
@@ -89,6 +93,8 @@ func build() -> void:
 	_hum.rill = loop("rill",Vector3(-1.4,-.4,-6.4),6.,-8.)
 	_hum.tarp = loop("tarp",TRUCK+Vector3(0.,1.4,0.),11.,-6.)
 	dress(self)
+	# The mirror must not see the water itself.
+	_parts.sheet.layers = 2
 
 func enter(_door_: String) -> Dictionary:
 	_door = 1. if s.iron==0 and not _shut_up() else 0.
@@ -97,17 +103,31 @@ func enter(_door_: String) -> Dictionary:
 	return {"at":Vector3(1.3,YARD+.01,7.4),"yaw":0.,"pitch":-.02}
 
 ## The models, and what they are made of.
-const GOODS := ["block","office","outside","dell"]
-const STOCKS := {	# Colour, roughness, metal.
-	"block":["8d9384",.72,0.],"concrete":["77746d",.82,0.],"slab":["84837c",.9,0.],"bars":["59655f",.46,.1],"iron":["2a2725",.55,.6],
-	"zinc":["8f9290",.45,.8],"steel":["a19d95",.32,.9],"brass":["a5803f",.36,.9],"enamel":["6d736e",.42,0.],"ticking":["a39c8c",.95,0.],
-	"wool":["5b5c5e",.98,0.],"seal":["050505",.9,0.],"deadglass":["8c9088",.12,0.],"prints_block":["b8b19c",.5,0.]}
+const GOODS := ["block"]
+const STOCKS := {	# Colour, what is under it, roughness, metal, kind and wear of finish.gdshader.
+	"block":["a9aa94","5f7263",.66,0.,1,.5],"concrete":["77746d","77746d",.80,0.,2,.5],"slab":["9a978c","9a978c",.92,0.,3,.5],
+	"bars":["62706a","6e3a28",.40,0.,0,.40],"iron":["2a2725","2a2725",.55,.6,4,1.],"zinc":["8f9290","8f9290",.42,.8,4,.7],
+	"steel":["a19d95","a19d95",.30,.9,4,.6],"brass":["a5803f","a5803f",.34,.9,4,.0],"enamel":["6d736e","8a8478",.40,0.,0,.25],
+	"ticking":["a39c8c","a39c8c",.95,0.,6,.5],"wool":["5a5955","5a5955",.98,0.,5,.5]}
 
 func _goods() -> void:
+	var grain: Texture2D = load("res://town/cells/grain.png")
 	for key: String in STOCKS:
-		var stock := _finish(key,STOCKS[key][0],STOCKS[key][1],STOCKS[key][2])
-		stock.vertex_color_use_as_albedo = true
-		if key=="wool": stock.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var is_: Array = STOCKS[key]
+		var stock := ShaderMaterial.new()
+		stock.shader = load("res://town/cells/finish.gdshader") if key!="wool" else _both_sides()
+		var values := {"tint":Color(is_[0]),"below":Color(is_[1]),"rough":is_[2],"metal":is_[3],"kind":is_[4],"wear":is_[5],"grain":grain}
+		for value in values: stock.set_shader_parameter(value,values[value])
+		_mat[key] = stock
+		_wettable.append(stock)
+	_finish("seal","050505",.9)
+	var prints := _finish("prints_block","ffffff",.45)
+	prints.albedo_texture = load("res://town/cells/block_prints.png")
+	var chalk := _finish("chalk","ffffff",1.)
+	chalk.albedo_texture = load("res://town/cells/chalk.png")
+	chalk.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for sheet: StandardMaterial3D in [prints,chalk]: sheet.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_finish("deadglass","8c9088",.10)
 	_glow("glow","ffc27a",2.6)
 	for title: String in GOODS:
 		var path := "res://town/cells/%s.glb" % title
@@ -118,6 +138,12 @@ func _goods() -> void:
 			if not _models.has(label[0]): _models[label[0]] = []
 			_models[label[0]].append([label[1],part.mesh])
 		kit.free()
+
+## Cloth is one sheet that is seen from both sides.
+func _both_sides() -> Shader:
+	var both := Shader.new()
+	both.code = load("res://town/cells/finish.gdshader").code.replace("ambient_light_disabled;","ambient_light_disabled, cull_disabled;")
+	return both
 
 # Ground and walls. -----------------------------------------------------------
 
@@ -175,6 +201,7 @@ func _stairs() -> void:
 	for title in ["shell","stair","track","wires","lamp","dead_0","dead_1","valve","drain","tray","gateframe","pipe","box","release"]: _fixture(self,title)
 	for i in 3:
 		for title in ["front_","bunk_","basin_","window_"]: _fixture(self,title+str(i+1))
+	for title in ["made","folded","chalk"]: _fixture(self,title)
 	surface(_hit(self,Vector3(-1.4,-.25,-5.42),Vector3(1.4,.5,.5)),"tile")
 	for i in 5:
 		var top := -.16*(i+1)
@@ -184,7 +211,7 @@ func _stairs() -> void:
 	_hull(Vector3(-2.35,-1.5,-7.05),Vector3(-2.1,2.4,-5.25))
 	_hull(Vector3(-.7,-1.5,-7.1),Vector3(-.45,2.4,-5.25))
 	_hull(Vector3(-2.35,2.4,-6.5),Vector3(-.45,2.6,-5.25))
-	_hull(Vector3(-2.35,1.45,-6.7),Vector3(-.45,2.6,-6.5))
+	_hull(Vector3(-2.35,1.65,-6.7),Vector3(-.45,2.6,-6.5))
 
 func _corridor() -> void:
 	_steps.append(surface(_hit(self,Vector3(-.35,LOW-.25,-10.83),Vector3(4.2,.5,7.56)),"water"))
@@ -192,7 +219,7 @@ func _corridor() -> void:
 	_hull(Vector3(-2.35,-1.5,-14.8),Vector3(1.9,1.7,END))
 	_hull(Vector3(DEEP,-1.5,-14.8),Vector3(1.9,1.7,-7.05))
 	_hull(Vector3(-.45,-1.5,-7.1),Vector3(1.9,1.7,-6.85))
-	_hull(Vector3(-2.4,1.45,-14.7),Vector3(2.,1.65,-6.7))
+	_hull(Vector3(-2.4,1.65,-14.7),Vector3(2.,1.85,-6.7))
 	room(Vector3(-1.1,.1,-10.),Vector3(6.,4.9,9.6),.85)
 	for i in 3:
 		var z: float = CELLS[i]
@@ -252,7 +279,6 @@ func _things() -> void:
 	_soft(self,RELEASE+Vector3(0.,.08,.05),Vector3(.6,.7,.2),"release")
 	named("release","Square stub: EMERGENCY RELEASE, ALL CELLS")
 	# Cell two: a chalk line. Cell three: the blanket, the bunk, the cup.
-	_b(self,Vector3(DEEP-.02,.4,CELLS[1]),Vector3(.02,.2,1.2),"ivory")
 	var blanket := _at(self,Vector3.ZERO,0.,true)
 	_fixture(blanket,"blanket")
 	var aside := _at(self,Vector3.ZERO,0.,true)
@@ -266,7 +292,20 @@ func _things() -> void:
 	_c(self,Vector3(1.2,LOW+.73,CELLS[2]+.2),.04,.09,"ivory")
 	# Water, one sheet for corridor, cells and stair.
 	var water := _at(self,Vector3(0.,LEVELS[0],0.),0.,true)
-	_b(water,Vector3(-.25,-.01,-10.1),Vector3(3.8,.02,9.),"ink")
+	var sheet := MeshInstance3D.new()
+	sheet.mesh = PlaneMesh.new()
+	sheet.mesh.size = Vector2(3.7,8.9)
+	sheet.position = Vector3(-.25,0.,-10.1)
+	var river_ := ShaderMaterial.new()
+	river_.shader = load("res://town/cells/river.gdshader")
+	river_.set_shader_parameter("grain",load("res://town/cells/grain.png"))
+	sheet.material_override = river_
+	sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	water.add_child(sheet)
+	_mirror = load("res://town/cells/mirror.gd").new()
+	add_child(_mirror)
+	_mirror.bind(river_,LAYER|1,environment)	# Lamps are on layer 1.
+	_parts.sheet = sheet
 	_parts.water = water
 	# Lamps.
 	_parts.bulb = _bulb(self,LAMP,"ffc47a",1.5,8.5,true)
@@ -498,13 +537,34 @@ func frame(dt: float) -> void:
 		_wait_for_somebody(feet,dt)
 	_move_doors(feet,dt)
 	_river = move_toward(_river,river(),dt*.075)
-	_parts.water.position.y = _river
+	_wash(feet)
 	for i in _steps.size():
 		var top: float = LOW if i==5 else -.16*(i+1)
 		surface(_steps[i],"water" if _river>top else "tile")
 	surface(_slope,"water" if feet.y<_river else "tile")
 	_burn_lamps(dt)
 	_dell(feet,dt)
+
+## The surface, what it shows, and how high the walls are wet.
+func _wash(feet: Vector3) -> void:
+	_parts.water.position.y = _river
+	var up := to_global(Vector3(0.,_river,0.)).y
+	if up!=_wet:
+		_wet = up
+		for stock in _wettable: stock.set_shader_parameter("cells_river",up)
+		_mirror.level = up
+		_mirror.area = AABB(to_global(Vector3(-2.1,_river-.01,-14.55)),Vector3(3.7,.02,8.9))
+	var sheet: ShaderMaterial = _parts.sheet.material_override
+	var walks: float = Vector2(player.velocity.x,player.velocity.z).length()
+	_ripple = lerpf(_ripple,minf(1.,walks*.6) if feet.y<_river else 0.,.04)
+	var where: Vector3 = player.global_position
+	sheet.set_shader_parameter("walker",Vector3(where.x,_ripple,where.z))
+	sheet.set_shader_parameter("stir",1. if absf(_river-river())>.002 else _ripple*.4)
+	var torch: Node3D = player.torch
+	sheet.set_shader_parameter("torch",torch.global_position)
+	sheet.set_shader_parameter("beam",-torch.global_basis.z.normalized()*(3. if torch.visible else 0.))
+	sheet.set_shader_parameter("lamp",to_global(LAMP))
+	sheet.set_shader_parameter("lamp_colour",Vector3(1.,.62,.30)*1.2*_burns)
 
 ## After a minute on one spot something points at the next step. Never a push.
 func _wait_for_somebody(feet: Vector3, dt: float) -> void:

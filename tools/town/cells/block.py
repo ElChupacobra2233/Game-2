@@ -22,7 +22,7 @@ from wing_set import conduit, point, quad, ribbon, strap
 
 OUT = ROOT/"game/town/cells/block.glb"
 W, B, E, N, S = -2.1, -.7, 1.6, -14.55, -7.05	# Wall, bars, back of the cells, end wall, foot of the stair.
-LOW, TOP = -.96, 1.45
+LOW, TOP = -.96, 1.65
 CELLS = (-8.35, -10.8, -13.25)
 EDGE = -5.65
 SHIFT = .115		# From bar to bar.
@@ -94,7 +94,7 @@ def stair():
 
 # --- Steel --------------------------------------------------------------------
 
-def grating(fx, x, z0, z1, y0, y1, seed, rails=(.09, .98, 2.28), frame=True):
+def grating(fx, x, z0, z1, y0, y1, seed, rails=(.09, .98, 2.44), frame=True):
     """Round bars through flat ones, as such fronts were welded up in 1958. Four coats of paint."""
     count = max(2, int(round((z1-z0)/SHIFT)))
     rng = np.random.default_rng(seed)
@@ -104,7 +104,7 @@ def grating(fx, x, z0, z1, y0, y1, seed, rails=(.09, .98, 2.28), frame=True):
         lean = rng.normal(0, .0012, 2)
         bar = cylinder((x, y0, z+lean[0]), (x+lean[1], y1, z), .0112, 8, .9, 4)
         # Bright at the height where hands have closed round it.
-        hold = np.exp(-((bar.p[:, 1]-(y0+1.2+rng.normal(0, .06)))/.16)**2)*rng.uniform(.2, .75)
+        hold = np.exp(-((bar.p[:, 1]-(y0+1.25+rng.normal(0, .06)))/.16)**2)*rng.uniform(.2, .75)
         bar.e = np.clip(bar.e-hold, 0, 1)
         fx.add("bars", bar.shade(dirt(seed+k, .4, .18)))
         for y in rails:
@@ -147,10 +147,10 @@ def cell_door():
     """Hangs from two rollers and runs behind the standing bars. Origin in the plane of the bars, in the middle."""
     fx = Fixture("celldoor")
     half = .43
-    grating(fx, 0., -half, half, -1.17, 1.13, 300)
+    grating(fx, 0., -half, half, -1.17, 1.33, 300)
     for z in (-.30, .30):
-        fx.add("bars", box(.012, .17, .070, .002).move(.0, 1.185, z))
-        fx.add("steel", lathe([(0, -.012), (.012, -.012), (.030, -.012), (.030, -.004), (.024, -.004), (.024, .004), (.030, .004), (.030, .012), (0, .012)], 18, .001, axis="x").move(.022, 1.235, z))
+        fx.add("bars", box(.012, .17, .070, .002).move(.0, 1.385, z))
+        fx.add("steel", lathe([(0, -.012), (.012, -.012), (.030, -.012), (.030, -.004), (.024, -.004), (.024, .004), (.030, .004), (.030, .012), (0, .012)], 18, .001, axis="x").move(.022, 1.435, z))
     # Keeper of the bolt, and a flap for the tray.
     fx.add("bars", box(.050, .20, .040, .003).move(-.012, -.145, half+.012))
     y = -.02
@@ -163,18 +163,18 @@ def track():
     the rod that goes from there to the wheel on the end wall."""
     fx = Fixture("track")
     z0, z1 = N+.002, S-.05
-    front = box(.004, .150, z1-z0, .0015, 1, (0, 2, 24)).move(B-.075, 1.370, (z0+z1)/2)
-    under = box(.050, .004, z1-z0, .0015, 1, (0, 0, 24)).move(B-.050, 1.296, (z0+z1)/2)
-    dent = lambda p: p+np.stack([.006*bump(p, (B-.075, 1.34, -9.2), .12)+.004*bump(p, (B-.075, 1.36, -12.4), .09), 0*p[:, 0], 0*p[:, 0]], 1)
+    front = box(.004, .150, z1-z0, .0015, 1, (0, 2, 24)).move(B-.075, 1.570, (z0+z1)/2)
+    under = box(.050, .004, z1-z0, .0015, 1, (0, 0, 24)).move(B-.050, 1.496, (z0+z1)/2)
+    dent = lambda p: p+np.stack([.006*bump(p, (B-.075, 1.54, -9.2), .12)+.004*bump(p, (B-.075, 1.56, -12.4), .09), 0*p[:, 0], 0*p[:, 0]], 1)
     fx.add("bars", rubs(front.warp(dent), 401, .3).shade(dirt(402, .8, .22)), under)
     for z in np.arange(z0+.25, z1, .72):
-        for y in (1.325, 1.415):
+        for y in (1.525, 1.615):
             h = rivet(.0065, .003).turn("y", -90).move(B-.077, y, z)
             fx.add("bars", h)
     for z in (-9.62, -12.05):
-        fx.add("bars", box(.006, .158, .060, .0015).move(B-.077, 1.370, z))
+        fx.add("bars", box(.006, .158, .060, .0015).move(B-.077, 1.570, z))
     # Rail inside, seen from the cells.
-    fx.add("steel", box(.010, .036, z1-z0, .001, 1, (0, 0, 10)).move(B+.045, 1.42, (z0+z1)/2))
+    fx.add("steel", box(.010, .036, z1-z0, .001, 1, (0, 0, 10)).move(B+.045, 1.62, (z0+z1)/2))
 
 
 def release():
@@ -200,9 +200,10 @@ def release():
     fix(fx, "steel", [(-.245, .30), (.245, .30)], .0078, .006, 413)
     # Guard of the shaft: up to the ceiling and over to the housing of the doors.
     up = TOP-y
-    fx.add("bars", box(.075, up-.20, .060, .004, 1, (0, 5, 0)).move(.112, .20+(up-.20)/2, .032).shade(dirt(414, .4, .2)))
-    fx.add("bars", box(.62, .075, .060, .004, 1, (5, 0, 0)).move(.112+.27, up-.075, .034))
-    for yy in (.45, .80): fx.add("bars", box(.115, .030, .064, .002).move(.112, yy, .032))
+    fx.add("bars", box(.235, .075, .060, .004, 1, (3, 0, 0)).move(.150+.1175, .02, .032))
+    fx.add("bars", box(.075, up+.0175, .060, .004, 1, (0, 8, 0)).move(.3475, (up-.0175)/2, .034).shade(dirt(414, .4, .2)))
+    fx.add("bars", box(.33, .075, .060, .004, 1, (3, 0, 0)).move(.385+.165, up-.0800, .034))
+    for yy in (.48, .84): fx.add("bars", box(.115, .030, .068, .002).move(.3475, yy, .034))
 
 
 def iron_box():
@@ -331,6 +332,33 @@ def bunk(i):
         fx.add("wool", sheet(left, 44, 26, back=False, rim=.6))
 
 
+def left_behind():
+    """What cell three keeps: a made bunk, a blanket folded square, a cup upside down on it.
+    And what stands on the wall of cell two, over the bunk."""
+    z, y = CELLS[2], LOW+.45
+    fx = Fixture("made", (E, LOW, z), -90)
+    soft, fine = lumps(570, .5), lumps(571, .11)
+    def spread(u, v):
+        x = -.90+1.80*u; far = .055+.90*v
+        drop = np.maximum(0, far-.715)
+        p = np.stack([x, 0*x, far], -1)
+        top = .090+.006*soft(p)+.0015*fine(p)-.016*np.exp(-((far-.40)/.2)**2-(x/.6)**2)
+        return x, .45+top-drop, .055+np.minimum(far-.055, .66)+.012*np.minimum(drop*12, 1)+.004*soft(p*1.7)*np.minimum(drop*8, 1)
+    fx.add("wool", sheet(spread, 26, 26, back=False, rim=.6))
+    fold = Fixture("folded", (E-.40, y+.092, z+.52), -87)
+    for k in range(4):
+        # Four layers, each with its round edge towards the corridor.
+        d = .30-.004*k
+        fold.add("wool", box(.42-.006*(k % 2), .021, d, .0095, 3, (6, 0, 4), .02).warp(lambda p, k=k: p+np.stack([0*p[:, 0], .0025*lumps(580+k, .13)(p), .003*lumps(590+k, .2)(p)], 1)).move(.002*(-1)**k, .0105+.0205*k, 0))
+    cup = lathe([(0, .086), (.031, .086), (.036, .083, .003), (.0415, .004, .002), (.0435, .002, .001), (.0435, 0, .001), (.0400, 0)], 30, .0015, 2)
+    fold.add("enamel", cup.move(.03, .083, .01))
+    bow = curve([(.0385, .068, 0), (.062, .066, 0), (.066, .045, 0), (.058, .024, 0), (.0405, .022, 0)], 5)
+    fold.add("enamel", tube(bow, .0042, .0022, n=8, e=.7).turn("y", -40).move(.03, .083, .01))
+    # Chalk, 1.5 by .5 m, on the back wall.
+    line = Fixture("chalk", (E-.002, .20, CELLS[1]-.05), -90)
+    line.add("chalk", sheet(lambda u, v: ((u-.5)*1.5, (v-.5)*.5, 0*u), 1, 1, (0., 0., 1., 1.), back=False))
+
+
 def toilet(i):
     """Steel bowl and basin in one, as every county bought them."""
     z = CELLS[i]-.86
@@ -350,10 +378,10 @@ def cells():
     for i, z in enumerate(CELLS):
         fx = Fixture(f"window_{i+1}")
         z += .25
-        fx.add("bars", box(.05, .025, .62, .003).move(E-.022, 1.29, z), box(.05, .025, .62, .003).move(E-.022, .93, z))
-        for s in (-1, 1): fx.add("bars", box(.05, .385, .025, .003).move(E-.022, 1.11, z+s*.30))
-        for k in range(5): fx.add("bars", cylinder((E-.028, .94, z-.2+.1*k), (E-.028, 1.28, z-.2+.1*k), .009, 8, .8, 2))
-        fx.add("seal", quad((E-.003, .94, z-.29), (0, 0, .58), (0, .34, 0), (-1, 0, 0)))
+        fx.add("bars", box(.05, .025, .62, .003).move(E-.022, 1.49, z), box(.05, .025, .62, .003).move(E-.022, 1.13, z))
+        for s in (-1, 1): fx.add("bars", box(.05, .385, .025, .003).move(E-.022, 1.31, z+s*.30))
+        for k in range(5): fx.add("bars", cylinder((E-.028, 1.14, z-.2+.1*k), (E-.028, 1.48, z-.2+.1*k), .009, 8, .8, 2))
+        fx.add("seal", quad((E-.003, 1.14, z-.29), (0, 0, .58), (0, .34, 0), (-1, 0, 0)))
 
 
 def blanket():
@@ -363,20 +391,20 @@ def blanket():
     fold = lumps(560, .30); fine = lumps(561, .09); wide = 1.98
     for name, squeeze in (("blanket", 1.), ("blanket_aside", .30)):
         fx = Fixture(name)
-        deep = .035 if squeeze == 1. else .085
-        count = 7.5 if squeeze == 1. else 9.
+        deep = .11
+        count = 8.5 if squeeze == 1. else 9.
         def hang(u, v):
             s = u*wide
             z = middle+1.04-s*squeeze
             down = 1-v
             # It is stretched where it hangs and falls into folds below.
-            loose = .25+.75*smooth(0, .5, down)
-            wander = u*count*2*pi+1.2*np.sin(u*9.+down*1.3)+.6*down
-            x = deep*loose*(.5+.5*np.sin(wander))+.010*fold(np.stack([z, down, 0*z], -1))+.003*fine(np.stack([z, down*1.4, 0*z], -1))
+            loose = (.22+.78*smooth(0, .6, down))*(.55+.45*np.sin(u*13.+2.*down))
+            wander = u*count*2*pi+2.1*np.sin(u*7.+down*1.1)+.8*down
+            x = deep*loose*(1-np.abs(np.sin(wander*.5))**.8)+.010*fold(np.stack([z, down, 0*z], -1))+.003*fine(np.stack([z, down*1.4, 0*z], -1))
             sag = .050*np.sin(u*pi*3.)**2*(1-squeeze*.35)
             y = 1.03-sag*np.exp(-down*3.)-down*(1.62+.03*np.sin(u*12))
             return B+.040+x, y, z+.012*np.sin(wander*1.02)*loose
-        fx.add("wool", sheet(hang, 104 if squeeze == 1 else 120, 20, back=False, rim=.5))
+        fx.add("wool", sheet(hang, 130, 18, back=False, rim=.5))
         # The part that goes over the bar and hangs down in front.
         def over(u, v):
             s = u*wide; z = middle+1.04-s*squeeze
@@ -433,11 +461,11 @@ def eased_tray():
 # --- Build --------------------------------------------------------------------
 
 def build():
-    for make in (shell, stair, fronts, cell_door, track, release, iron_box, pipe, lamp, cells, blanket, gate, small): make()
+    for make in (shell, stair, fronts, cell_door, track, release, iron_box, pipe, lamp, cells, blanket, gate, small, left_behind): make()
     # Moving parts are baked where they usually stand.
     poses = {"gate": (-1.87, 0, -5.12), "celldoor": (-.62, .245, CELLS[1]-.75)}
     for name, at in poses.items(): shop.fixtures[name].at = at
-    flat = {"glow", "deadglass", "prints_block"}
+    flat = {"glow", "deadglass", "prints_block", "chalk"}
     keep = {n: {k: fx.parts.pop(k) for k in list(fx.parts) if k in flat} for n, fx in shop.fixtures.items()}
     aside = shop.fixtures.pop("blanket_aside")
     shell_ = shop.fixtures.pop("shell")

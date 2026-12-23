@@ -23,3 +23,8 @@ look -1.4,.45,-14.5
 shot c05
 look -1.4,.2,-7
 shot c06
+look -1.0,-.9,-9.3
+shot c07
+go -1.4,-8.2
+look .9,-.2,-8.6
+shot c08
