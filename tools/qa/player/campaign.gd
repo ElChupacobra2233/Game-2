@@ -161,11 +161,16 @@ func field_feeds() -> bool:
 	await dismiss()
 	return check(game.modal=="" and game.player.camera.current,"Return to the station")
 
+## The door is found half closed once, after work at the board. From then on
+## its leaf stands in the straight line between the hall and the opening.
+func lane() -> float:
+	return 5.35 if game.director.memory.has("ajar") else 5.63
+
 func enter_line_room() -> bool:
-	return await walk(0,5.63) and await walk(2.18,5.63) and await walk(2.18,6.08)
+	return await walk(0,lane()) and await walk(2.18,lane()) and await walk(2.18,6.08)
 
 func leave_line_room() -> bool:
-	return await walk(2.18,5.63) and await walk(0,5.63) and await walk(0,1.24)
+	return await walk(2.18,lane()) and await walk(0,lane()) and await walk(0,1.24)
 
 func gate_key(index: int) -> void:
 	var panel = game.desk._telemetry
