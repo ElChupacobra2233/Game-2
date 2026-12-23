@@ -20,3 +20,8 @@ window has its back to the glass until he says so, and comes round while she loo
 sink by two fifths as long as she has the receiver (`hush`). Painted way and kerb show through the water (`night_water.gdshader
 footway`). The key hangs out of the coin return. Checked: the walks, `whole.gd` (23 checks), `test_storm`, `test_far_side`, one whole
 night with the ending out. Not through `verify.sh`.
+
+Merged with 6ca24b1: the yard has no bell of its own any more, it only says where the booth is (`mouth("booth",at)`). `box_ring` and
+`box_ring_near` are left over in `game/sound/town/yard`. The key can be taken as soon as the receiver is lifted. Checked:
+`tools/town/qa/run.py` 9 of 10 (`notes`: two `.uid` files missing in game/desk), the walks, `whole.gd` (25 checks), and the bot with
+the ending out, which ran before the change to the key.

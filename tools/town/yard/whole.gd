@@ -62,6 +62,8 @@ func run() -> void:
 	check(game.storm._service_truck.global_position.distance_to(town.place.ground.truck.global_position)<.05,"The truck stands where one can touch it")
 	check(not town.place.shell.sitter.turned,"The chair has its back to the window")
 	check(town.place.shell.station.led,"The loose pipe follows the common one")
+	check(game.sound.there.spot("booth").distance_to(Vector3(-7.75,1.2,1.22))<.1,"The common bell hangs in the booth")
+	check(await until(func() -> bool: return game.sound.there.ringing and not game.sound.there._bells.is_empty(),12.),"It rings")
 	town.use("booth_door")
 	await stand(Vector3(-7.5,-.21,1.22),Vector3(-8.0,.9,1.35))
 	town.use("receiver")

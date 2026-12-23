@@ -35,14 +35,12 @@ var _off := false		# The receiver is not on its hook.
 var _hangs := false		# She has walked off, and it hangs on its cord.
 var _gaze := 0.
 var _seen := false		# Her own window, since the box was lifted.
-var _still := 0.
 var _cab: Area3D
 var _key := preload("res://town/yard/truck_key.gd").new()
 var _cab_at := Vector3.ZERO
 var _with := ""			# The full bottle: "" in the rack, "arms", "down", "gone" with the truck.
 var _down := Vector3.ZERO	# Where she has set it down.
 var _knocked := 0		# Which bottle was knocked on last.
-var _bell := -1
 var _travel := 0.
 var _rings: Array[Vector4] = []	# Of her last steps in the water.
 var _stir := 0.
@@ -84,6 +82,7 @@ func build() -> void:
 	room((Ground.SHED_LOW+Ground.SHED_HIGH)*.5,Ground.SHED_HIGH-Ground.SHED_LOW+Vector3(0.,.4,0.),.3)
 	mouth("door",Vector3(.12,1.38,7.86))	# Dell, close behind it.
 	mouth("pipe",shell.CLIP)
+	mouth("booth",_frame*Vector3(0.,1.2,.4))	# The common bell rings there (sound/out_there.gd).
 	loop("rain")
 	loop("eaves",Vector3(-3.9,2.8,3.),9.)
 	loop("shed_roof",Vector3(-3.8,2.4,13.),4.)
@@ -109,7 +108,6 @@ func _wanted() -> bool:
 	return night.has("motel_called") and not night.has("motel_done") and not night.has("bottle_full")
 
 func use(what: String) -> bool:
-	_still = 0.
 	match what:
 		"booth_door":
 			_door_to = 0. if _door_to>.5 else 1.
@@ -160,8 +158,8 @@ func _lift() -> void:
 
 func _coin() -> void:
 	play("coin_flap",_frame*Vector3(-.08,.73,.25))
-	# There is nothing in it until he has made her look round.
-	if _state("truck_key",false) or not _seen: return
+	# There is nothing in it until she has lifted the receiver.
+	if _state("truck_key",false) or not _key.visible: return
 	night.state.truck_key = true
 	play("truck_key",_frame*Vector3(-.08,.73,.25))
 	night.tell("truck_key")
@@ -217,7 +215,7 @@ func _set_down() -> void:
 # What goes on by itself. ------------------------------------------------------
 
 func frame(dt: float) -> void:
-	_key.visible = _seen and not _state("truck_key",false)
+	_key.visible = (_seen or _state("box","")=="lifted") and not _state("truck_key",false)
 	if not weather:
 		weather = get_tree().get_first_node_in_group("storm")
 		if not weather: return
@@ -233,10 +231,6 @@ func frame(dt: float) -> void:
 	if _carries() and player.torch.visible: _set_down()
 	shell.sitter.turned = _seen or not _state("box","") in ["ringing","lifted"]
 	shell.frame(dt,_state("pipe_fixed",false),_shed,_sees_desk())
-	_still += dt
-	if _still>60.:
-		_still = 0.
-		_nudge()
 
 func depth() -> float: return weather.flood_level()-here().y if weather else 0.
 
@@ -270,11 +264,6 @@ func _wade(dt: float) -> void:
 func _phone(dt: float) -> void:
 	_swing += dt
 	var ring := _ringing()
-	if ring!=(_bell>=0):
-		if ring: _bell = loop("box_ring",_frame*Vector3(0.,1.2,.4),34.)
-		else:
-			stop(_bell)
-			_bell = -1
 	var off: bool = _tone or _state("box","")=="lifted"
 	if off!=_off:
 		_off = off
@@ -311,10 +300,6 @@ func _look(dt: float) -> void:
 	if _gaze>.6 and not night.busy():
 		_seen = true
 		night.tell("window_seen")
-
-## Whoever only stands there hears where to go.
-func _nudge() -> void:
-	if _ringing(): play("box_ring_near",_frame*Vector3(0.,1.2,.4))
 
 func _leaves() -> void:
 	var shut := func(body: StaticBody3D, on: bool) -> void: body.get_child(0).set_deferred("disabled",not on)
