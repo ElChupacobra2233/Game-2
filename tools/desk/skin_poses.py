@@ -28,7 +28,7 @@ def centre(i, share=.5):
 # Where the sleeve is fastened in each space, and which way the arm leaves it.
 SLEEVE = {
 	"red": ((26.5, 35.5, 74.5), (.4069, 0., .9135)), "beige": ((26.5, 35.5, 74.5), (.4069, 0., .9135)), "fist": ((26.5, 35.5, 74.5), (.4069, 0., .9135)),
-	"point": ((151.3, 43.3, -21.1), (77., 1., 4.)), "pinch": ((121.2, 71.8, -.6), (.97, .01, .245)),
+	"point": ((151.3, 43.3, -21.1), (77., 1., 4.)), "tap": ((134.4, 102.2, -14.3), (.89, .454, 0.)), "pinch": ((121.2, 71.8, -.6), (.97, .01, .245)),
 	"pencil": ((150.9, 30.6, 58.7), (43., -13., 57.))}
 
 
@@ -116,6 +116,43 @@ def point():
 	f.clear([1, 2, 3], 10., .9)
 	# A key goes down 5.7 mm. Nothing else may reach the switches beside it.
 	f.spare([1, 2, 3, 4], 10.5, .9)
+	return f
+
+
+STROKE = 5.4	# A key of the telephone goes down so far.
+
+
+def tap():
+	"""The first finger goes ahead to a key of the telephone, nearly straight, its nail in sight.
+	The others lie folded behind it, and the thumb against the second."""
+	slope, roll = np.radians((25., 27.))
+	x = np.array([-np.cos(slope), -np.sin(slope), 0.])
+	y = unit(np.array([0., 1., 0.])-x*x[1])
+	z = np.cross(x, y)
+	up = y*np.cos(roll)-z*np.sin(roll)
+	f = Fit([x, up, z*np.cos(roll)+y*np.sin(roll)],
+		[(5, 0, 0, 9, -13), (35, 0, 0, 102, 52), (42, -2, 0, 104, 54), (43, -6, 0, 100, 50)], (14, -4, 14, 14, 26), (127., 106., -14.), 6)
+
+	def key(p):
+		"""The cap that goes down under the finger, and those that stay up behind it."""
+		over = p[..., 1]-STROKE-.3
+		behind = np.maximum(over, 15.-p[..., 0])
+		edge = np.hypot(np.maximum(over, 0.), np.maximum(15.-p[..., 0], 0.))
+		return np.minimum(p[..., 1], np.where((over > 0.) & (p[..., 0] < 15.), edge, behind))
+	f.solid = key
+	f.contact(pad(0, .60), np.array([2., -.7, 0.]), 2.)
+	f.contact(CUFF, np.array(SLEEVE["tap"][0]), .10)
+	f.contact(pad(4, .55), np.zeros(3), 0.)
+	f.contact(middle(1, .45, -95.), np.zeros(3), 0.)
+	f.contact(middle(1, .8, -80.), np.zeros(3), 0.)
+
+	def shape(pose, p):
+		a = pose.fingers
+		return np.r_[.5*(a[0]-[5., 0., 0., 9., -14.]), .10*(a[1:, 0]-[35., 41., 43.]), .06*(a[1:, 3]-[102., 104., 100.]), .10*(a[1:, 1]-[0., -2., -6.]), .10*a[1:, 2],
+			.12*(p[2]-.5*(p[3]+p[4])), .12*np.minimum(pose.thumb[3:]-[8., 8.], 0.), 30.*(pose.basis[:, 0]-x), 20.*(pose.basis[:, 1]-up)]
+	f.aim(shape)
+	f.clear([0], .6)
+	f.spare([1, 2, 3, 4], 6., .9)
 	return f
 
 
@@ -295,7 +332,7 @@ def pencil():
 	return f
 
 
-HOLDS = dict(red=red, beige=beige, fist=fist, point=point, pinch=pinch, pencil=pencil)
+HOLDS = dict(red=red, beige=beige, fist=fist, point=point, tap=tap, pinch=pinch, pencil=pencil)
 
 
 def load(name):

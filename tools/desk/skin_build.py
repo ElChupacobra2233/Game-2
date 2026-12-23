@@ -470,7 +470,7 @@ def joints(name):
 def write_joints():
 	line = lambda q: ",\n\t\t".join("Vector3(%s)" % ",".join("%.6g" % round(float(c), 6) for c in v) for v in q)
 	text = "## The joints of the operator's hand in the poses it was modelled in, three to a\n## digit, thumb last. Written by tools/desk/skin_build.py.\n"
-	found = {k: joints(k) for k in ("red", "beige", "fist", "point", "pinch", "pencil")}
+	found = {k: joints(k) for k in holds.HOLDS}
 	for i, name in enumerate(("PIVOTS", "HINGES")):
 		text += "const %s := {\n" % name+",\n".join('\t"%s": [%s]' % (k, line(v[i])) for k, v in found.items())+"}\n"
 	(OUT/"skin_joints.gd").write_text(text)
@@ -499,7 +499,7 @@ def surface(q, unit_size):
 
 
 FILES = dict(red=("grip.glb", "grip.glb"), beige=("tuning.glb", "skin_beige.glb"), fist=("tuning.glb", "skin_fist.glb"),
-	point=("press.glb", "press.glb"), pinch=("tuning.glb", "tuning.glb"), pencil=("pencil/writing.glb", "pencil/writing.glb"))
+	point=("press.glb", "press.glb"), tap=("press.glb", "skin_tap.glb"), pinch=("tuning.glb", "tuning.glb"), pencil=("pencil/writing.glb", "pencil/writing.glb"))
 
 
 def write(name):
