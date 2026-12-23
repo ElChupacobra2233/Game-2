@@ -38,6 +38,7 @@ const GUESTS: Array[String] = ["owen","alice","ora","sol","dell","lyle"]
 const WING := Vector3(1.05,1.1,5.65)
 const LEAN := {"knock":90.,"opened":90.,"shut":90.,"still":90.,"dawn":90.,"kit":0.,"open":0.}
 const HALF := 31.5
+const SHUT := 97.
 const GAP := Vector3(1.05,1.25,5.25)
 const STEP := Vector3(0.,1.5,8.2)
 const PALM := 5.
@@ -48,11 +49,18 @@ const BEAM := Vector2(2.,.25)
 const PASSED := 1.
 const LETS_GO := 10.4
 const FADED := 31.
+## Seconds until it is black behind the south door, and how long the rain is alone there, in
+## the version that ends at that door.
+const OUT := .7
+const RAIN := 4.
+const WIND := -1
 
 var main
 var town
 var hub: Node3D
 var plain: Plain	# Boxes for what the hub does not bring yet.
+var first_part := false	# This version ends at the south door. tools/package.py --first-part writes it.
+var _leaves := 0.		# How long ago she has opened that door in it.
 var picked := -1	# Which answer is lit.
 var asked := 0.		# How long the goal still stands in front.
 var _leads := false
@@ -106,6 +114,8 @@ func bind(owner) -> void:
 	main = owner
 	town = main.town
 	_leads = ResourceLoader.exists(script_path()) and OS.get_environment("HWH_OLD_NIGHTS")==""
+	first_part = ProjectSettings.get_setting("hotline/first_part",false) or \
+		OS.is_debug_build() and OS.get_environment("HWH_FIRST_PART")!=""
 	var rooms: Array[Node3D] = [main.station,main.desk,main.papers,main.video,main.storm]
 	if ResourceLoader.exists(HUB):
 		hub = load(HUB).new()
@@ -117,7 +127,7 @@ func bind(owner) -> void:
 		rooms.append(hub)
 	plain = Plain.new()
 	main.world.add_child(plain)
-	plain.build(hub)
+	plain.build(hub,first_part)
 	plain.follow(main.station.operator_chair,false)
 	rooms.append(plain)
 	town.bind(main.player,rooms,main.sound.there)
@@ -140,6 +150,7 @@ func story() -> RefCounted:
 	main.dialogue.channel_of = channel
 	main.dialogue.made = made
 	if "host" in night: night.host = self
+	if "first_part" in night: night.first_part = first_part
 	town.night = night
 	if hub and "night" in hub: hub.night = night
 	if night.has_signal("dropped"): night.dropped.connect(_dropped)
@@ -218,7 +229,8 @@ func recall(key: String, otherwise: Variant = null) -> Variant:
 func _reset() -> void:
 	picked = -1
 	asked = 0.
-	_lean = LEAN.get(str(main.shift.state.get("finale","")),HALF)
+	_leaves = 0.
+	_lean = _ajar()
 	_heard_at = "?"
 	_rest = 0.
 	_aims = "?"
@@ -333,6 +345,9 @@ func _rest_light(down: bool) -> void:
 # Every frame. -----------------------------------------------------------------
 
 func frame(dt: float) -> void:
+	if _leaves>0.:
+		_alone_with_the_rain(dt)
+		return
 	var night = main.shift
 	night.tick(dt)
 	if _last_words():
@@ -401,6 +416,7 @@ func _complain(what: String) -> void:
 ## What the room is told besides what main.gd tells it.
 func state(out: Dictionary) -> void:
 	out.place = town.where
+	if _leaves>0.: out.merge({"place":"yard","grounds":true},true)	# What is heard behind that door.
 	if town.away():
 		var room: Dictionary = town.place.inside(town.place.here())
 		out.grounds = town.place.grounds()
@@ -475,7 +491,7 @@ func _door(dt: float) -> void:
 ## knocks, and wide open in the morning. Nobody sees the door move or is shut in.
 func _next_door() -> void:
 	var finale := str(main.shift.state.get("finale",""))
-	var to: float = LEAN.get(finale,HALF)
+	var to := _ajar()
 	if _lean!=to:
 		var eye: Camera3D = main.player.camera
 		var sees: bool = not town.away() and maxf(town.shade,main.curtain)<.95 and (-eye.global_basis.z).dot((WING-eye.global_position).normalized())>.35
@@ -486,6 +502,9 @@ func _next_door() -> void:
 	_heard_at = now
 	if town.where!="": return
 	mouth("local",STEP if finale=="kit" else GAP if finale in ["inside","knock","opened","shut","still","open"] else Vector3.INF)
+
+## Nobody has been brought home in the first part, so nobody looks in there either.
+func _ajar() -> float: return SHUT if first_part else LEAN.get(str(main.shift.state.get("finale","")),HALF)
 
 ## Whoever has been brought home and sits next door says one sentence when she asks,
 ## once. After that there is only wool, or a cup. In the end the story speaks for them.
@@ -604,6 +623,33 @@ func fade_out(dt: float) -> void:
 	main._title()
 	main._apply()
 
+## The first part ends when she opens the south door. "Continue" brings her back in front
+## of it.
+func _step_out() -> void:
+	if main.modal!="": main._close()
+	if main.items.receiver!="": main._hang_up()
+	main._save("auto")
+	main.dialogue.clear()
+	main.player.cinematic = true
+	main.player.velocity = Vector3.ZERO
+	town.travelling = true
+	main.sound.travel("station>yard")
+	main.sound.there.loop(WIND,"res://sound/field/wind.ogg",Vector3.INF,0.,-11.)
+	_leaves = .001
+
+## Black, the rain and the wind, nobody speaks. Then a page says what comes next.
+func _alone_with_the_rain(dt: float) -> void:
+	_leaves += dt
+	main.autosave = 0.
+	town.shade = minf(1.,_leaves/OUT)
+	if _leaves<OUT+RAIN: return
+	_leaves = 0.
+	main.sound.there.stop(WIND)
+	town.travelling = false
+	main._title()
+	main._apply()
+	main.menu.part_over()
+
 # Hands. -----------------------------------------------------------------------
 
 ## A thing was used. True when that is all there is to it.
@@ -621,7 +667,8 @@ func use(id: String) -> bool:
 	match id:
 		"door","bolt":
 			var way := str(night.state.get("way",""))
-			if night.state.get("finale","")=="opened": go("station>yard")
+			if first_part and way!="": _step_out()
+			elif night.state.get("finale","")=="opened": go("station>yard")
 			elif way!="" and ResourceLoader.exists("res://town/%s/place.gd" % way.get_slice(">",1).get_slice(":",0)): go(way)
 			else: night.act(id)
 		"speaker":

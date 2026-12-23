@@ -24,6 +24,9 @@ const THINGS := {
 	"dell":[Vector3(3.95,.6,6.0),Vector3(.46,1.2,.46),"iron"],
 	"lyle":[Vector3(1.42,.6,7.3),Vector3(.46,1.2,.46),"iron"],
 }
+## The real shapes of the four things that she needs in the opening.
+const MADE := "res://town/first/first.gd"
+const REAL := ["speaker","sheet","flashlight","handset"]
 const GUESTS := ["owen","alice","ora","sol","dell","lyle"]
 const LAMP := Vector3(.027,.009,0.)	# From the middle of the SPEAKER key.
 
@@ -31,22 +34,29 @@ var _things := {}
 var _shapes := {}
 var _lamp: MeshInstance3D
 var _key: Node3D	# The SPEAKER key, whoever has brought it.
+var _made		# first.gd
+var _sheet: Node3D
 
-## Hub is the real one, or null.
-func build(hub: Node) -> void:
+## Hub is the real one, or null. In the first part nobody comes home, and no cord.
+func build(hub: Node, first_part := false) -> void:
 	name = "Plain things"
 	_palette()
 	var there := {}
 	if hub:
 		for node in hub.find_children("*","CollisionObject3D",true,false): there[node.get_meta("action","")] = node
 	_key = there.get("speaker")
+	_made = load(MADE) if ResourceLoader.exists(MADE) else null
 	for id: String in THINGS:
-		if there.has(id): continue
+		if there.has(id) or first_part and (id in GUESTS or id=="cord"): continue
 		var row: Array = THINGS[id]
 		var spot := Node3D.new()
 		add_child(spot)
 		spot.position = row[0]
-		if row[2]!="": _b(spot,Vector3.ZERO,row[1],row[2])
+		var real: Node3D = _made.thing(id) if _made and id in REAL else null
+		if real:
+			spot.add_child(real)
+			if id=="sheet": _sheet = real
+		elif row[2]!="": _b(spot,Vector3.ZERO,row[1],row[2])
 		var area := Area3D.new()
 		spot.add_child(area)
 		area.monitoring = false
@@ -102,6 +112,7 @@ func sync(state: Dictionary) -> void:
 	_there("flashlight",not state.get("torch",false))
 	_there("handset",not state.get("radio",false))
 	_there("cord",state.get("finale","") in ["shut","still"])
+	if _sheet: _made.dated(_sheet,state.get("sheet_date",false))
 	for who: String in GUESTS: _there(who,who in state.get("guests",[]))
 
 ## Nobody aims at a chair she sits on.
