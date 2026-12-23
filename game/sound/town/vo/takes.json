@@ -4275,6 +4275,22 @@
     "speaker": "Voice",
     "text": "Now turn around. That's what you look like from out here."
   },
+  "t_yard_looks_0": {
+    "frames": 41280,
+    "made": "7d2a4ebc8df424c8452c59ca33b1a04ce983174d01cfa331e81418e0228a66b1",
+    "rests": [],
+    "said": 0.934,
+    "speaker": "Voice",
+    "text": "Only me."
+  },
+  "t_yard_looks_1": {
+    "frames": 53334,
+    "made": "a25c30a82eb6400d05cf450e879f2916c558038a0ec084947afb0245562aecd0",
+    "rests": [],
+    "said": 1.813,
+    "speaker": "Voice",
+    "text": "That's what you look like from out here."
+  },
   "t_yard_pipe_0": {
     "frames": 83535,
     "made": "da7f7200b8bce7a9da0234aaf957f24a91bbf8fce8117c35f70f203cb3a9707e",
