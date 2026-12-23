@@ -203,6 +203,11 @@ func _ready() -> void:
 		rehearsal = Rehearsal.new()
 		add_child(rehearsal)
 		await rehearsal.run(self)
+		if rehearsal.closing:
+			# The first picture of the station would only hold up the way out.
+			RenderingServer.render_loop_enabled = false
+			_shut()
+			return
 	ui_ready = true
 	_title()
 	if _campaign_ready() and ResourceLoader.exists("res://campaign/desk_art.gd"):

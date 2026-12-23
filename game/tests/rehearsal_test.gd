@@ -145,6 +145,25 @@ func run() -> void:
 	game.ui_ready = true
 	way.leave()
 	await create_timer(1.2).timeout
+	# So does the window. Nothing of it may be left when the engine goes.
+	way = Rehearsal.new()
+	game.add_child(way)
+	game.ui_ready = false
+	paused = true
+	await process_frame
+	before = station(game)
+	way.run(game)
+	await process_frame
+	check(not way._own.is_empty(),"The renderer looks through other cameras")
+	way._notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
+	check(way.closing,"The window can be closed meanwhile")
+	for i in 6:
+		if paused: await process_frame
+	check(way.done<way.steps and way._own.is_empty() and not paused,"The station is whole before the game closes")
+	compare(before,station(game),"The closed window")
+	game.ui_ready = true
+	way.leave()
+	await create_timer(1.2).timeout
 	print("Rehearsal: %d checks, %d failed"%[total,failed])
 	game.quitting = true
 	await game.sound.drain()

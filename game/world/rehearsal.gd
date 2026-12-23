@@ -47,6 +47,7 @@ const REHEARSED := [Light.NONE,Light.BULBS,Light.LAMPS,Light.ROOM,Light.CONES,Li
 var steps := 0
 var done := 0
 var skipped := false
+var closing := false	# Somebody closed the window meanwhile.
 var told := {}		# What the renderer last heard about each thing: shown or not.
 var _items := []		# [instance, node]
 var _worlds := {}
@@ -80,7 +81,11 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 
 func _notification(what: int) -> void:
-	if what==NOTIFICATION_WM_CLOSE_REQUEST and _clock>0: get_tree().quit()
+	# Cameras that the renderer still looks through must not outlive the station.
+	# Everything is put back first, then the game closes as it does at any time.
+	if what==NOTIFICATION_WM_CLOSE_REQUEST and _clock>0:
+		closing = true
+		skipped = true
 
 func _input(event: InputEvent) -> void:
 	if _clock==0: return
