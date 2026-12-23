@@ -1432,6 +1432,7 @@ func _input(event:InputEvent) -> void:
 		# Canvas stretch rescales relative motion at 1080p. Use the physical
 		# sweep, with a canvas fallback for synthetic events.
 		var sweep:Vector2 = event.screen_relative if event.screen_relative!=Vector2.ZERO else event.relative
+		player.mouse_moved()
 		player.look(sweep)
 		# A resting mouse can drift. Keep showing the controller commands
 		# until there is a deliberate turn or an actual click.

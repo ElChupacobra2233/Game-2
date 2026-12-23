@@ -1075,6 +1075,9 @@ func _practise(dt: float) -> void:
 	var by := absf(wrapf(view.x-_view.x,-PI,PI))+absf(view.y-_view.y)
 	_view = view
 	if main.modal!="" or player.cinematic or town.travelling or player.turning or fmod(player.seat_blend,1.)!=0.: return
+	if _times("arrows")==0 and player.touchpad_stops():
+		_count("arrows")
+		main.hud.message("If your touchpad stops while you walk: the arrow keys look around, too.")
 	if _times("walk")==0 and player.velocity.length_squared()>.2:
 		_trod += dt
 		if _trod>.5: _count("walk")
@@ -1094,6 +1097,7 @@ func picture(dt: float) -> void:
 	var down: bool = main.items.receiver!=""
 	var ringing: String = main.shift.ringing if not town.away() and main.items.receiver!=main.shift.ringing else ""
 	main.documents.pins_wanted = _pin_wanted()
+	player.list_open = not answers().is_empty()
 	hud.night_frame(dt,{"id":at,"word":word(at),"fresh":fresh(at) or (down and at!=""),"receiver":main.items.receiver,"ringing":ringing,
 		"goal":goal() if _words.is_empty() or main.modal in ["map","directory"] else "","keys":_keys(),"first":_first(),"listed":main.documents.reading,"skips":not keeps_on(),"guide":main.prefs.guide,"stay":main.prefs.stay,"asked":asked,"free":free,"modal":main.modal,"pins":main.documents.pins_wanted,"panel":main.console.visible,
 		"answers":answers(),"picked":picked,"direct":at=="" and main.modal=="","speaking":main.dialogue.busy(),"shape":player.target_shape,"dark":town.shade})
