@@ -9,6 +9,7 @@ const RISE := .215
 const TREAD := .24
 const FOOT := -4.6			# z of the first riser. The stair climbs south
 const STAIR_X := -2.41
+const PAN := Vector3(-.55,FLOOR+.05,-7.35)	# under the leak in the kitchen roof
 const SHUT := .8			# the screen door slaps behind you, this far past it
 const WAY_DOWN: Array[Vector3] = [Vector3(-1.45,UPPER,-1.1), Vector3(-2.41,UPPER,-1.2),
 	Vector3(-2.41,UPPER,-1.96), Vector3(-2.41,FLOOR,-4.62), Vector3(-2.3,FLOOR,-5.2),
@@ -47,6 +48,7 @@ var _was_y := 0.
 var _still := 0.
 var _still_at := Vector3.ZERO
 var _length := 0.
+var _talk := -1
 var _other := 0.
 
 
@@ -69,7 +71,8 @@ func build() -> void:
 	_bulb(self,Vector3(1.2,1.75,-5.),"ffc080",.7,5.)
 	_bulb(self,Vector3(-2.2,3.3,-1.1),"ffb060",.25,2.2)		# what comes under her door
 	loop("rain")
-	loop("icebox",Vector3(-1.35,.9,-7.3),6.,-6.)
+	loop("drip",PAN,7.)
+	_talk = loop("murmur",Vector3(-1.2,UPPER+.9,-1.1),3.6)		# he is still on her telephone
 
 
 # ---------------------------------------------------------------- gray boxes
@@ -186,6 +189,7 @@ func _kitchen() -> void:
 	_chart.add_child(_chart_text)
 	dress(_chart_text)
 	_soft(self,Vector3(-1.4,1.52,-7.02),Vector3(.24,.3,.04),"chart")
+	_mass(Vector3(.3,.1,.3),Color(.5,.5,.5),PAN)
 	# Drainboard under the window, the platter on its edge against the wall.
 	_block(Vector3(1.12,FLOOR,-7.5),Vector3(1.70,1.27,-5.75),Color(.6,.6,.57))
 	_mass(Vector3(.4,.04,.5),Color(.2,.2,.2),Vector3(1.42,1.28,-6.9))
@@ -327,6 +331,7 @@ func _settle() -> void:
 	_free(_bolted,did.get("open",false))
 	_alice.visible = did.get("open",false)
 	_set_alice()
+	if did.get("open",false): stop(_talk)
 	_write_chart()
 	_was_y = INF
 
@@ -527,6 +532,8 @@ func _come_out() -> void:
 	_true("open")
 	play("bolt",_door.position+Vector3(0,1.2,.7))
 	_free(_bolted,true)
+	play("door",_door.position+Vector3(0,1.,.4))
+	stop(_talk)
 	create_tween().tween_property(_door,"rotation:y",-1.45,1.8).set_delay(.7)
 	_alice.visible = true
 	along = 0.

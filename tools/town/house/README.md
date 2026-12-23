@@ -2,7 +2,7 @@
 
 The last house on West Bench. Everything the player hears on the red call is made by the player here, in the same order: screen door, platter, fifth stair, door handle.
 
-**State: gray.** Boxes, plain lamps, no sounds, no finishes. The task can be solved from start to end.
+**State: gray.** Boxes, plain lamps, no finishes. Sounds are made. The task can be solved from start to end.
 
 ## Plan (metres, local, +x east, -z north, the road is south)
 
@@ -32,6 +32,12 @@ screen door slaps, platter breaks, fifth stair cries, handle turns, half a table
     tools/town/walk.sh house --flags=house_called --script=$PWD/tools/town/house/walk.txt
     tools/town/walk.sh house --flags=house_called --script=$PWD/tools/town/house/look.txt
 
+## Sounds
+
+    python tools/town/house/sounds.py [name ...]      # numpy, scipy, soundfile. 4 seconds
+
+Synthesized, mono, 24 kHz. Levels and spectra are measured. **Nobody has listened to them yet.**
+
 ## Not done
 
-Light, finishes, models, sounds, the house before its call and after it, his voice from the kitchen phone and the radio at once.
+Light, finishes, models, the house before its call and after it, his voice from the kitchen phone and the radio at once.
