@@ -69,7 +69,7 @@ const HINTS := {
 	"hold":"Turn off to press once to start and once more to stop.",
 	"flash_reduce":"Soften lightning and fluorescent flicker. Storm and power cues remain.",
 	"physical":"Turn off for larger phone, radio and terminal buttons.",
-	"guide":"Show the next task when it changes. The log always keeps a copy.",
+	"guide":"What to do next stands small in the corner and comes forward when it changes.",
 	"stay":"With guidance on, keep the task visible while moving between calls.",
 	"after_hours":"After you quit, the red line keeps its own time. Nothing runs while the game is closed.",
 	"pace":"Any movement brings the clock back to normal speed.",

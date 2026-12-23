@@ -6,7 +6,7 @@ extends SceneTree
 ## A shot is where the eye stands (p), what it looks at (a) and the field of view
 ## (f, 63), local to the place. With d=40,1.5 it stands 40 metres along the road
 ## of the place and 1.5 to its right, and a=n or a=s looks along the road. After a
-## plus sign:
+## plus sign (h=1.2 after a point on the ground looks so many metres over it):
 ##	torch		with the flashlight
 ##	nobeam		without what beams leave in the air
 ##	drive		with the head lamps of a car on the move, where the eye stands
@@ -16,6 +16,7 @@ extends SceneTree
 ##	lin			without the film, to measure light
 ##	clock=20	seconds on the clock that moves rain and water
 ##	seq=5		that many pictures a tenth of a second apart
+##	step=.09	metres the eye moves on between them, which then are a frame apart
 ##	cost		says what the picture costs
 const Night := preload("res://storm/night.gd")
 const Place := preload("res://town/place.gd")
@@ -114,6 +115,7 @@ func _take(shot: String, out: String) -> void:
 				elif value=="down": at = eye+Vector3(.02,-1.,-.35)
 				elif n.size()==2: at = place.road.beside(n[0],n[1])
 				else: at = Vector3(n[0],n[1],n[2])
+			"h": at.y += n[0]
 			"f": camera.fov = value.to_float()
 	camera.look_at_from_position(place.to_global(eye),place.to_global(at),Vector3.UP if absf((at-eye).normalized().y)<.99 else Vector3.FORWARD)
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if flags.has("lin") else Environment.TONE_MAPPER_AGX
@@ -133,8 +135,9 @@ func _take(shot: String, out: String) -> void:
 	var name_: String = flags.get("as",shot.replace("+","_").replace(":","_").replace(",","_").replace("=",""))
 	for k in int(flags.get("seq","1")):
 		if k>0:
-			for i in 6: await process_frame
-		RenderingServer.force_draw(true,.1 if k>0 else float(flags.get("clock","2")))
+			if flags.has("step"): camera.position -= camera.basis.z*float(flags.step)
+			for i in (1 if flags.has("step") else 6): await process_frame
+		RenderingServer.force_draw(true,(.016 if flags.has("step") else .1) if k>0 else float(flags.get("clock","2")))
 		root.get_texture().get_image().save_png(out.path_join(name_+("_%d" % k if flags.has("seq") else "")+".png"))
 	if flags.has("cost"):
 		print("COST  %d draws, %d triangles, %.1f MB of textures, %.1f MB of buffers" % [Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),

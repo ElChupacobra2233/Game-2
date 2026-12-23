@@ -304,7 +304,7 @@
 	"school_everybody": [
 		{"id": "t_school_everybody_0", "channel": "loudspeaker", "speaker": "Voice", "text": "Is that everybody?"},
 		{"id": "t_school_everybody_1", "channel": "loudspeaker", "speaker": "", "text": "[A long way down the dark hall, a child.] “Here.”", "cue": "here_last"},
-		{"id": "t_school_everybody_2", "channel": "loudspeaker", "speaker": "Owen", "delivery": "whisper", "text": "That's not anybody."}
+		{"id": "t_school_everybody_2", "channel": "local", "speaker": "Owen", "delivery": "whisper", "text": "That's not anybody."}
 	],
 	"ride_owen": [
 		{"id": "t_ride_owen_0", "channel": "local", "speaker": "Owen", "delivery": "whisper", "text": "He said if I was quiet, I'd be first."}
