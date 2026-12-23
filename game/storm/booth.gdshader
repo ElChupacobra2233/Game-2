@@ -11,6 +11,7 @@ uniform sampler2D drops : repeat_enable, filter_linear_mipmap_anisotropic;	// ca
 // A patch of fresh breath on the inside: its middle on the pane in metres, half
 // its width, and how thick it lies.
 uniform vec4 mouth = vec4(0.);
+uniform float steam = 0.;	// Somebody stands in there and talks. From below and from the frame it creeps up.
 varying vec3 along;
 
 void vertex() {
@@ -26,6 +27,11 @@ void fragment() {
 	vec4 marks = texture(pane,UV);
 	float breath = marks.r*marks.r*.85+marks.r*.05;
 	float fresh = 0.;
+	if (steam>0.) {
+		vec2 rim = min(UV,1.-UV);
+		float creep = .62*(1.-smoothstep(0.,.42,min(rim.x*1.5,rim.y)))+.30*UV.y+.55*(marks.r-.3)+.3*(marks.b-.25);
+		breath += .60*smoothstep(1.-1.15*steam,1.35-1.15*steam,creep+.34)*(1.-breath);
+	}
 	if (mouth.w>0.) {
 		vec2 from = ((UV-.5)*vec2(.862,-1.262)-mouth.xy)/mouth.z;
 		// Frayed, thick where it struck, and already going from the rim.

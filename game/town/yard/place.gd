@@ -45,6 +45,7 @@ var _rings: Array[Vector4] = []	# Of her last steps in the water.
 var _stir := 0.
 var _foot := 1.
 var _swing := 0.
+var _steam := 0.	# On the glass of the box, from her breath.
 var _standing: Node3D	# What she can use of the bottle she has set down.
 var _was := "?"		# The end as it was shown last.
 var _shown := {}
@@ -264,7 +265,9 @@ func _phone(dt: float) -> void:
 		if _tone: _tone = false
 		else: _hangs = true
 	if off: mouth("phone",_frame*(HOOK+Vector3(0.,-.55,0.)) if _hangs else eye()+player.global_basis.x*.09)
-	var with := {"ring":ring,"flood":clampf(night.water,0.,1.),"door":smoothstep(0.,1.,_door)*.96}
+	var inside := Vector2(eye().x+7.55,eye().z-1.22).length()<.62
+	_steam = move_toward(_steam,1. if inside else 0.,dt/(45. if inside else 160.))
+	var with := {"steam":snappedf(_steam,.02),"ring":ring,"flood":clampf(night.water,0.,1.),"door":smoothstep(0.,1.,_door)*.96}
 	if off and _hangs: with.receiver = Transform3D(Basis(Vector3.RIGHT,PI)*Basis(Vector3.UP,.3*sin(_swing*.6)),HOOK+Vector3(.03*sin(_swing*2.1),-.52,.06))
 	elif off:
 		# It lies at the ear, out of sight, and the cord runs there.

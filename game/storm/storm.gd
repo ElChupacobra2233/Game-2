@@ -503,7 +503,7 @@ func visit(with: Dictionary) -> void:
 		rain_round(Vector4.ZERO)
 		return
 	_yard.payphone(bool(with.get("ring",false)),_reduced_flash)
-	_yard.booth.pose(float(with.get("door",0.)),with.get("receiver"))
+	_yard.booth.pose(float(with.get("door",0.)),with.get("receiver"),float(with.get("steam",0.)))
 	_raise(_lot_height({},_mission_time))
 	_night()
 
