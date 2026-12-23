@@ -22,6 +22,8 @@ const FLOOR := -.25	# Of the shed.
 const SHED_LOW := Vector3(-4.86,FLOOR,11.36)
 const SHED_HIGH := Vector3(-2.70,2.42,14.52)
 const SHED_DOOR := Vector3(-3.664,.885,11.24)
+const SHED_HINGE := Vector3(-3.149,0.,11.2115)
+const Shed := preload("shed.gd")
 # The outside of the station: dispatch room and hall, then the line room.
 const HOUSE := [[Vector2(-3.86,-1.86),Vector2(3.86,8.14)],[Vector2(3.86,3.98),Vector2(4.92,8.14)]]
 const LOW := Vector2(-13.3,-12.6)
@@ -90,7 +92,7 @@ func _shed() -> void:
 	_box(Vector3(a.x,FLOOR,low.z),Vector3(door.x-.50,high.y,a.z))
 	_box(Vector3(door.x+.50,FLOOR,low.z),Vector3(b.x,high.y,a.z))
 	_box(Vector3(door.x-.5,1.97,low.z),Vector3(door.x+.5,high.y,a.z))
-	shed_leaf = _box(Vector3(door.x-.51,FLOOR,door.z-.03),Vector3(door.x+.51,2.,door.z+.06),"shed_door")
+	shed_leaf = _box(Vector3(door.x-.51,FLOOR,door.z-.03),Vector3(door.x+.51,2.,door.z+.04),"shed_door")
 	# The step before it, and the one below.
 	place.surface(_box(Vector3(door.x-.65,ASPHALT,10.96),Vector3(door.x+.65,FLOOR,11.28)),"asphalt")
 	place._ramp(place,Vector3(door.x,ASPHALT,10.20),Vector3(door.x,FLOOR,10.98),1.3,"asphalt")
@@ -129,3 +131,8 @@ func _things() -> void:
 	_post(-8.4,-11.5,.22)
 	_post(-6.8,-13.1,.22)
 	_box(Vector3(1.7,ASPHALT,12.38),Vector3(5.1,.85,13.84))		# Fuel
+
+## Shut it is in its frame, open she can reach the same leaf to pull it back.
+func shed_stands(open: bool) -> void:
+	var turn := Basis(Vector3.UP,-deg_to_rad(Shed.WIDE)) if open else Basis()
+	shed_leaf.transform = Transform3D(turn,SHED_HINGE+turn*Vector3(-.515,(FLOOR+2.)*.5,.0335))

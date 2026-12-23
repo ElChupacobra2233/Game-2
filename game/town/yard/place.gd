@@ -110,6 +110,9 @@ func use(what: String) -> bool:
 		"coin": _coin()
 		"downspout": _pipe()
 		"shed_door":
+			# Not while she stands where the leaf has to go.
+			var sill: Vector3 = player.position-Ground.SHED_DOOR
+			if _shed_to>.5 and absf(sill.x)<.75 and absf(sill.z)<.34: return true
 			_shed_to = 0. if _shed_to>.5 else 1.
 			_leaves()
 			play("shed_door",Ground.SHED_DOOR)
@@ -298,7 +301,7 @@ func _nudge() -> void:
 func _leaves() -> void:
 	var shut := func(body: StaticBody3D, on: bool) -> void: body.get_child(0).set_deferred("disabled",not on)
 	shut.call(ground.booth_leaf,_door_to<.5)
-	shut.call(ground.shed_leaf,_shed_to<.5)
+	ground.shed_stands(_shed_to>.5)
 
 func _show() -> void:
 	_leaves()
