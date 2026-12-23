@@ -76,7 +76,7 @@ const float HALL_DIRECT = .30;
 
 // How bright a white card is that is held up to the desk at this place.
 vec3 hall_card(vec3 p, vec3 g) {
-	return hall_office*hall_lobe(hall_cell(hall_coordinates(p+g*.04),2.),HALL_FIELD_SCALE.z,normalize(HALL_DESK-p))*hall_power.z*hall_stood(p);
+	return hall_office*hall_lobe(hall_cell(hall_coordinates(p+g*.04),2.),HALL_FIELD_SCALE.z,normalize(HALL_DESK-p))*hall_stood(p);
 }
 
 vec3 hall_lamp(vec3 card, vec3 p, vec3 g, vec3 n, vec3 eye, float rough, vec3 f0) {
@@ -123,8 +123,8 @@ vec3 hall_mirrored(vec3 p, vec3 r, vec3 eye, vec3 card, float rough) {
 	}
 	vec4 lit = texture(hall_light,chart.xy+clamp(uv,0.,1.)*chart.zw);
 	lit = lit*lit*lit*HALL_SURFACE_SCALE;
-	vec3 image = coat*(HALL_SKY*(lit.r+lit.g)*hall_power.x+HALL_CAGE*hall_shaded(lit.b*hall_power.y)
-			+hall_office*(lit.a+HALL_FILL)*hall_power.z*hall_stood(at));
+	vec3 image = coat*(HALL_SKY*(lit.r*hall_struck(.18)+lit.g*hall_struck(0.))+HALL_CAGE*hall_shaded(lit.b*hall_power.y)
+			+hall_office*(lit.a+HALL_FILL)*hall_stood(at));
 	if (to.z<min(to.x,to.y) && r.z>0.) {
 		// The storm shows under the door for the whole width of the leaf.
 		image += HALL_SKY*hall_power.x*.11*smoothstep(.060,.030,at.y)*smoothstep(.48,.40,abs(at.x));
@@ -229,7 +229,7 @@ vec3 hall_shade_coat(vec3 p, vec3 g, vec3 n, vec3 v, vec3 eye, vec3 albedo, floa
 		shine = mix(shine,share*(drops+red/(1.+red.r/(2.3*HALL_JAR))),wet);
 	}
 	shine += fresnel*h.around*mix(1.,.5,rough);
-	return seen+shine*mix(cavity,1.,.35)+hall_lamp(card,p,g,n,eye,tight,f0)*cavity*(1.+1.4*metal)+HALL_DUSK*hall_power.x*mix(.4,1.,cavity);
+	return seen+shine*mix(cavity,1.,.35)+hall_lamp(card,p,g,n,eye,tight,f0)*cavity*(1.+1.4*metal)+HALL_DUSK*hall_struck(0.)*mix(.4,1.,cavity);
 }
 
 vec3 hall_shade_metal(vec3 p, vec3 g, vec3 n, vec3 v, vec3 eye, vec3 albedo, float rough, float tight, float metal, float haze, float cavity) {

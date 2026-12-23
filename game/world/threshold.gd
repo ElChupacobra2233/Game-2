@@ -33,6 +33,7 @@ var front: Node3D
 var contact := Vector4.ZERO
 var storm := Vector4.ZERO
 var strike := 0.
+var dazzled := 0.	# How dark the hall looks to an eye that has just seen a stroke.
 var stood := 0.	# Boots on the step.
 var _synced:=false
 
@@ -72,6 +73,7 @@ func sync(state: Dictionary) -> void:
 	if next!=contact or not _synced:
 		contact=next
 		pane.set_shader_parameter("contact",contact)
+		lino.set_shader_parameter("contact",contact)
 	var blocked:=maxf(contact.x,float(state.get("boots",0.)))
 	if blocked!=stood or not _synced:
 		stood=blocked
@@ -80,6 +82,7 @@ func sync(state: Dictionary) -> void:
 	var rain:=clampf(float(state.get("rain",.54)),.0,1.)
 	var flood:=clampf(float(state.get("flood",.18)),.0,1.)
 	var sky:=clampf(float(state.get("lightning",0.)),0.,.057 if state.get("reduced_flashes",false) else 1.)
+	dazzled=0. if state.get("reduced_flashes",false) else clampf(float(state.get("dazzled",0.)),0.,1.)
 	var line:=1. if state.get("power",true) else 0.
 	var weather:=Vector4(rain,flood,sky,line)
 	if not _synced or storm.w!=line:
@@ -262,6 +265,8 @@ func _tiles(s) -> void:
 	lino.shader=preload("res://world/hall_floor.gdshader")
 	s._hall.adopt(lino)
 	s._hall.lay(lino,s._hall.TILE)
+	# In a stroke it takes the shadow of whoever stands behind the glass.
+	for key in ["body","palm"]: lino.set_shader_parameter(key,PLATES[key])
 	for wet in [lino,s._water_marks]:
 		wet.set_shader_parameter("water",preload("res://world/finishes/hall_water.png"))
 		wet.set_shader_parameter("drops",preload("res://world/finishes/hall_drops.png"))

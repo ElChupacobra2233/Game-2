@@ -63,14 +63,14 @@ SkinLight skin_lit(vec3 p, vec3 g, vec3 lined, vec3 r) {
 	vec4 glass = skin_lobe(hall_cell(at,0.),HALL_FIELD_SCALE.x,g,lined,r);
 	vec4 cage = skin_lobe(hall_cell(at,1.),HALL_FIELD_SCALE.y,g,lined,r);
 	vec4 desk = skin_lobe(hall_cell(at,2.),HALL_FIELD_SCALE.z,g,lined,r);
-	vec3 blue = HALL_SKY*hall_power.x*(1.-.44*hall_visitor);
-	vec3 white = hall_office*hall_power.z*hall_stood(p);
+	vec3 blue = HALL_SKY*hall_struck(.25)*(1.-.44*hall_visitor);
+	vec3 white = hall_office*hall_stood(p);
 	cage = vec4(hall_shaded(cage.x*hall_power.y),hall_shaded(cage.y*hall_power.y),hall_shaded(cage.z*hall_power.y),hall_shaded(cage.w*hall_power.y));
 	SkinLight light = SkinLight(vec3(0.),vec3(0.),vec4(0.),vec3(0.),vec3(0.));
 	light.falling = blue*glass.xyy+HALL_CAGE*cage.xyy+white*(desk.xyy+.6*HALL_FILL);
 	light.behind = blue*glass.w+HALL_CAGE*cage.w+white*desk.w;
 	light.other = blue*glass.z+HALL_CAGE*cage.z+.7*white*desk.z;
-	if (hall_power.w>0.) light.falling += HALL_ANNEX*skin_lobe(hall_cell(at,3.),HALL_FIELD_SCALE.w,g,lined,r).xyy*hall_power.w;
+	if (hall_power.w>0.) light.falling += hall_annex()*skin_lobe(hall_cell(at,3.),HALL_FIELD_SCALE.w,g,lined,r).xyy;
 	light.falling += torch_return(p,g);
 	return light;
 }

@@ -29,5 +29,5 @@ vec3 rail_shine(vec3 p, vec3 n, vec3 v, float rough, vec3 f0, HallLight h, float
 	float pool = mix(2.4*exp(-2.5*dot(off,off)),1.,smoothstep(.01,.15,alpha));
 	vec3 lamp = rail_lamp(p*turn,n*turn,v*turn,r*turn,alpha,f0,HALL_DESK*turn,vec2(.17,.11))
 			+.030*pool*hall_sheet(p*turn,n*turn,v*turn,r*turn,alpha+.012,f0,HALL_DESK*turn,vec2(.95,.55));
-	return hall_shine(p,n,v,r,rough,f0,h,1.,0.)+lamp*hall_office*hall_power.z*hall_stood(p)*27.*desk;
+	return hall_shine(p,n,v,r,rough,f0,h,1.,0.)+lamp*hall_office*hall_stood(p)*27.*desk;
 }

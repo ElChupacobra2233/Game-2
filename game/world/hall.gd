@@ -46,12 +46,13 @@ const STUFF := {"steel":1,"chrome":1,"pewter":1,"nickel":1,"tinned":1,"rivets":1
 const LAMP := Vector3(1.,.87,.68)
 const TUBES := Vector3(.80,.95,.78)
 const STANDBY := Vector3(1.,.38,.22)
+const DAZZLE := .30
 
 var materials: Array[ShaderMaterial] = []
 var special := {}
 var hardware: ShaderMaterial
 var sources := Vector4.ONE	# Glass, lantern, desk lamp and tubes, 1 at their usual strength.
-var power := Vector4.ZERO
+var power := Vector4.ZERO	# Glass, lantern, what of the glass goes round corners, annex.
 var office := LAMP
 var visitor := 0.
 var _made := {}
@@ -134,12 +135,16 @@ func flood(root: Node3D, wet: Array, shown: Array) -> Node:
 	return mirror
 
 ## Storm: rain, flood, lightning and mains. Contact: mass, touch, trace, retreat.
-## Duty is the output of the tubes, and annex the open line room.
-func drive(storm: Vector4, contact: Vector4, lamp: bool, duty: float, annex: float) -> void:
+## Duty is the output of the tubes, and annex the open line room. After a stroke
+## the eye is dazzled for a moment and everything in here looks darker.
+func drive(storm: Vector4, contact: Vector4, lamp: bool, duty: float, annex: float, dazzled := 0.) -> void:
 	var mains := storm.w>0.
-	var room := LAMP*(ROOM.x if lamp and mains else 0.)+TUBES*ROOM.y*duty+STANDBY*(ROOM.z if duty<=0. else 0.)
+	var dim := 1.-DAZZLE*dazzled
+	var room := (LAMP*(ROOM.x if lamp and mains else 0.)+TUBES*ROOM.y*duty+STANDBY*(ROOM.z if duty<=0. else 0.))*dim
 	sources = Vector4(1.+(GLASS.y*storm.x+GLASS.z*storm.z)/GLASS.x,float(mains),float(lamp and mains),duty)
-	var next := Vector4(GLASS.x+GLASS.y*storm.x+GLASS.z*storm.z,CAGE if mains else 0.,1.,annex)
+	var calm := (GLASS.x+GLASS.y*storm.x)*dim
+	var whole := calm+GLASS.z*storm.z
+	var next := Vector4(whole,CAGE*dim if mains else 0.,calm/whole,annex*dim)
 	if next.is_equal_approx(power) and room.is_equal_approx(office) and is_equal_approx(contact.x,visitor): return
 	power = next
 	office = room

@@ -383,6 +383,7 @@ func _sync(dt:=0.) -> void:
 	# Use the same water line as the wheels and the exterior concrete.
 	state.flood = inverse_lerp(-.446,-.019,storm._lot_height({"context":shift.state},shift.time))
 	state.lightning = storm.flash_strength() if storm.has_method("flash_strength") else 0.
+	state.dazzled = storm.dazzled() if storm.has_method("dazzled") else 0.
 	state.threshold_age = -1.
 	if not full_shift:
 		state.threshold_age = director.last.glass(shift)

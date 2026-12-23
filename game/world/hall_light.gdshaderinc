@@ -9,13 +9,12 @@
 uniform sampler2D hall_light : filter_linear, repeat_disable;
 uniform sampler2D hall_shade : filter_linear, repeat_disable;
 uniform sampler3D hall_field : filter_linear, repeat_disable;
-uniform vec4 hall_power = vec4(9.,17.,60.,0.); // glass, lantern, office, annex
+uniform vec4 hall_power = vec4(9.,17.,1.,0.); // glass, lantern, see hall_struck, annex
 uniform vec3 hall_office = vec3(.82,.95,.86);
 uniform float hall_visitor = 0.;	// Share of the sky behind somebody.
 
 const vec3 HALL_SKY = vec3(.40,.66,1.);
 const vec3 HALL_CAGE = vec3(1.,.122,.074);
-const vec3 HALL_ANNEX = vec3(.80,.95,.93);
 const vec3 HALL_PANE = vec3(0.,1.604,7.976);
 const vec3 HALL_LAMP = vec3(.792,1.700,6.600);
 const vec3 HALL_DESK = vec3(.1,1.34,-.4);
@@ -54,6 +53,19 @@ vec3 hall_encode(vec3 light) {
 		s -= (s*(s*(s*.305306011+.682171111)+.012522878)-l)/(s*(s*.915918033+1.364342222)+.012522878);
 	}
 	return s;
+}
+
+// Lightning is one hard light from far away. It burns in the glass, on whatever is
+// polished and in the patch it throws on the floor, and the rest of the hall hardly
+// knows of it. hall_power.z is the share of the glass that reaches the rest at this
+// moment. Sees runs from a dark corner to a face in full view of the pane.
+float hall_struck(float sees) {
+	return hall_power.x*mix(hall_power.z,1.,sees);
+}
+
+// What comes out of the line room: its tubes or, when they are off, the lamp over the board.
+vec3 hall_annex() {
+	return hall_power.w*mix(vec3(1.60,.89,.30),vec3(.80,.95,.93),smoothstep(.022,.10,hall_power.w));
 }
 
 struct HallLight {
@@ -133,7 +145,7 @@ HallLight hall_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 	vec3 at = hall_coordinates(p+g*.03+r*.10);
 	vec4 sky = hall_cell(at,0.);
 	vec4 cage = hall_cell(at,1.);
-	h.storm = HALL_SKY*hall_lobe(sky,HALL_FIELD_SCALE.x,r)*hall_power.x*(1.-.44*hall_visitor);
+	h.storm = HALL_SKY*hall_lobe(sky,HALL_FIELD_SCALE.x,r)*hall_struck(.30)*(1.-.44*hall_visitor);
 	h.around = h.storm+HALL_CAGE*hall_shaded(hall_lobe(cage,HALL_FIELD_SCALE.y,r)*hall_power.y);
 	if (hall_chart(p,g,uv)) {
 		vec4 e = texture(hall_light,uv);
@@ -143,12 +155,12 @@ HallLight hall_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 		h.sees_glass = s.g;
 		h.sees_lantern = min(1.,s.b*2.4);
 		h.contact = s.a;
-		h.glass = HALL_SKY*(e.r*covered+e.g)*hall_power.x
+		h.glass = HALL_SKY*(e.r*covered*hall_struck(.18)+e.g*hall_struck(0.))
 				*hall_relief(n,g,HALL_PANE-p,.86*smoothstep(.02,.4,s.g));
 		h.lantern = HALL_CAGE*hall_shaded(e.b*hall_power.y)
 				*hall_relief(n,g,HALL_LAMP-p,.86*smoothstep(.02,.4,h.sees_lantern));
-		h.room = hall_office*(e.a*hall_relief(n,g,HALL_DESK-p,.7)+HALL_FILL*s.a)*hall_power.z*hall_stood(p)
-				+HALL_ANNEX*annex*hall_power.w;
+		h.room = hall_office*(e.a*hall_relief(n,g,HALL_DESK-p,.7)+HALL_FILL*s.a)*hall_stood(p)
+				+hall_annex()*annex;
 		h.room += torch_return(p,n);
 		h.far = .7*h.room;
 		h.around += h.far;
@@ -157,17 +169,17 @@ HallLight hall_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 	at = hall_coordinates(p+g*.026);
 	sky = hall_cell(at,0.);
 	cage = hall_cell(at,1.);
-	h.glass = HALL_SKY*hall_lobe(sky,HALL_FIELD_SCALE.x,n)*hall_power.x*(1.-.44*hall_visitor);
+	// The lean of a cell also says how much of its light is a clear view.
+	h.sees_glass = smoothstep(.42,.82,length(sky.rgb*2.-1.));
+	h.glass = HALL_SKY*hall_lobe(sky,HALL_FIELD_SCALE.x,n)*hall_struck(.18*h.sees_glass)*(1.-.44*hall_visitor);
 	h.lantern = HALL_CAGE*hall_shaded(hall_lobe(cage,HALL_FIELD_SCALE.y,n)*hall_power.y);
-	h.room = hall_office*(hall_lobe(hall_cell(at,2.),HALL_FIELD_SCALE.z,n)+.6*HALL_FILL)*hall_power.z*hall_stood(p);
+	h.room = hall_office*(hall_lobe(hall_cell(at,2.),HALL_FIELD_SCALE.z,n)+.6*HALL_FILL)*hall_stood(p);
 	if (hall_power.w>0.) {
-		h.room += HALL_ANNEX*hall_lobe(hall_cell(at,3.),HALL_FIELD_SCALE.w,n)*hall_power.w;
+		h.room += hall_annex()*hall_lobe(hall_cell(at,3.),HALL_FIELD_SCALE.w,n);
 	}
 	h.room += torch_return(p,n);
 	h.far = .7*h.room;
 	h.around += h.far;
-	// The lean of a cell also says how much of its light is a clear view.
-	h.sees_glass = smoothstep(.42,.82,length(sky.rgb*2.-1.));
 	h.sees_lantern = smoothstep(.42,.82,length(cage.rgb*2.-1.));
 	h.contact = 1.;
 	return h;
@@ -192,7 +204,7 @@ const vec3 HALL_WHITE = vec3(1.50,1.44,1.52);	// Paper takes more of it than the
 void hall_settle(inout HallLight h, vec3 p, vec3 g, vec3 n, float metal, float carry) {
 	float back = smoothstep(7.5,7.9,p.z)*smoothstep(.0,.8,-g.z);
 	h.glass *= mix(mix(HALL_BLUE.x,HALL_BLUE.y,smoothstep(-.2,.6,p.x)),HALL_BACK,back);
-	h.glass += HALL_SKY*hall_power.x*HALL_POOL*back*exp(-max(p.y,0.)/.75)*exp(-p.x*p.x/.90);
+	h.glass += HALL_SKY*hall_struck(.10)*HALL_POOL*back*exp(-max(p.y,0.)/.75)*exp(-p.x*p.x/.90);
 	h.room *= HALL_SMOKE;
 	float side = smoothstep(-.35,.5,p.x), reach = carry*side*smoothstep(4.9,6.3,p.z);
 	float red = max(h.lantern.r,.004);
@@ -292,7 +304,7 @@ vec3 hall_shade_stock(vec3 p, vec3 g, vec3 n, vec3 v, vec3 albedo, float rough, 
 	h.room *= HALL_WHITE;
 	vec3 f0 = mix(vec3(.04),albedo,metal);
 	return albedo*(1.-metal)*cavity*(h.glass+h.lantern+h.room)+hall_gloss(p,n,v,r,rough,f0,h)*mix(cavity,1.,.35)
-			+.8*HALL_DUSK*hall_power.x*mix(.4,1.,cavity);
+			+.8*HALL_DUSK*hall_struck(0.)*mix(.4,1.,cavity);
 }
 
 // The curves of the renderer itself, for light that is added after encoding.

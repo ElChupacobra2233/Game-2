@@ -16,6 +16,7 @@ var allowed := true
 var fine := false
 var active := false
 var _walked := -1
+var _laned := -1
 
 func bind(users: Array, mask: int) -> void:
 	name = "Wet floor"
@@ -48,8 +49,12 @@ func bind(users: Array, mask: int) -> void:
 	view.add_child(lens)
 	for m in materials: m.set_shader_parameter("hall_below",view.get_texture())
 
-## Boots leave more than their prints. Let the film run together round them.
-func track(walked: bool) -> void:
+## Boots leave more than their prints: the film runs together round them. At the
+## title it lies there before anybody has come in.
+func track(walked: bool, before := false) -> void:
+	if int(walked or before)!=_laned:
+		_laned = int(walked or before)
+		for m in materials: m.set_shader_parameter("laned",float(_laned))
 	if int(walked)==_walked: return
 	_walked = int(walked)
 	for m in materials: m.set_shader_parameter("tracked",float(walked))

@@ -198,7 +198,7 @@ func sync(state: Dictionary) -> void:
 	if wet_floor:
 		wet_floor.allowed = state.get("reflections",true)
 		wet_floor.fine = state.get("reflection_quality",0)>0
-		wet_floor.track(_footprints.visible)
+		wet_floor.track(_footprints.visible,state.get("title",false))
 	_sync_stencil(state,camera)
 	_sync_note(state,camera,restored)
 	_sync_visitor(state,camera,restored)
@@ -290,7 +290,7 @@ func _illumination(fraction: float) -> void:
 	var level := fraction if on else .0
 	var wing := _campaign and is_instance_valid(service)
 	if wing: service.light(level,_line)
-	_hall.drive(threshold.storm,threshold.contact,_task_lamp,level,service.spill() if wing else 0.)
+	_hall.drive(threshold.storm,threshold.contact,_task_lamp,level,service.spill() if wing else 0.,threshold.dazzled)
 	if wing: service.beside(_hall.sources)
 	Room.tubes(level,_line)
 	if _light_level!=level:

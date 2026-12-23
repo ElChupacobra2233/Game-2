@@ -10,6 +10,7 @@ uniform bool hall_mirrored = false;
 uniform mat4 hall_look;
 uniform vec3 hall_eye;
 uniform vec4 storm = vec4(.85,.38,.0,1.);
+uniform float laned = 0.;	// The film has run together down the middle.
 uniform float tracked = 0.;	// Somebody has walked in.
 
 // As in hall_water.py, in metres.
@@ -143,7 +144,8 @@ struct HallWater {
 // Metres to the edge of the water, less than nought within it.
 float hall_shore(vec4 map, float reach) {
 	float edge = map.r*HALL_DEEP-reach;
-	if (tracked>.5) edge = max(min(edge,(map.g*2.-1.)*HALL_BESIDE),(map.a*2.-1.)*HALL_RIM);
+	if (laned>.5) edge = min(edge,(map.g*2.-1.)*HALL_BESIDE);
+	if (tracked>.5) edge = max(edge,(map.a*2.-1.)*HALL_RIM);
 	return edge;
 }
 

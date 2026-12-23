@@ -8,10 +8,40 @@ uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float density = .82021;
 uniform float water_time = 0.;
 uniform float stood = 0.;	// Boots on the step, see entry_sill.gdshader.
+// Whoever stands behind the glass, for the shadow in a stroke. See threshold.gdshader.
+uniform sampler2D body : repeat_disable, filter_linear_mipmap;
+uniform sampler2D palm : repeat_disable, filter_linear_mipmap;
+uniform vec4 contact = vec4(0.);
 const vec2 HALL_WINDOW = vec2(.391,.392);
 // Most of the light under the door comes through where the lip is torn.
 const vec2 HALL_SLIT = vec2(.17,.0105);
 const vec2 HALL_BOOTS = vec2(.075,-.155);
+
+// A stroke stands high over the lot, a little to one side: metres across and up for
+// every metre out. It throws the pane on the floor, with whoever is in it.
+const vec2 HALL_HIGH = vec2(-.10,1.05);
+const vec3 HALL_BOLT = vec3(.60,.80,1.)*1.7;
+
+float hall_thrown(vec3 p, float seconds) {
+	float far = HALL_PANE.z-p.z;
+	vec2 m = HALL_PANE.xy-p.xy-HALL_HIGH*far;	// On the pane, across and down.
+	float soft = .008+.012*far;
+	vec2 frame = smoothstep(vec2(.378+soft),vec2(.378-soft),abs(m));
+	float lets = frame.x*frame.y;
+	if (lets<.002) return 0.;
+	// The same shapes as on the glass, further apart the higher the light stands.
+	float held = 1.-contact.y;
+	float there = smoothstep(0.,.42,contact.x)*exp(-.875*(1.-contact.x));
+	float raised = smoothstep(.30,.72,contact.x)*(1.-smoothstep(.2,.95,contact.w)*held);
+	vec2 q = m+vec2(.055,.012)*contact.w-vec2(0.,.10);
+	vec2 g = m+vec2(.012,-.018)*held-vec2(0.,.19*smoothstep(.40,1.,held));
+	float past = textureLod(body,vec2(q.x/1.2+.5,(q.y+.42)/1.2),log2(soft*853.)).r;
+	float skin = textureLod(palm,vec2((g.x+.405)/.36,(g.y+.115)/.48),log2(soft*1100.)).r;
+	lets *= (1.-(1.-past)*there)*(1.-(1.-skin)*raised);
+	// Water runs down the glass and gathers the light into threads.
+	float thread = texture(ripple,vec2(m.x*1.3+.21,m.y*.13-seconds*.05)).b;
+	return lets*(.62+.85*smoothstep(.36,.66,thread));
+}
 
 vec2 tilt_of(vec3 p) {
 	vec2 id = floor(p.xz/.3048);
@@ -46,7 +76,7 @@ void fragment() {
 	float rough = mix(mix(.46,.30,w.damp)+.25*(tile.a-.5)+.15*w.grime,.10,w.film);
 	vec3 fresnel = f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-facing,5.);
 	// Down at the door the cabinet stands in the lamp's way, and the boards hand on what is left.
-	vec3 left = .0030*vec3(1.,.86,.70)*hall_office*hall_power.z*smoothstep(5.2,7.2,p.z);
+	vec3 left = .0030*vec3(1.,.86,.70)*hall_office*smoothstep(5.2,7.2,p.z);
 	vec3 seen = albedo*(.15*h.glass+h.lantern+hall_slant(p.z)*vec3(.94,.97,1.20)*h.room+left);
 
 	// The hall, upside down: dull and upright in wax, clear in water, which
@@ -122,6 +152,13 @@ void fragment() {
 		float torn = mix(smoothstep(-.10,.16,comb.z),.5,.7*above);
 		seen += HALL_CAGE*hall_power.y*h.sees_lantern*open*(mix(vec3(.8),vec3(2.4,3.6,3.6)*torn,soaked)*hall_streak(p,facets,v,mix(vec2(.050,.10),vec2(.022,.034),soaked*(1.-.6*above)),f0)
 				+soaked*(1.6+10.*w.speck)*hall_streak(p,even,v,vec2(.052,.15),f0));
+	}
+
+	if (storm.z>.06) {
+		vec3 stroke = HALL_BOLT*storm.z*hall_thrown(p,water_time);
+		vec3 to = normalize(vec3(HALL_HIGH,1.));
+		float gloss = hall_facet(max(dot(n,normalize(to+v)),0.),max(rough*rough,.03));
+		seen += stroke*to.y*(albedo*mix(1.,shape.a,.5)+.8*f0*min(gloss,30.));
 	}
 
 	hall_base = albedo;

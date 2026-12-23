@@ -519,6 +519,11 @@ func approach_clear(state: Dictionary = {}) -> bool:
 func flash_strength() -> float:
 	return _flash
 
+## For half a second after a stroke the eye finds everything indoors darker.
+func dazzled() -> float:
+	if _strike<0. or _reduced_flash: return 0.
+	return smoothstep(.20,.62,_strike)*(1.-smoothstep(.66,1.07,_strike))
+
 func thunder_origin() -> Vector3:
 	# The thunder mix is normalized for a 12–16 m spatial proxy. Retain
 	# the actual strike's bearing when the player turns during the delay.
