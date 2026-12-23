@@ -280,8 +280,8 @@ def corridor():
     d.add("wood", mitred([(0, 0), (.018, 0), (.014, .010), (0, .012)], [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]).move(0, 0, .014).shade(OAK))
     d.add("pane", box(x1-x0, y1-y0, .006, .0005).move(0, (y0+y1)/2, 0).shade((.05, .06, .06)))
     d.add("metal", *[sheet(lambda u, v: ((u-.5)*.001, v*(y1-y0), 0), 1, 1, back=False).move(x, y0, .0038).shade(STEEL) for x in np.arange(x0+.02, x1, .036)], *[sheet(lambda u, v: (u*(x1-x0), (v-.5)*.001, 0), 1, 1, back=False).move(x0, y, .0038).shade(STEEL) for y in np.arange(y0+.02, y1, .036)])
-    d.add("metal", box(w-.06, .24, .0015, .0005).move(0, .15, .0145).shade(BRASS), box(.055, .20, .003, .001).move(.385, 1.02, .0155).shade(BRASS), lathe([(0, .062), (.022, .058), (.028, .044), (.024, .028), (.010, .022), (.010, 0), (.019, 0), (.019, -.004), (0, -.004)], 22, axis="z").move(.385, 1.05, .018).shade(BRASS))
-    for y in (.22, 1.03, 1.86): d.add("metal", lathe([(0, -.05), (.007, -.05), (.007, .05), (0, .05)], 12).move(-w/2, y, .018).shade(BRASS))
+    d.add("metal", box(w-.06, .24, .0015, .0005).move(0, .15, .0145).shade(BRASS), box(.055, .20, .003, .001).move(.385, 1.02, .0155).shade(BRASS), lathe([(0, .062), (.022, .058), (.028, .044), (.024, .028), (.010, .022), (.010, 0), (.019, 0), (.019, -.004), (0, -.004)], 12, axis="z").move(.385, 1.05, .018).shade(BRASS))
+    for y in (.22, 1.03, 1.86): d.add("metal", lathe([(0, -.05), (.007, -.05), (.007, .05), (0, .05)], 6).move(-w/2, y, .018).shade(BRASS))
     d.add("wood", box(.18, .035, .012, .002).move(0, 1.98, .018).shade((.12, .13, .12)))
     b = Fixture("fountain")				# Porcelain, at the height of a child.
     bowl = lathe([(.03, -.17), (.09, -.15), (.155, -.06), (.175, .0), (.176, .014), (.166, .018), (.150, .002), (.120, -.055), (.04, -.085), (0, -.087)], 26, .004)
@@ -310,8 +310,8 @@ def phone():
     r = Fixture("receiver")			# Hangs by its cord from the edge of the counter. Origin where the cord goes over.
     r.add("plastic", tube(curve([(0, -.40, .004), (0, -.45, .022), (0, -.53, .026), (0, -.60, .004)], 6), .017, .012, 12, caps=True).shade(CREAM))
     for y, turn in ((-.395, 24), (-.605, -24)): r.add("plastic", lathe([(0, -.020), (.027, -.020), (.030, -.004), (.024, .012), (0, .014)], 22, axis="z").turn("x", turn).move(0, y, -.002).shade(CREAM))
-    k = np.linspace(0, 1, 420); a = k*2*pi*34
-    r.add("rubber", tube(np.column_stack([.006*np.cos(a), .0-.39*k**1.0+.0, .012+.006*np.sin(a)]), .0017, n=5).shade(CREAM))
+    k = np.linspace(0, 1, 240); a = k*2*pi*34
+    r.add("rubber", tube(np.column_stack([.006*np.cos(a), .0-.39*k**1.0+.0, .012+.006*np.sin(a)]), .0017, n=3).shade(CREAM))
     d = Fixture("drawing"); d.add("print", sheet(lambda u, v: ((u-.5)*.30, .0015+.010*np.maximum(0, u-.75)**2*16*.12, (.5-v)*.22), 10, 4, cell("drawing"), back=False))
     b = Fixture("drawing_back"); b.add("print", sheet(lambda u, v: ((u-.5)*.30, .0015+.010*np.maximum(0, .25-u)**2*16*.12, (.5-v)*.22), 10, 4, cell("back"), back=False))
     for name in ("notice", "bell", "menu"): Fixture(name).add("print", page(name, .216, .288, .004, 6, 6, False))

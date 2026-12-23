@@ -5,6 +5,7 @@
 
 yard_stuff, yard_lie, yard_light .png: see tools/town/air/README.md, "A ground of
 your own". name.png: the letters over the doors.
+truck.glb: game/storm/car_truck.glb with half of its triangles, on the same sheets.
 """
 import sys
 from pathlib import Path
@@ -63,6 +64,34 @@ def name():
     lit = np.clip(a-nd.shift(a, (2, 1.5), order=1), 0, 1); bronze = np.array([.155, .125, .080])+lit[..., None]*.20
     Image.fromarray((np.clip(stone*(1-a[..., None])+bronze*a[..., None], 0, 1)*255).astype("u1")).save(OUT/"name.png", optimize=True)
 
+def truck(goal=13500):
+    """The county truck for eyes that never come closer than an arm. Its seams are closed and it
+    is collapsed. Each new corner then looks for its place on the sheet on the old skin, on the
+    same patch of the sheet as the middle of its triangle."""
+    import json, struct, fast_simplification as fs, bake, things
+    from scipy import sparse, spatial
+    raw = (ROOT/"game/storm/car_truck.glb").read_bytes(); long = struct.unpack("<I", raw[12:16])[0]; tree = json.loads(raw[20:20+long]); blob = raw[28+long:]
+    kinds = {5121: ("u1", 255.), 5123: ("<u2", 65535.), 5125: ("<u4", 1.), 5126: ("<f4", 1.), 5120: ("i1", 127.), 5122: ("<i2", 32767.)}
+    def read(i):
+        a = tree["accessors"][i]; v = tree["bufferViews"][a["bufferView"]]; code, most = kinds[a["componentType"]]; wide = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[a["type"]]; row = np.dtype(code).itemsize*wide
+        step_ = v.get("byteStride", row); at = v.get("byteOffset", 0)+a.get("byteOffset", 0); q = np.lib.stride_tricks.as_strided(np.frombuffer(blob, "u1", step_*(a["count"]-1)+row, at), (a["count"], row), (step_, 1))
+        return np.ascontiguousarray(q).view(code).reshape(-1, wide)/(most if a.get("normalized") else 1.)
+    new = {}; r = np.random.default_rng(2)
+    for prim in tree["meshes"][0]["primitives"]:
+        label = tree["materials"][prim["material"]]["name"]; of = prim["attributes"]; p, n, uv, c = (read(of[k]) for k in ("POSITION", "NORMAL", "TEXCOORD_0", "COLOR_0")); t = read(prim["indices"]).astype(int).reshape(-1, 3)
+        e = np.r_[t[:, :2], t[:, 1:]]; _, patch_of = sparse.csgraph.connected_components(sparse.coo_matrix((np.ones(len(e)), e.T), (len(p), len(p))))
+        _, first, back = np.unique(p.round(4), axis=0, return_index=True, return_inverse=True); w = back.ravel()[t]; w = w[(w[:, 0] != w[:, 1]) & (w[:, 1] != w[:, 2]) & (w[:, 0] != w[:, 2])]
+        q, s = fs.simplify(p[first].astype("f4"), w.astype("i4"), target_count=min(len(w), goal if label == "Enamel" else 500), agg=3)
+        corner = q[s]; flat = np.cross(corner[:, 1]-corner[:, 0], corner[:, 2]-corner[:, 0]); size = np.linalg.norm(flat, axis=1); keep = size > 1e-9; corner, flat = corner[keep], flat[keep]/size[keep, None]
+        area = np.linalg.norm(np.cross(p[t[:, 1]]-p[t[:, 0]], p[t[:, 2]]-p[t[:, 0]]), axis=1); pick = r.choice(len(t), 260000, p=area/area.sum()); b = r.dirichlet((1, 1, 1), len(pick))
+        mix = lambda a: (a[t[pick]]*b[..., None]).sum(1)
+        P, N, U, C, K = mix(p), mix(n), mix(uv), mix(c), patch_of[t[pick, 0]]; near = spatial.cKDTree(P)
+        d, i = near.query(corner.mean(1), 24); cost = d+.05*(1-(N[i]*flat[:, None]).sum(2)); home = K[i[np.arange(len(i)), cost.argmin(1)]]
+        d, i = near.query(corner.reshape(-1, 3), 90); f = np.repeat(flat, 3, 0); cost = d+.05*(1-(N[i]*f[:, None]).sum(2))+1.*(K[i] != np.repeat(home, 3)[:, None]); at = i[np.arange(len(i)), cost.argmin(1)]
+        turn = (N[at]*f).sum(1) > .5; m = things.Mesh(corner.reshape(-1, 3), np.where(turn[:, None], N[at], f), np.arange(len(at)).reshape(-1, 3), 1., U[at])
+        new[label] = (m, C[at], np.zeros((len(at), 2)), np.zeros((len(at), 4))); print(label, len(t), "to", len(corner))
+    bake.store(OUT/"truck.glb", new)
+
 if __name__ == "__main__":
-    for make in (ground, name):
+    for make in (ground, name, truck):
         if len(sys.argv) < 2 or make.__name__ in sys.argv[1:]: make()
