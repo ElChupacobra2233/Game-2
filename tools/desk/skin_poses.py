@@ -169,6 +169,7 @@ WHEEL_TURN = np.array([[1., 0., 0.], [0., 0., -1.], [0., 1., 0.]])
 BEND = (.445, .74, -.74)
 AXLE = np.array([17.922014, -15.553484, -27.812192])
 ELBOW = (125., 48., 540.)	# From the middle of the wheel. LOW_ELBOW in radio_reach.gd.
+SEEN = np.array([408.8, 467.6, 8.])	# The operator's eye at the radio, from the hand on the wheel.
 WHEEL = WHEEL_TURN@about((0, 1, 0), BEND[0])@about((0, 0, 1), BEND[1])@about((1, 0, 0), BEND[2])
 
 
@@ -198,7 +199,8 @@ def about_radio(q, turn):
 
 def pinch():
 	"""The thumb over the tuning collar and two fingers under it, the hand on edge and to the right
-	of the wheel. The dial and its pointer stay in sight between them."""
+	of the wheel. The dial and its pointer stay in sight between them. The thumb bears down with its
+	end joint bent, or it is a straight rod from here, and turns its nail a little towards the eye."""
 	x = unit([-.179, -.660, -.729])
 	y = unit(np.array([.893, -.421, .162])-x*(np.array([.893, -.421, .162])@x))
 	f = Fit([x@WHEEL, y@WHEEL, np.cross(x, y)@WHEEL], [(9, 22, -4, 65, 13), (27, 23, 13, 45, 23), (45, 2, 0, 51, 32), (38, -15, 0, 56, 36)],
@@ -211,9 +213,9 @@ def pinch():
 		return np.minimum(np.minimum(np.maximum(r-24.43, z+2.35), np.maximum(r-19.4, z)), np.maximum(r-44.8, z+13.4))
 	f.solid = ring
 	f.firm = True
-	holds = ((0, .80), (1, .78), (4, .64))
-	turn = np.radians([-65., -113., 65.])
-	touch = np.stack([24.1*np.cos(turn), 24.1*np.sin(turn), [-2.6, -3.5, -4.6]], 1)
+	holds = ((0, .80), (1, .78), (4, .80))
+	turn, deep = np.radians([-65., -113., 56.]), np.array([24.1, 24.1, 23.2])
+	touch = np.stack([deep*np.cos(turn), deep*np.sin(turn), [-2.6, -3.5, -4.6]], 1)
 	for (i, share), at in zip(holds, touch): f.contact(pad(i, share), (at-AXLE)@WHEEL, 1.6)
 	for i, share in holds: f.contact(centre(i, share), np.zeros(3), 0.)
 	f.contact(CUFF, np.zeros(3), 0.)
@@ -229,8 +231,9 @@ def pinch():
 	along, wide, round_ = np.array(hoops).T
 
 	def face(pose, p):
-		out = [1.2*(1.-unit((p[3+k]-p[k])@WHEEL.T)@unit([touch[k, 0], touch[k, 1], 9.])) for k in range(3)]
+		out = [1.2*(1.-unit((p[3+k]-p[k])@WHEEL.T)@unit([touch[k, 0], touch[k, 1], 9.])) for k in range(2)]
 		g = pose.fingers
+		out += [12.*(unit(p[5]-p[2])@unit(SEEN-p[5])-.39), .4*(pose.thumb[4]-29.), .3*min(pose.thumb[3]+14., 0.)]
 		return np.r_[out, .10*np.minimum(g[:2, 4]-14., 0.), .15*np.maximum(np.abs(g[:, 1])-14., 0.), .1*np.maximum(np.abs(g[:, 2])-9., 0.)]
 
 	def room(pose, p):

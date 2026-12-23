@@ -218,7 +218,56 @@ def bones(p, pose):
 	return out
 
 
-def carried(rest_p, rest_n, pose, arm, part=None, bony=True):
+def pressing(p):
+	"""The thumb seen from its side while it bears down on an edge. The end of its
+	middle bone stands out at the joint, the bone behind it is slimmer than either
+	end, and the flesh of the two pads meets in the folds underneath."""
+	who, s, y, z = nearest(p)
+	m = np.flatnonzero((who == 4) & (s > 34.))
+	out = np.zeros((len(p), 3))
+	if not len(m): return out
+	d, s = DIGITS[4], s[m]
+	a = np.abs(np.arctan2(z[m], y[m]))	# 0 at the nail, pi at the pad.
+	bell = lambda x: np.exp(-x*x)
+	back, side, front = np.clip(np.cos(a), 0., 1.), np.sin(a), np.clip(-np.cos(a), 0., 1.)
+	rise = .42*bell((s-77.4)/6.4)*(bell((a-.70)/.50)+.62*bell(a/.36)+.62*bell((a-1.52)/.42))
+	rise -= bell((s-62.)/8.5)*(.60*back+.95*side+.35*front)
+	rise += .80*bell((s-91.)/5.6)*front+.60*bell((s-68.)/5.)*front
+	# The folds run together towards the axis of the joint.
+	near = ramp(1.25, 2.05, a)
+	fan = .42+.58*front
+	for at, deep, wide in ((0., 1.0, 1.9), (-5.2, .34, 1.7), (4.6, .28, 1.7)):
+		rise -= deep*near*bell((s-79.1-at*fan)/wide)
+	rise -= .9*ramp(1.5, 2.2, a)*bell((s-47.5)/2.6)
+	way = unit(y[m, None]*d.d+z[m, None]*d.b)
+	out[m] = (rise*SCALE*ramp(0., 3.5, np.hypot(y[m], z[m])))[:, None]*way
+	return out
+
+
+def lined(p, loose):
+	"""Its folds underneath deepen, those over the joint are not drawn quite flat."""
+	who, s, y, z = nearest(p)
+	a = np.abs(np.arctan2(z, y))
+	here = (who == 4)*np.exp(-((s-79.)/6.)**2)
+	return np.maximum(loose, here*(2.*ramp(1.05, 1.75, a)+.95*ramp(1.35, .95, a)))
+
+
+def flowing(p, n, start, faces, reach=5., keep=.12):
+	"""The ball of the thumb runs into the heel of the hand. Swung far over the
+	palm it would stand out over the heel like a thing plugged in, so the skin
+	takes the evenest way from one to the other and keeps a trace of the fold."""
+	x, y, z = start.T
+	w = ramp(4., 14., x)*ramp(56., 42., x)*ramp(-8., -15., y)*ramp(-47., -37., z)*ramp(6., -4., z)
+	l = stiffness(faces, len(p))
+	hold = 40.*(1.-w)**3+.0015
+	q = splu(((l.T@l)*reach**4+diags(hold)).tocsc())
+	even = np.column_stack([q.solve(hold*p[:, i]) for i in range(3)])
+	w = w[:, None]
+	p = p+(1.-keep)*np.minimum(1.6*w, 1.)*(even-p)
+	return p, unit(n+np.minimum(2.*w, 1.)*(normals(p, faces)-n))
+
+
+def carried(rest_p, rest_n, pose, arm, part=None, bony=True, form=None):
 	"""Points and normals after the pose, by the lean of two short steps on the skin."""
 	u, v = along_skin(rest_n)
 	h = .04
@@ -227,6 +276,7 @@ def carried(rest_p, rest_n, pose, arm, part=None, bony=True):
 		s = Skin(q)
 		if part is not None: s.part = part
 		if bony: s.p = s.p+bones(q, pose)/SCALE
+		if form is not None: s.p = s.p+form(q)/SCALE
 		return at_wrist(s.bend(pose), q, pose, arm)
 	p = shift(rest_p)
 	a, b = shift(rest_p+h*u)-p, shift(rest_p+h*v)-p
@@ -380,7 +430,9 @@ def make(name):
 	hold = holds.HOLDS[name]()
 	arm = holds.SLEEVE[name][1]
 	part = webbing(p0, f)
-	p, n, su, sv, u, v = carried(p0, n0, pose, arm, part)
+	form = pressing if name == "pinch" else None
+	p, n, su, sv, u, v = carried(p0, n0, pose, arm, part, form=form)
+	if name == "pinch": p, n = flowing(p, n, p0, f)
 	before, even = normals(p, f), p.copy()
 	hard = by_nails(p0) if hold.firm else np.zeros(len(p0))
 	if name == "pencil": p = eased(p, p0, f)
@@ -402,12 +454,13 @@ def make(name):
 	else:
 		print(name, "/", int(bad.sum()), "faces still lie against their normals")
 	plates = nails()
-	np_, nn, _, _, _, _ = carried(plates["p"], plates["n"], pose, arm)
+	np_, nn, _, _, _, _ = carried(plates["p"], plates["n"], pose, arm, form=form)
 	np_, nn = bedded(np_, nn, plates["digit"], p0, even, p)
 	# Skin taken lengthwise over a bent joint loses its folds, pressed skin gains.
 	way = lengthwise(p0)
 	stretch = np.sqrt((su*(u*way).sum(1))**2+(sv*(v*way).sum(1))**2)
 	loose = np.clip(1.-np.where(stretch > 1., 2.1, 1.05)*(stretch-1.), 0., 1.6)
+	if name == "pinch": loose = lined(p0, loose)
 	extra = held(name)
 	s, k = Skin(p0), Skin(plates["p"])
 	s.part = part
