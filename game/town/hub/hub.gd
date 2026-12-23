@@ -53,6 +53,8 @@ var _turning := 0.
 var _prints := false
 ## What the screen calls the things of the hub, id -> words.
 var _pads := {}
+var _sitter: Node3D
+const People := preload("res://town/people/people.gd")
 var _log: Node3D
 var _log_home: Transform3D
 const LOG_AWAY := Vector3(1.02,0.,-.085)
@@ -308,6 +310,24 @@ func sync(state: Dictionary) -> void:
 	waiting.sync(state)
 	ending.sync(state)
 	south.sync(state)
+
+## The last walk home: somebody sits in her chair, at the map, back to the west
+## window. Afterwards the chair stays as it was left.
+func sitter(on: bool) -> void:
+	if on==is_instance_valid(_sitter): return
+	if not on:
+		_sitter.free()
+		_sitter = null
+		return
+	var chair: Node3D = station.operator_chair
+	chair._loose = chair.HOME
+	chair._yaw = -PI/2.
+	chair._spin = 0.
+	chair._speed = Vector2.ZERO
+	chair._place(0.)
+	_sitter = People.cardigan(self,Vector3(chair.HOME.x,.475,chair.HOME.y),PI/2.,{"on":"desk","light":"air"})
+	for part: MeshInstance3D in _sitter.find_children("*","MeshInstance3D",true,false): part.layers = 1
+	for cloth in _sitter.materials: cloth.shader = preload("res://town/hub/cloth.gdshader")
 
 ## Where the voice of somebody next door comes from. INF when nobody of that name is in.
 func head(id: String) -> Vector3: return waiting.heads.get(id,Vector3.INF)
