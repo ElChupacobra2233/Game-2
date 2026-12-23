@@ -100,16 +100,23 @@ func run():
 		if g.host.goal()!=seen_goal:
 			seen_goal = g.host.goal()
 			note("GOAL    "+seen_goal)
-		var now := "%s %s %s %s" % [here,night.state.place,night.state.aboard,g.host.goal()]
+		# Somebody who plays has patience. Only half a minute without any change is a fault.
+		var now := "%s %s %s" % [night.state.hash(),g.host.goal(),night.ringing]
 		if now!=last: since = Time.get_ticks_msec()
 		last = now
-		if Time.get_ticks_msec()-since>(60000 if step and step[0]=="wait" else 15000):
+		if Time.get_ticks_msec()-since>30000:
 			stuck = 1
 			fail("nothing goes on at "+here)
 			break
 		if night.state.list==until: break
+		if here==":0" or night.state.list=="": await _ask_them()
 		if OS.get_environment("SAVES")!="" and here!=_saved: await save_and_load(here)
 		note("%s %s   at %s  %s" % [here,str(step).left(110),night.state.place if night.state.place else "station",g.clock_text()])
+		# She was cut off, by a load or because she hung up. They call again.
+		if night.state.get("cut","")!="":
+			if night.ringing!="": await use(night.ringing)
+			else: await secs(.3)
+			continue
 		await act(step)
 		await frames(6)
 	for part in _parts: note(part)
@@ -155,7 +162,7 @@ func keep():
 	var slot := "step%02d" % _kept.size()
 	if not g._save(slot): return
 	_kept.append({"slot":slot,"name":name_,"step":night._step() if night.state.list!="" else [],"goal":g.host.goal(),"at":g.town.where})
-	FileAccess.open("user://steps.json",FileAccess.WRITE).store_string(JSON.stringify(_kept,"\t"))
+	FileAccess.open("user://steps.json",FileAccess.WRITE).store_string(JSON.stringify(_kept,"\t",false))
 
 ## SAVES=1: everything has to be the same after a load, at every step.
 var _saved := ""
@@ -185,6 +192,20 @@ func event_of(step: Array) -> String:
 		"ring": return "ring:"+step[2]
 		"offer": return "offer:"+",".join(step[1].keys())
 	return "%s:%s" % [step[0],step[1] if step.size()>1 else ""]
+## Whoever has been brought home says one sentence next door, when she asks.
+var _asked := {}
+func _ask_them():
+	if g.town.away() or night.state.get("finale","")!="" or night.busy(): return
+	for who: String in night.state.guests:
+		if _asked.has(who): continue
+		_asked[who] = true
+		if g.player.seated:
+			g.player.get_up()
+			await secs(1.3)
+		await use(who)
+		if not night.has("room_"+who): fail("%s is asked next door and says nothing" % who)
+		elif not g.hud.caption_bg.visible: fail("nobody can read what %s says" % who)
+		await quiet()
 func act(step: Array):
 	if night.offered:
 		await key(KEY_1)
@@ -222,7 +243,7 @@ func turn_away():
 func answer(line: String):
 	# There is a breath between two calls.
 	var from := Time.get_ticks_msec()
-	while night.ringing!=line and Time.get_ticks_msec()-from<8000: await process_frame
+	while night.ringing!=line and Time.get_ticks_msec()-from<20000: await process_frame
 	if g.town.away() and line in ["red","beige"]: await use(home_way())
 	else: await use(line)
 func home_way() -> String:
@@ -316,8 +337,10 @@ func town():
 		await use("door")
 		await secs(1.4)
 	elif night.state.queue:
-		if g.player.seated: g.player.get_up()
-		await secs(1.2)
-		g.player.take_seat()
-		await secs(.6)
+		if g.player.seated:
+			g.player.get_up()
+			await secs(1.2)
+		if g.host._keys().front()!="seat": fail("'%s', and no key for it stands there" % g.host.goal())
+		await use("chair")
+		await secs(2.2)
 	else: await secs(1.)

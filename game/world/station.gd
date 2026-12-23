@@ -36,6 +36,7 @@ var replacement := preload("res://world/relief.gd").new()
 var fittings := preload("res://world/room_set.gd").new()
 ## world/line_room.gd. Nothing of it is loaded before the first extended shift.
 var service: Node3D
+var _wing_tubes := 1.
 var _sealed: Node3D
 var _partition: StaticBody3D
 var _campaign := false
@@ -177,6 +178,7 @@ func sync(state: Dictionary) -> void:
 	if not is_node_ready() and _clock_hands.is_empty():
 		return
 	_sync_wing(state)
+	_wing_tubes = state.get("wing_tubes",1.)	# They stay off next door while somebody sleeps there.
 	var secs: float = NIGHT_START + float(state.get("time",0))
 	_clock_hands[0].rotation.z = -TAU * fposmod(secs,43200.) / 43200.
 	_clock_hands[1].rotation.z = -TAU * fposmod(secs,3600.) / 3600.
@@ -293,7 +295,7 @@ func _illumination(fraction: float) -> void:
 	var on := _line and _work
 	var level := fraction if on else .0
 	var wing := _campaign and is_instance_valid(service)
-	if wing: service.light(level,_line)
+	if wing: service.light(level*_wing_tubes,_line)
 	_hall.drive(threshold.storm,threshold.contact,_task_lamp,level,service.spill() if wing else 0.,threshold.dazzled)
 	if wing: service.beside(_hall.sources)
 	Room.tubes(level,_line)

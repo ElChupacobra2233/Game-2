@@ -21,6 +21,7 @@ import soundfile as sf
 from scipy import signal
 
 import dsp as d
+import equipment
 import field
 import town
 import wire
@@ -702,6 +703,71 @@ def bridge_crash():
     t = d.ticks(5.6)  # The river takes it.
     d.add(x, d.noise(t, 70, 700, 1)*d.shape(t, [0., .5, 1.6, 5.6], [0., 1., .5, 0.])*d.contour(t, 5., .5, 1.), 1.7, .34)
     return over_water(x, 38, 760, 3.4, .6)
+
+
+def outdoor_bell():
+    """Two gongs as wide as a hand in an aluminium box with a glass door, for two seconds.
+    A smaller bell would not be heard through a door."""
+    t = d.ticks(2.9)
+    x = d.zero(2.9)
+    cup, knock = d.ticks(1.05), d.ticks(.092)
+    for n in range(40):
+        high = n % 2
+        at = .012 + n*.0497 + d.random(-.0009, .0009)
+        level = (.72 + .28*min(1., n/4))*d.random(.86, 1.)
+        d.add(x, equipment._cup(cup, [742, 934][high], .125 if n < 38 else .19, high), at, level)
+        d.add(x, equipment._striker(knock, high), at - .0006, .42*level)
+    # The box answers, and the wall of the station four metres behind it.
+    x = d.norm(x) + .19*d.norm(d.band(x, 170, 420)) + .16*d.norm(d.band(x, 1500, 5200))
+    return d.wet(d.wet(x, .0052, .22), .0247, .16)*d.ramp(t, .0008, .2)
+
+
+@sound("booth_ring", "the telephone in the lot: two gongs as wide as a hand in a box of glass and aluminium, two seconds", None, -8., name_of_old="town common booth_ring")
+def booth_ring():
+    return d.band(outdoor_bell(), 150, 8200)
+
+
+@sound("booth_ring_door", "the same bell at the same moment, through the south door and down the hall", None, -8., name_of_old="town common booth_ring")
+def booth_ring_door():
+    # Wood and wired glass keep the edge out, and the corridor holds what is left.
+    return hall(d.band(d.band(outdoor_bell(), 170, 1150, 2), 0, 1900, 2), 1.25, .30, 950., .014)
+
+
+TIN = [98, 145, 180, 271, 482, 771, 1064]  # The downspout, as field.py has it.
+
+
+@sound("pipe_clip", "the same downspout is pushed back along the brick, and the spring of its clip closes", None, -7.)
+def pipe_clip():
+    x = d.zero(1.9)
+    slide(x, .02, .36, .30, 220, 2400, 34., 271.)
+    struck(x, .16, .16, TIN[2:6], .05, 200, 1900, 70.)
+    # It is held now, so it rings short. The spring gives way, and then it has it.
+    struck(x, .392, .46, TIN, .055, 180, 1800, 60.)
+    struck(x, .421, .95, TIN, .070, 180, 2200, 60., .25)
+    struck(x, .423, .40, [1840, 2710, 4130], .014, 1300, 6400, 200.)
+    # The water in it has to find a new way down.
+    t = d.ticks(1.3)
+    d.add(x, running(t, 260, 1300, 34.)*d.shape(t, [0., .06, .35, 1.3], [0., 1., .5, 0.]), .47, .055)
+    return d.wet(x, .038, .12)
+
+
+@sound("palm_glass", "a wet palm lands on wired glass, stays, and slips a little", None, -10.)
+def palm_glass():
+    x = d.zero(2.1)
+    # A pane as big as a tray, in putty all round: one short low note.
+    struck(x, .012, .62, [121, 207, 293], .042, 120, 900, 80.)
+    for n, at in enumerate([.010, .031, .043, .052, .067]):  # The palm, then the fingers.
+        t = d.ticks(.22)
+        skin = d.noise(t, 420, 2900)*np.exp(-t*95) + .40*d.noise(t, 1500, 6000)*np.exp(-t*42)
+        d.add(x, skin*d.ramp(t, .0015, .05), at, .34 if n == 0 else d.random(.06, .12))
+    # It holds. Then the water lets it go, by jerks.
+    t = d.ticks(.94)
+    jerks = d.contour(t, 13., 0., 1.)**2.2
+    pitch = d.shape(t, [0., .3, .94], [640., 560., 410.])*d.contour(t, 21., .96, 1.05)
+    squeak = d.wave(t, pitch) + .45*d.wave(t, 2*pitch) + .22*d.wave(t, 3*pitch)
+    film = d.noise(t, 900, 5200)*d.contour(t, 30., .3, 1.)
+    d.add(x, (.16*squeak*jerks + .07*film*(.4 + jerks))*d.shape(t, [0., .07, .5, .8, .94], [0., 1., .7, .5, 0.]), .74)
+    return d.wet(x, .0071, .13)
 
 
 @sound("radio_key", "her thumb on the key of the radio: a rubber cap, a contact, the carrier opens for a moment", None, -8.)
