@@ -96,7 +96,8 @@ func enable(value: bool) -> void:
 		panel.leave()
 
 func sync(state: Dictionary) -> void:
-	lean(AJAR if state.get("director_memory",{}).has("ajar") else 0.)
+	# In the new night the host says how far, see town/host.gd.
+	lean(state.get("wing_lean",AJAR if state.get("director_memory",{}).has("ajar") else 0.))
 	panel.sync(state.get("patch",[0,0,0,0,0,0]))
 	panel.tower_check(state.get("context",{}).get("lamp",{}),state.get("reduced_flashes",false))
 

@@ -10,34 +10,41 @@ extends "res://town/story.gd"
 ##   say    scene                                  spoken, then on
 ##   ring   set, scene, goal                       rings until it is lifted, then the scene
 ##   ask    scene, event, goal, hints, replies     spoken, then waits until the player has done it
-##   offer  answers, replies, last                 answers on the screen and what comes back
+##   offer  answers, replies, last, goal           answers on the screen and what comes back
 ##   clack  minutes                                the clocks jump
 ##   until  minute of the night                    the clocks jump until then
 ##   set    key, value     flag  name     note  text     cross  text
+##   pad    text                                   stands on the pad, and nobody has heard a pencil
 ##   drop                                          the other end hangs up
 ##   queue  names of lists                         what the next sitting down brings
 ##   mark                                          a retry point
 ##   call   method                                 anything else, see below
 ##   skip   key, how many                          leaves out so many steps when the key is set
-##   wait   5, 10 or 20 seconds                    nobody says a word
+##   wait   3, 5, 10 or 20 seconds                 nobody says a word
 ##   go     name of a list, "" is the open town
 ## An event may name several, "pin:School|there:ride". What a reply does not know
 ## goes to its "*".
 
 ## Where the pin has to go for each place, what the screen says at the map and on
-## the road, and what he says when she cannot find it.
+## the road, what she writes on the pad, and what he says when she cannot find it.
 const PLACES := {
 	"school":{"area":"School","who":["owen"],"pin":"Put a pin where Owen is.","to":"to Bellwether Elementary for Owen","waits":"Owen",
+		"note":"Owen Marr, 7. Past the fish, under the sun. The water hums.",
 		"pins":["owen_pin_1","owen_pin_2","owen_pin_3"]},
 	"house":{"area":"Bench","who":["alice"],"pin":"Put a pin for Alice Dunn.","to":"to West Bench for Alice","waits":"Alice Dunn",
+		"note":"Alice Dunn, 81. Last house on West Bench. Somebody on her stairs.",
 		"pins":["alice_pin_1","alice_pin_2","alice_pin_3"]},
 	"motel":{"area":"Pine|Fire2","who":["ora","sol"],"pin":"Put a pin for Ora Bell.","to":"to Fire 2 for Ora","waits":"Ora Bell",
+		"note":"Ora and Amos Bell. Pine Rest, room 6. Oxygen, a full one. Medics' shed in the yard.",
 		"pins":["ora_pin_1","ora_pin_2","ora_pin_3"]},
 	"cells":{"area":"Sheriff","who":["dell"],"pin":"Put a pin for Dell Haskins.","to":"to the sheriff's office for Dell","waits":"Dell Haskins",
+		"note":"Dell Haskins, cell two. Water on the steps.",
 		"pins":["dell_pin_1","dell_pin_2","dell_pin_3"]},
 	"kit":{"area":"Kit","who":["lyle"],"pin":"Put a pin where Kit lives.","to":"to Kit's lane for the key","waits":"","each":"Kit's house",
+		"note":"Kit's kitchen. Third pot. The key is in the cup.",
 		"pins":["kit_pin_1","kit_pin_2","kit_pin_2"]},
 	"exchange":{"area":"Exchange","who":[],"pin":"Put a pin on the old exchange.","to":"to the old exchange","waits":"",
+		"note":"The old exchange. Six lines. Clear them in order.",
 		"pins":["exchange_pin_1","exchange_pin_2","exchange_pin_2"]},
 }
 
@@ -65,29 +72,30 @@ func _steps(list: String) -> Array:
 			["ring","beige","intro_first","Answer the phone."],
 			["offer",{"yes":"Yes. My first.","before":"I've done this before.","nothing":"Say nothing."},
 				{"yes":"intro_first_a","before":"intro_first_b","nothing":"intro_first_c"}],
-			["ask","intro_speaker","use:speaker","Press SPEAKER on the phone.",["intro_speaker_1","intro_speaker_2","intro_speaker_2"]],
+			["ask","intro_speaker","use:speaker","Press SPEAKER on the beige phone.",["intro_speaker_1","intro_speaker_2","intro_speaker_2"]],
 			["set","speaker",true],
-			["ask","intro_room","look:map|use:map","Look at the wall to your right."],
-			["say","intro_map"],
-			["ask","intro_sheet","use:sheet","Date the sheet under the lamp."],
+			["say","intro_room"],
+			["ask","intro_sheet","use:sheet","Write the date on the sheet under the lamp."],
 			["set","sheet_date",true],
 			["say","intro_lines"],
 			["until",3],
-			["ask","intro_clock","look:clock|use:clock","Look at the clock."],
+			["say","intro_clock"],
 			["mark"],
 			["ring","red","bus_river","Pick up the red phone.","intro_red"],
 			["flag","bus_heard"],
 			["note","Bus 7. Rail bell. Fire siren, twice. Apple bins."],
 			["say","intro_notyet"],
 			["drop"],
-			["ask","intro_bridge","pin:Cider","Find the bridge on the map: rail bell, fire siren, apples.",
+			["ask","intro_wall","look:map|use:map","Look at the wall to your right."],
+			["say","intro_map"],
+			["ask","intro_bridge","pin:Cider","Put a pin in his bridge. What was behind him?",
 				["intro_bridge_1","intro_bridge_2","intro_bridge_3"],
 				{"pin:Quarry":"intro_quarry","pin:*":"intro_nowhere"}],
 			["clack",1],
-			["ask","intro_cider","dial:2174","Call Bus 7. The number is in the green book.",["intro_cal_1","intro_cal_2","intro_cal_3"]],
+			["ask","intro_cider","dial:2174","Call Bus 7 on the beige phone. The number is in the green book.",["intro_cal_1","intro_cal_2","intro_cal_3"]],
 			["say","bus_present"],
 			["offer",{"which":"Which way are you going?","ridge":"Cider Bridge is going out. Take the Ridge.","quarry":"Take Quarry Bridge."},
-				{"which":"bus_clue","quarry":"bus_wrong","ridge":"bus_warn"},"ridge"],
+				{"which":"bus_clue","quarry":"bus_wrong","ridge":"bus_warn"},"ridge","Warn him."],
 			["drop"],
 			["cross","Bus 7. Rail bell. Fire siren, twice. Apple bins."],
 			["ask","intro_job","look:window|use:window|still:20","Look out of the window."],
@@ -95,45 +103,53 @@ func _steps(list: String) -> Array:
 			["flag","bus_saved"],
 			["say","bus_seen"],
 			["say","intro_nobody"],
+			["say","intro_rest"],
 			["mark"],
-			["ask","intro_stand","use:flashlight","Take the flashlight by the hall.",["intro_stand_1","intro_stand_2","intro_stand_2"]],
+			["ask","intro_stand","use:flashlight","Get up. Take the flashlight off the hook by the hall.",["intro_stand_1","intro_stand_2","intro_stand_2"]],
 			["set","torch",true],
-			["ask","intro_light","did:torch","Turn on the light."],
+			["ask","intro_light","did:torch","Turn on your flashlight."],
 			["say","intro_there"],
-			["ask","intro_radio","use:handset","Take the radio beside it."],
+			["ask","intro_radio","use:handset","Take the hand radio off the wall beside the hook."],
 			["set","radio",true],
+			# The open line. sound.gd looks for the wait that follows this call, and lets the
+			# pipe knock behind him there.
 			["ask","","help","Call him on the radio."],
+			["wait",3],
 			["say","intro_loud"],
 			["call","_again"],
 			["set","way","station>yard"],
 			["set","box","ringing"],
-			["ask","intro_hall","there:yard","Go down the hall and open the door.",["intro_hall_1","intro_hall_2","intro_hall_3"],
+			["wait",3],
+			["say","yard_ring"],
+			["ask","intro_hall","there:yard","Go down the hall, turn the bolt and open the door.",["intro_hall_1","intro_hall_2","intro_hall_3"],
 				{"look:coat":"intro_coat","use:coat":"intro_coat"}],
 			["mark"],
-			["ask","yard_ring","place:box_lift","Answer the call box.",["yard_ring_1","yard_ring_2","yard_ring_3"],{"place:pipe":"yard_pipe"}],
+			["ask","","place:box_lift","Follow the ringing to the phone booth and pick it up.",["yard_ring_1","yard_ring_2","yard_ring_3"],{"place:pipe":"yard_pipe"}],
 			["set","box","lifted"],
-			["ask","yard_lift","place:window_seen","Turn around. Look at your window."],
-			["ask","yard_seen","place:truck_key","Try the coin return.",[],{"place:pipe":"yard_pipe"}],
+			["ask","yard_lift","place:window_seen","Turn around. Look at your window.",[],{"place:pipe":"yard_pipe"}],
+			["ask","yard_seen","place:truck_key","Take the truck key out of the coin return.",[],{"place:pipe":"yard_pipe"}],
 			["set","truck_key",true],
 			["set","box",""],
 			["skip","pipe_fixed",2],
-			["ask","yard_ask","place:pipe","Push the pipe back into its clip.",["yard_ask_1","yard_ask_1","yard_ask_1"]],
+			["ask","yard_ask","place:pipe","Push the loose pipe by the steps back into its clip.",["yard_ask_1","yard_ask_1","yard_ask_1"]],
 			["say","yard_pipe"],
 			["wait",5],
 			["say","yard_keys"],
 			["until",17],
-			["ring","beige","cal_ten","Go in and answer the phone.","",["yard_keys_1","yard_keys_2","yard_keys_3"]],
+			["ring","beige","cal_ten","Answer the phone.","",["yard_keys_1","yard_keys_2","yard_keys_3"]],
 			["offer",{"go":"I'll find him.","wait":"Stay where you are."},{"go":"cal_ten_a","wait":"cal_ten_a"}],
 			["drop"],
 			["go","school"],
 		]
 		"school": return [
+			["wait",5],
 			["ring","red","owen_red","Pick up the red phone."],
 			["drop"],
 			["flag","school_called"],
-			["note","Owen Marr, 7. Past the fish, under the sun. The water hums."],
+			["note",PLACES.school.note],
 			["say","owen_go"],
-			["ask","","pin:School|there:ride",PLACES.school.pin,PLACES.school.pins,{"pin:*":"pin_wrong"}],
+			["offer",{"told":"Who told him to wait there?","way":"I'm on my way."},{"told":"owen_told","way":"owen_way"}],
+			["ask","owen_pin","pin:School|there:ride",PLACES.school.pin,PLACES.school.pins,{"pin:*":"pin_wrong"}],
 			["flag","school_pinned"],
 			["clack",1],
 			["say","owen_drive"],
@@ -145,7 +161,7 @@ func _steps(list: String) -> Array:
 			["ring","red","alice_red","Pick up the red phone."],
 			["drop"],
 			["flag","house_called"],
-			["note","Alice Dunn, 81. Last house on West Bench. Somebody on her stairs."],
+			["note",PLACES.house.note],
 			["say","alice_go"],
 			["go","motel"],
 		]
@@ -155,7 +171,7 @@ func _steps(list: String) -> Array:
 			["ring","red","ora_red","Pick up the red phone."],
 			["drop"],
 			["flag","motel_called"],
-			["note","Ora and Amos Bell. Pine Rest, room 6. Oxygen, a full one. Medics' shed in the yard."],
+			["note",PLACES.motel.note],
 			["say","ora_go"],
 			["say","two_waiting"],
 			["mark"],
@@ -180,7 +196,7 @@ func _steps(list: String) -> Array:
 			["ring","red","dell_red","Pick up the red phone."],
 			["drop"],
 			["flag","cells_called"],
-			["note","Dell Haskins, cell two. Water on the steps."],
+			["note",PLACES.cells.note],
 			["say","dell_go"],
 			["go","kit"],
 		]
@@ -192,7 +208,7 @@ func _steps(list: String) -> Array:
 			["ring","red","you_red","Pick up the red phone."],
 			["drop"],
 			["flag","kit_called"],
-			["note","Kit's kitchen. Third pot. The key is in the cup."],
+			["note",PLACES.kit.note],
 			["say","you_go"],
 			["mark"],
 			["go",""],
@@ -202,7 +218,7 @@ func _steps(list: String) -> Array:
 			["ring","red","all_red","Pick up the red phone."],
 			["drop"],
 			["flag","exchange_called"],
-			["note","The old exchange. Six lines. Clear them in order."],
+			["note",PLACES.exchange.note],
 			["say","exchange_go"],
 			["mark"],
 			["go",""],
@@ -214,6 +230,7 @@ func _steps(list: String) -> Array:
 			["ask","","there:yard","Follow the poles home."],
 			["set","finale","outside"],
 			["ask","","place:south_door","Go in."],
+			["set","print",true],
 			["ask","glass_dell","say:wire|say:drunk|say:deputy","",[],{},{"wire":"Copper wire.","drunk":"Drunk and disorderly.","deputy":"I can't remember."}],
 			["call","_password"],
 			["set","barred",false],
@@ -246,13 +263,17 @@ func _steps(list: String) -> Array:
 			["call","_run_clock"],
 			["say","shut_vega"],
 			["set","finale","kit"],
+			["call","_comes_up"],
 			["ask","","use:door|use:bolt",""],
+			["call","_draw_the_bolt"],
+			["wait",3],
 			["say","shut_kit"],
 			["call","_end_shut"],
 		]
 		"open": return [
 			["set","way",""],
 			["set","finale","open"],
+			["set","handed",true],
 			["ask","","use:sheet|look:sheet|still:40","",[],{}],
 			["ring","beige","open_new",""],
 			["offer",{"came":"Somebody came for him."},{"came":"open_you"}],
@@ -265,10 +286,10 @@ func _steps(list: String) -> Array:
 			["set","box","ringing"],
 			["ask","","place:box_lift",""],
 			["say","out_ring"],
-			["offer",{"hello":"Hello.","leave":"Get out of there.","who":"Who is this?"},{"hello":"out_you","leave":"out_you","who":"out_you"}],
+			["offer",{"hello":"Hello.","leave":"Get out of there.","who":"Who is this?"},{"hello":"out_you","leave":"out_you","who":"out_you"},"","Answer."],
 			["say","out_you_2"],
 			["say","out_door"],
-			["offer",{"shut":"Leave it shut.","open":"Open it. That's what we're for."},{"shut":"out_door_a","open":"out_door_b"}],
+			["offer",{"shut":"Leave it shut.","open":"Open it. That's what we're for."},{"shut":"out_door_a","open":"out_door_b"},"","Answer."],
 			["call","_last_word"],
 			["set","finale","black"],
 			["say","out_kit"],
@@ -303,6 +324,7 @@ func _home() -> Array:
 		4: steps.append(["queue",["kit_first"]])
 		6:
 			steps.append(["say","sheet_full"])
+			steps.append(["pad","Clear the six."])
 			steps.append(["queue",["exchange"]])
 	if "dell" in come:
 		steps.append(["set","cable",true])
@@ -317,14 +339,13 @@ func _home() -> Array:
 func opening() -> void:
 	state.merge({"list":"","step":0,"spoken":false,"early":"","queue":[],"way":"","box":"","speaker":false,
 		"torch":false,"radio":false,"truck_key":false,"speaker_gone":false,"cable":false,"barred":false,
-		"finale":"","sheet":[],"sheet_date":false,"handed":false,"aboard":[],"guests":[],"before":0,"come":[],"answer":"","knock":0,"cut":"","tape":-1})
+		"pipe_fixed":false,"print":false,"finale":"","sheet":[],"sheet_date":false,"handed":false,"aboard":[],"guests":[],"before":0,"come":[],"answer":"","knock":0,"cut":"","tape":-1})
 	start("handover")
 
 func start(list: String) -> void:
 	# While somebody wants something of her the bolt stays shut. The lists that lead out open it themselves.
 	if list not in ["handover","school","door","opened","shut","open","out"]: state.way = ""
 	if list=="home":
-		if "ora" in state.aboard and "sol" not in state.aboard and "sol" not in state.guests: state.aboard.append("sol")
 		state.before = state.sheet.size()
 		state.come = state.aboard.duplicate()
 		state.aboard = []
@@ -388,6 +409,9 @@ func _begin() -> void:
 			_next()
 		"cross":
 			cross(step[1])
+			_next()
+		"pad":
+			state.pad.append({"text":step[1],"at":"","done":false})
 			_next()
 		"drop":
 			hang_up()
@@ -465,6 +489,8 @@ func _cut_off() -> void:
 		ring(line,"again")
 
 func on(event: String) -> void:
+	# He asks for it later on. It can be done before.
+	if event=="place:pipe": state.pipe_fixed = true
 	if event=="begin":
 		state.cut = ""
 		_begin()
@@ -511,6 +537,7 @@ func on(event: String) -> void:
 					_next()
 			elif event.begins_with("dial:"): _number(event.trim_prefix("dial:"))
 			elif step.size()>5: _reply(step[5],event)
+			elif state.finale=="kit" and event=="still:20": _knocks()
 		"offer":
 			if event.begins_with("say:"):
 				var answer := event.trim_prefix("say:")
@@ -519,12 +546,26 @@ func on(event: String) -> void:
 				offer({})
 				say(step[2][answer])
 			elif event.begins_with("heard:") and event.trim_prefix("heard:")==step[2].get(state.get("answer",""),"?"):
-				if step.size()>3 and state.answer!=step[3]:
+				if step.size()>3 and step[3]!="" and state.answer!=step[3]:
 					var rest: Dictionary = step[1].duplicate()
 					rest.erase(state.answer)
 					offer(rest)
 				else: _next()
+			elif state.answer=="" and _ahead(event):
+				offer({})
+				_next()
+				on(event)
 		"call": _during(step[1],event)
+
+## She pins, dials or goes out while he still waits for an answer. That is one. The
+## answers stay where she was asked: whoever has gone does not see them any more.
+func _ahead(event: String) -> bool:
+	var what := event.get_slice(":",0)
+	if what=="there": return works.offer!={} and works.offer.place!=state.place
+	if what not in ["pin","dial"]: return false
+	var steps := _steps(state.list)
+	var after: Array = steps[state.step+1] if state.step+1<steps.size() else []
+	return not after.is_empty() and after[0]=="ask" and _is(event,after[2])
 
 func _reply(replies: Dictionary, event: String) -> void:
 	for each in replies:
@@ -543,7 +584,10 @@ func _not_yet() -> String:
 ## here and there the line is dead.
 func _number(number: String) -> void:
 	match number:
-		"6211": say("line_dead" if has("motel_called") else "motel")
+		"6211":
+			# Nobody can answer her yet. She has said what there is to say and hangs up.
+			say("line_dead" if has("motel_called") else "motel_early")
+			if not has("motel_called"): hang_up()
 		"2174": say("bus_confirm" if has("bus_saved") else "bus_present")
 		"0009": say("dial_0009" if state.speaker_gone else "line_dead")
 		"3103","5036","6550","4419","4170","4820","0037","1406","0188": say("line_dead")
@@ -565,7 +609,23 @@ func _way() -> String:
 
 func _open_town() -> void:
 	state.way = _way()
-	if state.place=="" and state.aboard: start("home")
+	if state.place=="": _come_home()
+
+## Whoever has been fetched somewhere is here now, also when the place or the road has
+## forgotten to say so. Without six names the night has no end.
+func _come_home() -> void:
+	for place in PLACES:
+		if has(place+"_done"):
+			for who in PLACES[place].who: board(who)
+	if state.aboard: start("home")
+
+## Ways that are there and lead nowhere now: the truck stands under water at the
+## exchange, and nobody walks home before the six lines are clear.
+func refuses(way: String) -> bool:
+	match way.get_slice(":",0):
+		"exchange>ride": return has("truck_lost")
+		"exchange>poles": return not has("exchange_done")
+	return false
 
 func _next_call() -> void: start(state.queue.pop_front())
 
@@ -574,14 +634,16 @@ func _free(event: String) -> void:
 		_number(event.trim_prefix("dial:"))
 		return
 	match event:
-		"home":
-			if state.aboard: start("home")
+		"home": _come_home()
 		"did:sit","use:chair":
 			if state.queue and state.place=="": _next_call()
 		"still:10":
 			# She never got up. Then this counts as sitting down.
 			if state.queue and state.place=="" and state.get("seated",false): _next_call()
-		"there:poles": start("door")
+		"there:exchange":
+			if has("exchange_called"): flag("truck_lost")
+		"there:poles":
+			if has("exchange_done"): start("door")
 	if event.begins_with("there:"):
 		var place := event.trim_prefix("there:")
 		if place in _open_calls() and not has(place+"_there"):
@@ -655,23 +717,52 @@ func pad() -> Dictionary:
 # What the player reads and asks. ----------------------------------------------
 
 func goal() -> String:
-	if state.cut!="": return "Pick up the red phone." if state.cut=="red" else "Answer the phone."
+	if state.cut!="": return _indoors("Pick up the red phone." if state.cut=="red" else "Answer the phone.")
 	if state.list=="": return _free_goal()
 	var step := _step()
 	if step.is_empty(): return ""
 	match step[0]:
-		"ring": return "Listen." if state.spoken else step[3]
+		"ring": return "Listen." if state.spoken else _indoors(step[3])
 		"ask":
+			if _back_out(): return "Go down the hall and out into the yard again."
 			# The map hangs indoors. Whoever is out already may just as well drive.
 			if state.list=="school" and state.place!="": return "Go out to the truck."
-			return "Answer." if step.size()>6 else step[3]
-		"offer": return "Answer."
+			if step.size()>6: return "Answer him."
+			if step[2]=="pin:Cider" and has("bus_told"): return "Put a pin in his bridge: rail bell, fire siren, apples."
+			return step[3]
+		"offer": return step[4] if step.size()>4 else "Answer him."
 	return ""
+
+## Both phones stand in the station, and it can be that she does not.
+func _indoors(words: String) -> String:
+	return words if state.place=="" or words=="" else "Go in and "+words[0].to_lower()+words.substr(1)
+
+## What he asks for in the introduction is out in the yard, and she has gone in again.
+func _back_out() -> bool:
+	return state.list=="handover" and state.place=="" and waits_for().begins_with("place:")
+
+## The three sounds behind Bus 7 are hers to find. Whoever has asked him, played the
+## call again or sat over it for a while reads them in the goal as well.
+func _hint(asked: bool) -> bool: return _told(super(asked))
+func replay() -> bool: return _told(super())
+
+func _told(done: bool) -> bool:
+	var step := _step()
+	if done and step.size()>3 and step[0]=="ask" and step[2]=="pin:Cider" and not has("bus_told"):
+		flag("bus_told")
+		works.goal = _this_goal()
+	return done
+
+## The event the story waits for now, "did:torch" or "pin:School|there:ride". "" while
+## he speaks, a phone rings or a question is open.
+func waits_for() -> String:
+	var step := _step()
+	return step[2] if step.size()>2 and step[0]=="ask" else ""
 
 ## The keys that stand small under the goal line: "help" (ask him), "replay" (the red
 ## call again). Later in the night she knows them.
 func keys() -> Array:
-	if state.speaker_gone or goal()=="": return []
+	if state.speaker_gone or goal()=="" or offered: return []
 	if state.list=="handover":
 		if has("bus_saved"): return ["help"] if state.radio else []
 		return ["replay","help"] if state.box=="" and state.list=="handover" and _heard_red() else []
@@ -696,6 +787,7 @@ func hints() -> Array:
 	var step := _step()
 	if step.is_empty(): return []
 	if state.list=="school" and step[0]=="ask" and state.place!="": return ["desk_truck_1","desk_truck_1","desk_truck_1"]
+	if _back_out(): return ["intro_hall_1","intro_hall_2","intro_hall_3"]
 	if step[0]=="ask" and step.size()>4 and step[4]: return step[4]
 	if step[0]=="ring": return step[5] if step.size()>5 else _at_the_phone(step[1])
 	if step[0]=="ask" and step[2].begins_with("use:sheet") and state.list=="home": return ["desk_sheet_1","desk_sheet_1","desk_sheet_1"]
@@ -722,7 +814,9 @@ func _write() -> void:
 	for who in state.come:
 		enter(who,PEOPLE[who].name,PEOPLE[who].from)
 		for place in PLACES:
-			if who in PLACES[place].who: flag(place+"_home")
+			if who not in PLACES[place].who or has(place+"_home"): continue
+			flag(place+"_home")
+			cross(PLACES[place].note)
 	_next()
 
 func _helped() -> void: say("desk_owen_a" if state.answer=="voice" else "desk_owen_b")
@@ -752,6 +846,18 @@ func _in_the_wall() -> void: state.knock = 0
 ## clock ticks like any other.
 func _run_clock() -> void:
 	run_clock(true)
+
+## Somebody is at the door in the morning, as soon as she has left the cord or has stood
+## there for a while. He knocks again every twenty seconds.
+func _comes_up() -> void: state.knock = 0
+
+func _knocks() -> void:
+	state.knock += 1
+	effect.emit("knock")
+
+func _draw_the_bolt() -> void:
+	effect.emit("bolt")
+	_next()
 
 func _end_shut() -> void: finish("shut")
 
@@ -783,6 +889,10 @@ func _during(what: String, event: String) -> void:
 				_begin()
 		"_run_clock":
 			if event=="clock:dawn" or event=="still:20": _next()
+		"_comes_up":
+			if event in ["did:walk","still:10","use:door","use:bolt"]:
+				_knocks()
+				_next()
 		"_knock": _at_the_door(event)
 		"_opened":
 			if event=="there:yard": start("out")

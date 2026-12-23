@@ -163,7 +163,20 @@ func _drop_ahead() -> void:
 ## and tools. Data is what the place gave out in dump().
 func land(new_way: String, data: Variant = null) -> bool:
 	_halt()
-	return _move(new_way,data)
+	if not _move(new_way,data): return false
+	if place and Warm.wanted(get_tree()): _draw_unseen()
+	return true
+
+## A save brings her straight into a place, and there too everything is drawn once
+## before she sees it.
+func _draw_unseen() -> void:
+	var turn := _turn
+	shade = 1.
+	travelling = true
+	await Warm.run(place,player)
+	if turn!=_turn: return
+	travelling = false
+	await _brighten(turn)
 
 func _halt() -> void:
 	_turn += 1
@@ -305,6 +318,9 @@ func use(what: String) -> bool:
 	if place.use(what): return true
 	if Place.WAY in what and what.get_slice(Place.WAY,1).get_slice(":",0)=="station" and night and night.state.get("barred",false):
 		# The bolt is drawn on the other side.
+		if sound: sound.ear.fx("locked")
+		return true
+	if Place.WAY in what and night and night.has_method("refuses") and night.refuses(what):
 		if sound: sound.ear.fx("locked")
 		return true
 	if place and Place.WAY in what and not travelling:
