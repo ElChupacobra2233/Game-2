@@ -486,6 +486,20 @@ def contact(parts, y=0., grow=.24, cell=.06):
 
 # Asleep ----------------------------------------------------------------------------
 
+def beneath(q, d, gap=.008, most=.05):
+    """a pillow stays under the blanket that lies on it: what comes through from below is pressed down"""
+    from embreex import rtcore_scene
+    from embreex.mesh_construction import TriangleMesh
+    s = rtcore_scene.EmbreeScene(); TriangleMesh(s, d['x'][d['f']].astype('f4'))
+    o = q.p.copy(); o[:, 1] = 2.
+    r = s.run(o.astype('f4'), np.tile([0, -1., 0], (len(o), 1)).astype('f4'), output=1)
+    top = np.where(r['primID'] >= 0, 2. - r['tfar'], np.inf)
+    low = (q.p[:, 1] > top - gap) & (q.p[:, 1] < top + most)
+    print('pressed under the blanket', int(low.sum()), 'of', len(low))
+    q.p = q.p.copy(); q.p[low, 1] = top[low] - gap
+    return q
+
+
 def asleep(who, bed, name=None, skin=(.52, .40, .34), hair=(.62, .61, .58), shirt=(.46, .50, .58), blanket=7600, drape={}, **kw):
     b, p = cast.lies(who)
     d = hang.asleep(who, bed, **drape)
@@ -498,7 +512,7 @@ def asleep(who, bed, name=None, skin=(.52, .40, .34), hair=(.62, .61, .58), shir
     r = (j['ribs'] + f['ribs'] @ np.array([-.10, .04, 0]) * b.k) @ bodies.LAID.T + [0, lift, 0]
     w = np.exp(-(((wool.p - r) / [.26, .40, .24]) ** 2).sum(1))[:, None]
     wool.breath = w * np.array([0, .0075, -.0035]) * b.k
-    case = cloth(case, 1000, (.60, .585, .55), .002)
+    case = beneath(cloth(case, 1000, (.60, .585, .55), .002), d)
     things = [('Blanket', 'wool', wool), ('Pillow', 'weave', case)]
     for n, stuff, q in head_of(b, p, skin, hair, **kw):
         things.append((n, stuff, lay(q)))
@@ -587,6 +601,15 @@ def bare_head(who, b, p):
     return out
 
 
+def only(q, faces):
+    """these faces of a part and what they need"""
+    use, inv = np.unique(q.f[faces], return_inverse=True)
+    k = len(q.p)
+    g = Part.__new__(Part); g.__dict__.update({a: (v[use] if isinstance(v, np.ndarray) and len(v) == k and a != 'f' else v) for a, v in q.__dict__.items()})
+    g.f = inv.reshape(-1, 3)
+    return g
+
+
 def uncovered(q, d, at, up, rim_=.024):
     """without what lies deeper than this under a blanket. at, up: a point and the way of the spine"""
     from embreex import rtcore_scene
@@ -600,12 +623,7 @@ def uncovered(q, d, at, up, rim_=.024):
     if deep.all() or not deep.any():
         return q
     deep &= cKDTree(q.p[~deep]).query(q.p)[0] > rim_
-    f = q.f[~deep[q.f].all(1)]
-    use, inv = np.unique(f, return_inverse=True)
-    k = len(q.p)
-    g = Part.__new__(Part); g.__dict__.update({a: (v[use] if isinstance(v, np.ndarray) and len(v) == k and a != 'f' else v) for a, v in q.__dict__.items()})
-    g.f = inv.reshape(-1, 3)
-    return g
+    return only(q, ~deep[q.f].all(1))
 
 
 def under(q, d, middle, gap=.007):
@@ -970,14 +988,22 @@ def sol():
     j, f = joints(b, p)
     t = clothes.worn('sol', 'sol_stands', 'slacks', steps=8, pad=.012)
     c = clothes.worn(*clothes.SOL_COAT[0], **clothes.SOL_COAT[1])
-    coat, slacks, shirt = (.235, .235, .250), (.215, .21, .215), (.46, .46, .46)
+    coat, slacks, shirt = (.075, .075, .086), (.066, .063, .068), (.34, .34, .34)
+    # the two halves of the blanket come together under the arm
+    q = rounded(hang.over_arm('sol', 'sol_stands'), .06)
+    a, e = j['elbow_r'], j['wrist_r']
+    way = unit((e - a) * [1, 0, 1]); side = np.cross([0, 1., 0], way)
+    r = q['x'] - a
+    top = (e - a)[1] / np.linalg.norm((e - a) * [1, 0, 1]) * (r @ way)
+    w = np.clip((top - .02 - r[:, 1]) / .34, 0, 1); w = w * w * (3 - 2 * w)
+    q = dict(q, x=q['x'] - np.outer((r @ side) * .66 * w, side))
     up = uncovered(upcollar(b, p, coat, high=.092, out=.026), c, j['ribs'], unit(j['nape'] - j['ribs']), .010)
     things = [('Coat', 'weave', welded(c, 4300, coat, .0032)), ('Collar', 'weave', thin_(under(up, c, j['ribs'], .004), 700)),
               ('Trousers', 'weave', welded(t, 900, slacks, .0025, pick=lambda q: q[:, 1] < .55, seen=lambda c: c[1] < .4)),
-              ('Blanket', 'wool', folded(hang.over_arm('sol', 'sol_stands'), 900, .98))]
+              ('Blanket', 'wool', folded(q, 900, .90))]
     things += head_of(b, p, (.47, .37, .32), (.60, .59, .57), full=.0062, shag=.0022, low=.004, seed=5, most=1500, bald=.118)
     things.append(('Shirt', 'weave', thin_(torso(b, p, shirt, low=.14), 400)))
-    boots(b, p, things, 1.12, tint=(.15, .14, .135))
+    boots(b, p, things, 1.12, tint=(.105, .098, .092))
     done('standing_sol', things)
 
 
@@ -989,7 +1015,11 @@ def gap():
     things = []
     for k, row in enumerate(hang.CROWD):
         d = hang.crowd(k)
-        q = cloth(d, 2300, (.98, .93, .96)[k], .0030, pick=lambda v: (np.abs(v[:, 0]) < .175) & (v[:, 2] > -.24))
+        q = cloth(d, 6400, (.98, .93, .96)[k], .0055)
+        c = q.p[q.f].mean(1)
+        q = only(q, (np.abs(c[:, 0]) < .175) & (c[:, 2] > -.24))
+        free = np.clip((.052 - np.abs(q.p[:, 0])) / .030, 0, 1)         # nothing comes round the edge of the door
+        q.p[:, 2] = np.minimum(q.p[:, 2], -.0465 + .050 * free * free * (3 - 2 * free) - .002 * (2 - k))
         top = q.p[:, 1].max()
         at = np.array([row[1], top - .46, -.03])
         w = np.exp(-(((q.p - at) / [.16, .26, .16]) ** 2).sum(1))[:, None]
