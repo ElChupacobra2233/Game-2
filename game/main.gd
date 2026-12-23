@@ -81,6 +81,7 @@ var curtain := 0.0:
 		vignette.set_shader_parameter("fade",value)
 var gamepad := false
 var applied_limit := -1
+var applied_full := -1
 var last_acoustic := ""
 
 var standing_by := false
@@ -365,9 +366,14 @@ func _apply() -> void:
 			if applied_limit!=-1 or prefs.limit>0: Engine.max_fps=Menu.FPS[prefs.limit]
 			applied_limit=prefs.limit
 		var full := DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN,DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
-		if prefs.fullscreen != full:
+		# The system has a button for this, too. Only a change of the option counts.
+		var asked:bool = applied_full!=int(prefs.fullscreen)
+		applied_full = int(prefs.fullscreen)
+		if asked and prefs.fullscreen != full:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if prefs.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 	if not dialogue.current.is_empty(): dialogue.refresh_caption()
+	# The desk at the title is synchronized once. What is chosen there counts at once.
+	if ui_ready and mode=="title": _sync()
 
 func _adjust(id:String,value:float) -> void:
 	prefs[id] = value
@@ -519,6 +525,7 @@ func _title() -> void:
 	after_ring = 0.
 	after_line = 0.
 	after_missed = false
+	if menu.has_meta("due"): menu.remove_meta("due")
 	mode = "title"
 	director.restore()
 	full_shift = false
@@ -924,6 +931,8 @@ func _resume() -> void:
 		desk.knock_leave()
 		desk.knock_enter(player.camera)
 	if modal=="atlas" and not prefs.physical: _index_sheet("map")
+	# A page is made for one kind of contrast. Lay it out again for the other.
+	elif documents.active!="" and bool(prefs.contrast)==(documents.light!=null): _restore_view(_store_view())
 	if modal in ["dial","radio","crt","units","pair","entry"] and bool(prefs.physical)!=(equipment_view!=""):
 		_leave_device()
 		if modal=="dial": _open_dial(console.digits)
@@ -980,7 +989,11 @@ func _remember() -> void:
 
 ## The title desk is the real desk, so the red set rings where it stands.
 func _title_line(dt:float) -> void:
-	if not prefs.after_hours or not after.expected(): return
+	if not prefs.after_hours or not after.expected():
+		if after_ring>0.:
+			after_ring = 0.
+			_title_bell("")
+		return
 	if after_line>0.:
 		# The other end breathes once. Then it waits, the way she does.
 		if after_line>4. and after_line-dt<=4.: sound.fx("breath")

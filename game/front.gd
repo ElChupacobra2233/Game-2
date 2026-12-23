@@ -84,6 +84,10 @@ func _look(to_hall: bool) -> void:
 	# The ears go where the eyes are.
 	main.player.position = Vector3(EYE.x,.005,EYE.z) if hall else main.player.START
 	main.player.rotation.y = PI if hall else 0.
+	if hall: return
+	# Nothing else syncs the room while it is seen from the desk.
+	main.player.title_camera(0.)
+	main._sync()
 
 ## The shift takes the room back.
 func close() -> void:

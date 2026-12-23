@@ -36,6 +36,8 @@ func bind(panes: Array[MeshInstance3D], in_frame: Callable) -> void:
 	_in_frame = in_frame
 	# Follow the camera after everything that can move it.
 	process_priority = 905
+	# The window can change its shape behind the pause menu.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	for pane in panes:
 		pane.layers = GLASS
 		_panes.append(pane)
