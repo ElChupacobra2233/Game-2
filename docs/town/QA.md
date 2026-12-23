@@ -13,9 +13,14 @@ fails.
 
 | | Stages | |
 |---|---|---|
-| KEEP | 33 | still true as it is |
-| ADAPT | 57 | the subject stays, the test has to change |
+| KEEP | 34 | still true as it is |
+| ADAPT | 56 | the subject stays, the test has to change |
 | RETIRE | 141 | only about the old nights |
+
+The title offers the new night as soon as `night.gd` is there, and 128 of the old
+stages start the game and use its title or its saves. `verify.sh` and `stages.py`
+therefore set `HWH_OLD_NIGHTS=1` for all of them, which brings the old title back.
+`HWH_OLD_NIGHTS= tools/qa/stages.py ...` shows a stage the new one.
 
 The last column says what I know today:
 
@@ -33,10 +38,10 @@ The last column says what I know today:
 | **Saving, settings, window** | | | | |
 | record | A save is written whole, backed up and replaced; a torn or foreign file is refused | KEEP | The new night saves through the same record.gd | passed |
 | restart_matrix | A restart interrupted at any point on the disk leaves the old or the new night, never half of one | KEEP | Same record.gd | passed |
-| shift_recovery | Save, Continue, Retry and loading a broken file, by the real title | ADAPT | Same mechanics; the slots are now town_auto, town_checkpoint, town_manual, and there is one night | game |
+| shift_recovery | Save, Continue, Retry and loading a broken file, by the real title | ADAPT | Same mechanics; the slots are now town_auto, town_checkpoint, town_manual, and there is one night | game; passed with `HWH_OLD_NIGHTS=1` |
 | profile | The case file on disk and the notice when it cannot be written | ADAPT | The notice stays; the case file of the old nights goes | passed |
 | resolution | The automatic 3D resolution follows slow and fast computers | KEEP | Same resolution.gd | passed |
-| rehearsal | Every material is drawn once before the title, and a key ends it | ADAPT | Has to know the materials of the places too, or the first step out of the door stutters | game |
+| rehearsal | Every material of the station is drawn once before the title, and a key ends it | KEEP | The places draw theirs in the black of the way there (`game/town/warm.gd`); stage "warm" asks for those | game; passed |
 | preferences | Options are kept, keys reassigned, a lost controller, contextual keys | ADAPT | Starts the old night; the new key list has T, R, F and Tab | game |
 | held_keys | Holding a key does not type or press twice, foreign number rows dial, losing focus pauses | ADAPT | Starts the old night; the closing shots at its end are gone | game |
 | pause_return | Pause and options before and during a night, read-only profile | ADAPT | Starts the old night | game |
@@ -187,3 +192,33 @@ and `test_inventory.py` (which recordings belong to which edition),
 `test_production.py` (how takes are made) and `tools/qa/samplers.py` (every shader
 stays below 16 textures). The first two have to learn that there is one edition and
 that the town has its own lines. The other two stay.
+
+## 2. The new stages
+
+Each ends with one line, `NAME  ok` or `NAME  NOT OK`, and the exit code follows it.
+None of them needs a picture. Those in GDScript run from the worktree with
+
+    godot --headless --path game -s ../tools/town/qa/<file>.gd -- <arguments>
+
+| Stage | Command | What it proves | On 23 December |
+| --- | --- | --- | --- |
+| a story | `python3 tools/town/qa/story.py [--list] [--release]` | Every scene that a script says is written, `lines.json` is as new as `night.txt`, every recording still speaks the words of its line. It counts lines without a recording and scenes that nobody says; with `--release` these are faults too | NOT OK: two takes were committed without their `.import`. 212 of 359 lines were not recorded yet, 63 scenes wait for the places that say them |
+| b night | `night.gd [players=100] [first=0] [careful=6] [tell=NUMBER]` | Nobody gets stuck. Clumsy players hang up in the middle of a word, dial and pin anything, try the door too early, wait, save, load and retry, two nights each. Careful ones save and load once at every moment, and find everything as it was. Every night ends with six names and six guests | ok: 300 players and 12 careful ones, 614 nights, all three endings, about 17,600 loads, nobody stuck |
+| c direction | `moments.gd direction [walks=8] [list=1]` | At every moment at which nobody speaks there is a goal or an answer on the screen, and what it asks for is possible. Key T brings a word, the pipe or the crackle of the radio. Silence is allowed only after the knocks, in "shut" and "open", on the way out to the call box, and in the pause before the pipe knocks | ok: 139 moments, all 52 steps that wait |
+| d time | `moments.gd time [walks=8] [list=1]` | Ten minutes without a touch at each of these moments: the clock stands, nothing is lost, nothing goes on by itself unless the step is made for it, and the night can still be played to its end. No step waits longer than 20 seconds | ok: 139 moments |
+| warm | `warm.gd [release] [place ...]` | On the way to a place `game/town/warm.gd` draws all that is in it, shown or not, and the renderer hears the truth again at the end, also when a save is loaded in the middle. Every solid shader of the town is worn in one of the nine places | ok for the gray rooms and for `sample_road`; the shaders can only be asked for when the places are built |
+| pins | `godot --headless --path game -s ../tools/map/town_pins.gd` (by the map's builder) | Pins on the ten places by mouse, keyboard and controller, and the old nights keep their four | ok: 500 checks |
+
+`tell=17` prints everything that happens to player 17, `list=1` every moment with its
+goal and what T says.
+
+What they found in the first version of `night.gd` (f784b08), all repaired by its
+builder in c3ec329 and 4c793d2: whoever reached the yard before the clocks had
+finished waited there for ever; in the old exchange there was no goal after the last
+rescue; the goal for the first pin stood in the yard, where no map is; key T brought
+nothing at 22 moments, at two of them although it stood under the goal.
+
+Stage b plays with `tools/town/qa/desk.gd`, a stand-in for `main.gd`, `host.gd` and the
+nine places that knows only words: speech lasts a second, a place is the list of its
+tasks from `game/town/blank/plain.gd`. So it proves the story, not the game around it.
+What the real host does with a receiver, a load or a door only stage g can show.

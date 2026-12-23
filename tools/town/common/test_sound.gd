@@ -7,6 +7,7 @@ extends SceneTree
 
 const Mixer := preload("res://sound/sound.gd")
 const STEP := 1./60.
+const SPOKEN := "t_intro_first_0"	# One recording that is there.
 const HOME := {"place":"","rain":.8}
 const YARD := {"place":"yard","grounds":true,"rain":.8}
 const SCHOOL := {"place":"school","echo":.5,"rain":.8}
@@ -45,6 +46,9 @@ func _again(where: Dictionary, night := {}) -> void:
 	ear.stop_voice()
 	ear.reset_timeline()
 	ear.there.pipe.reset()
+	# Nothing ends by itself while no frame passes. Hundreds of knocks would choke the mixer.
+	for each in ear.there.get_children():
+		if each!=ear.there._placed and each!=ear.there._second and each not in ear.there._beds.values(): each.free()
 	_be(where,night)
 	_pass(.5)
 	knocks.clear()
@@ -78,6 +82,9 @@ func _run() -> void:
 	ear.sound_caption.connect(func(text): said.append(text))
 	check(AudioServer.bus_count==before+5,"The two old nights get buses of the town")
 	await process_frame
+	# First of all, because it needs the real clock. What follows gives the mixer
+	# hundreds of players in one frame, and after that a second can take ten.
+	await _channels()
 	_desk()
 	_away()
 	_fixed()
@@ -89,6 +96,9 @@ func _run() -> void:
 	_clocks()
 	_boots()
 	_rain()
+	_on_the_way()
+	_in_the_truck()
+	_silence()
 	_old_nights()
 	await ear.drain()
 	ear.queue_free()
@@ -165,6 +175,11 @@ func _away() -> void:
 	check(_all("his").size()==1 and absf(now_of(0)+.1-1.3)<.03,"The knock waits for the end of the file: %s" % [knocks])
 	ear._takes = null
 
+## Real time, for what only the mixer knows. The frame before may have been a long one.
+func _really(seconds: float) -> void:
+	for i in 3: await process_frame
+	await create_timer(seconds).timeout
+
 func now_of(index: int) -> float: return knocks[index][0]
 
 # In its clip the real one is still. His never is. -------------------------------
@@ -234,20 +249,159 @@ func _wall() -> void:
 ## Whatever he is heard through, the pipe comes out of the same thing.
 func _same_line() -> void:
 	var takes := {"phone":"phone","red":"phone","headset":"phone","speaker":"speaker","radio":"radio","intercom":"speaker","loudspeaker":"loudspeaker"}
-	for channel in takes:
+	for channel: String in takes:
 		for from in [Vector3.INF,Vector3(3.,1.2,-2.)]:
 			_again(SCHOOL)
 			if from!=Vector3.INF: ear.there.mouth(channel,from)
-			ear.voice("t_none_0","Voice",channel)
-			var way: Dictionary = ear.there.route(channel)
-			var there: Node = ear.there
+			check(ear.voice(SPOKEN,"Voice",channel)>.5,"%s is not there" % SPOKEN)
+			var voice: Node = ear._speech
 			ear.there.pipe._his()
-			var player: Node = there.get_child(-1)
-			check(player.bus==there.bus(way.bus),"The pipe behind the %s takes another way" % channel)
+			var player: Node = ear.there.get_child(-1)
+			check(player.bus==voice.bus,"The pipe behind the %s takes another way" % channel)
 			check(player.stream.resource_path.get_file()=="pipe_%s.ogg" % takes[channel],"The pipe behind the %s was not made for it" % channel)
-			if from==Vector3.INF: check(player is AudioStreamPlayer,"The %s is at her ear, the pipe is not" % channel)
-			else: check(player is AudioStreamPlayer3D and player.position.is_equal_approx(from),"The %s hangs there, the pipe does not" % channel)
+			if from==Vector3.INF: check(player is AudioStreamPlayer and voice is AudioStreamPlayer,"The %s is not at her ear" % channel)
+			else: check(player.position.is_equal_approx(from) and voice.position.is_equal_approx(from),"The %s does not hang where the place says" % channel)
 			ear.there.hush()
+			ear.stop_voice()
+
+# What a voice comes out of. -----------------------------------------------------
+
+func _channels() -> void:
+	var there: Node = ear.there
+	_again(HOME)
+	ear.voice(SPOKEN,"Voice","speaker")
+	check(ear._speech is AudioStreamPlayer3D and ear._speech.position.is_equal_approx(there.DESK),"The speaker of the telephone is not on the desk")
+	ear.voice(SPOKEN,"Voice","phone")
+	check(ear._speech==ear._handset and ear._handset.bus==ear._buses.speech,"The receiver is not at her ear")
+	ear.voice(SPOKEN,"Voice","headset")
+	check(ear._handset.bus==there.bus("cans"),"The headset is a receiver")
+	ear.voice(SPOKEN,"Voice","radio")
+	check(ear._handset.bus==there.bus("shoulder"),"The radio is not on her shoulder")
+	ear.voice("bus_river_1")
+	check(ear._handset.bus==ear._buses.speech,"An old line has stayed on the radio")
+	# Whoever was recorded for a small loudspeaker or behind a door needs no second one.
+	there.mouth("door",Vector3(1.,1.,1.))
+	there.mouth("intercom",Vector3(1.,1.,1.))
+	for row in [["door","door","there"],["door","local","wall"],["intercom","phone","there"],["intercom","local","set"],["loudspeaker","loudspeaker","there"],["loudspeaker","local","horn"]]:
+		check(there.route(row[0],row[1]).bus==row[2],"%s through the %s goes to %s" % [row[1],row[0],there.route(row[0],row[1]).bus])
+	there.hush()
+	check(ear.recorded_for("t_house_both_0")=="phone" and ear.recorded_for("t_line_seven_0")=="headset" and ear.recorded_for("bus_river_1")=="phone","What the lines were recorded for")
+	# On the red line the word is there before it is said.
+	ear.voice(SPOKEN,"Voice","red")
+	check(there._second.playing and there._second.volume_linear<.15 and there._second.stream==ear._speech.stream,"Nothing runs ahead on the red line")
+	await _really(.35)
+	var ahead: float = there._second.get_playback_position()-ear._speech.get_playback_position()
+	check(absf(ahead-there.AHEAD)<.03,"%.3f s ahead on the red line" % ahead)
+	ear.stop_voice()
+	check(not there._second.playing,"She hangs up and the line whispers on")
+	ear.voice(SPOKEN,"Voice","phone")
+	check(not there._second.playing,"The beige line runs ahead as well")
+	# "I'm right here." Any recording will do as long as his is not made yet.
+	_again(SCHOOL)
+	there.BOTH_FOR_TEST = [SPOKEN.trim_prefix("t_").left(-2)]
+	ear.voice(SPOKEN,"Voice","phone")
+	await _really(.35)
+	var one: Node = ear._speech
+	var two: Node = there._second
+	check(one.playing and two.playing and one.stream==two.stream,"Only one of them says it")
+	check(one.bus==there.bus("held") and two.bus==there.bus("shoulder"),"Both of them are the same thing")
+	check(one.get_playback_position()>.1 and absf(one.get_playback_position()-two.get_playback_position())<.001,"%.4f s apart" % (one.get_playback_position()-two.get_playback_position()))
+	there.BOTH_FOR_TEST = []
+	check("house_both" in there.BOTH,"house_both comes out of one thing")
+	ear.stop_voice()
+
+## In the truck he speaks out of the dash, the pipe with him, and never on a stroke
+## of the wipers.
+func _in_the_truck() -> void:
+	var there: Node = ear.there
+	_again(RIDE)
+	ear.voice(SPOKEN,"Voice","radio")
+	check(ear._speech is AudioStreamPlayer and ear._speech.bus==there.bus("dash"),"The radio of the truck hangs on her shoulder")
+	ear.stop_voice()
+	_again(SCHOOL)
+	check(there.route("radio").bus==there.bus("shoulder") or there.route("radio").bus=="shoulder","The dash follows her into the school")
+	for turns in [[.9,.9],[.74,.98],[1.35,1.35],[.5,.5]]:
+		_again(RIDE)
+		var strokes := []
+		var next := .4
+		var count := 0
+		var line := 2.
+		for i in roundi(240./STEP):
+			_pass(STEP)
+			next -= STEP
+			if next<=0.:
+				# Now and then the frame comes late.
+				next += turns[count%2]+randf_range(-.01,.01)
+				count += 1
+				there.beat()
+				strokes.append(now)
+			line -= STEP
+			if line<=0.:
+				line = randf_range(5.,16.)
+				ear.stop_voice()
+				there.pipe.begins("t_ride_0",there.route("radio"),true,randf_range(1.2,4.))
+		var his := knocks.filter(func(each): return each[1]=="his").map(func(each): return each[0]+there.pipe.LATE)
+		var nearest := INF
+		for at in his:
+			for stroke in strokes: nearest = minf(nearest,absf(at-stroke))
+		check(his.size()>26,"He knocks %d times in four minutes of driving" % his.size())
+		check(nearest>=minf(.18,.26*turns.min()),"The pipe comes %.3f s from a stroke, wipers %s" % [nearest,turns])
+		print("  wipers %s: %d knocks, the nearest %.2f s from a stroke" % [turns,his.size(),nearest])
+
+func _on_the_way() -> void:
+	for way in ["station>yard","station>ride","ride>station","yard>ride","ride>school","school>ride","yard>station","exchange>poles","poles>yard","blank>station:back"]:
+		_again(HOME)
+		_heard()
+		ear.aboard = 0
+		var dark: float = ear.travel(way)
+		check(dark>.9 and dark<4.4,"%s is black for %.1f s" % [way,dark])
+		var names := []
+		for i in roundi((dark+1.)/STEP):
+			# The place that is left is gone in the same moment.
+			if i==1: ear.there.hush()
+			_pass(STEP)
+			for each in _heard(): names.append(each[0])
+		check(names.size()>=2 and names.any(func(each): return each.left(5) in ["water","concr","tile0","tile1","tile2","tile3"]),"%s sounds like %s" % [way,names])
+		check(("bolt" in names)==("station" in way),"%s and the bolt: %s" % [way,names])
+
+	# Two people get in, and neither of them through the other one's door.
+	for way in ["station>ride","ride>school"]:
+		_again(HOME)
+		ear.there.hush()
+		ear.aboard = 1
+		var dark: float = ear.travel(way)
+		check(dark<4.6,"%s with somebody aboard is black for %.1f s" % [way,dark])
+		var doors: Array = ear.there._on_the_way.filter(func(row): return row[1].get_file()=="door.ogg")
+		check(doors.size()==2 and doors[0][3]=="shoulder" and doors[1][3]=="seat" and doors[1][2]<doors[0][2],"The doors of the truck: %s" % [doors])
+		check(ear.there._on_the_way.any(func(row): return "engine" in row[1]),"%s and no engine" % way)
+		for row in ear.there._on_the_way: check(ResourceLoader.exists(row[1]),"%s is missing" % row[1])
+	ear.there.hush()
+	ear.aboard = 0
+
+func _silence() -> void:
+	var there: Node = ear.there
+	_again(SCHOOL)
+	_pass(4.)
+	ear.only("rain",1.)
+	_pass(2.5)
+	check(_bed_of("rain_in_school")>.3,"The rain was to stay")
+	ear.only("clock",1.)
+	_pass(3.)
+	check(there._beds.is_empty(),"The rain goes on under the silence")
+	ear.back(1.)
+	_pass(3.)
+	check(_bed_of("rain_in_school")>.3,"The rain does not come back")
+	# At home, when the bolt has stayed: a clock that goes, and nothing else.
+	_again(HOME,{"finale":"still","pipe_fixed":true})
+	_pass(3.)
+	check(ear._tracks.hum.volume_linear>.05 or ear._tracks.roof.volume_linear>.1,"The room is silent too early")
+	_be(HOME,{"finale":"dawn","pipe_fixed":true})
+	_pass(9.)
+	for id in ear._tracks: check(ear._tracks[id].volume_linear<.001 or not ear._tracks[id].playing,"%s goes on in the last scene" % id)
+	check(there.left("clock")==1. and there.left("rain")==0.,"The clock does not go on in the last scene")
+	_be(HOME,{"finale":"kit","pipe_fixed":true})
+	_pass(9.)
+	check(ear._tracks.roof.volume_linear>.1,"The room does not come back")
 
 ## What has begun to sound in the town since the last look: [recording, where].
 func _heard() -> Array:

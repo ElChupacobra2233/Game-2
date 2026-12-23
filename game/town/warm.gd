@@ -1,0 +1,79 @@
+extends RefCounted
+## Draws everything of a place once while the screen is still black on the way
+## there, shown or not. Otherwise the picture would stop for a moment when the
+## player first turns round, lifts the flashlight, or finds what a mission brings
+## out only later.
+##
+## world/rehearsal.gd does this for the station before the title and says why.
+## Out here two kinds of light are enough: the lamps of the town are a texture
+## (place.gd), so the flashlight is the only light that comes and goes. Nothing in
+## the place is moved or switched. Only the renderer is told, and the truth again
+## at the end.
+
+const Rehearsal := preload("res://world/rehearsal.gd")
+## Microseconds of a frame after which the next one begins. What the disk has
+## already takes no time, and a new program takes as long as it takes.
+const BUSY := 30000
+## The flashlight that reaches everything hangs this high and looks down.
+const BEAM := 600.
+
+static var told := {}	# What the renderer has last heard about each thing. For the test.
+
+static func wanted(tree: SceneTree) -> bool: return Rehearsal.wanted(tree)
+
+## Returns as soon as the place may be seen, with the number of kinds it has drawn.
+static func run(place: Node3D, player) -> int:
+	var tree: SceneTree = player.get_tree()
+	var view: Viewport = player.get_viewport()
+	told.clear()
+	# Trees, water and rain are made only after build(), at the end of the frame.
+	for i in 2: await tree.process_frame
+	if not _stands(place): return 0
+	var things := place.find_children("*","GeometryInstance3D",true,false)
+	var kinds := {}
+	var layers := 0
+	for thing in things:
+		layers |= thing.layers
+		for kind: String in Rehearsal.kinds(thing): kinds.get_or_add(kind,[]).append(thing)
+	var eye := RenderingServer.camera_create()
+	RenderingServer.camera_set_perspective(eye,Rehearsal.ANGLE,.5,Rehearsal.HEIGHT*2.)
+	RenderingServer.camera_set_transform(eye,Rehearsal.above().translated(place.global_position))
+	RenderingServer.camera_set_cull_mask(eye,layers)
+	if player.camera.environment: RenderingServer.camera_set_environment(eye,player.camera.environment.get_rid())
+	var torch: SpotLight3D = player.torch
+	var light := RenderingServer.spot_light_create()
+	RenderingServer.light_set_shadow(light,torch.shadow_enabled)
+	RenderingServer.light_set_cull_mask(light,torch.light_cull_mask)
+	RenderingServer.light_set_param(light,RenderingServer.LIGHT_PARAM_RANGE,Rehearsal.HEIGHT)
+	RenderingServer.light_set_param(light,RenderingServer.LIGHT_PARAM_SPOT_ANGLE,80.)
+	var beam := RenderingServer.instance_create2(light,place.get_world_3d().scenario)
+	RenderingServer.instance_set_layer_mask(beam,torch.layers)
+	RenderingServer.instance_set_transform(beam,Transform3D(Basis(Vector3.RIGHT,-PI*.5),place.global_position+Vector3.UP*BEAM))
+	_say(things+[torch],false)
+	RenderingServer.viewport_attach_camera(view.get_viewport_rid(),eye)
+	var since := Time.get_ticks_usec()
+	for kind: String in kinds:
+		_say(kinds[kind],true)
+		for lit in [true,false]:
+			RenderingServer.instance_set_visible(beam,lit)
+			RenderingServer.force_draw(false,.02)
+		_say(kinds[kind],false)
+		if Time.get_ticks_usec()-since<BUSY: continue
+		await tree.process_frame
+		since = Time.get_ticks_usec()
+		if not _stands(place): break	# Somebody has loaded a save meanwhile.
+	var own := view.get_camera_3d()
+	RenderingServer.viewport_attach_camera(view.get_viewport_rid(),own.get_camera_rid() if own else RID())
+	_say(things+[torch])
+	for each: RID in [beam,light,eye]: RenderingServer.free_rid(each)
+	return kinds.size()
+
+static func _stands(place) -> bool: return is_instance_valid(place) and place.is_inside_tree()
+
+## Without a second word it is the truth.
+static func _say(things: Array, shown: Variant = null) -> void:
+	for thing in things:
+		if not is_instance_valid(thing): continue
+		var seen: bool = thing.is_visible_in_tree() if shown==null else shown
+		told[thing.get_instance()] = seen
+		RenderingServer.instance_set_visible(thing.get_instance(),seen)
