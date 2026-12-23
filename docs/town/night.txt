@@ -44,11 +44,12 @@ Voice: That's the one. The whole county. When somebody needs you, that's where y
 Voice: There's a sheet under the lamp. Put the date on it.
 
 == intro_lines | speaker
-Voice: Six lines. That's all the county prints. When it's full, you go home.
+Voice: Six lines. That's all the county prints. One for everybody you bring in tonight. When it's full, you go home.
 Voice: Leave the last column. That gets filled in at the end.
 
+# The clocks have just jumped sixteen minutes.
 == intro_clock | speaker
-Voice: Now look at the clock. It doesn't run. It jumps when there's a reason.
+Voice: Hear that? That's the clock. It doesn't run. It jumps when you've got something done.
 Voice: So take your time. It's not going to get any later.
 
 == intro_red | speaker
@@ -57,25 +58,25 @@ Voice: That's the red one. Pick it up and just listen. He can't hear you.
 == intro_notyet | speaker
 Voice: Put it down. Breathe.
 Voice: He isn't dead. Not for another nine minutes. That phone is always nine minutes early.
-Voice: Don't tell me what he said. Tell me what was behind him.
+Voice: Don't tell me what he said. Tell me what was behind him. You can play it again.
 
 == intro_bridge | speaker
-Voice: One bridge in this county has all three. Put a pin in it.
+Voice: One bridge in this county has all three. Put a pin in it. If you're stuck, ask me.
 
 == intro_bridge_1 | speaker
 Voice: What rings when there's a train coming?
 
 == intro_bridge_2 | speaker
-Voice: Put your finger on the railroad and follow it to the river.
+Voice: Find where the tracks cross the highway. Then go right, to the river.
 
 == intro_bridge_3 | speaker
 Voice: Cider Bridge. Right next to the packing shed.
 
 == intro_quarry | speaker
-Voice: No tracks at Quarry. Play it again, if you like. Key R.
+Voice: No tracks at Quarry. Play it again, if you like.
 
 == intro_nowhere | speaker
-Voice: Nobody packs apples up there. Follow the railroad.
+Voice: It's a bridge we want. Which one's closest to the tracks?
 
 == intro_cider | speaker
 Voice: Cider Bridge. That's it. Now tell him.
@@ -85,7 +86,7 @@ Voice: He drives Bus 7. The numbers are in the green book.
 Voice: Who drives Bus 7?
 
 == intro_cal_2 | speaker
-Voice: Green book, by the phone. Mercer. Under M.
+Voice: Green book, by the phone. First line. Bus 7.
 
 == intro_cal_3 | speaker
 Voice: Two one seven four. Dial it.
@@ -108,7 +109,7 @@ Voice: Get up. Stretch your legs. There's a flashlight on the hook by the hall.
 Voice: You can stand up, you know. The chair won't mind.
 
 == intro_stand_2 | speaker
-Voice: Behind you. Where the room turns into the hall.
+Voice: On the wall, right where the hall starts.
 
 == intro_light | speaker
 Voice: Put it on.
@@ -117,10 +118,10 @@ Voice: Put it on.
 Voice: There you are.
 
 == intro_radio | speaker
-Voice: Take the radio, too. You want me out there, press T and talk.
+Voice: Take the radio, too. When you're stuck out there, ask me. I'll tell you where to look.
 
 == intro_loud | radio
-Voice: Loud and clear.
+Voice: Loud and clear. If once won't do, ask again.
 
 == intro_coat | radio
 Voice: Leave that one. It's spoken for.
@@ -183,6 +184,9 @@ Voice: Can you hear it yet?
 == yard_keys_2 | radio
 Voice: Same door you came out of.
 
+== yard_keys_3 | radio
+Voice: Up the steps, up the hall, and pick it up.
+
 == cal_ten | phone
 Cal: It's Cal. The Ridge came down behind us. We're fine. We're just not going anywhere.
 Cal: Only I've counted twice now. I've got nine. The sheet says ten.
@@ -209,10 +213,14 @@ Voice: Pin first. Then take the truck.
 Voice: Where would you leave a seven-year-old?
 
 == owen_pin_2 | speaker
-Voice: Go north out of our lot and keep going. Top left of the map.
+Voice: Up to the highway, then left. Left side of the map.
 
 == owen_pin_3 | speaker
-Voice: Bellwether Elementary. Past the sheriff's.
+Voice: Bellwether Elementary. Up past the sheriff's, and left.
+
+# From Owen on, for a pin where nobody is.
+== pin_wrong | speaker
+Voice: Nobody's waiting there. Play it again.
 
 == owen_drive | speaker
 Voice: Don't you worry about the clock. It goes when you go.
@@ -221,10 +229,23 @@ Voice: Don't you worry about the clock. It goes when you go.
 Voice: Foot down, she goes. Foot off, she stops. Look where you want to turn.
 
 == ride_first_1 | radio
-Voice: Hold W. That's the pedal.
+Voice: Keep your foot down. That's all she wants.
 
 == ride_first_2 | radio
-Voice: Left out of the lot. Then it's only the one road.
+Voice: Left out of the lot, and up past the sheriff's. Then left on the highway.
+
+# On the road, whenever she asks: the next turn to the nearest place that is waiting, or home.
+== way_left | radio
+Voice: Left, at the sign.
+
+== way_right | radio
+Voice: Right, at the sign.
+
+== way_on | radio
+Voice: Keep going. You're all right.
+
+== way_back | radio
+Voice: That was it. Turn around.
 
 == ride_school | radio
 Voice: That's the sheriff's on your right. He's not in. None of them are.
@@ -238,6 +259,9 @@ Voice: How do the lunches get in?
 == school_there_2 | radio
 Voice: Round the right. There's a door with a book bag in it.
 
+== school_there_3 | radio
+Voice: Kitchen door, on the right. It's open. Walk in.
+
 == school_shock | radio
 Voice: Not like that. Listen to it first.
 
@@ -248,7 +272,7 @@ Voice: What does that sound like to you?
 Voice: There's a pipe on the wall. It goes where the noise goes.
 
 == school_hum_3 | radio
-Voice: Gray switch, in the closet behind you. Pull it down.
+Voice: Gray switch, in the closet by the steps. Pull it down.
 
 == school_roll | loudspeaker
 Voice: Good evening, boys and girls. Stand up when you hear your name.
@@ -317,7 +341,10 @@ Voice: That one's for you.
 Voice: It isn't so until it's written down.
 
 == desk_truck_1 | speaker
-Voice: The truck's where you left it.
+Voice: Out in the lot. Past the call box, and on around the building.
+
+== desk_truck_2 | speaker
+Voice: Down the hall. She's right outside.
 
 == desk_owen_2 | speaker
 Voice: That was me on the loudspeaker. Did it help?
@@ -330,7 +357,7 @@ Voice: Good. I wasn't sure anybody could still hear me in there.
 
 == cal_thanks | phone
 Cal: You got him? Oh, thank God. Tell him I'm sorry. Tell him I counted.
-Cal: How'd he call you, though? That phone's up on the counter. He'd have needed somebody to lift him.
+Cal: How'd he call you, though? The only phone's in the office, up on the counter. He'd have needed somebody to lift him.
 
 == tape_school | red
 [Water in an empty hall.] | hall_water
@@ -354,13 +381,14 @@ Alice (whisper): Yes. Yes, all right. I won't open.
 Voice: Eighty-one, and all by herself out there. Somebody ought to go.
 
 == two_waiting | speaker
-Voice: Well. That's two of them. You'll have to pick.
+Voice: Well. That's two of them. Put in a pin for each.
+Voice: Take either one first. I'll hold the other.
 
 == two_waiting_1 | speaker
 Voice: Which one could you leave?
 
 == two_waiting_2 | speaker
-Voice: Either one. They'll both wait. I asked them to.
+Voice: Either one. The other one's on hold.
 
 == alice_waited | door
 Alice: I've made the bed twice.
@@ -386,6 +414,9 @@ Voice: Would you use the front, in the country?
 == house_there_2 | radio
 Voice: Go round. The kitchen's never locked.
 
+== house_there_3 | radio
+Voice: Round the back. The screen door. Walk right in.
+
 == house_knob | door
 Alice (whisper): Go away.
 Alice: Who's there?
@@ -406,7 +437,7 @@ Voice: What would no burglar ever do?
 Voice: There's a chart on her icebox. Read all of it.
 
 == house_prove_3 | radio
-Voice: Half of the white one, and a glass of water. Push it under the door.
+Voice: Half of the white one. Cut it at the table. Push it under her door.
 
 == house_whole | door
 Alice: That's a whole one. He'd have told you.
@@ -423,6 +454,9 @@ Voice: She only wants somebody to look.
 
 == house_curtain_2 | radio
 Voice: Front room. The curtain on the left.
+
+== house_curtain_3 | radio
+Voice: The left curtain. Pull it back.
 
 == house_boots | door
 Alice: Just boots? Those are Walter's. I gave those away.
@@ -498,8 +532,8 @@ Voice: Across the river. Follow the green dots.
 Voice: The Pine Rest. Up on the right side of the map.
 
 == ora_go | speaker
-Voice: There's oxygen in the medics' shed, right outside your door. Take a full one.
-Voice: You'll have to walk the last bit. It takes both arms.
+Voice: She's on their side of the river, but the road's under all around her. The only way in is from ours, on foot.
+Voice: There's oxygen in the medics' shed, right outside your door. Take a full one. It takes both arms.
 
 == shed_1 | radio
 Voice: How do you tell a full one?
@@ -510,6 +544,10 @@ Voice: Knock on them.
 == shed_3 | radio
 Voice: The one that doesn't ring.
 
+# At the truck, once Ora has called, without the bottle.
+== ride_no_bottle | radio
+Voice: Bottle first. Then go to whoever you like.
+
 == shed_empty | radio
 Voice: That one's all bell. Try another.
 
@@ -519,6 +557,10 @@ Voice: Pull in behind Fire 2. The engine's gone. There's a walkway where the pip
 == catwalk_there | radio
 Voice: Nobody can carry that and a light. So it'll have to be one, then the other.
 
+# Whoever walks on in the dark stops with one foot over the gap.
+== catwalk_gap | radio
+Voice: That's far enough. Put it down and look.
+
 == catwalk_1 | radio
 Voice: What did that last step sound like?
 
@@ -526,7 +568,7 @@ Voice: What did that last step sound like?
 Voice: Put it down. Go ahead with the light.
 
 == catwalk_3 | radio
-Voice: There's a plank loose behind you. Lay it over the gap.
+Voice: There's a loose plank on your side. Lay it over the gap.
 
 == court_1 | radio
 Voice: How many doors did you count?
@@ -541,7 +583,7 @@ Voice: Turn it over.
 Woman (whisper): Shh. He's only just gone off.
 
 == six_1 | radio
-Voice: What was the old one doing before you touched it?
+Voice: Which of the two is still open?
 
 == six_2 | radio
 Voice: Shut the one. Move the collar over. Open the other.
@@ -630,7 +672,7 @@ Voice: He doesn't listen. You'll see.
 Voice: Where do they keep a man in a cell?
 
 == dell_pin_2 | speaker
-Voice: SO. Just north of us, on the right.
+Voice: It says Sheriff. Just north of us, on the right.
 
 == dell_pin_3 | speaker
 Voice: The sheriff's office. Put the pin on it.
@@ -639,7 +681,7 @@ Voice: The sheriff's office. Put the pin on it.
 Voice: He's heard you go by. Blue lamp.
 
 == cells_there | door
-Dell: Is that a person? Say something a person would say.
+Dell: Is that a person? Keep walking. I want to hear feet.
 
 == cells_gate_1 | radio
 Voice: What shape is the hole?
@@ -767,7 +809,11 @@ Voice: You don't have to go out again. Your sheet's full.
 Voice: You're sure? It's warm in here.
 
 == exchange_pin_2 | speaker
-Voice: Past the packing sheds. You've been by it. If you have to go.
+Voice: Follow our own road to the right. You've been by it. If you have to go.
+
+# At its turnout, for whoever has the key before June has called.
+== exchange_early | radio
+Voice: Not yet. That one will keep.
 
 == ride_exchange_out | radio
 Voice: I was hoping you'd stay in.
@@ -797,7 +843,7 @@ Joe: Joe Lim. There's six of us. Did the others get through?
 Manny: Manny Romero. We put the lamp in the window, like you said.
 
 == line_glen | headset
-Glen: Glen Yates, ma'am. Before I go, could I have the time, please?
+Glen: Glen Yates, operator. Before I go, could I have the time, please?
 
 == line_thanks_1 | headset
 Tomas: Thank you, operator.
@@ -816,6 +862,26 @@ Manny: All right. We'll keep it lit.
 
 == line_thanks_6 | headset
 Glen: Much obliged. What time did you say it was?
+
+# The right words out of turn.
+== line_ahead_2 | headset
+Pete: There's somebody ahead of me. I'll hold.
+
+== line_ahead_3 | headset
+Wesley: There's somebody ahead of me. I'll hold.
+
+== line_ahead_4 | headset
+Joe: There's somebody ahead of me. I'll hold.
+
+== line_ahead_5 | headset
+Manny: There's somebody ahead of me. I'll hold.
+
+== line_ahead_6 | headset
+Glen: There's somebody ahead of me. I'll hold.
+
+# Whoever pulls the cord marked 0009 on this board. It comes off in the hand, a hand long.
+== exchange_cord | headset
+Voice: That's the wrong end.
 
 # Whoever is told anything else. All six in the same words.
 == line_hold_1 | headset
@@ -848,19 +914,32 @@ Voice: Just us now.
 
 ######## 9. The door
 
-== walk_names | radio
+# On the way home he reads the names in the order of the player's own sheet, one at each pole.
+== walk_owen | radio
 Voice: Owen Marr.
 Owen (whisper): Here.
+
+== walk_alice | radio
 Voice: Alice Dunn.
 Alice: Here.
+
+== walk_ora | radio
 Voice: Ora Bell.
 Ora: Here, hon.
+
+== walk_sol | radio
 Voice: Sol Levin.
 Sol: Here.
+
+== walk_dell | radio
 Voice: Dell Haskins.
 Dell: Go to hell.
+
+== walk_lyle | radio
 Voice: Lyle Fitch.
 Lyle: Here.
+
+== walk_you | radio
 Voice: And you?
 
 == walk_here | radio
@@ -903,6 +982,13 @@ Owen (whisper): That's not anybody.
 
 == shut_voice | speaker
 Voice: All right.
+
+# The clock stands. Nobody says what to do. After a long time, out of the dark next door:
+== shut_lyle | local
+Lyle: You hear that? It's in the wall. It comes out in here.
+
+== shut_dell | local
+Dell: Oh oh oh nine. I cut mine.
 
 == shut_vega | radio
 Vega: Bellwether, Vega. We're over. It's getting light out here.
