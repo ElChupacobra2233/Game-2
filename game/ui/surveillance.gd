@@ -52,7 +52,7 @@ func _ready() -> void:
 		l.add_theme_constant_override("line_spacing",-3)
 	# It blanks the lines behind what has to be read over any picture.
 	var blank := flat(Color(0,0,0,.56),0,8)
-	for l in [stamp,camera_name]: l.add_theme_stylebox_override("normal",blank)
+	for l in [stamp,camera_name,description]: l.add_theme_stylebox_override("normal",blank)
 	_set_letters.shader = preload("res://ui/osd.gdshader")
 	_copy.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
 	add_child(_copy)
@@ -171,6 +171,9 @@ func update_frame(dt:float,shift,echo:bool) -> void:
 	status.text = "VIDEO LOSS" if failed else ""
 	if remote:
 		description.text = shift.camera_caption(channel+1)
+		# As many lines as it takes, the last always in the same place.
+		description.size.y = 0.
+		description.position.y = 668.-description.size.y
 	actions[4].text = actions[4].text.to_upper()
 
 ## Now and then the set loses the start of a line. Those below it are thrown to

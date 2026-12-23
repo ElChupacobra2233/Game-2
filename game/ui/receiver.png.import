@@ -2,10 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://b7djpgdoosahp"
+path.bptc="res://.godot/imported/receiver.png-0d6299b01e9012fe01883351ae539aa2.bptc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
 
 [deps]
 
 source_file="res://ui/receiver.png"
+dest_files=["res://.godot/imported/receiver.png-0d6299b01e9012fe01883351ae539aa2.bptc.ctex"]
 
 [params]
 

@@ -30,9 +30,9 @@ QUICK = "--quick" in sys.argv
 # Places are those of the 1280 by 720 page. Two of them are a millimetre.
 MIDDLE = np.array([640., 314.])         # of the glass
 GLASS = np.array([389., 290.])          # half of what the seal leaves free
-AREA = np.array([-92., -44., 1464., 880.])      # what the texture covers
+AREA = np.array([-92., -44., 1464., 900.])      # what the texture covers
 SEEN = 820.                             # and how much of its height is the front
-KEYS = 780.                             # the pressed row, 56 high
+KEYS = 780.                             # the pressed row, 76 high
 ROW = np.array([213., 650., 854., 64.]) # the control bay
 CELLS = [381.+138.*i for i in range(5)] # the left edge of each key's place
 WIDE = [138.]*4+[134.]
@@ -160,7 +160,7 @@ def build(m, pressed=False, lights=("lamp", "tube", "room"), band=None):
     c.denoising_input_passes, c.denoising_quality = "RGB_ALBEDO", "BALANCED"
     scene.render.threads_mode, scene.render.threads = "FIXED", 2
     scene.render.resolution_x, scene.render.resolution_y = int(round(AREA[2]*SHARP)), int(round(SEEN*SHARP))
-    if pressed: band = ROW[1]+4., ROW[1]+60.
+    if pressed: band = ROW[1]+4., ROW[1]+80.
     if band:
         scene.render.use_border = scene.render.use_crop_to_border = True
         scene.render.border_min_x, scene.render.border_max_x = 0., 1.
@@ -418,6 +418,7 @@ def sheet_of(where):
         full[:h, :, i] = got["up_"+light]*shares[light]
         low = got["down_"+light]*shares[light]
         full[at:at+low.shape[0], :, i] = low[:full.shape[0]-at]
+        full[at+low.shape[0]:, :, i] = low[-1]
     # The tube shines four times as bright as its frame ever gets.
     full[..., 1] *= 4.
     # The glass returns a twenty-fifth of a lamp, and that is still too much for
@@ -427,7 +428,10 @@ def sheet_of(where):
     dust = np.asarray(Image.fromarray(got["dust"]).resize((w, h), Image.Resampling.LANCZOS))
     full[:h, :, 1] = full[:h, :, 1]*(1-on)+on*np.clip(dust, 0, 1)**2
     im = Image.fromarray((np.clip(full, 0, 1)**.5*255+.5).astype(np.uint8), "RGB")
-    im = im.crop((0, 0, im.width-im.width % 4, (im.height+2)//4*4))
+    w, h = im.width-im.width % 4, (im.height+2)//4*4
+    last = im.crop((0, im.height-1, w, im.height))
+    im = im.crop((0, 0, w, h))
+    for y in range(full.shape[0], h): im.paste(last, (0, y))
     im.save(where/"receiver.png", optimize=True)
     print("saved", where/"receiver.png", im.size)
 

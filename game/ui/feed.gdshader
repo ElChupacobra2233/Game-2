@@ -24,7 +24,7 @@ global uniform vec4 storm_state;
 varying vec2 here;	// On the page.
 const float CELL = 1./640.;
 const float SEEN = .484;	// From the middle of the picture to the edge of the glass.
-const vec4 SHEET = vec4(-92.,-44.,1464.,880.);	// What the picture of the set covers.
+const vec4 SHEET = vec4(-92.,-44.,1464.,900.);	// What the picture of the set covers.
 const vec2 KEY = vec2(459.,694.);
 const float APART = 138.;
 const float PRESSED = 126.;	// The keys lie below the front once more, pressed.
@@ -61,8 +61,8 @@ void fragment() {
 	float inside = clamp(.5+(1.-rim)*length(here-TUBE_MIDDLE)/max(rim,.01)*dots,0.,1.);
 	// Light is added up as it is and becomes a picture at the end, with a root.
 	vec2 at = vec2(here.x,clamp(here.y,SHEET.y,775.));
-	vec2 key = abs(here-vec2(KEY.x+APART*down,KEY.y));
-	if(down>-.5 && key.x<33. && key.y<17.5) at.y += PRESSED;
+	vec2 key = here-vec2(KEY.x+APART*down,KEY.y);
+	if(down>-.5 && abs(key.x+11.)<51. && abs(key.y)<35.8) at.y += PRESSED;
 	vec3 lit = textureLod(front,(at-SHEET.xy)/SHEET.zw,0.).rgb;
 	lit *= lit;
 	float lamp = clamp(room_power.x/.9,0.,1.2);
@@ -104,7 +104,7 @@ void fragment() {
 		if(down>-.5 && r2<12000.) {
 			float near = 1./(1.+r2/70.);
 			seen += vec3(1.,.060,.018)*(1.9*near*near*lit.b+.030*near*sqrt(near));
-			seen = mix(seen,vec3(.86,.055,.018)+vec3(.30,.34,.16)*exp(-r2/9.),smoothstep(6.2,4.8,sqrt(r2)));
+			seen = mix(seen,(vec3(.90,.050,.016)+vec3(.42,.40,.17)*exp(-r2/5.))*(1.-.6*r2/36.),smoothstep(6.,4.6,sqrt(r2)));
 		}
 		vec2 st = SCREEN_UV-.5;
 		seen *= 1.-.34*smoothstep(.13,.79,length(st*vec2(.83,1.)));
