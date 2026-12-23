@@ -48,13 +48,22 @@ In the last scene the clock stands still for good, until you do the one thing no
 
 ## 6. The town
 
-One road makes a ring on the west bank, about 2.4 kilometres, two lanes, no other traffic: out of our lot, north past the **sheriff's office**, past the **school**, east along the highway to the rail crossing and the **packing sheds** (here a walkway on the old water pipe crosses the river to the **Pine Rest**), south past the **old exchange**, and back west along the telephone poles to the station. Two roads end: **West Bench**, southwest of the station, with Alice Dunn's house at the end, and **Kit's lane**, off the road between the exchange and the station, down to the river.
+**The wall map (`game/art/map.png`) is the plan of the town.** The road follows it at half its true size: one pixel of the map, which is 3000 wide, is 1.15 metres of road. The ring on the west bank is about 2.4 kilometres, two lanes, no other traffic.
+
+- From the station (D) north, the **sheriff's office** (SO) on the right, up to the highway.
+- Left on the highway to School Turn and up to **Bellwether Elementary** (S).
+- Right on the highway over the rail crossing (X), Cider Bridge gone at the end of it.
+- At the last junction before the river left to **Fire 2**, whose engine is gone. Behind it a walkway on the old water pipe crosses the river to the **Pine Rest**.
+- At the same junction right, past the **apple packing sheds** (P), to the **old exchange** (T).
+- At the exchange left into **Kit's lane**, a dirt road of two hundred metres down to the river. It is not printed on the map. Somebody has drawn it in, in the same blue hand as "you are here", and written "me" beside it.
+- At the exchange right, along the telephone poles, back to the station.
+- From the station southwest **West Bench**, which ends at Alice Dunn's house.
 
 You drive a county truck: hold to go, let go to stop, look where you want to turn. The road steers. It has one good headlight. You may drive anywhere at any time, stop at any place and get out. A place whose time has not come is locked and shows one thing from outside; a place whose time is over has changed.
 
 **The town is open.** After the first rescue two people are waiting at once, Alice and Ora, and you choose whom you fetch first. After Kit's call it is two again, Dell and the kitchen. Two pins, two slips, one decision, and nothing is lost either way. Only the introduction, the exchange and the door stand at a fixed place in the night. Every place therefore has to work whatever came before it, and nobody may say "the third" or "the last" there.
 
-The water closes the ring behind you: Cider Bridge (introduction), the school branch (after Owen), the walkway (after Ora), the crossing and the highway (after Dell), Kit's lane and your truck (after Lyle, on the way to the exchange). You walk home from the exchange along the poles.
+The water closes the ring behind you: Cider Bridge (introduction), the school branch (after Owen), the walkway and Fire 2 (after Ora), the highway east of the junction with our road (after Dell), Kit's lane and your truck (after Lyle, on the way to the exchange). You walk home from the exchange along the poles.
 
 **Along the road, never remarked on:** a yellow roof with its lights on under the water at Cider Bridge, while Cal is alive on the phone. Folded blankets with a cup on top on dark porches, one more on every trip. A picking ladder in the orchard that stands one tree nearer the road each time. A cut cable hanging into the ditch, from the very first trip. A county car like Kit's standing in the oncoming lane, empty, dome light on, gone when you come back.
 
@@ -103,7 +112,7 @@ On the red phone she whispers that somebody is in her house: a screen door, chin
 
 Ora's husband Amos in room six is out of oxygen (`motel_alarm`, old recording). On the red phone somebody knocks and she is relieved. **Three green bottles stand in the medics' shed in your own yard: two ring when you knock on them, the full one thuds.** Carrying one takes both arms, so there is no light. On the walkway one step sounds wrong: **put the bottle down, go ahead with the light, lay the loose plank over the gap, come back for it.** Room six is locked, the key board has no 6, but there are only eight doors and it has a 9. **Turn it over.** In the room an old man lies turned to the wall, and a woman in a cardigan sits close to him with her back to you, holding his hand. **Shut the old valve, move the collar across with the wrench, open the new one slowly.** His breath gets long.
 - *Wrong there:* Ora rings from upstairs, happy: she can hear him breathe. "What lady?" You hold the ladder for her. When you come to six together the bed is made, on it a folded gray blanket, on that a cup, upside down; the chair is empty and wet. "Well, then he's gone with the man. He said he'd take Amos first." On the walkway she comes behind you with a hand on your shoulder, and the planks answer three pairs of feet. If you turn round there is only Ora, standing still.
-- *On the way home* a man stands under the one lamp at the packing sheds with a blanket over his arm. You stop. "Fella on the phone told me right where to stand."
+- *On the way home* a man stands under the one lamp at the apple packing sheds with a blanket over his arm. You stop. "Fella on the phone told me right where to stand."
 - *Clue:* the motel pad: "Sit up. Slow breaths. Chain off. Wait there. Somebody's coming."
 - *Home:* Ora's father set out cups, upside down, and never said for whom.
 
@@ -181,7 +190,7 @@ Plans are in metres and may be improved, not shrunk to nothing. Events are what 
 
 **house**. Small white farmhouse, porch, one lit window upstairs, path round to the back porch and its screen door. Kitchen 3.4 by 3.8 (icebox with chart, drainboard with the platter, table with a pillbox of seven days, tablets, a cutter, glasses, wall phone), open to a parlor 3.6 by 4 (two curtains, plastic on the sofa, the boots), twelve stairs, landing with a bolted door, a gap of light under it, a straight chair. Events: `platter`, `stair5`, `knob`, `pill_half|whole|yellow`, `curtain`, `boots_gone`, `extension`, `alice_out`.
 
-**motel**. Walkway on a water pipe, 38 m, grating and planks, rope of cable for a rail, black water; the gap and the loose plank; court with eight doors under a gallery, a green neon fir that blinks, ice machine, lobby with the key board, ladder to the upper window, room six in its two states (see BUILD notes to the builder). Events: `plank`, `key9`, `door6`, `old_shut`, `collar`, `new_open`, `phone6`, `ladder`, `made_bed`, `back_over`.
+**motel**. Behind Fire 2 (empty bay, red lamp out) the walkway on a water pipe, 38 m, grating and planks, rope of cable for a rail, black water; the gap and the loose plank; court with eight doors under a gallery, a green neon fir that blinks, ice machine, lobby with the key board, ladder to the upper window, room six in its two states (see BUILD notes to the builder). Events: `plank`, `key9`, `door6`, `old_shut`, `collar`, `new_open`, `phone6`, `ladder`, `made_bed`, `back_over`.
 
 **cells**. Brick front with a blue lamp, office 5 by 6 m with counter, desk, key board, radio, gun rack (empty), front door held by the iron. Gate, five steps down, cell corridor 1.4 by 7.5 m with three cells, water rising from the first step to the knees in four stages, intercom, release under its plate, pipe on the wall. Dell as a shape at the bars, an arm up against your light. Behind the building his pickup under a tarp with the reel of cable. Events: `gate`, `iron`, `release`, `three`, `dell_out`, `cable`.
 
