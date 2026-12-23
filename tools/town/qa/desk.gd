@@ -29,6 +29,7 @@ var saves := 0
 var loads := 0
 var hangups := 0
 var dice := RandomNumberGenerator.new()
+var ends := ""	# "shut", "open" or "out": what she does at the last door. "" leaves it to the dice.
 var _plain: Dictionary
 var _left := 0.
 var _minute := 0
@@ -465,13 +466,17 @@ func _scene(what: String) -> bool:
 	match what:
 		"_knock":
 			for i in dice.randi()%8: wait(11.)
-			match dice.randi()%4:
+			var choice: int = dice.randi()%4
+			if ends!="": choice = choice%3 if ends=="shut" else 3
+			match choice:
 				0: does("turn_away")
 				1: sit()
 				2: wait(130.)
 				3: use("bolt")
 		"_opened":
-			match dice.randi()%3:
+			var choice: int = dice.randi()%3
+			if ends!="": choice = 2 if ends=="out" else choice%2
+			match choice:
 				0: does("turn_away")
 				1: wait(45.)
 				2: go("station>yard")

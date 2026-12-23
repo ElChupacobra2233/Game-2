@@ -89,6 +89,7 @@ func run():
 	night = g.shift
 	await secs(1.)
 	var stuck := 0
+	var since := Time.get_ticks_msec()
 	var last := ""
 	while g.in_game and night.ending=="":
 		keep()
@@ -100,10 +101,10 @@ func run():
 			seen_goal = g.host.goal()
 			note("GOAL    "+seen_goal)
 		var now := "%s %s %s %s" % [here,night.state.place,night.state.aboard,g.host.goal()]
-		if now==last: stuck += 1
-		else: stuck = 0
+		if now!=last: since = Time.get_ticks_msec()
 		last = now
-		if stuck>=(40 if step and step[0]=="wait" else 6):
+		if Time.get_ticks_msec()-since>(60000 if step and step[0]=="wait" else 15000):
+			stuck = 1
 			fail("nothing goes on at "+here)
 			break
 		if night.state.list==until: break
@@ -111,6 +112,9 @@ func run():
 		note("%s %s   at %s  %s" % [here,str(step).left(110),night.state.place if night.state.place else "station",g.clock_text()])
 		await act(step)
 		await frames(6)
+	for part in _parts: note(part)
+	_silences.sort_custom(func(a,b): return a[0]>b[0])
+	for each in _silences.slice(0,8): note("%5.1f s without a word, a bell, a goal or an answer, up to %s" % each)
 	note("end: list %s step %s place %s ending %s stuck %d fails %d" % [night.state.list,night.state.step,night.state.place,night.ending,stuck,fails])
 	if night.ending!="":
 		await secs(4.5)
@@ -118,6 +122,27 @@ func run():
 	note("seconds each place took: "+str(g.town.took))
 	g._shut()
 	await create_timer(2.).timeout
+## How far the clock is after every list of steps, and how long nobody speaks,
+## nothing rings and nothing is asked of her.
+var _parts := []
+var _part := ["",0,{}]
+var _empty := 0.
+var _silences := []
+func _process(dt: float) -> bool:
+	if g==null or night==null or not g.in_game: return false
+	var list: String = night.state.get("list","")
+	var here := "%s:%s@%s" % [list,night.state.step,night.state.place if night.state.place else "station"]
+	if list!="": _part[2][night.state.step] = true
+	if list!=_part[0]:
+		if _part[0]!="": _parts.append("PART  %-10s %2d steps seen, clock %s" % [_part[0],_part[2].size(),g.clock_text()])
+		_part = [list,0,{}]
+	var empty: bool = night.ending=="" and not g.dialogue.busy() and night.ringing=="" and night.offered.is_empty() and g.host.goal()=="" and g.modal==""
+	if empty: _empty += dt
+	elif _empty>0.:
+		if _empty>2.5: _silences.append([_empty,here])
+		_empty = 0.
+	return false
+
 ## KEEPS=1: a save at the beginning of every step, for shots.gd to photograph.
 var _kept := []
 func keep():
@@ -186,6 +211,9 @@ func turn_away():
 		g.player.face(0.,0.)
 		await secs(.4)
 func answer(line: String):
+	# There is a breath between two calls.
+	var from := Time.get_ticks_msec()
+	while night.ringing!=line and Time.get_ticks_msec()-from<8000: await process_frame
 	if g.town.away() and line in ["red","beige"]: await use(home_way())
 	else: await use(line)
 func home_way() -> String:

@@ -1,6 +1,6 @@
 """The sheets of what stands beside a county road: signs, boards, wood, steel, tin.
 
-  python things.py [--look=DIR]
+  python things.py [--look=DIR] [--to=DIR]
 
 Writes game/town/air/things_sheet.png (colour, roughness) and things_relief.png
 (slope to the right and up, cavity, film that throws light back), as air/solid.gdshader
@@ -15,8 +15,8 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
-ROOT = Path(__file__).resolve().parents[3]
-AIR = ROOT/"game/town/air"
+ROOT = next(d for d in (*Path(__file__).resolve().parents, Path.cwd()) if (d/"game/project.godot").exists())
+AIR = Path(next((a[5:] for a in sys.argv[1:] if a.startswith("--to=")), ROOT/"game/town/air"))
 FONT = str(ROOT/"game/ui/fonts/BarlowCondensed-ExtraBold.ttf")
 WIDE, TALL = 2048, 2048
 rng = np.random.default_rng(19971115)
@@ -36,6 +36,7 @@ SIGNS = {
     "speed_35": ((.61, .76), "board", WHITE, BLACK, [("SPEED", .115, .27), ("LIMIT", .115, .125), ("35", .33, -.135)]),
     "stop": ((.76, .76), "stop", RED, WHITE, [("STOP", .215, .0)]),
 }
+LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789&-"
 
 
 def cloud(h, w, size, stretch=(1., 1.)):
@@ -78,10 +79,10 @@ class Patch:
         if rough is not None: self.rough += (rough-self.rough)*m
         if film is not None: self.film += (film-self.film)*m
 
-    def words(self, text, tall, up, across=0.):
+    def words(self, text, tall, up, across=0., like=None):
         k = 4
         font = ImageFont.truetype(FONT, 400)
-        l, t, r, b = font.getbbox(text)
+        l, t, r, b = font.getbbox(like or text)
         size = tall*self.scale*k
         font = ImageFont.truetype(FONT, int(400*size/(b-t)))
         l, t, r, b = font.getbbox(text)
@@ -267,6 +268,37 @@ def tin(front=False):
     return p
 
 
+def letter(c):
+    """One tag of a set from the hardware store: a black letter on silver film."""
+    p = Patch(.034, .052, 1536)
+    n = p.px
+    p.lay(np.ones(n), np.array((188, 184, 166))*rng.uniform(.88, 1.04), .40, .80)
+    p.lay(p.words(c, .037, 0., 0., "H"), (17, 17, 17), .45, 0.)
+    edge = np.maximum(np.abs(p.x)-p.w*.5, np.abs(p.y)-p.h*.5)
+    # Sun takes the black first, and rain leaves its dirt where the film ends.
+    p.lay(soft(cloud(*n, 9.)+.5*cloud(*n, 2.), .5, 2.4)*.34, (120, 116, 100), .6)
+    grime = np.clip(np.exp(edge/.0021)*soft(cloud(*n, 5.), -1.3, 1.)*1.1+.55*soft(cloud(*n, 8., (2.4, 1.)), .5, 2.2), 0., 1.)
+    p.lay(grime*.86, (45, 38, 27), .86)
+    p.film *= 1.-.9*grime
+    chips = soft(cloud(*n, 2.4)+.9*cloud(*n, 11.)+2.6*np.exp(edge/.0020)-1.2, 2.1, 2.5)
+    p.lay(chips, (112, 113, 110), .55, 0.)
+    p.scratch(4, .008)
+    p.high += .16*soft(-edge, 0., .0009)-chips*.12+.05*cloud(*n, 7.)
+    return p
+
+
+def mile(text):
+    """A mile marker is put together from a head and one plate to a digit."""
+    p = Patch(.25, .155 if text == "MILE" else .225)
+    p.lay(np.ones(p.px), GREEN, .42, .92)
+    p.lay(p.words(text, .082 if text == "MILE" else .175, 0., 0., "H"), WHITE, .5, 1.)
+    p.high += .015*rng.normal(size=p.px)
+    p.age(1., 1., np.abs(p.x)-p.w*.5)
+    p.scratch(5)
+    if text == "MILE": p.bolt(0., .056, .006)
+    return p
+
+
 def cloth():
     p = Patch(.25, .25)
     weave = np.sin(p.x*2.*np.pi*320.)*np.sin(p.y*2.*np.pi*320.)
@@ -281,13 +313,21 @@ def main():
     look = [Path(a[7:]) for a in sys.argv[1:] if a.startswith("--look=")]
     made = {name: sign(name) for name in SIGNS}
     made |= {"back": back(), "stripes": stripes(), "wood": wood(), "pole": wood(.5, 1.6, .62), "steel": steel(), "mail_side": tin(), "mail_front": tin(True), "cloth": cloth()}
+    made |= {f"tag_{c}": letter(c) for c in LETTERS}
+    made |= {f"mile_{c}": mile(c) for c in ("MILE", *"0123456789")}
     sheet, relief = np.zeros((TALL, WIDE, 4)), np.zeros((TALL, WIDE, 4))
     sheet[..., :3], sheet[..., 3], relief[...] = .4, .6, (.5, .5, 1., 0.)
-    places, x, y, row, gap = {}, 0, 0, 0, 16
+    places, taken, step = {}, np.zeros((TALL//8, WIDE//8), int), 8
     for name, p in sorted(made.items(), key=lambda q: -q[1].px[0]):
         h, w = p.px
-        if x+w+2*gap > WIDE: x, y, row = 0, y+row, 0
-        if y+h+2*gap > TALL: raise SystemExit(f"no room for {name}")
+        gap = 6 if name.startswith("tag_") else 16
+        # The highest free place, and there the one farthest to the left.
+        a, b = -(-(h+2*gap)//step), -(-(w+2*gap)//step)
+        full = np.pad(taken, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+        free = np.argwhere(full[a:, b:]-full[:-a, b:]-full[a:, :-b]+full[:-a, :-b] == 0)
+        if not len(free): raise SystemExit(f"no room for {name}")
+        y, x = free[0]*step
+        taken[y//step:y//step+a, x//step:x//step+b] = 1
         for to, a in zip((sheet, relief), p.done()):
             to[y:y+h+2*gap, x:x+w+2*gap] = np.pad(a, ((gap, gap), (gap, gap), (0, 0)), "edge")
             if name not in SIGNS and name != "stripes": continue
@@ -297,8 +337,7 @@ def main():
             own = a.mean((0, 1)) if name == "stripes" else (*np.array(SIGNS[name][2])/255., .42) if to is sheet else (.5, .5, 1., .92)
             to[y:y+h+2*gap, x:x+w+2*gap][rim] = own
         places[name] = [round(v, 6) for v in ((x+gap)/WIDE, (y+gap)/TALL, w/WIDE, h/TALL, p.w, p.h)]
-        x, row = x+w+2*gap, max(row, h+2*gap)
-    print("filled to", y+row, "of", TALL)
+    print("filled to", int(np.flatnonzero(taken.any(1))[-1]+1)*step, "of", TALL)
     for name, a in (("sheet", sheet), ("relief", relief)):
         out = AIR/f"things_{name}.png"
         Image.fromarray(np.round(a*255.).astype(np.uint8), "RGBA").save(out, optimize=True)
