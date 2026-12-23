@@ -30,10 +30,14 @@ void fragment() {
 	float soaked = max(w.damp,w.film);
 	// From further off dust and old wax show in the joints, not the dark between the tiles.
 	shape.a = mix(shape.a,1.,.60*smoothstep(.0009,.0030,w.foot));
-	vec3 albedo = max(hall_linear(tile.rgb)*mix(1.,shape.a,.75),vec3(.034,.027,.020))*mix(1.,.68,soaked)*(1.-.22*w.grime);
+	// Old wax has gone over the stains and taken their edge off. No two tiles have the same tone.
+	vec2 tilt = tilt_of(p);
+	vec3 worn = hall_linear(tile.rgb);
+	worn *= pow(max(dot(worn,vec3(.3,.6,.1)),.02)/.135,-.36)*(1.+22.*tilt.y);
+	vec3 albedo = max(worn*mix(1.,shape.a,.75),vec3(.034,.027,.020))*mix(1.,.68,soaked)*(1.-.34*w.grime);
 	vec2 bump = (shape.rg*2.-1.)*vec2(1.,-1.);
 	// Old wax is glossy where nobody walks. Water levels the tile.
-	vec2 lean = mix(bump+tilt_of(p)+w.swell*vec2(.10,.18),.12*bump+w.swell*.80,w.film);
+	vec2 lean = mix(bump+tilt+w.swell*vec2(.10,.18),.12*bump+w.swell*.80,w.film);
 	vec3 n = normalize(vec3(lean.x,1.,lean.y));
 	vec3 r = reflect(-v,n);
 	HallLight h = hall_lit(p,g,n,r);
