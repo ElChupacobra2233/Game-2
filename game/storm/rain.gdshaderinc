@@ -10,6 +10,7 @@ struct Descent {
 	float clear;	// share of the standing water that it took along
 	float swept;	// the same out of focus
 	vec2 melted;	// share under a head and under a thread, out of focus
+	float line;		// share under a thread
 };
 
 vec3 lots(vec3 p) {
@@ -21,7 +22,7 @@ vec3 lots(vec3 p) {
 // track: from the map. y: metres below the head of the glass, high: down to its
 // foot. px: size of the patch. reach: radius of the pupil that blurs it.
 Descent descend(vec2 track, float y, float high, float t, float px, float reach) {
-	Descent d = Descent(vec2(0.),0.,0.,0.,0.,vec2(0.));
+	Descent d = Descent(vec2(0.),0.,0.,0.,0.,vec2(0.),0.);
 	if (track.x>.82) return d;
 	float id = floor(track.y*TRACKS);
 	float dx = track.x*.016*clamp((fract(track.y*TRACKS)-.5)*5.,-1.,1.);
@@ -58,6 +59,7 @@ Descent descend(vec2 track, float y, float high, float t, float px, float reach)
 	float along = still*(1.-gone*mix(broken,1.,last));
 	float thread = (1.-smoothstep(1.-ta,1.+ta,abs(dx)/half_))/(1.+.45*ta)*along*(1.-head);
 	d.cover = head+thread;
+	d.line = thread;
 	float seen = 1./(1.+aa*1.2);
 	d.slope = dome*head*seen+vec2(-clamp(dx/half_,-1.,1.)*.5*seen,.03)*thread;
 	d.spread = head*(dome.y*dome.y*seen*seen+.10*(1.-seen))+thread*.004;

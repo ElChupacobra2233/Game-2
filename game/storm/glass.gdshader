@@ -40,6 +40,7 @@ uniform float exposure = 1.0815;	// What the picture behind the pane has been gi
 const float LAMP = .6;		// focus.gdshader leaves out what is brighter
 const float PLATE = 1.3653;	// metres the maps cover each way
 const float PUPIL = .012;	// focus.gd IRIS
+const float WIDER = .46;
 const float KEEP = .09;		// How much of the pane's own blur is shown from the desk.
 // What burns out there, and how wide it is: the lamps of the lot, the marks on the
 // mast. The car and the reserve unit bring their own.
@@ -154,7 +155,7 @@ Lamps lamps_beyond(bool north) {
 	l.arriving[0] = NIGHT_LAMP[i]*share;
 	l.count = 1;
 	if (north) {
-		const vec3 STOP = vec3(4.8,.106,.025);
+		const vec3 STOP = vec3(3.3,.073,.017);
 		vec3 way = stop_left-world;
 		l.way[1] = normalize(way);
 		l.arriving[1] = STOP/dot(way,way);
@@ -226,10 +227,13 @@ vec3 behind(vec3 into, vec3 eye, vec3 n, vec3 side, vec3 middle, bool north, flo
 	float most = max(back.r,max(back.g,back.b));
 	back *= 1.+DIM/(1.+most*7.);
 	// The tubes overhead are only a trace.
-	vec2 over = (world+into*((2.80-world.y)/max(into.y,.001))).xz;
-	over = min(abs(over-vec2(.617,.865)),abs(over-vec2(-1.85,2.575)))-vec2(.62,.19);
-	back *= 1.-.96*step(.001,into.y)*smoothstep(.22,.0,max(over.x,over.y));
+	vec2 over = (world+into*((2.72-world.y)/max(into.y,.001))).xz;
+	float over_wall = over.y;
+	over = min(abs(over-vec2(.617,.865)),abs(over-vec2(-1.85,2.575)))-vec2(.66,.27);
+	back /= 1.+most*26.*step(.001,into.y)*smoothstep(.24,.02,max(over.x,over.y));
 	if (!north) return back;
+	// So is what the exit throws on the ceiling.
+	back *= 1.-.55*step(.001,into.y)*step(over_wall,4.7)*smoothstep(2.4,3.7,over_wall);
 
 	// The hall is black. In it stands the pane of the south door, and that is cold.
 	vec2 pane = (world+into*((7.977-world.z)/into.z)).xy-vec2(0.,1.604);
@@ -261,6 +265,8 @@ vec3 behind(vec3 into, vec3 eye, vec3 n, vec3 side, vec3 middle, bool north, flo
 	brim = max(loose*.6,bare)*.8+.004;
 	float d = outline(me);
 	float there = .66*within(-d,brim)+.34*within(-outline(me-vec2(.014,.006)),brim);
+	// The desk stands before her.
+	there *= within((world+into*((min(.35,eye.z-.2)-world.z)/into.z)).y-.82,.07);
 	float edge = there*exp(min(0.,d)*80.);
 	back *= 1.-.90*there;
 	light *= 1.-.36*there*near;
@@ -309,6 +315,15 @@ void fragment() {
 	float patch_ = px*sqrt(1.+loose*loose);
 	Descent fall = descend(textureLod(runs,uv,0.).rg,down,high,t,patch_,PUPIL*.29);
 	struck(fall,vec2(uv.x*PLATE,down),t,patch_,PUPIL*.29,rain*(.35+.55*wind));
+	// Some of it is larger and slower, and shows against the sky without a lamp.
+	Descent large = descend(textureLod(runs,uv*WIDER+vec2(.29,.12),0.).rg,down*WIDER,high*WIDER,t*.45+31.,patch_*WIDER,PUPIL*.29*WIDER);
+	struck(large,vec2(uv.x*PLATE,down*.86)*WIDER*.9,t*.07,patch_*WIDER,PUPIL*.29*WIDER,.42);
+	fall.cover = mix(fall.cover,1.,large.cover);
+	fall.slope = fall.slope*(1.-large.cover)+large.slope;
+	fall.spread = fall.spread*(1.-large.cover)+large.spread;
+	fall.clear = max(fall.clear,large.clear);
+	fall.swept = max(fall.swept,large.swept);
+	fall.melted = fall.melted*(1.-large.melted.x-large.melted.y)+large.melted;
 	vec2 melted = vec2(0.);
 	if (past>.001) melted = texture(runs,uv).ba/1.6*(1.-fall.swept)+fall.melted;
 	float cover = 0.;
@@ -349,9 +364,12 @@ void fragment() {
 	float line = .006+corner.y*exp(-jambs.x/corner.x);
 	corner = BREATH[int(k)*2+(north ? 1 : 7)];
 	line += corner.y*exp(-jambs.y/corner.x);
-	// It thins out unevenly, and it is nowhere quite even.
-	line = up/line+(.5-grit.b)*2.;
-	float breath = (1.-smoothstep(-.15,1.6,line))*(.30+.72*grit.b)*smoothstep(.03,.25,grit.b);
+	// It has no edge. Where it has gathered a run goes through, and a bead stands
+	// below that.
+	line = up/line;
+	float bead = smoothstep(.74,.92,grit.b);
+	float breath = .60*exp(-1.15*line-.35*line*line)*smoothstep(.0,.42,grit.b)*(.55+.9*min(grit.b,.7))*(1.-bead);
+	bead *= smoothstep(3.2,1.6,line);
 
 	vec3 seen;
 	if (mine) {
@@ -406,6 +424,9 @@ void fragment() {
 		} else calm = night_deck(normalize(ray+side*e.x+vec3(0.,e.y,0.)));
 		drop += calm*.47;
 	}
+	// Large enough, a drop is dark above and has the sky along its lower rim. A
+	// thread is only dark.
+	drop *= clamp(1.+4.5*m.y*(1.-past),.35,2.2);
 	vec3 light = seen*(1.-cover);
 	if (cover>.002) light += (drop+glints(lamps,ray,side,m,spread))*cover;
 	if (past>.001) {
@@ -414,6 +435,7 @@ void fragment() {
 		if (melted.y>.002) thin += glints(lamps,ray,side,vec2(0.),vec2(.125,.036))*melted.y;
 		light = mix(light,thin,past);
 	}
+	light *= 1.-.55*large.line-.30*past*large.melted.y;
 
 	// Dust and breath catch the lamp over the panes, lightning and the tubes.
 	float share;
