@@ -4,7 +4,7 @@ of evidence on its counter.
 With numpy, scipy and mitsuba installed, outside_prints.py first, then
 build/venv/bin/python tools/town/cells/outside.py
 
-Dimensions are those of PLAN.md. What stands still is modelled where it stands,
+What stands still is modelled where it stands,
 `leaf` and `iron` round their own origins (MOVES). `reel` has its origin in the
 middle of its underside, `cable` at its tag, which belongs at LOOSE from there.
 Bricks are geometry, blocks with sloped arrises standing 8 mm in front of their

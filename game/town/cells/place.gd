@@ -118,12 +118,12 @@ const STOCKS := {	# Colour, what is under it, roughness, metal, kind and wear of
 	"block":["a9aa94","5f7263",.66,0.,1,.5],"concrete":["77746d","77746d",.80,0.,2,.5],"slab":["9a978c","9a978c",.92,0.,3,.5],
 	"bars":["62706a","6e3a28",.40,0.,0,.40],"iron":["2a2725","2a2725",.55,.6,4,1.],"zinc":["8f9290","8f9290",.42,.8,4,.7],
 	"steel":["a19d95","a19d95",.30,.9,4,.6],"brass":["a5803f","a5803f",.34,.9,4,.0],"enamel":["6d736e","8a8478",.40,0.,0,.25],
-	"ticking":["a39c8c","a39c8c",.95,0.,6,.5],"wool":["85888b","85888b",.98,0.,5,.5],
+	"ticking":["a39c8c","a39c8c",.95,0.,6,.5],"wool":["a3a6a8","a3a6a8",.98,0.,5,.5],
 	"plaster":["aaa58f","66705f",.78,0.,7,.5],"lino":["6f6a59","4d5147",.38,0.,8,.5],"oak":["6e4a2a","6e4a2a",.48,0.,9,.5],
 	"pine":["94754c","94754c",.62,0.,9,.4],"fence":["7d776c","7d776c",.42,0.,9,.4],"brick":["6d3b2c","6d3b2c",.55,0.,10,.5],"canvas":["6f6750","6f6750",.93,0.,11,.5],
 	"cloth":["3b3d40","3b3d40",.95,0.,11,.5],"rubber":["1b1b1b","1b1b1b",.55,0.,13,.5],"porcelain":["c9c4b4","c9c4b4",.16,0.,13,.5],
 	"chrome":["b9b8b4","b9b8b4",.14,1.,4,.1],"copper":["a25b33","a25b33",.32,.9,4,.2],"lead":["7f8183","7f8183",.62,.15,13,.3],
-	"prints_office":["ffffff","ffffff",.75,0.,12,0.],"prints_outside":["ffffff","ffffff",.60,0.,12,0.]}
+	"prints_block":["ffffff","ffffff",.45,0.,12,0.],"prints_office":["ffffff","ffffff",.75,0.,12,0.],"prints_outside":["ffffff","ffffff",.60,0.,12,0.]}
 const THIN := ["wool","prints_office","prints_outside","canvas"]	# Seen from both sides.
 
 func _goods() -> void:
@@ -139,13 +139,11 @@ func _goods() -> void:
 		_mat[key] = stock
 		_wettable.append(stock)
 	_finish("seal","050505",.9)
-	var prints := _finish("prints_block","ffffff",.45)
-	prints.albedo_texture = load("res://town/cells/block_prints.png")
 	# A damp patch only darkens the paint and shines a little.
 	var damp := _finish("damp","ffffff",.12)
 	damp.albedo_texture = load("res://town/cells/damp.png")
 	damp.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	for sheet: StandardMaterial3D in [prints,damp]: sheet.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	damp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_glow("blue","5a86ff",3.2)
 	var pane := _finish("glass","b8c4c0",.06)
 	pane.albedo_color.a = .10

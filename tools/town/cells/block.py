@@ -1,5 +1,5 @@
 """The cell block of the sheriff's office: stair, corridor, three cells, gate and
-release, in metres of the place. Dimensions stand in PLAN.md beside this file.
+release, in metres of the place. See README.md beside this file.
 
     build/venv/bin/python tools/town/cells/block.py [whole]
 
@@ -424,7 +424,7 @@ def blanket():
     fold = lumps(560, .30); fine = lumps(561, .09); wide = 1.98
     for name, squeeze in (("blanket", 1.), ("blanket_aside", .30)):
         fx = Fixture(name)
-        deep = .11
+        deep = .19
         count = 8.5 if squeeze == 1. else 9.
         def hang(u, v):
             s = u*wide

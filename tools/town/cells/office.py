@@ -4,7 +4,7 @@ Run with build/venv/bin/python tools/town/cells/office_prints.py first, then
 build/venv/bin/python tools/town/cells/office.py
 Writes game/town/cells/office.glb, one node per stock, named fixture__stock.
 
-Whatever stands still is modelled where it stands, see PLAN.md. The keys hang on
+Whatever stands still is modelled where it stands. The keys hang on
 the board of the cells and are taken off it, so each of them, key_front to
 key_boiler, is modelled round its hook: x to the right, y up, z towards the room.
 COLOR_0 holds shelter times a tint in rgb and the exposure of edges in alpha.
