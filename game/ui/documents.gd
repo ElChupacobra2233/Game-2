@@ -192,11 +192,14 @@ const TOWN_NAMES := {
 	"Exchange":"Old exchange", "Kit":"Kit’s lane", "Fire2":"Fire 2",
 	"Cider":"Cider Bridge", "Quarry":"Quarry Bridge", "Ridge":"Ridge Cut",
 }
+var read_key := KEY_T
 var areas := MAP_PIN_AREAS	# The two tables in use.
 var spots := PIN_SPOTS
 var open_town := false:		# Set by the host before it opens the map.
 	set(on):
 		open_town = on
+		# There T asks the man on the loudspeaker, also over an open book.
+		read_key = KEY_V if on else KEY_T
 		areas = TOWN_AREAS if on else MAP_PIN_AREAS
 		spots = TOWN_SPOTS if on else PIN_SPOTS
 var transcripts:Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/transcripts.json"))
@@ -543,7 +546,7 @@ func document(id:String,marks:Array,routes:Dictionary={},route:String="none") ->
 	button(self,"zoom_in","+",Rect2(94,672,42,36),box,21,true)
 	instructions = label(self,"",Rect2(144,664,782,50),16,CREAM,MONO,HORIZONTAL_ALIGNMENT_CENTER)
 	if not plain: shadow(instructions)
-	paper_toggle = button(self,"read","Read text  [T]",Rect2(940,672,157,36),box,17,true)
+	paper_toggle = button(self,"read","Read text  [%s]" % OS.get_keycode_string(read_key),Rect2(940,672,157,36),box,17,true)
 	button(self,"close","Put down",Rect2(1112,672,125,36),box,17,true)
 	transcript = card(self,Rect2(111,32,1058,625),DARK,4)
 	var tall := 484 if id=="map" or routing else 560
@@ -855,7 +858,7 @@ func hints() -> void:
 		# In text mode arrows belong to the focus graph and the transcript.
 		if active=="map" and not reading: instructions.text+="    D-pad ← →  Trace" if use_pad else "    ← →  Trace"
 	if active in BINDER or active in EVIDENCE: instructions.text += "     D-pad  Pages" if use_pad else "     ← / →  Pages"
-	paper_toggle.text = ("View paper" if reading else "Read text")+("  [Y]" if use_pad else "  [T]")
+	paper_toggle.text = ("View paper" if reading else "Read text")+("  [Y]" if use_pad else "  [%s]" % OS.get_keycode_string(read_key))
 
 func _process(dt:float) -> void:
 	if not is_visible_in_tree(): return

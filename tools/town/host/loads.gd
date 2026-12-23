@@ -6,15 +6,19 @@ extends "bot.gd"
 func run():
 	g = load("res://main.tscn").instantiate(); root.add_child(g)
 	while not g.ui_ready: await process_frame
+	if g.menu.actions.any(func(b): return b.get_meta("command","")=="night_continue"): fail("Continue is offered on the very first start")
 	g._command("night")
 	night = g.shift
 	await secs(1.)
+	await _first_keys()
 	await _receiver()
-	for i in 3:
+	for i in 12:
 		await quiet()
+		if _waits("pin:Cider"): break
 		await act(night._step())
 		await frames(6)
 	await quiet()
+	await _over_the_map()
 	await key(KEY_F5)
 	await frames(4)
 	var here := _here()
@@ -70,6 +74,59 @@ func run():
 	note("end: fails %d" % fails)
 	g._shut()
 	await create_timer(2.).timeout
+## Walk, look and use stand below until she has done each of them once. The keys for
+## walking also lift her out of the chair.
+func _first_keys():
+	if g.host._first()!=["walk","look","use"]: fail("the first keys are %s" % [g.host._first()])
+	if not g.hud.first_row.visible: fail("the first keys are not to be seen")
+	var from: Vector3 = g.player.position
+	await hold(KEY_W,1.2)
+	if "walk" in g.host._first(): fail("she has walked %.1f m, and the keys for it still stand there" % from.distance_to(g.player.position))
+	for i in 30:
+		var sweep := InputEventMouseMotion.new()
+		sweep.relative = Vector2(30.,0.)
+		sweep.screen_relative = sweep.relative
+		Input.parse_input_event(sweep)
+		await process_frame
+	await frames(3)
+	if "look" in g.host._first(): fail("she has looked round, and the word for it still stands there")
+	if not g.player.take_seat():
+		g.player.position = Vector3(g.player.START.x,.005,1.4)
+		await frames(3)
+		g.player.take_seat()
+	await secs(1.4)
+	if not g.player.seated: fail("she does not sit")
+	await hold(KEY_W,.3)
+	if g.player.seated: fail("the keys for walking do not lift her out of the chair")
+	await secs(1.2)
+## Over the open map she can ask him with the same key as everywhere, and another one
+## turns the map into plain text.
+func _over_the_map():
+	if not _waits("pin:Cider"): fail("he does not come to the bridge")
+	g.use("map")
+	await secs(.6)
+	if g.modal!="map" or not g.hud.strip_back.visible or g.hud.quiet_goal.modulate.a<.5: fail("the goal is not beside the open map")
+	await key(KEY_T)
+	await frames(6)
+	if g.documents.reading: fail("the key for asking him turns the map into text")
+	if not g.dialogue.busy(): fail("he does not answer while the map is open")
+	await quiet()
+	await key(KEY_V)
+	await frames(3)
+	if not g.documents.reading: fail("the map cannot be read as text")
+	await key(KEY_V)
+	await key(KEY_ESCAPE)
+	await frames(3)
+func hold(code: Key, seconds: float):
+	for down in [true,false]:
+		var e := InputEventKey.new()
+		e.physical_keycode = code
+		e.keycode = code
+		e.pressed = down
+		Input.parse_input_event(e)
+		if down: await secs(seconds)
+	await process_frame
+
 ## This key uses what is named and nothing else. It hangs up only on the phone itself
 ## and only when nobody speaks, and it is never offered for two things at a time.
 func _receiver():
@@ -118,6 +175,10 @@ func _receiver():
 		if "Hang up" in g.hud.hook.text or not "SPEAKER" in g.hud.prompt.text:
 			fail("at the SPEAKER key stand '%s' and '%s'" % [g.hud.prompt.text,g.hud.hook.text])
 	else: fail("cannot reach the SPEAKER key")
+	if g.host._first(): fail("after the first call there still stand %s" % [g.host._first()])
+	var page := {"screen":g.shift.screen}
+	g.host.state(page)
+	if page.screen.get_slice("\n",0).count(":")!=1: fail("seconds run on the terminal: "+page.screen.get_slice("\n",0))
 func _until(so: Callable):
 	var from := Time.get_ticks_msec()
 	while not so.call() and Time.get_ticks_msec()-from<12000: await process_frame

@@ -4,8 +4,8 @@
     python3 tools/town/common/hear.py FILE.wav        (any mix; then nobody can say what was going on)
 
 silence   nothing at all is heard for longer than 1.2 s
-click     the wave jumps by more than -30 dBFS from one sample to the next, or a small one
-          that no sound of the game can make: they all end at 12 kHz, a cut does not
+click     the wave breaks off or begins in its middle, by more than -30 dBFS from one sample
+          to the next
 loop      a pattern comes again within 20 s, in the pauses where one could notice
 hiss      a telephone, a radio or the speaker sounds above 9 kHz
 line      a line stands less than 12 dB above the rest, or falls out of its row
@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[3]
 SOUND = ROOT / "game/sound"
 WIRED = {"phone", "red", "speaker", "radio", "headset", "intercom"}
 NOTHING, SILENT = -62., 1.2
-JUMP, SMALL = -30., -46.
+JUMP, SHARP = -30., .28
 RHYTHM, SOON = 3., 20.
 
 
@@ -60,6 +60,9 @@ class Scene:
                 path = folder / f"{self.name}_{id}.wav"
                 if path.exists():
                     self.parts[id] = sf.read(path, always_2d=True, dtype="float32")[0]
+            # The recorders begin together and are switched off one after the other.
+            n = min(map(len, [self.x, *self.parts.values()]))
+            self.x, self.parts = self.x[:n], {id: part[:n] for id, part in self.parts.items()}
             self.marks = json.loads((folder / f"{self.name}.json").read_text())
         script = json.loads((ROOT / "game/town/lines.json").read_text())
         self.rows = {row["id"]: row for rows in script.values() for row in rows}
@@ -84,38 +87,24 @@ class Scene:
         print(f"  quietest second {ndimage.uniform_filter1d(course, 20).min():.0f} dBFS")
 
     def clicks(self):
-        rate, out = self.rate, []
-        for ear in range(self.x.shape[1]):
-            # The slope of a voice is steep as well, but the samples before and after lead up to it.
-            slope = np.diff(self.x[:, ear])
-            jump = np.abs(slope - .5*(np.roll(slope, 1) + np.roll(slope, -1)))
-            jump[[0, -1]] = 0.
-            n = round(.003*rate)
-            around = (ndimage.uniform_filter1d(jump, 2*n + 1)*(2*n + 1) - ndimage.uniform_filter1d(jump, 7)*7)/(2*n - 6)
-            top = np.abs(signal.sosfiltfilt(signal.butter(8, 14500, "highpass", fs=rate, output="sos"), self.x[:, ear]))
-            # A cut has a sixth of its height up there, a voice has a tenth.
-            sharp = ndimage.maximum_filter1d(top, 9)[:len(jump)] > .141*jump
-            out += [(i, db(jump[i]), False) for i in np.flatnonzero((jump > 10**(JUMP/20)) & (jump > 9*around) & sharp)]
-            floor = ndimage.uniform_filter1d(top, round(.05*rate))
-            out += [(i, db(top[i]), True) for i in np.flatnonzero((top > 10**(SMALL/20)) & (top > 9*floor))]
-        out.sort()
-        groups = []
-        for i, size, small in out:
-            if groups and i - groups[-1][-1][0] < .02*rate:
-                groups[-1].append((i, size, small))
-            else:
-                groups.append([(i, size, small)])
-        for group in groups:
-            i, size, small = max(group, key=lambda row: (not row[2], row[1]))
-            who = [id for id, part in self.parts.items() if self._cut(part, i)]
-            self.tell("click", i/rate, f"{size:.0f} dBFS{' above 14.5 kHz' if small else ''}, in {', '.join(who) or 'the mix'}; {self.near(i/rate)}")
-
-    def _cut(self, part, i):
-        a, b = max(0, i - 4096), min(len(part), i + 4096)
-        if b - a < 2048:
-            return False
-        top = np.abs(signal.sosfiltfilt(signal.butter(8, 14500, "highpass", fs=self.rate, output="sos"), part[a:b], axis=0)).max(axis=1)
-        return top.max() > 10**((SMALL - 4)/20) and top.max() > 6*np.median(top)
+        """A wave that breaks off sounds far above 14.5 kHz: .17 of the height it falls from, and more
+        than half of what is heard from 4 to 9.5 kHz. The files of the game end at 12 kHz, and what
+        the mixer adds is at most an eighth, even with a bell, a clock or a hard drop of rain."""
+        rate, out, strokes = self.rate, [], 0
+        for name, x in {**self.parts, "the finished mix": self.x}.items():
+            y = x + 1e-9*np.random.default_rng(1).standard_normal(x.shape, np.float32)  # Filters crawl over pure zeros.
+            top, mid = (np.abs(signal.sosfiltfilt(signal.butter(order, edge, kind, fs=rate, output="sos"), y, axis=0)).max(axis=1)
+                        for order, edge, kind in ((8, 14500, "highpass"), (4, [4000, 9500], "bandpass")))
+            high = np.flatnonzero(top > .17*10**(JUMP/20))
+            for near in np.split(high, np.flatnonzero(np.diff(high) > .02*rate) + 1) if len(high) else []:
+                i = int(near[np.argmax(top[near])])
+                if top[i] <= SHARP*mid[max(0, i - 30):i + 30].max():
+                    strokes += x is self.x
+                elif not any(abs(i - k) < .03*rate for k, _, _ in out):
+                    out.append((i, db(top[i]/.17), name))
+        for i, size, name in sorted(out):
+            self.tell("click", i/rate, f"about {size:.0f} dBFS high, in {name}; {self.near(i/rate)}")
+        print(f"  clicks: {strokes} hard strokes that are none, bells and clocks and drops")
 
     def loops(self):
         """The course of twelve bands, compared with itself later. Only where nobody speaks."""
@@ -123,8 +112,7 @@ class Scene:
         still = np.ones(len(self.x)//n, bool)
         if "speech" in self.parts:
             talk = level(self.parts["speech"], n)
-            still = ~ndimage.binary_dilation(talk[:len(still)] > -50., iterations=8)
-            still = np.r_[still, np.ones(max(0, len(self.x)//n - len(still)), bool)]
+            still = ~ndimage.binary_dilation(talk > -50., iterations=8)
         edges = np.geomspace(90, 11000, 13)
         mono = self.x.mean(axis=1)[:, None]
         out = []
@@ -189,7 +177,7 @@ class Scene:
         if "speech" not in self.parts:
             return
         rate, rows = self.rate, []
-        rest = band(self.parts["weather"] + self.parts["room"][:len(self.parts["weather"])] if len(self.parts["room"]) >= len(self.parts["weather"]) else self.parts["weather"][:len(self.parts["room"])] + self.parts["room"], rate)
+        rest = band(self.parts["weather"] + self.parts["room"], rate)
         for id, a, b in self.spans():
             i, j = round(a*rate), round(b*rate)
             x = self.parts["speech"][i:j]
@@ -200,7 +188,10 @@ class Scene:
             y = np.asarray(x, np.float64)
             # The weather falls back by 5.2 dB while somebody speaks. Its recorder does not know that.
             over = 10*np.log10(spoken(band(y, rate), rate)) - 10*np.log10(max(1e-12, float((rest[i:j]**2).mean()))) + 5.2
-            rows.append((id, a, heard(y, rate), over))
+            n = rate//50  # Only where he speaks, or a line with a long pause counts as soft.
+            e = (y[:len(y)//n*n]**2).mean(axis=1).reshape(-1, n).mean(axis=1)
+            said = np.repeat(e > .1*np.percentile(e, 95), n)
+            rows.append((id, a, heard(y[:len(said)][said], rate), over))
         kind = lambda id: (self.rows.get(id, {}).get("channel"), self.rows.get(id, {}).get("speaker") == "Voice", (self.rows.get(id, {}).get("delivery") or "") == "whisper")
         for id, a, loud, over in rows:
             if self.rows.get(id, {}).get("text", "[").startswith("["):
@@ -212,7 +203,7 @@ class Scene:
                 self.tell("line", a, f"{id} is {loud-np.median(like):+.1f} dB against the others on this channel")
         if rows:
             said = [row for row in rows if not self.rows.get(row[0], {}).get("text", "[").startswith("[")]
-            print(f"  lines: {len(said)} heard, {min(r[2] for r in said):.1f} to {max(r[2] for r in said):.1f} LUFS, at the least {min(r[3] for r in said):.1f} dB above the rest")
+            print(f"  lines: {len(said)} heard, {min(r[2] for r in said):.1f} to {max(r[2] for r in said):.1f} LUFS while somebody speaks, at the least {min(r[3] for r in said):.1f} dB above the rest")
 
     def falls(self):
         n = self.rate//20

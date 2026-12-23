@@ -3,14 +3,14 @@ extends "bot.gd"
 ## station, in the lot, in the truck, at a place and at the end, when somebody
 ## knocks, second by second? From the saves that bot.gd has kept (KEEPS=1).
 ## FPS=30 makes a minute pass in a few seconds.
-const WHERE := {"station":"handover:17@","lot":"handover:43@yard","truck":":0@ride","place":":0@school","knock":"door:21@"}
+const WHERE := {"station":"pin:Cider","lot":"place:box_lift","truck":":0@ride","place":":0@school","knock":"call:_knock"}
 const LASTS := 75.
 func run():
 	g = load("res://main.tscn").instantiate(); root.add_child(g)
 	while not g.ui_ready: await process_frame
 	var saves: Array = JSON.parse_string(FileAccess.get_file_as_string("user://steps.json"))
 	for where in WHERE:
-		var found := saves.filter(func(each): return each.name.begins_with(WHERE[where]))
+		var found := saves.filter(func(each): return event_of(each.step)==WHERE[where] or each.name.begins_with(WHERE[where]))
 		if found.is_empty():
 			fail("no save for "+where)
 			continue

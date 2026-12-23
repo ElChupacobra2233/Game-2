@@ -23,6 +23,8 @@ chance = np.random.default_rng(7)
 def noise(seconds, lo, hi):
     x = chance.standard_normal(round(seconds*RATE))
     x = signal.sosfilt(signal.butter(2, [lo, hi], "bandpass", fs=RATE, output="sos"), x)
+    if hi < 12000:  # Like every file of the game.
+        x = signal.sosfilt(signal.butter(10, 11600, "lowpass", fs=RATE, output="sos"), x)
     return x/np.sqrt(np.mean(x**2))
 
 
@@ -38,9 +40,9 @@ def minute():
     return voice, rain, [[5., "line", "t_intro_first_0"], [5. + len(take)/RATE, "end", "t_intro_first_0"]]
 
 
-def found(voice, rain, marks):
+def found(voice, rain, marks, last=lambda x: x):
     with tempfile.TemporaryDirectory() as folder:
-        for id, x in {"": voice + rain, "_speech": voice, "_weather": rain, "_room": 0*rain}.items():
+        for id, x in {"": last(voice + rain), "_speech": voice, "_weather": rain, "_room": 0*rain}.items():
             sf.write(Path(folder)/f"m{id}.wav", np.column_stack((x, x)), RATE)
         (Path(folder)/"m.json").write_text(json.dumps(marks))
         with contextlib.redirect_stdout(io.StringIO()):
@@ -69,6 +71,7 @@ def main():
     loud = 5*RATE + np.argmax(np.abs(voice[5*RATE:7*RATE]))
     v[loud:] = 0.
     expect("a voice cut off in a word", found(v, rain, marks) - {"line"}, {"click"})
+    expect("a cut that only the finished mix has", found(voice, rain, marks, lambda x: np.r_[x[:30*RATE], x[30*RATE + 900:], np.zeros(900)] + .1*(np.arange(len(x)) > 40*RATE)*(np.arange(len(x)) < 40.2*RATE)), {"click"})
     t = np.arange(round(6.5*RATE))/RATE
     round_ = .022*noise(6.5, 200, 9000)*(.7 + .8*np.maximum(0, np.sin(2*np.pi*t/6.5*3))**2 + 1.1*np.exp(-((t - 2.2)/.14)**2))
     x = np.tile(round_, 10)[:len(rain)]

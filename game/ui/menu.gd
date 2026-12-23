@@ -313,7 +313,7 @@ func _open_rows(k:Dictionary) -> Array:
 			["Erase digit","Backspace","LB"],
 			["Place call","Enter  or  Call","RB"],
 			["Place or lift a pin","Click","Left stick  +  A"],
-			["Read the map as a list","T","Y"],
+			["Read a paper as plain text","V","Y"],
 			["Zoom paper","Wheel  or  + / –","LB  /  RB"],
 			["Pan paper","Drag","Right stick"]
 		]

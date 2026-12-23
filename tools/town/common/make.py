@@ -766,7 +766,7 @@ def wire_(x, hiss=.010, seconds=9.):
     x = x[:round(seconds*d.SR)]
     t = np.arange(len(x))/d.SR
     x = d.norm(d.band(x, 240, 3700, 3))
-    x = np.tanh(.42*x)/.42
+    x = d.band(np.tanh(.42*x)/.42, 0, 3900, 3)
     return (x + 4.*hiss*d.noise(t, 300, 3300))*d.ramp(t, .03, .16)
 
 
