@@ -92,8 +92,8 @@ func _shed() -> void:
 	_box(Vector3(door.x-.5,1.97,low.z),Vector3(door.x+.5,high.y,a.z))
 	shed_leaf = _box(Vector3(door.x-.51,FLOOR,door.z-.03),Vector3(door.x+.51,2.,door.z+.06),"shed_door")
 	# The step before it, and the one below.
-	place.surface(_box(Vector3(door.x-.65,ASPHALT,10.96),Vector3(door.x+.65,-.31,11.28)),"asphalt")
-	place._ramp(place,Vector3(door.x,ASPHALT,10.20),Vector3(door.x,-.31,10.98),1.3,"asphalt")
+	place.surface(_box(Vector3(door.x-.65,ASPHALT,10.96),Vector3(door.x+.65,FLOOR,11.28)),"asphalt")
+	place._ramp(place,Vector3(door.x,ASPHALT,10.20),Vector3(door.x,FLOOR,10.98),1.3,"asphalt")
 	_box(Vector3(-2.60,ASPHALT,12.0),Vector3(-2.18,1.75,13.1))	# Transfer switch
 
 func _booth() -> void:
