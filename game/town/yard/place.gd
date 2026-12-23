@@ -37,6 +37,7 @@ var _gaze := 0.
 var _seen := false		# Her own window, since the box was lifted.
 var _still := 0.
 var _cab: Area3D
+var _key := preload("res://town/yard/truck_key.gd").new()
 var _cab_at := Vector3.ZERO
 var _with := ""			# The full bottle: "" in the rack, "arms", "down", "gone" with the truck.
 var _down := Vector3.ZERO	# Where she has set it down.
@@ -58,8 +59,8 @@ func build() -> void:
 	_palette()
 	ground.build(self)
 	shell.build(self)
-	_soft(self,Vector3(-7.86,.93,1.35),Vector3(.24,.42,.22),"receiver")
-	_soft(self,Vector3(-7.90,.735,1.14),Vector3(.16,.12,.14),"coin")
+	_soft(self,Vector3(-7.91,.985,1.35),Vector3(.14,.25,.20),"receiver")
+	_soft(self,Vector3(-7.96,.675,1.30),Vector3(.14,.13,.16),"coin")
 	_soft(self,shell.CLIP+Vector3(-.02,-.1,.08),Vector3(.34,.9,.3),"downspout")
 	for i in 3: _soft(self,shell.bottle_at(i+1)+Vector3(0.,.42,0.),Vector3(.26,.92,.28),"bottle_%d" % (i+1))
 	_standing = _soft(self,Vector3(0.,-40.,0.),Vector3(.30,.92,.30),"bottle_down")
@@ -72,6 +73,8 @@ func build() -> void:
 	named("receiver","Receiver")
 	named("booth_door","Phone booth 0188")
 	named("coin","Coin return")
+	add_child(_key)
+	_key.transform = _frame*Transform3D(Basis.IDENTITY,Vector3(-.094,.668,.142))
 	named("downspout","Loose downspout")
 	named("shed_door","Medics' shed")
 	for i in 3: named("bottle_%d" % (i+1),"Oxygen bottle")
@@ -212,6 +215,7 @@ func _set_down() -> void:
 # What goes on by itself. ------------------------------------------------------
 
 func frame(dt: float) -> void:
+	_key.visible = _seen and not _state("truck_key",false)
 	if not weather:
 		weather = get_tree().get_first_node_in_group("storm")
 		if not weather: return

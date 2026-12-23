@@ -31,7 +31,7 @@ load
 look -3.72,1.69,.24
 wait 1
 expect told window_seen
-look -7.9,.73,1.1
+look -7.99,.67,1.31
 shot coin
 use coin
 expect told truck_key
