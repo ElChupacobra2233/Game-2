@@ -79,6 +79,7 @@ func _check_station() -> void:
 	var blind := Room._power.z
 	Room.adapt(Room.PATIENCE)
 	_expect(Room._power.z>blind*2.,"The eyes never got used to the outage.")
+	_expect(is_equal_approx(Room.Night.used,1.),"The yard stayed as it was for eyes that are used to the outage.")
 	_expect(Traced.takes(room._hardware),"The fittings left the traced light.")
 	_expect(absf(room._clock_hands[1].rotation.z + TAU*3./60.)<.001,"At 12:03 minute hand must read 3.")
 	room.sync({"time":1500.,"power":true,"director_memory":{},"visitor_has_turned":false})
@@ -91,6 +92,7 @@ func _check_station() -> void:
 	_expect(room._water_marks.get_shader_parameter("hall_power").y>0.,"Wet prints missed the sconce on restore.")
 	_expect(room._trip.rotation.x < 0., "Breaker handle failed to return to the on position.")
 	_expect(Room._power.y>0. and Room._power.w==Room.EXIT.x,"Mains lighting failed to return.")
+	_expect(is_zero_approx(Room.Night.used),"The yard kept the brightness of the outage under the tubes.")
 	_expect(absf(room._clock_hands[1].rotation.z + TAU*12./60.) < .001,"At 12:12 minute hand must read 12.")
 	room.leak_impact()
 	room._process(.08)

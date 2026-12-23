@@ -134,7 +134,7 @@ func run() -> void:
 	desk.sync({"power":false})
 	var backup: float = glass.get_shader_parameter("brightness")
 	check(backup>0. and backup<active,"Signal lamps dim on battery")
-	check(Room._power.x==0. and is_equal_approx(Room._glow.y,Room.TERMINAL*.5),"No paper bounce without light")
+	check(Room._power.x==0. and is_equal_approx(Room._glow.y,Room.TERMINAL),"No paper bounce without light, and the terminal stays on its battery")
 	for name in ["RedBed","IvoryBed","RedKeys","Keytops","Iron","Rim","Case"]:
 		var material: ShaderMaterial = desk._mats[name]
 		check(Traced.takes(material),name+" takes the light of the room")

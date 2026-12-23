@@ -11,7 +11,7 @@ Requires Mitsuba 3 (pip install mitsuba). Nothing here ships. The outputs are
     game/world/finishes/room_desk.png     on and above the desk, 2 cm cells
     game/world/finishes/room_faces.png    walls, floor, ceiling and desk top: lamp
     game/world/finishes/room_shares.png   the same faces: tubes, sky, exit, beacon
-    game/world/finishes/room_small.png    the same faces: screens, contact, views
+    game/world/finishes/room_small.png    the same faces: screens, spent sky, spent exit
     game/world/finishes/room_view.png     what polished surfaces see of the room
     game/world/room_scale.gdshaderinc     decoding constants
 
@@ -646,6 +646,13 @@ def grey(layer, value):
     return value @ (w / w.sum())
 
 
+def spent(layer, value):
+    """Share of the light that has been round the room: white light comes back from its paint and wood without a third of its blue."""
+    light = grey(layer, value)
+    lost = 1. - value[..., 2] / np.maximum(value[..., 1], 1e-12)
+    return np.where(light > 1e-9, np.clip(lost / .34, 0., 1.), 1.)
+
+
 def territory(points):
     """Three small sources share one layer. Their light hardly overlaps."""
     x, z = points[..., 0], points[..., 2]
@@ -667,14 +674,19 @@ TILES_KEEP = .36                         # Of the light that the letters threw o
 GRID = 2.68                              # Above this the lamp trays hang in the tiles.
 
 
-def leak(points, normals=None):
-    """What the unit's back sends to each place: on a white patch there, or as mean and moment over all directions."""
+# The digits of the receiver on the desk, a small lamp over its own keys. It
+# shares the layer of the terminal.
+DIGITS = [(x, y, -.142, .00006) for x in (-.021, .006, .033) for y in (.837, .852)]
+
+
+def leak(points, normals=None, lamps=UNIT, tray=TRAY):
+    """What small lamps send to each place: on a white patch there, or as mean and moment over all directions."""
     total, moment = np.zeros(len(points)), np.zeros((len(points), 3))
-    for x, y, z, strength in UNIT:
+    for x, y, z, strength in lamps:
         way = np.array([x, y, z]) - points
         far = np.maximum(np.linalg.norm(way, axis=1), .03)
         step = np.where(np.abs(way) < 1e-9, 1e-9, way)
-        near, back = (TRAY[0] - points) / step, (TRAY[1] - points) / step
+        near, back = (tray[0] - points) / step, (tray[1] - points) / step
         into, out = np.minimum(near, back).max(1), np.maximum(near, back).min(1)
         # None of these is a point, so the shadow of the tray has no edge either.
         free = np.exp(-np.maximum(np.minimum(out, 1.) - np.maximum(into, 0.), 0.) * far / .05)
@@ -739,8 +751,22 @@ def unit(faces, cells):
     return faces, cells
 
 
+def digits(cells):
+    """The layer of the terminal with the window of the receiver in it."""
+    cells = dict(cells)
+    origin, step, (nx, ny, nz), _ = FIELDS['room_desk']
+    z, y, x = np.mgrid[:nz, :ny, :nx]
+    points = np.stack([x, y, z], -1).reshape(-1, 3) * step + origin + step * .5
+    # The case behind the window is solid.
+    total, toward = leak(points, lamps=DIGITS, tray=np.array([[-.14, .776, -.36], [.14, .89, -.148]]))
+    before = np.clip((points[:, 2] + .16) / .02, 0., 1.)
+    mean, moment = cells['crt', 'room_desk']
+    cells['crt', 'room_desk'] = (mean + (total * before).reshape(*mean.shape[:3], 1), moment + (toward * before[:, None]).reshape(moment.shape))
+    return cells
+
+
 def pack(faces, cells, views):
-    faces, cells = unit(faces, cells)
+    faces, cells = unit(faces, digits(cells))
     scale = {}
     # Reflections --------------------------------------------------------
     sheet = np.zeros((VIEW_SHEET[1], VIEW_SHEET[0], 4), 'uint8')
@@ -773,7 +799,7 @@ def pack(faces, cells, views):
                 mean = cells['lamp', name][0]
                 ratio = mean / np.maximum(grey('lamp', mean), 1e-9)[..., None]
                 block[into][..., :3] = np.clip(ratio * TINT_SCALE * 255. + .5, 0, 255)
-                block[into][..., 3] = 255
+                block[into][..., 3] = np.clip(spent('sky', cells['sky', name][0]) * 255. + .5, 0, 255)
                 continue
             mean, moment = part[tile]
             scale.setdefault((name, tile), float(np.quantile(mean, .9996)))
@@ -814,8 +840,8 @@ def pack(faces, cells, views):
         for i, layer in enumerate(('tubes', 'sky', 'exit', 'beacon')):
             store('room_shares', i, name, encode(grey(layer, faces[layer, name]), scale['face', layer]))
         store('room_small', 0, name, encode(small[name], scale['face', 'small']))
-        store('room_small', 1, name, plain(faces['tubes_seen', name]))
-        store('room_small', 2, name, plain(faces['sky_seen', name]))
+        store('room_small', 1, name, plain(spent('sky', faces['sky', name])))
+        store('room_small', 2, name, plain(spent('exit', faces['exit', name])))
         store('room_small', 3, name, np.full(small[name].shape, 255, 'uint8'))
     for key, sheet in sheets.items():
         Image.fromarray(sheet, 'RGBA').save(FINISHES / f'{key}.png', optimize=True)

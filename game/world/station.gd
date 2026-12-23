@@ -307,7 +307,7 @@ func _illumination(fraction: float) -> void:
 	_level(_mat.bulkhead,.97 if _line else 0.)
 	_level(_mat.halftube,.055 if on else 0.)
 	_level(_mat.online,1.35 if _line else 0.)
-	_level(_mat.ruby,.15 if _line else 2.0)
+	_level(_mat.ruby,.15 if _line else 1.4)
 
 func _solid_wall(root: Node3D, cx: float, width: float, top := H, bottom := 0., rail := .86) -> void:
 	# Three millimetres of coats, so the end of the hall's wall stays behind them.

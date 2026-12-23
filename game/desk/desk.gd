@@ -536,9 +536,10 @@ func _set_power() -> void:
 	_mats.RadioLed.emission_energy_multiplier = .54 if _power else .28
 	_mats.SystemLed.emission_energy_multiplier = .61 if _power else .3
 	_mats.Meter.emission_energy_multiplier = .46 if _power else .26
-	_display.set_shader_parameter("brightness",1.0 if _power else .62)
-	_tuner.set_shader_parameter("brightness",1.0 if _power else .5)
-	Room.terminal(1. if _power else .5)
+	# Screen and tuner run on the battery and do not know that the mains are out.
+	_display.set_shader_parameter("brightness",1.)
+	_tuner.set_shader_parameter("brightness",1.)
+	Room.terminal(1.)
 
 func _process(delta: float) -> void:
 	_elapsed += delta

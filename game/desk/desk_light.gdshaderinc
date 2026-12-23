@@ -216,7 +216,7 @@ RoomSurface desk_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3
 		float shade = .5/(max(lit,.02)*mix(facing,1.,a)+facing*mix(max(lit,.02),1.,a));
 		ruby = red*lens.y*3.14159265*shape*shade*lit*(s.mirror+(1.-s.mirror)*pow(1.-clamp(dot(v,h),0.,1.),5.));
 	}
-	vec3 around = room_mix(toward,light.warm)+light.other;
+	vec3 around = room_gather(toward,light);
 	float gloss = 1.-smoothstep(.40,.62,s.grit);
 	if (gloss>0.) {
 		vec4 near = desk_seen(room_position,n,r,s.grit*s.grit,tall);

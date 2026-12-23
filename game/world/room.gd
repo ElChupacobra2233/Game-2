@@ -1,4 +1,5 @@
 extends RefCounted
+const Night := preload("res://storm/night.gd")
 ## What every light in the dispatch room gives off. The way that light spreads
 ## was traced once through the furnished room, one layer per source, by
 ## tools/station/office_light.py. Shaders read the layers and these levels, so
@@ -12,8 +13,8 @@ const TUBES := 26.
 ## Night sky over the valley, then the same sky under a stroke of lightning.
 const SKY := 1.1
 const STROKE := 4.2
-const EXIT := Vector2(32.,58.)		# On mains, and with the emergency heads.
-const ALERT := Vector2(1.2,34.)
+const EXIT := Vector2(32.,40.)		# On mains, and with the emergency heads.
+const ALERT := Vector2(1.2,20.)
 const TERMINAL := .55
 const MONITOR := 3.
 const STRIP := 46.
@@ -29,8 +30,10 @@ const LIVE := &"live"
 const WING := 512
 
 ## With every lamp out the eye gets used to the dark. The windows begin to light
-## the walls, and red stays behind blue, as it does for real eyes.
-const USED_TO := Vector2(2.6,1.6)		# Times the sky, times the exit light.
+## the walls, and red stays behind blue, as it does for real eyes. The yard in
+## the panes rises with them (night_eyes in storm/night.gdshaderinc), so a window
+## stays brighter than what it lights. The terminal is the strongest lamp left.
+const USED_TO := Vector3(2.05,1.15,8.)	# Times the sky, the exit light, the terminal.
 const PATIENCE := 6.5
 
 static var _power := Vector4(-1.,0.,0.,0.)
@@ -81,7 +84,8 @@ static func _apply() -> void:
 	var used := smoothstep(0.,1.,_wide)
 	var power := Vector4(BULB*_lamp,TUBES*_tubes,SKY*lerpf(1.,USED_TO.x,used)+STROKE*_stroke,
 		(EXIT.x if _mains else EXIT.y)*lerpf(1.,USED_TO.y,used))
-	var glow := Vector4(ALERT.x if _mains else ALERT.y,TERMINAL*_terminal,MONITOR*_monitor,STRIP if _tubes>0. else 0.)
+	var glow := Vector4(ALERT.x if _mains else ALERT.y,TERMINAL*_terminal*lerpf(1.,USED_TO.z,used),MONITOR*_monitor,STRIP if _tubes>0. else 0.)
+	Night.eyes(used)
 	if power!=_power:
 		_power = power
 		RenderingServer.global_shader_parameter_set("room_power",power)

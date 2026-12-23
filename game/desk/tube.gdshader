@@ -76,6 +76,8 @@ void fragment() {
 	float hum = 1.-.045*exp(-90.*pow(fract(TIME*.48)-face.y,2.))+.012*sin(TIME*37.7);
 	float drift = 1.-.20*curvature*curvature*.25-.10*screen.x;
 	float level = brightness*hum*drift;
+	// For eyes that are used to the dark it is a lamp.
+	level *= 1.+.10*max(0.,room_glow.y/.55-1.);
 	vec3 hot = room_linear(phosphor);
 	vec3 glow = level*(hot*ink*.94*raster+hot*vec3(.55,.8,1.)*ink*ink*.30*raster);
 	glow += level*hot*(.0042*raster*(1.-.35*worn)+.016*haze*haze+.008*haze);
