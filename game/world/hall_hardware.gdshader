@@ -169,12 +169,22 @@ void fragment() {
 		vec4 shape = textureGrad(relief,uv,gx,gy);
 		vec3 coat = hall_linear(paint.rgb);
 		float bare = 1.-shape.b;	// Up to .3 the enamel is rubbed thin, above that it is gone.
+		// Doors and frames are touched in some places and in others never.
+		float rub = .86+.60*(textureGrad(grit,at.yx*vec2(.42,1.3),dx.yx*vec2(.42,1.3),dy.yx*vec2(.42,1.3)).z-.5);
 		// The cabinet that the sheet was made for. Its side has not been wiped
 		// since it was put there.
 		if (kind==7.) {
 			stock *= abs(f.z)>.7 ? vec3(1.12,.80,.56)*(1.+.80*smoothstep(.02,.28,bare)) : vec3(.93,.74,.51);
-			arris = smoothstep(.70,1.,arris);	// The sheet has worn its faces already.
-			glare = .48;	// Stoved enamel is smoother than anything put on with a brush.
+			// The sheet has worn its faces already, and trolleys meet its corners now and then.
+			arris = smoothstep(.70,1.,arris)*mix(.16,1.,smoothstep(-.06,.20,rub-.86+.07*pores.z));
+			glare = .42;	// Stoved enamel is smoother than anything put on with a brush.
+			if (f.x<-.7) {
+				// Knuckles have darkened every drawer behind its pull, and it keeps
+				// the light off what is under it.
+				vec2 pull_at = vec2(p.z-4.892,mod(p.y-.025,.285)-.1425);
+				vec2 behind = (pull_at+vec2(.006,.021))/vec2(.090,.030);
+				stock *= 1.-.52*exp(-dot(behind,behind)*(1.-.35*pores.z))-.16*smoothstep(-.02,-.24,rub-.86);
+			}
 		}
 		else if (kind==6.) stock *= fixed ? vec3(.54,.54,.43)*mix(.70,1.,smoothstep(.15,1.2,p.y)) : vec3(.85);	// Hands have darkened the one round the door, and boots its foot.
 		else if (casing) stock = OLIVE;
@@ -188,8 +198,6 @@ void fragment() {
 		}
 		// The latch side is wiped by everybody and the hinge side by nobody.
 		if (casing || fixed) stock *= mix(.60,1.,smoothstep(-.50,.10,p.x));
-		// Doors and frames are touched in some places and in others never.
-		float rub = .86+.60*(textureGrad(grit,at.yx*vec2(.42,1.3),dx.yx*vec2(.42,1.3),dy.yx*vec2(.42,1.3)).z-.5);
 		float gone = smoothstep(.50,.66,arris*rub+.62*(paint.a-.45)+.16*pores.z);
 		if (leaf) {
 			// Somebody has unscrewed the sign. The paint under it is lighter, with dirt
@@ -205,14 +213,14 @@ void fragment() {
 			float knocks = smoothstep(.10,.30,rub-.86+.10*pores.z)*smoothstep(.95,.35,p.y)*smoothstep(.04,.16,p.y);
 			stock *= mix(vec3(1.),vec3(1.34,1.30,1.16),ghost)*(1.-.34*rim)*(1.-.92*hole)*(1.-.46*hands)*(1.-.45*knocks);
 			stock *= .86+.50*smoothstep(-.30,.30,rub-.86);
-			glare += .30*hands+.08*ghost;
+			glare += .30*hands;
 		}
 		// The casing sweats like the walls. The lantern finds the runs on its own side.
 		if (casing) damp = .24*smoothstep(-.24,.36,rub-.86)*smoothstep(.0,.3,p.x);
 		albedo = mix(stock*coat/STOVED,coat,smoothstep(.42,.90,bare));
 		// Drawers rub each other bright, and knees and trolleys the corners of the case.
 		vec3 iron = casing || fixed ? vec3(.098,.083,.062) : vec3(.108,.090,.069);
-		if (kind==7.) iron = mix(iron,vec3(.30,.285,.25),smoothstep(.55,.95,arris));
+		if (kind==7.) iron = mix(iron,vec3(.23,.215,.185),smoothstep(.55,.95,arris));
 		albedo = mix(albedo,iron,.8*gone*(kind==7. ? 1. : 1.-.5*smoothstep(.75,1.,arris)));
 		slope = (shape.rg*2.-1.)*turn*(leaf ? .5 : 1.)+pores.xy*.05;	// The leaf is new and flat beside the cabinet.
 		rough = clamp(paint.a+.5*(UV2.x-.52)*shape.b+.06*pores.w,.2,.92);

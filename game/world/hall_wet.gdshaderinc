@@ -193,7 +193,7 @@ HallWater hall_water(vec3 p, float seconds, float above) {
 	float thin = smoothstep(7.1,6.2,p.z);
 	float afar = smoothstep(.0012,.0036,foot);
 	w.calm = smoothstep(6.5,5.3,p.z);
-	w.swell = ((skin.rg-.5)*mix(1.-.45*afar,.28,thin)+(fresh-.5)*(.62+.16*near)*mix(.30,1.,smoothstep(.0006,.0026,foot)))
+	w.swell = ((skin.rg-.5)*mix(1.-.45*afar,.28,thin)+(fresh-.5)*(.62+.16*near)*mix(1.,.62,w.calm)*mix(.30,1.,smoothstep(.0006,.0026,foot)))
 			*mix(.42,1.05,smoothstep(.36,.62,blot.b))*mix(1.,.55,w.calm);
 	// Whoever stands over it looks through it to the tile. Nothing moves in so
 	// thin a film but long flat waves.
@@ -204,7 +204,7 @@ HallWater hall_water(vec3 p, float seconds, float above) {
 	w.foot = foot;
 	w.speck = smoothstep(.70,.86,fine.a);
 	// Between them the film is as thin as breath and lets the tile through.
-	w.vein = mix(mix(.30,1.,smoothstep(.86,.68,dirt))*mix(1.,mix(.45,1.12,smoothstep(.40,.60,fine.b)),afar),1.,above);
+	w.vein = mix(mix(.22,1.,smoothstep(.84,.70,dirt))*mix(1.,mix(mix(.45,.84,w.calm),1.12,smoothstep(.40,.60,fine.b)),afar),1.,above);
 
 	vec4 drop = texture(drops,p.xz*2.);
 	float close = smoothstep(.0021,.0009,foot);

@@ -115,13 +115,15 @@ def floor_map():
         walked = np.minimum(walked, round_it - .030 * (1. - i / 18.) - .30 * ragged)
     walked = np.maximum(walked, -.030 + .060 * grease)
 
-    # Drops hang in groups: along joints, round the lane, and where it dripped.
+    # Drops hang in groups: along joints, beside the lane, and where it dripped. In the
+    # lane itself the water has taken them.
     clump = np.clip(.35 + .75 * grain(.055, 4, .65) + .35 * grain(.25, 2), 0., 3.)
     along = np.exp(-(joint / .0035)**2) * np.clip(.2 + .9 * grain(.05, 3), 0., 2.)
     across = np.exp(-((np.abs((Z / TILE + .5) % 1. - .5) * TILE - .0015) / .0024)**2) * np.clip(.15 + .9 * grain(.07, 3), 0., 2.)
-    near = np.exp(-np.clip(walked, 0., 9.) / .050) + .02 * np.exp(-np.clip(entry - .45, 0., 9.) / .14)
+    away, dry = np.clip(walked, 0., 9.), fade(-.012, .003, walked)
+    near = dry * (np.exp(-away / .040) + .055 * np.exp(-away / .11)) + .02 * np.exp(-np.clip(entry - .45, 0., 9.) / .14)
     # A joint that runs across the hall holds a row of them far beyond the lane.
-    chance = clump**2. * (.0007 + near) * (1. + 7. * along) + 1.6 * across * np.exp(-np.clip(walked, 0., 9.) / .13)
+    chance = clump**2. * (.0007 + near) * (1. + 7. * along) + 1.6 * across * dry * np.exp(-away / .13)
     chance = np.cumsum(chance.ravel())
     beads = np.zeros((rows, columns))
     for k in np.searchsorted(chance, RNG.random(9500) * chance[-1]):

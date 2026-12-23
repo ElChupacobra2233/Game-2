@@ -90,8 +90,10 @@ void fragment() {
 		// places and along its grain. Mops have blackened the feet, some higher than others.
 		float plank = floor((at.x-pin.x)/PITCH)+41.*g.x+17.*g.z;
 		bare = .56*along_board(plank,p.y*4.3+3.*lot(plank))+.44*along_board(plank+51.,p.y*15.);
-		bare = smoothstep(.50,.69,bare+2.2*(dot(paint.rgb,vec3(.3,.6,.1))-.229)+.08*smoothstep(.75,.25,p.y));
-		albedo *= mix(vec3(.88,.86,.84),vec3(1.37,1.27,1.09),bare)*(1.-.42*smoothstep(.10+.16*lot(plank*3.7),.02,p.y-.135+.02*pores.z));
+		bare = smoothstep(.50,.69,bare+1.2*(dot(paint.rgb,vec3(.3,.6,.1))-.229)+.08*smoothstep(.75,.25,p.y));
+		// Thirty-six years of smoke have brought one board closer to the next.
+		albedo *= pow(max(dot(albedo,vec3(.3,.6,.1)),.004)/.049,-.36);
+		albedo *= mix(vec3(.90,.88,.86),vec3(1.20,1.14,1.02),bare)*(1.-.42*smoothstep(.10+.16*lot(plank*3.7),.02,p.y-.135+.02*pores.z));
 		// Dirt and old varnish have filled the bottom of the joints.
 		albedo = max(albedo,vec3(.013,.0085,.0060));
 		shape.a = mix(shape.a,1.,.3);
@@ -99,7 +101,7 @@ void fragment() {
 	// The lantern has baked the varnish on its own side, and the boards beside the door
 	// have been wet every autumn. Coats have rubbed the ones under them bright, and the
 	// end of the partition has seen the most hands and the most soap.
-	if (boarded) albedo *= abs(g.z)>.7 ? vec3(.86,.75,.66) : flank ? vec3(1.30,1.33,1.36) : g.x>0. ? vec3(1.52,1.37,1.28) : vec3(1.10,1.,.66);
+	if (boarded) albedo *= abs(g.z)>.7 ? vec3(.86,.75,.66) : flank ? vec3(1.30,1.33,1.36) : g.x>0. ? vec3(1.38,1.38,1.20) : vec3(.96,.88,.64);
 	else if (flank) {
 		// Everybody who comes round it holds on to its corners.
 		float rim = smoothstep(.055+.014*sin(p.y*19.+1.)+.008*sin(p.y*47.),.0,min(4.982-p.z,p.z-4.704));
