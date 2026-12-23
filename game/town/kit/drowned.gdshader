@@ -226,9 +226,20 @@ void fragment() {
 		// A night of silt has come down on whatever looks up.
 		float settled = smoothstep(.35,.95,n.y)*(.35+.6*cloud(still.xz*5.5))+.10*cloud(still.zy*9.);
 		vec3 skin = mix(paint*.95,SILT*1.2,clamp(settled,0.,.85));
-		seen = skin*below(at,n,open);
+		float lens = 1.;
+		if (part==5) {
+			// Fluted plastic with a lamp and its mirror behind each half, a cap of silt on top.
+			float flute = .5+.5*sin(still.x*330.);
+			float wide = fwidth(still.x)*330.;
+			flute = mix(flute,.5,clamp(wide*.4,0.,1.));
+			float bowl = exp(-pow((abs(still.x)-.36)/.13,2.));
+			lens = (.42+.85*bowl)*(.45+1.1*flute)*mix(1.,.75,smoothstep(1.50,1.56,still.y));
+			lens *= .55+.75*cloud(still.xz*9.+still.y*14.);
+			skin = mix(skin,SILT*.8,.55*smoothstep(.4,.9,n.y)*cloud(still.xz*13.+3.));
+		}
+		seen = skin*below(at,n,open)*lens;
 		// The bar on her roof hangs over the lit water in front of her.
-		if (part==5 || still.y>1.40) seen += skin*HEAD*vec3(.98,1.,.80)*(power*(part==5 ? .20 : .035)*(.45+.55*max(0.,dot(n,normalize(car[2].xyz)))));
+		if (part==5 || still.y>1.40) seen += skin*HEAD*vec3(.98,1.,.80)*(power*(part==5 ? .62*lens : .035)*(.45+.55*max(0.,dot(n,normalize(car[2].xyz)))));
 		vec3 l = normalize(torch_at.xyz-at);
 		seen += torch_falling(at)*(.10*pow(max(0.,dot(n,normalize(l+v))),30.)*(1.-settled));
 		float face = max(0.,dot(way,v));

@@ -72,11 +72,18 @@ vec3 arrive(vec3 w, vec3 v, float open) {
 #define KIT_FACE(normal, open) NORMAL = normal; seen = arrive(normalize((INV_VIEW_MATRIX*vec4(normal,0.)).xyz),normalize(CAMERA_POSITION_WORLD-at),open); \
 	ALBEDO = vec3(1.); IRRADIANCE = vec4(seen,1.); ROUGHNESS = 1.; METALLIC = 0.; SPECULAR = 0.;
 
+// The burner is a ring as wide as a hand, not a point. What lies right beside it
+// gets less than a point would give.
+float near_ring(vec3 p) {
+	float d2 = dot(p-flame_at,p-flame_at);
+	return d2/(d2+.030);
+}
+
 void light() {
 	float turned = dot(NORMAL,LIGHT);
 	if (turned>0. && ATTENUATION>0.) {
 		bool torch = torch_is(SPECULAR_AMOUNT);
-		vec3 falling = torch ? torch_falling(at)*torch_shade(at,ATTENUATION)*3.14159265 : LIGHT_COLOR*ATTENUATION;
+		vec3 falling = torch ? torch_falling(at)*torch_shade(at,ATTENUATION)*3.14159265 : LIGHT_COLOR*ATTENUATION*near_ring(at);
 		vec3 h = normalize(LIGHT+VIEW);
 		float nh = clamp(dot(NORMAL,h),0.,1.);
 		float a = min(1.,rough*rough+(torch ? .04 : .06));

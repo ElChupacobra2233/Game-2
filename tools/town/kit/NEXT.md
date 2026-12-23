@@ -1,8 +1,8 @@
 # What comes next for kit
 
-1. Somebody with fresh eyes names the ten worst things, then repair them.
-2. The room kit's traced light in the kitchen, if it is better than the light of `stuff.gdshaderinc`.
-3. Listen to every sound in the place; only their levels were measured.
-4. Five thousand triangles less, and the video memory of the place alone.
-5. Play it with the real night and the ride: Lyle gets in, the pad has the right lines if she comes before the cells.
+1. Listen to every sound in the place; only their levels were measured.
+2. Play it through the station and the ride: does Lyle get in?
+3. Somebody with fresh eyes names the worst things. The kitchen's shadows are still hard-edged.
+4. The room kit's traced light in the kitchen, if it is better than the light of `stuff.gdshaderinc`.
+5. The video memory of the place alone.
 6. Twenty pictures, 1600 x 900.

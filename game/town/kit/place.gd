@@ -635,7 +635,7 @@ func _pose() -> void:
 	_parts.flame.visible = _flame>.02
 	_parts.flame.scale = Vector3(1.,.35+.65*_flame,1.)
 	_parts.pilot.visible = not night.has("kit_home")
-	_parts.burner.light_energy = 1.7*_flame*flicker if _flame>.02 else .08*float(_parts.pilot.visible)
+	_parts.burner.light_energy = 1.7*_flame*flicker if _flame>.02 else .11*float(_parts.pilot.visible)
 	_parts.steam.visible = _pour<.3
 	if "Tea" in _parts: _parts.Tea.visible = _pour<.45
 	if "Spill" in _parts:

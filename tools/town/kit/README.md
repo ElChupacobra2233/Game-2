@@ -42,8 +42,9 @@ goes through the whole of it with the checks. Pictures land in `build/town/kit/`
 
 ## Numbers and limits
 
-- 165,000 triangles of 160,000 when everything stands there, 17,000 of them the rain that every place shares. 129 draws of 500. Its own video memory has not been measured alone.
+- 160,000 triangles when everything stands there, 17,000 of them the rain that every place shares. 148 draws of 500. Its own video memory has not been measured alone.
 - Every sound was measured, none has been heard by anybody.
 - Faces nobody can see from where she can stand are cut away in both models. A camera anywhere else sees holes.
 - The kitchen has a finish of its own and does not use the traced light of the room kit yet.
 - The wall telephone belongs to the kitchen model, not to `people.gd`.
+- `real.sh kit --script=tools/town/kit/real_a.txt` (and `real_b.txt`, another order of the night) plays the place with the real `night.gd`, with a load in the middle and key T at every step. `walk.txt` uses the stand-in night.
