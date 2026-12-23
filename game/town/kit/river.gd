@@ -9,6 +9,12 @@ const YAW := -1.12
 const NOSE := .20
 
 var car := Transform3D.IDENTITY
+var _sedan: Node3D
+## Its model is not drawn while nobody can see down to the water.
+var near := true:
+	set(value):
+		near = value
+		if _sedan: _sedan.visible = value
 var _stuffs: Array[ShaderMaterial] = []
 var _panes: ShaderMaterial
 var _phone: ShaderMaterial
@@ -22,6 +28,7 @@ func build(at: Vector3, level: float) -> void:
 	car = Transform3D(turn,at-turn*GLASS)
 	var sedan: Node3D = load(HERE+"sedan.glb").instantiate()
 	add_child(sedan)
+	_sedan = sedan
 	sedan.transform = car
 	var parts := {"Body":0,"Glass":1,"Tail":2,"Marker":3,"Headlamp":4,"Beacon":5}
 	for mesh: MeshInstance3D in sedan.find_children("*","MeshInstance3D",true,false):

@@ -545,6 +545,7 @@ func frame(dt: float) -> void:
 	_hold(dt)
 	_bell(dt)
 	var feet := here()
+	river.near = feet.z<12.
 	if feet.z<-5.2 and _looks_at(CAR,.80): _near_the_car()
 	if _parts.has("lyle") and feet.distance_to(LYLE)<17. and not night.busy() and _step("lyle"): night.say("lyle_lane")
 	# Nobody comes near enough to see more of him.

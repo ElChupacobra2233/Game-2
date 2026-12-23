@@ -42,7 +42,7 @@ goes through the whole of it with the checks. Pictures land in `build/town/kit/`
 
 ## Numbers and limits
 
-- 160,000 triangles when everything stands there, 17,000 of them the rain that every place shares. 148 draws of 500. Its own video memory has not been measured alone.
+- 160,000 triangles at most: the drowned car is not drawn from z 12 on, where Lyle stands. 17,000 are the rain that every place shares. 148 draws of 500. Its own video memory has not been measured alone.
 - Every sound was measured, none has been heard by anybody.
 - Faces nobody can see from where she can stand are cut away in both models. A camera anywhere else sees holes.
 - The kitchen has a finish of its own and does not use the traced light of the room kit yet.
