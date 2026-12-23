@@ -20,8 +20,12 @@ void fragment() {
 	vec3 yarn = mix(vec3(.050,.045,.038),vec3(.190,.168,.134),pile.r);
 	// Between the loops it is dark, until feet have closed the gaps.
 	float deep = smoothstep(.02,.80,pile.g);
-	vec3 colour = yarn*mix(mix(.30,1.12,deep),mix(.62,.92,deep),crushed);
+	// A path that is walked every night lies flat and shows paler.
+	vec3 colour = yarn*mix(mix(.30,1.12,deep),mix(.88,1.22,deep),crushed);
 	colour *= mix(vec3(1.),vec3(.42,.39,.34),soil);
+	// The wet comes in with the shoes and has crept some way from the doorway.
+	float damp = smoothstep(.74,1.10,soil+.36*smoothstep(3.15,4.,p.z));
+	colour *= 1.-.42*damp;
 	colour = mix(colour,colour*vec3(.50,.36,.24),use.b);
 	// It came off a roll twelve feet wide, and the next length was laid the other way.
 	float seam = min(abs(p.x+.040+.0016*sin(p.z*7.1)+.0011*sin(p.z*23.)),abs(p.x-3.618));
@@ -40,7 +44,7 @@ void fragment() {
 	vec4 bits = textureGrad(grit,at*3.1,dx*3.1,dy*3.1)*2.-1.;
 	float lint = smoothstep(.42,.62,bits.w*1.15+.5*use.a-.28)*(1.-smoothstep(.0016,.0060,px))*.8;
 	colour = mix(colour,mix(vec3(.24,.21,.17),vec3(.055,.040,.028),step(.1,bits.z)),lint*.7);
-	float rough = mix(1.,.78,crushed);
+	float rough = mix(1.,.78,crushed)-.16*damp;
 	vec3 n = normalize(g+vec3(slope.x,0.,-slope.y));
 	// Loops hide one another from the side and catch the light on their tops.
 	NORMAL = normalize(mat3(VIEW_MATRIX)*n);
