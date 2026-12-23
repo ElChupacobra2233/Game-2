@@ -16,6 +16,9 @@ uniform vec2 pin = vec2(.546,-1.42);		// Its drawers, and the floor.
 const vec3 STOVED = vec3(.1120,.1180,.1100);	// Its own colour, linear.
 const vec3 OLIVE = vec3(.034,.034,.026);		// The stop inside the casing.
 const vec3 FRAME = vec3(.043,.050,.040);		// The steel frame inside it.
+// On the side door, in z and y: where a sign was, half its size, and the knob.
+const vec4 SIGN = vec4(5.63,1.62,.258,.0445);
+const vec2 KNOB = vec2(5.274,1.014);
 varying vec3 part;
 varying vec3 part_face;
 
@@ -188,6 +191,22 @@ void fragment() {
 		// Doors and frames are touched in some places and in others never.
 		float rub = .86+.60*(textureGrad(grit,at.yx*vec2(.42,1.3),dx.yx*vec2(.42,1.3),dy.yx*vec2(.42,1.3)).z-.5);
 		float gone = smoothstep(.50,.66,arris*rub+.62*(paint.a-.45)+.16*pores.z);
+		if (leaf) {
+			// Somebody has unscrewed the sign. The paint under it is lighter, with dirt
+			// round it. Hands have gone round the knob, and trolleys along the foot.
+			vec2 edge = abs(p.zy-SIGN.xy)-SIGN.zw;
+			float frame = max(edge.x,edge.y), blur = .0012+.7*length(dx);
+			float ghost = smoothstep(blur,-blur,frame)*.8;
+			float rim = exp(-pow(max(frame,0.)/.009,2.))*step(0.,frame);
+			vec2 screw = vec2(abs(p.z-SIGN.x)-.248,abs(p.y-SIGN.y)-.033);
+			float hole = smoothstep(.0036+blur,.0030-blur,length(screw))*.0009/(.0009+blur*blur*60.);
+			vec2 reach = (p.zy-KNOB-vec2(.02,.03))/vec2(.085,.15);
+			float hands = exp(-dot(reach,reach))*clamp(.75+1.1*pores.z+1.4*(rub-.86),0.,1.);
+			float knocks = smoothstep(.10,.30,rub-.86+.10*pores.z)*smoothstep(.95,.35,p.y)*smoothstep(.04,.16,p.y);
+			stock *= mix(vec3(1.),vec3(1.34,1.30,1.16),ghost)*(1.-.34*rim)*(1.-.92*hole)*(1.-.46*hands)*(1.-.45*knocks);
+			stock *= .86+.50*smoothstep(-.30,.30,rub-.86);
+			glare += .30*hands+.08*ghost;
+		}
 		// The casing sweats like the walls. The lantern finds the runs on its own side.
 		if (casing) damp = .24*smoothstep(-.24,.36,rub-.86)*smoothstep(.0,.3,p.x);
 		albedo = mix(stock*coat/STOVED,coat,smoothstep(.42,.90,bare));

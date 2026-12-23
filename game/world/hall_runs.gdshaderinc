@@ -27,19 +27,19 @@ HallRun hall_run(int k, vec2 at) {
 	// They waver on the way.
 	r.off = (fract(place)-.14-.72*hall_chance(r.cell*3.7+9.))*pitch+.0015*sin(at.y*43.+r.cell*3.1)+.0006*sin(at.y*151.+r.cell*1.7);
 	r.thin = .00055+.0007*hall_chance(r.cell*2.9);
-	r.top = .026+.175*pow(hall_chance(r.cell*7.9),1.8);
+	r.top = .014+.105*pow(hall_chance(r.cell*7.9),2.6);
 	return r;
 }
 
 // The light of the gap climbs up in the water, is lost on the way and breaks
 // where a run has parted into beads.
 float hall_climb(HallRun r, float up, float y) {
-	float climb = .34*exp(-max(up,0.)/.012)+.30*exp(-max(up,0.)/(.026+.060*r.luck))+.020;
-	float broken = .10+1.2*hall_ragged(y*74.+r.cell*19.)*hall_ragged(y*190.+r.cell*3.)+3.4*smoothstep(.70,.96,hall_ragged(y*170.+r.cell*7.));
-	return climb*broken*step(.40,r.luck)*smoothstep(r.top,r.top*.55,up);
+	float climb = 1.05*exp(-max(up,0.)/.0095)+.34*exp(-max(up,0.)/(.012+.030*r.luck))+.008;
+	float broken = .22+1.5*hall_ragged(y*61.+r.cell*19.)*hall_ragged(y*190.+r.cell*3.)+1.7*smoothstep(.74,.97,hall_ragged(y*97.+r.cell*7.));
+	return climb*broken*step(.27,r.luck)*smoothstep(r.top,r.top*.55,up);
 }
 
 // More of it in the middle, where the lip is torn.
 float hall_glow(float x) {
-	return .10+.66*exp(-pow((x-.045)/.150,2.));
+	return .16+.60*exp(-pow((x-.045)/.170,2.));
 }

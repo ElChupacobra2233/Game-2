@@ -23,7 +23,7 @@ const vec2 HALL_SWEAT = vec2(.174,.733);
 // Light of the dispatch room arrives at a slant, and less of it the closer to
 // the door.
 float hall_slant(float z) {
-	return 3.0*mix(1.,.30,smoothstep(4.9,7.4,z));
+	return 3.0*mix(1.,.20,smoothstep(4.9,7.4,z));
 }
 
 // Where a ray that leaves the floor meets the walls, the door or the ceiling.
@@ -49,7 +49,8 @@ bool hall_looks_down(vec3 eye) {
 // facets draw everything out into an upright streak and hardly widen it, so
 // the picture is read along one line. A film of water on worn vinyl returns the
 // dim walls better than one would think, which is what lift is for. Tile
-// spreads whatever is brighter than most, and clear water returns it whole.
+// spreads whatever is brighter than most, and clear water returns it whole. The
+// pane is painted for the eye. As a lamp it is stronger, so clear may exceed one.
 vec3 hall_reflection(vec3 p, vec3 n, vec3 v, float slack, float lift, float most, float clear) {
 	vec2 away = normalize(v.xz+vec2(1e-5));
 	vec3 lean = vec3(away.x,0.,away.y)*slack;
@@ -64,7 +65,7 @@ vec3 hall_reflection(vec3 p, vec3 n, vec3 v, float slack, float lift, float most
 		float w = exp(-6.*(t-.5)*(t-.5));
 		vec3 seen = hall_radiance(texture(hall_below,at).rgb)-.00083;
 		vec3 dull = min(seen*lift,vec3(most));
-		sum += w*border.x*border.y*mix(dull,max(dull,seen),clear);
+		sum += w*border.x*border.y*mix(dull,max(dull,seen*max(clear,1.)),min(clear,1.));
 		weight += w;
 	}
 	return max(sum/weight,vec3(0.));
@@ -135,6 +136,7 @@ struct HallWater {
 	float vein;		// How much of the light it returns, nought where grease stands out.
 	float torn;		// Short pieces of a thread of water,
 	float kept;		// and where one stays longest.
+	float speck;	// Lone beads on soaked tile.
 	float foot;		// Width of a pixel on the floor.
 };
 
@@ -145,7 +147,7 @@ float hall_shore(vec4 map, float reach) {
 	return edge;
 }
 
-HallWater hall_water(vec3 p, float seconds) {
+HallWater hall_water(vec3 p, float seconds, float above) {
 	HallWater w;
 	vec2 span = vec2(1.78,4.);
 	vec2 at = (p.xz-vec2(-.89,4.))/span;
@@ -154,7 +156,7 @@ HallWater hall_water(vec3 p, float seconds) {
 	float reach = -.02+.12*storm.x+.62*storm.y*storm.y;
 
 	vec4 map = texture(water,at);
-	vec4 skin = texture(ripple,p.xz*2.,-.6);
+	vec4 skin = texture(ripple,p.xz*2.,mix(-.6,1.3,above));
 	float pace = clamp(.6*foot,.0022,.02);
 	float edge = hall_shore(map,reach);
 	vec2 rise = (vec2(hall_shore(texture(water,at+vec2(pace/span.x,0.)),reach),hall_shore(texture(water,at+vec2(0.,pace/span.y)),reach))-edge)/pace;
@@ -165,13 +167,13 @@ HallWater hall_water(vec3 p, float seconds) {
 	edge = edge/max(steep,.45)+(skin.b-.5)*mix(.055,.012,trodden);
 	float pixel = abs(dot(dx,w.out_there))+abs(dot(dy,w.out_there))+.0006;
 	pixel *= 1.5;
+	vec4 blot = texture(ripple,p.xz/5.7+HALL_SWEAT,2.);
 	w.film = clamp(.5-edge/pixel,0.,1.);
 	w.rim = w.film-clamp(.5-(edge+HALL_LENS)/pixel,0.,1.);
 	// From close by the lens is a hair's breadth and shines in a few places only.
-	w.rim *= mix(smoothstep(.004,.012,foot),1.,trodden);
+	w.rim *= mix(max(smoothstep(.004,.012,foot),.8*above*smoothstep(.44,.60,blot.b)),1.,trodden);
 	// Cold tiles sweat on a night like this. They do it in patches, and always
 	// below the pipe that leads to the lantern.
-	vec4 blot = texture(ripple,p.xz/5.7+HALL_SWEAT,2.);
 	float pipe = (p.x-.60)/.19;
 	float sweat = blot.a+(skin.b-.5)*.10-.86+.42*storm.y+.34*exp(-pipe*pipe)*smoothstep(4.3,4.9,p.z);
 	w.damp = max(w.film,max(smoothstep(.120,.095,edge+(skin.b-.5)*.10),smoothstep(-.05,.05,sweat)));
@@ -183,7 +185,7 @@ HallWater hall_water(vec3 p, float seconds) {
 	// What still comes in under the door keeps the water moving there.
 	float near = smoothstep(6.7,7.9,p.z)*storm.x;
 	vec2 drift = vec2(sin(seconds*.61),cos(seconds*.47))*.011;
-	vec4 fine = texture(ripple,p.zx*5.3+drift+vec2(.37,.12),-.4);
+	vec4 fine = texture(ripple,p.zx*5.3+drift+vec2(.37,.12),mix(-.4,2.,above));
 	vec2 fresh = fine.gr;
 	// It lies calm in one place and is wrinkled in the next. Farther in it is too
 	// thin for the long waves, and then for the short ones. From a distance the
@@ -191,14 +193,18 @@ HallWater hall_water(vec3 p, float seconds) {
 	float thin = smoothstep(7.1,6.2,p.z);
 	float afar = smoothstep(.0012,.0036,foot);
 	w.calm = smoothstep(6.5,5.3,p.z);
-	w.swell = ((skin.rg-.5)*mix(1.-.45*afar,.28,thin)+(fresh-.5)*(1.02+.16*near)*mix(.30,1.,smoothstep(.0006,.0026,foot)))
+	w.swell = ((skin.rg-.5)*mix(1.-.45*afar,.28,thin)+(fresh-.5)*(.62+.16*near)*mix(.30,1.,smoothstep(.0006,.0026,foot)))
 			*mix(.42,1.05,smoothstep(.36,.62,blot.b))*mix(1.,.55,w.calm);
+	// Whoever stands over it looks through it to the tile. Nothing moves in so
+	// thin a film but long flat waves.
+	w.swell = mix(w.swell,(skin.rg-.5)*.19+(fresh-.5)*.07*near,above);
 	w.slack = clamp(foot*22.,.05,1.);
 	w.torn = smoothstep(.50,.64,skin.b);
 	w.kept = smoothstep(.50,.62,blot.b)*w.damp;
 	w.foot = foot;
+	w.speck = smoothstep(.70,.86,fine.a);
 	// Between them the film is as thin as breath and lets the tile through.
-	w.vein = smoothstep(.80,.68,dirt)*mix(1.,mix(.45,1.12,smoothstep(.40,.60,fine.b)),afar);
+	w.vein = mix(mix(.30,1.,smoothstep(.86,.68,dirt))*mix(1.,mix(.45,1.12,smoothstep(.40,.60,fine.b)),afar),1.,above);
 
 	vec4 drop = texture(drops,p.xz*2.);
 	float close = smoothstep(.0021,.0009,foot);

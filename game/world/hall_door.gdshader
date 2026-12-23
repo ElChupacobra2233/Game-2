@@ -68,7 +68,7 @@ void fragment() {
 		vec3 hit = p+r*p.y/max(-r.y,.05);
 		float far = 1.+distance(hit,p);
 		float along = .075+.13*rough*far, down = .07+.42*rough*far;
-		float pool = exp(-pow(hit.x-.02,2.)/(along*along))*exp(-max(0.,7.62-hit.z)/down)*(.55+.9*shape.b);
+		float pool = exp(-pow(hit.x-.02,2.)/(along*along))*exp(-max(0.,7.62-hit.z)/down)*(.10+1.1*smoothstep(.25,.95,shape.b+.30*pores.z))*(.42+.90*exp(-p.y/.055));
 		hall_seen += HALL_SKY*hall_power.x*hall_mirror*pool*smoothstep(.02,-.12,r.y)*glow*cavity;
 	}
 	ALBEDO = vec3(0.);
