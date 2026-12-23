@@ -532,6 +532,21 @@ func red_rings_on() -> void:
 		check(bursts.all(func(at): return at<=-Stay.DRY+dt or at>=Stay.BELL-dt),"Not into the crossing bell "+str(bursts))
 		check(bursts.any(func(at): return at>0. and at<Stay.BELL+2.*dt),"And it has not given up "+str(bursts))
 		game._close()
+	# Rung up for the first time with that bell in the room, he does not count,
+	# and what passes on the road instead has no beat.
+	open("choice")
+	game.shift.tick(1400.-game.shift.time)
+	ask("bus_warn")
+	check(folds(20.)<INF and game.shift.ringing=="red","On the line while the other one rings")
+	game.stay._rng.seed = 12
+	listen()
+	until(func(): return game.stay.stage=="bell",120.)
+	var road := far.filter(func(row): return row[1] in Stayed.CAL.air)
+	var pauses := range(1,road.size()).map(func(i): return road[i][0]-road[i-1][0])
+	print("   under the bell: ",pauses.map(func(gap): return snappedf(gap,.1)))
+	check(names(far).size()==road.size()+1 and names(words)==[LAID],"Nobody counts under a bell: %s %s" % [names(far),names(words)])
+	check(pauses.size()>2 and pauses.all(func(gap): return gap>=Stay.AIR.x) and pauses.max()-pauses.min()>1.,"No beat: "+str(pauses))
+	game._close()
 
 ## The panel is still up when the stamp comes, on either road.
 func at_the_panel() -> void:

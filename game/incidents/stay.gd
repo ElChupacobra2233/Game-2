@@ -309,8 +309,9 @@ func _plan(shift) -> void:
 	_wait = _until_next(_wait,.7)
 
 ## Real seconds before the next thing, which may ask for a longer listen first.
-func _until_next(after:float,air:=1.) -> float:
-	if _list.is_empty(): return after+_rng.randf_range(AIR.x,AIR.y)*air
+## As long as a bell keeps that waiting, what passes instead has no beat.
+func _until_next(after:float,air:=1.,ringing:=false) -> float:
+	if _list.is_empty() or ringing: return after+_rng.randf_range(AIR.x,AIR.y)*air
 	return maxf(after+_list[0].wait,_list[0].get("from",0.)-age)
 
 func _turn(next:String) -> void:
@@ -394,7 +395,7 @@ func _listen(game,dt:float) -> void:
 		game.sound.gutter(OWN_ROOM)
 		_echo = OWN_LATER
 	if event.has("id"): Stayed.tell(shift.state,id,event.id)
-	_wait = _until_next(event.lasts)
+	_wait = _until_next(event.lasts,1.,shift.ringing!="")
 
 ## What a call may tell besides its beginning and its end. The phone for Medic 3
 ## cuts the first one with Bus 7 short, which has no end to leave room for.
