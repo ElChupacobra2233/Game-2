@@ -24,6 +24,8 @@ var state := {}
 var torch := false
 var flash := false
 var live := false
+var west: PackedStringArray = []
+var sitter: Node3D
 var age := -1.		# How long somebody has stood behind the pane.
 var dir := ProjectSettings.globalize_path("res://../build/hub/")
 
@@ -113,6 +115,8 @@ func obey(line: String) -> void:
 		"run":
 			for i in ceili(bits[1].to_float()*60.): hub.frame(1./60.)
 		"at":
+			west = []
+			cam.near = .02
 			cam.global_position = three(bits[1])
 			cam.look_at(three(bits[2]),Vector3.UP if absf((three(bits[2])-three(bits[1])).normalized().y)<.98 else Vector3.FORWARD)
 			cam.fov = bits[3].to_float() if bits.size()>3 else 60.
@@ -124,6 +128,22 @@ func obey(line: String) -> void:
 			pane.position = Vector3(0,1.604,8.13)
 			pane.get_node("Glass").layers = 1
 			pane.someone(bits[1]=="1")
+		# west DEGREES 0|1: the west window from the call box, with the chair turned
+		# (0 faces the desk) and with the one in the cardigan in it.
+		"west":
+			west = bits
+			cam.near = 3.90
+			cam.global_position = Vector3(-7.70,1.69,.24)
+			cam.look_at(Vector3(0,1.69,.24))
+			cam.fov = rad_to_deg(2.*atan(.76/4.))
+			cam.make_current()
+			root.size = Vector2i(1024,516)
+			if is_instance_valid(sitter): sitter.free()
+			if bits[2]=="1":
+				var chair: Node3D = game.station.operator_chair
+				sitter = load("res://town/people/people.gd").cardigan(game.world,chair.global_position,PI+deg_to_rad(bits[1].to_float()),{"on":"desk","light":"air"})
+				for part: MeshInstance3D in sitter.find_children("*","MeshInstance3D",true,false): part.layers = 1
+				for cloth in sitter.materials: cloth.shader = load("res://town/hub/cloth.gdshader")
 		"age": age = bits[1].to_float()
 		"seat": game.player.camera.make_current()
 		"torch": torch = bits[1]=="on"
@@ -175,6 +195,14 @@ func shot(title: String) -> void:
 	game.curtain = 0.
 	game.hud.visible = false
 	if torch: light.get_parent().global_transform = root.get_camera_3d().global_transform
+	if not west.is_empty():
+		var chair = game.station.operator_chair
+		for part in [chair._seat,chair._back]:
+			if not part.has_meta("rest"): part.set_meta("rest",part.transform)
+		chair._yaw = deg_to_rad(west[1].to_float())
+		chair._heading = chair._yaw
+		chair._blend = 1.
+		chair._place(0.)
 	for i in 2: await physics_frame
 	for i in 3: await process_frame
 	if flash: game.storm._set_flash(1.)

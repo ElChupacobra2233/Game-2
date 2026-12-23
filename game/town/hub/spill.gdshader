@@ -3,7 +3,7 @@ render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled, 
 // Lamplight from the line room on the tiles of the hall. u runs from the hall to
 // the sill, v along the wall. It opens like a fan and frays at its edges.
 uniform vec3 warm : source_color = vec3(1.,.55,.22);
-uniform float level = .085;
+uniform float level = .30;
 varying vec3 at;
 
 void vertex() { at = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz; }
