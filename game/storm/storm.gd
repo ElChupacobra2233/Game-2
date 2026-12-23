@@ -514,6 +514,7 @@ func empty_lot(on: bool) -> void:
 	if on==_alone: return
 	_alone = on
 	for part in _reserve: part.visible = not on
+	_yard.booth._shell.set_shader_parameter("cleared",on)
 	for s: float in [-1.,1.]:
 		var lamp: Vector3 = County.frame()*(County.STOP*Vector3(s,1.,1.))+Vector3.DOWN*(900. if on else 0.)
 		for mat: ShaderMaterial in [_glass,_water]: mat.set_shader_parameter("stop_left" if s>0. else "stop_right",lamp)

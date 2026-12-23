@@ -14,6 +14,7 @@ uniform sampler2D drops : repeat_enable, filter_linear_mipmap_anisotropic;	// ca
 uniform float ringing = 0.;
 uniform float answer = 0.;	// The two white lamps of the line test.
 uniform float ajar = 0.;	// The door leaves the place it was traced in.
+uniform bool cleared = false;	// In the new night nobody has left a cup here.
 uniform bool loose = false;	// The handset was never traced.
 const float MOST = .60;
 const float FAR = .012;
@@ -52,6 +53,7 @@ vec3 street(int i, vec3 p, vec3 n, vec3 v, float rough, vec3 f0) {
 void fragment() {
 	NIGHT_CLIP
 	vec3 p = night_point;
+	if (cleared && length(p.xz-vec2(-8.065,1.488))<.044 && p.y>.4405 && p.y<.53) discard;
 	vec3 v = normalize(night_eye-p);
 	vec3 flat_ = NIGHT_NORMAL;
 	vec4 coat = texture(sheet,UV);

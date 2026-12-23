@@ -114,7 +114,7 @@ void fragment() {
 	vec3 matt = paint*(1.-metal);
 	// What light there is without the lamps comes from behind all this, over the
 	// flats. It finds what lies on top of things, and their edges.
-	vec3 flats = NIGHT_FLATS*(.45*max(0.,.20+.45*n.y+.55*n.z));
+	vec3 flats = NIGHT_FLATS*((CAMERA_POSITION_WORLD.z>8.3 && n.y>.7 ? .16 : .45)*max(0.,.20+.45*n.y+.55*n.z));
 	vec3 seen = matt*((night_dome(n)+flats)*open+thrown*form.b);
 	vec3 came;
 	vec3 l = porch_toward(p,came);
@@ -137,6 +137,8 @@ void fragment() {
 	float off;
 	vec3 deck = porch_deck(p,ray,rough,off);
 	float sky = max(woods_open(p,ray),.36*smoothstep(0.,.7,ray.z))*smoothstep(0.,.6,traced.a);
+	// Seen from the lot, wet concrete mirrors the wall behind it and no sky.
+	if (ray.z<0.) sky *= past(p,p+ray*24.,HOUSE_LOW,HOUSE_HIGH);
 	seen += (night_deck(ray)*(sky*(1.-off))+deck+thrown*.35)*f*form.b;
 	// The light over the flats stands behind everything here, low between the
 	// trunks, and runs along whatever is wet and turned a little away.
