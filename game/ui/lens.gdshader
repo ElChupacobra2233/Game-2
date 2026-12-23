@@ -20,7 +20,9 @@ void fragment() {
 	vec2 off = SCREEN_PIXEL_SIZE*mix(.13,.36,edge)*soft;
 	vec3 seen = .25*(texture(view,SCREEN_UV+off).rgb+texture(view,SCREEN_UV-off).rgb
 			+texture(view,SCREEN_UV+vec2(off.x,-off.y)).rgb+texture(view,SCREEN_UV+vec2(-off.x,off.y)).rgb);
-	seen *= 1.-.31*edge;
+	// The corners get less light, and that happens before the film. A tone in
+	// the shadows loses a third, a burning lamp nothing.
+	seen *= 1.-.31*edge*(1.-seen*seen*seen);
 	// Grain sits in the middle tones. Black film is clear and light covers it.
 	float light = dot(seen,vec3(.30,.55,.15));
 	float beat = mod(floor(TIME*24.),64.);
