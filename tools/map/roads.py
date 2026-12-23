@@ -1,8 +1,9 @@
 """Bellwether County's 1997 flood operations map, at 700 dots per mile."""
 import sys
-from math import cos, sin, pi
+from math import cos, sin, pi, radians
+import numpy as np
 import survey
-from PIL import Image, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 from printshop import Sheet, BLACK, GREEN, BLUE, RED, DARK, PAPER, spline, walk, font
 
 sheet = Sheet()
@@ -10,6 +11,7 @@ draw, rng = sheet.draw, sheet.rng
 label,line,circle,box = sheet.label, sheet.line, sheet.circle, sheet.box
 water, shoal = "#467e8b","#87adb1"
 rim = "#4a5550"
+deep = "#132c2a"    # The green of a name that crosses water or trees.
 road_color,road_casing = "#fff6d6","#5a5846"
 gold = "#edb766"
 left,top,right,bottom = 100,260,2900,1820
@@ -199,10 +201,56 @@ def sign(x,y,text,size=47,ink=BLACK,fill=PAPER):
     box((x-w,y-h,x+w,y+h),fill,ink,3)
     label(x,y-1,text,size,"narrow",ink)
 
-def name(x,y,text,size=43,ink=BLACK,angle=0,face="narrow"):
-    label(x,y,text,size,face,ink,angle=angle,halo=6)
+def tints():
+    """What is left of the sheet once its lines are taken off, a little lighter on dry land."""
+    small = (sheet.w//4,sheet.h//4)
+    flat = sheet.img.resize(small,Image.Resampling.BOX).filter(ImageFilter.MedianFilter(11)).filter(ImageFilter.GaussianBlur(1.2))
+    wet = Image.eval(ImageChops.subtract(flat.getchannel("B"),flat.getchannel("R")),lambda d: min(255,8*d)).filter(ImageFilter.GaussianBlur(3))
+    land,sea = [Image.blend(flat,Image.new("RGB",small,PAPER),light) for light in (.36,.10)]
+    return Image.composite(sea,land,wet).resize(sheet.img.size,Image.Resampling.BICUBIC)
+
+def name(x,y,text,size=43,ink=BLACK,angle=0,face="narrow",clear=6):
+    # The lines are scraped off the plate around a name. The tints run on beneath it.
+    f = font(face,size)
+    w,h = round(f.getlength(text))+8*clear,3*size
+    bare = Image.new("L",(w,h))
+    ImageDraw.Draw(bare).text((w/2,h/2),text,font=f,fill=255,anchor="mm",stroke_width=clear)
+    if angle:
+        bare = bare.rotate(angle,Image.Resampling.BICUBIC,expand=True)
+    bare = bare.filter(ImageFilter.GaussianBlur(1.))
+    X,Y = round(x-bare.width/2),round(y-bare.height/2)
+    sheet.img.paste(plates.crop((X,Y,X+bare.width,Y+bare.height)),(X,Y),bare)
+    label(x,y,text,size,face,ink,angle=angle)
+
+def tape(x,y,long,high,angle):
+    """Masking tape torn off by hand, for a note where no pen shows on the print."""
+    pick = np.random.default_rng([sheet.seed,x,y])
+    a = radians(angle)
+    W = round(long*.5+40)
+    H = round(high*.5+long*.5*abs(sin(a))+34)
+    v,u = np.mgrid[-H:H,-W:W].astype("f")
+    along,over = u*cos(a)-v*sin(a), u*sin(a)+v*cos(a)
+    def uneven(at,step,size):
+        n = round((at.max()-at.min())/step)+3
+        return np.interp(at,at.min()+step*np.arange(n),pick.normal(0,size,n))
+    ends = [uneven(over,5.,2.6)+uneven(over,17.,4.) for _ in range(2)]
+    inside = np.minimum(np.minimum(along+long*.5+ends[0],long*.5-along+ends[1]),high*.5-abs(over+uneven(along,60.,.7)))
+    lies = np.clip(inside+.5,0,1)
+    box_of = (x-W,y-H,x+W,y+H)
+    under = np.asarray(sheet.img.crop(box_of),"f")
+    shade = np.asarray(Image.fromarray(np.uint8(np.roll(lies,(4,2),(0,1))*255)).filter(ImageFilter.GaussianBlur(3)),"f")/255
+    under *= (1-.34*shade)[...,None]
+    # Crepe paper, its ridges across the strip, and the dirt that keeps to its edges.
+    crepe = uneven(along+.05*over+uneven(over,9.,.8),2.4,4.6)+uneven(along,46.,4.)
+    crepe -= 20*np.exp(-np.maximum(inside,0)/3.4)+7*np.exp(-np.maximum(inside,0)/15.)
+    strip = np.array([229,211,163],"f")+crepe[...,None]*np.array([.9,1.,1.12],"f")
+    strip = strip*.87+np.asarray(Image.fromarray(np.uint8(under)).filter(ImageFilter.GaussianBlur(1.5)),"f")*.13
+    laid = under+(strip-under)*lies[...,None]
+    sheet.img.paste(Image.fromarray(np.uint8(np.clip(laid,0,255))),box_of[:2])
 
 def places():
+    global plates
+    plates = tints()
     # Northern rim.
     pin(487,418,"1",RED)
     name(349,362,"FIRE 1",46)
@@ -212,8 +260,9 @@ def places():
     name(1280,336,"Reservoir",40,BLUE,0,"italic")
     name(1530,414,"HYDRO DAM",40,BLACK)
     name(1822,335,"R I D G E   C U T",55)
-    sheet.label(1925,412,"one lane • no shoulder",55,"ink",RED,angle=-5,halo=4)
-    sheet.scribble([(1747,442),(1875,458),(2101,488)])
+    for _ in range(3):  # The wax holds badly on the green. Whoever wrote this went over it.
+        label(1925,412,"one lane • no shoulder",55,"orders",RED,angle=-5)
+    sheet.drag([(1747,442),(1875,458),(2101,488)],RED,"wax",8)
     pin(2495,377,"TX")
     name(2670,382,"RADIO TOWER",44)
     name(2564,492,"EL. 2,405 FT",31,GREEN)
@@ -232,16 +281,16 @@ def places():
     name(889,1214,"SHERIFF",43)
     pin(726,1340,"D",RED)
     sign(923,1330,"DISPATCH",54,PAPER,RED)
-    sheet.scribble([(930,1373),(913,1404),(852,1416),(771,1411)],BLUE,4)
-    sheet.scribble([(790,1421),(771,1411),(792,1406)],BLUE,5)
-    sheet.label(833,1442,"you are here",47,"ink",BLUE,angle=2,halo=3)
+    sheet.drag([(930,1373),(913,1404),(852,1416),(771,1411)],BLUE,"ball",4)
+    sheet.drag([(790,1421),(771,1411),(792,1406)],BLUE,"ball",4)
+    label(833,1442,"you are here",47,"kit",BLUE,angle=2)
     name(386,1440,"WEST BENCH",39,GREEN)
     name(339,1707,"BELL CREEK",35,BLUE,-19,"italic")
     name(1001,1681,"LOWER   ORCHARDS",35,GREEN)
     # Rail crossing and west bank access roads.
     name(873,718,"NORTH FORK",31,BLACK,17)
     name(916,881,"LOW ROAD",43)
-    name(912,940,"1.3 mi to Cider",34,GREEN)
+    name(912,940,"1.3 mi to Cider",34,deep)
     name(1110,601,"FREIGHT SPUR",32,BLACK)
     name(1110,644,"in tunnel",34,GREEN,0,"italic")
     pin(1175,1000,"X",BLACK,29)
@@ -253,17 +302,19 @@ def places():
     pin(1395,780,"2",RED)
     sign(1310,674,"FIRE 2",52)
     name(1290,731,"double siren",37,RED)
-    name(1658,676,"PIPE CATWALK",37,GREEN)
-    sheet.label(1661,725,"6 min on foot",52,"ink",BLUE,angle=3,halo=4)
+    name(1658,676,"PIPE CATWALK",37,deep)
+    tape(1661,727,318,60,3)
+    label(1661,725,"6 min on foot",52,"kit",BLUE,angle=3)
     sign(1620,929,"CIDER BRIDGE",49)
-    name(1640,1084,"0.9 mi to shelter",35,GREEN)
+    name(1640,1084,"0.9 mi to shelter",35,deep)
     pin(1395,1340,"T")
     name(1333,1264,"OLD EXCHANGE",43)
     name(1335,1406,"telephone   /   vacant",34,GREEN)
     sign(1710,1445,"QUARRY BRIDGE",44)
-    sheet.scribble([(1570,1473),(1825,1554)],width=9)
-    sheet.scribble([(1809,1472),(1568,1567)],width=9)
-    sheet.label(1903,1592,"CLOSED   11/15",58,"ink",RED,angle=6,halo=4)
+    sheet.drag([(1570,1473),(1697,1512),(1825,1554)],RED,"wax",15)
+    sheet.drag([(1809,1472),(1690,1521),(1568,1567)],RED,"wax",15)
+    for _ in range(2):
+        label(1903,1592,"CLOSED   11/15",58,"orders",RED,angle=6)
     name(1487,1718,"Bellwether River",43,BLUE,26,"italic")
     # East bank.
     pin(1920,762,"M")
@@ -297,7 +348,7 @@ def places():
         line([(x+r*cos(t),y+r*sin(t)),(x+81*cos(t),y+81*sin(t))],DARK,3 if degree%30==0 else 1)
     draw.polygon([(x,y-70),(x+29,y+36),(x,y+21),(x-29,y+36)],DARK)
     draw.polygon([(x,y-50),(x+19,y+26),(x,y+13)],PAPER)
-    label(x,y-112,"N",48,"serif",DARK,halo=4)
+    name(x,y-112,"N",48,DARK,face="serif",clear=4)
 
 def frame():
     # Crop the geographical artwork to the survey grid.
