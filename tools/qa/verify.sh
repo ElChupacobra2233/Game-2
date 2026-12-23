@@ -23,6 +23,13 @@ for setting in "$jobs" "$limit"; do
     exit 2
   fi
 done
+# Machines can share the table: HWH_QA_PART=2/4 takes every fourth stage from the second on.
+part=${HWH_QA_PART:-1/1}
+if [[ ! "$part" =~ ^[1-9][0-9]*/[1-9][0-9]*$ ]] || (( ${part%/*} > ${part#*/} )); then
+  echo "HWH_QA_PART must look like 2/4" >&2
+  exit 2
+fi
+turn=0
 results=$(mktemp -d)
 trap 'rm -rf "$results"' EXIT
 alone=()
@@ -59,6 +66,8 @@ verify() {
     if [[ ! -e "$results/import.passed" ]]; then exit 1; fi
     return 0
   fi
+  turn=$((turn+1))
+  if (( (turn-1) % ${part#*/} != ${part%/*}-1 )); then return 0; fi
   names+=("$name")
   if (( jobs == 1 )); then
     run_stage "$@"
@@ -280,7 +289,8 @@ done
 for name in "${names[@]}"; do
   if [[ ! -e "$results/$name.passed" ]]; then failed+=("$name"); fi
 done
-echo "Stages passed: $(( ${#names[@]} - ${#failed[@]} )) of ${#names[@]}, plus import"
+if [[ "$part" == 1/1 ]]; then share=""; else share=" (part $part of $turn)"; fi
+echo "Stages passed: $(( ${#names[@]} - ${#failed[@]} )) of ${#names[@]}$share, plus import"
 if (( ${#failed[@]} )); then
   printf 'Failed stages: %s\n' "${failed[*]}" >&2
   exit 1

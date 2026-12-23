@@ -19,6 +19,10 @@ def main():
     opts.add_argument("--out", type=Path, default=root/"build"/"packages")
     opts.add_argument("--engine", default="godot")
     opts.add_argument("--edition", choices=("demo","extended"), default="extended")
+    opts.add_argument("--tested", action="store_true",
+                      help="the stages have passed on this commit on other machines: import, export and hash only")
+    opts.add_argument("--imported", type=Path,
+                      help="copy the import cache (.godot) of another checkout to save the ten minutes of a cold import")
     args = opts.parse_args()
     rev = git("rev-parse", "--verify", args.ref+"^{commit}")
     prefix = "HighWaterHotline-"+args.edition.title()+"-"+rev[:8]
@@ -65,8 +69,10 @@ def main():
         dest=settings/"data"/"godot"/"export_templates"
         dest.parent.mkdir(parents=True,exist_ok=True)
         dest.symlink_to(templates.resolve(),target_is_directory=True)
-    subprocess.run(["bash", "tools/qa/verify.sh"],cwd=stage,env=env,check=True)
     target = stage/"build"
+    if args.imported:
+        # Godot compares every source with its hash and imports again what differs.
+        shutil.copytree(args.imported/"imported",stage/"game"/".godot"/"imported")
     def godot(*arguments,log):
         path = target/(log+".log")
         with path.open("wb") as f:
@@ -74,6 +80,11 @@ def main():
         output=path.read_text(errors="replace")
         if result.returncode or "ERROR:" in output or "Failed loading" in output:
             raise RuntimeError("Build failed in "+str(path)+"\n"+output[-3200:])
+    if args.tested:
+        target.mkdir(exist_ok=True)
+        godot("--import",log="import")
+        print("Stages not run here (--tested)",flush=True)
+    else: subprocess.run(["bash", "tools/qa/verify.sh"],cwd=stage,env=env,check=True)
     if args.edition=="extended":
         godot("-s","../tools/audio/test_audio.gd","--","--campaign",log="campaign-voice-bank")
     godot("-s","../tools/qa/notices.gd",log="licenses")
