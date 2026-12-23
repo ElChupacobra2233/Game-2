@@ -2,7 +2,7 @@ extends RefCounted
 ## What the skin shaders do to a vertex, for the checks that measure contact.
 ## Follow game/desk/skin_joints.gdshaderinc, grip.gdshader and press.gdshader.
 const OPEN: Array[Vector3] = [Vector3(.34,.66,.40),Vector3(.36,.74,.42),Vector3(.42,.80,.44),Vector3(.48,.84,.44),Vector3(.40,.16,.34)]
-const STRAIGHT := Vector3(.26,.10,0.)
+const STRAIGHT := Vector3(.62,.26,.08)
 const LATE: Array[float] = [.20,.10,-.18,-.38,.46]
 
 ## Every point of the skin with its shares in the joints of its digit: a

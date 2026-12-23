@@ -16,7 +16,7 @@ varying float squeezed;
 // guide it, the ring and little finger close a moment earlier, the thumb last.
 const vec3 OPEN[5] = {vec3(.34,.66,.40),vec3(.36,.74,.42),vec3(.42,.80,.44),vec3(.48,.84,.44),vec3(.40,.16,.34)};
 // A hand on its way is nearly flat: the last of the opening straightens the fingers.
-const vec3 STRAIGHT = vec3(.26,.10,0.);
+const vec3 STRAIGHT = vec3(.62,.26,.08);
 const float LATE[5] = {.20,.10,-.18,-.38,.46};
 
 // A direction that skin_build.py has packed into one number.
