@@ -9,6 +9,7 @@ const People := preload("res://town/people/people.gd")
 const Batch := preload("res://storm/batch.gd")
 const MOUTH := 16.		# metres of each road that belong to the crossing
 const PATCH := 24.
+const ORCHARD := 22.	# Metres along the short road before our lot, which every trip takes
 const NEAR := 170.
 const AHEAD := 165.
 const BEHIND := 60.
@@ -44,6 +45,8 @@ var _far: Array[Node3D] = []	# Hidden where she is not
 var _person_lamps := {}
 var _low: MeshInstance3D	# Fields as far as one sees, under the edge of the laid ground
 var _low_at := 1000.
+var _ladder: Node3D
+var _rungs := []		# Where it leans, from the road inwards
 var _guides := {}		# [road, way] -> the board at the end of it
 
 func make(p) -> void:
@@ -58,6 +61,7 @@ func make(p) -> void:
 		if node!="cider": _crossing(node)
 	_stops()
 	_poles()
+	_orchard()
 	if place.drive.closed.has("cider"): _cider()
 	for who in place.WAITING:
 		if place.waits(who): _person(who)
@@ -83,6 +87,8 @@ func _keep_free() -> void:
 		var stop: Array = place.STOPS[id]
 		if stop[4]!=0.: air.keep_free(place.drive.beside(stop[0],stop[1],signf(stop[4])*14.).origin,17.)
 	air.keep_free(place.drive.beside("lot",45.).origin,24.)
+	air.keep_free(place.drive.beside("cider",118.,-11.).origin,11.)
+	for k in 7: air.keep_free(place.drive.beside("home",ORCHARD-6.+k*4.6,9.+k*2.4).origin,7.)
 	air.keep_free(place.drive.beside("levee",150.,20.).origin,18.)
 
 func _trim(id: String) -> Vector2:
@@ -100,7 +106,10 @@ func _road(id: String) -> void:
 	roads[id] = [it,part.x]
 
 ## A point on the ground beside a road, as the kit has it.
-func ground(id: String, d: float, right: float) -> Vector3: return roads[id][0].beside(d-roads[id][1],right)
+## Not in the mouth of a crossing: there the kit has no road, and no sides to it.
+func ground(id: String, d: float, right: float) -> Vector3:
+	var road = roads[id][0]
+	return road.beside(clampf(d-roads[id][1],1.,road.length-1.),right)
 
 ## A bearing: what looks at whoever comes along (way 1 or -1).
 func facing(id: String, d: float, way := 1) -> float: return roads[id][0].facing(d-roads[id][1],way>0)
@@ -318,8 +327,10 @@ func _water(id: String) -> void:
 		sign_.set_meta("at",sign_.position); _far.append(sign_)
 
 func _cider() -> void:
-	# The roof of Bus 7, a hand below the water, and its lights still on.
-	var pose: Transform3D = place.drive.beside("cider",128.,1.)
+	# The roof of Bus 7, a hand below the water, and its lights still on. It has been
+	# carried off the road, so that the boards do not hide it.
+	var pose: Transform3D = place.drive.beside("cider",120.,-11.)
+	pose.basis = pose.basis.rotated(Vector3.UP,.85)
 	var bus := Node3D.new(); bus.name = "Roof"; add_child(bus)
 	bus.transform = Transform3D(pose.basis,Vector3(pose.origin.x,level_.cider-2.95,pose.origin.z))
 	bus.rotate_object_local(Vector3.RIGHT,-.05); bus.rotate_object_local(Vector3.BACK,.10)
@@ -329,7 +340,7 @@ func _cider() -> void:
 	for i in 8: tin.box(Vector3(0.,2.3,-4.2+i*1.2),Vector3(2.4,.42,.12),Color(.70,.43,.04))
 	Things.add(air,bus,tin.mesh(),"Tin",{"rough":.5})
 	var glow := Batch.new(); glow.box(Vector3(0.,2.3,0.),Vector3(2.3,.40,8.6),Color.WHITE)
-	Things.add(air,bus,glow.mesh(),"Windows",{"rough":.4,"tint":Vector3(1.,.62,.24),"glow":Vector3.ONE*.9})
+	Things.add(air,bus,glow.mesh(),"Windows",{"rough":.4,"tint":Vector3(1.,.62,.24),"glow":Vector3.ONE*2.})
 	bus.set_meta("at",bus.position); _far.append(bus)
 
 # Lamps. ----------------------------------------------------------------------
@@ -452,13 +463,42 @@ func _backdrop(id: String, d: float, side: float) -> void:
 	air._plant(it,parts)
 	it.set_meta("at",ground(id,d,side*20.)); _far.append(it)
 
+## A row of old apple trees that comes up to the road at a slant, and a picking
+## ladder. With every trip it leans on the next tree.
+func _orchard() -> void:
+	var parts := {}
+	var it := Node3D.new(); it.name = "Orchard"; add_child(it)
+	var row := []
+	for k in 6:
+		var foot: Vector3 = place.drive.beside("home",ORCHARD+k*4.6,8.4+k*2.6).origin
+		row.append(Vector3(foot.x,ground("home",ORCHARD+k*4.6,minf(21.,8.4+k*2.6)).y,foot.z))
+	for foot: Vector3 in row: air._plate(parts,"alder_c",foot-Vector3.UP*.1,.62,.7)
+	air._plant(it,parts)
+	it.set_meta("at",row[0]); _far.append(it)
+	var pose: Transform3D = place.drive.beside("home",ORCHARD)
+	var ladder := Batch.new()
+	var pale := Color(.62,.60,.52)
+	for x: float in [-1.,1.]: ladder.rod(Vector3(x*.34,0.,0.),Vector3(x*.13,3.5,0.),.030,pale,6)
+	for i in 9: ladder.rod(Vector3(-.32+i*.021,.3+i*.36,0.),Vector3(.32-i*.021,.3+i*.36,0.),.019,pale,6)
+	ladder.rod(Vector3(0.,3.4,0.),Vector3(0.,.0,-1.2),.028,pale,6)
+	var stand := Node3D.new(); stand.name = "Ladder"; add_child(stand)
+	Things.add(air,stand,ladder.mesh(),"Ladder",{"rough":.55,"grain":1.,"film":14.})
+	stand.rotation.y = pose.basis.get_euler().y
+	_ladder = stand
+	for foot: Vector3 in row: _rungs.append(foot-pose.basis.x*1.1-pose.basis.z*-.6)
+	ladder(place.trips)
+	stand.set_meta("at",stand.position); _far.append(stand)
+
+## The first trip finds it at the last tree, the sixth at the one beside the road.
+func ladder(trip: int) -> void: _ladder.position = _rungs[clampi(6-trip,0,5)]
+
 ## From the exchange along the road to our lot. The last span is cut, and its end
 ## hangs into the ditch, from the first trip on.
 func _poles() -> void:
 	var stand: Array[Node3D] = []
 	for id in ["poles","home"]:
-		var d := 26. if id=="poles" else 12.
-		while d<place.drive.length(id)-10.:
+		var d := 26. if id=="poles" else 37.
+		while d<place.drive.length(id)-MOUTH-2.:
 			var foot := ground(id,d,7.8)
 			if absf(d-place.STOPS.exchange[1])>12. or id!="poles":
 				var it: Node3D = air.pole(foot,roads[id][0].facing(d-roads[id][1]))

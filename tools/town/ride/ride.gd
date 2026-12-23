@@ -7,6 +7,7 @@ extends "../walk.gd"
 ##	past ROAD M    drive until the truck is M metres along ROAD, then stop
 ##	wet ROAD       drive down the closed ROAD, hold W: the truck must stand before the water
 ##	where          print it
+##	trip N         put the ladder where the trip of that number finds it
 ##	obey [S]       do what the hints say and nothing else, until she stops at
 ##	               somebody's by herself or is home. S: no longer than that
 ##	told TEXT      the next hint must be this one
@@ -25,6 +26,7 @@ func _do(command: String) -> void:
 		"turn": await _turn()
 		"wet": await _wet(rest)
 		"where": pass
+		"trip": town.place.side.ladder(rest.to_int())
 		"obey": await _obey(rest.to_float() if rest else 400.)
 		"told":
 			var got: Array = town.place.hints()
