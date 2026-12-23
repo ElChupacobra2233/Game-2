@@ -21,7 +21,7 @@ extends "res://town/story.gd"
 ##   mark                                          a retry point
 ##   call   method                                 anything else, see below
 ##   skip   key, how many                          leaves out so many steps when the key is set
-##   wait   2, 3, 5, 10 or 20 seconds              nobody says a word
+##   wait   1, 2, 3, 4, 5, 10, 12 or 20 seconds    nobody says a word
 ##   go     name of a list, "" is the open town
 ## An event may name several, "pin:School|there:ride". What a reply does not know
 ## goes to its "*".
@@ -29,7 +29,7 @@ extends "res://town/story.gd"
 ## Where the pin has to go for each place, what the screen says at the map and on
 ## the road, what she writes on the pad, and what he says when she cannot find it.
 const PLACES := {
-	"school":{"area":"School","who":["owen"],"pin":"Put a pin in the school.","to":"to Bellwether Elementary for Owen","waits":"Owen",
+	"school":{"area":"School","who":["owen"],"pin":"Put a pin in the school, Bellwether Elementary.","to":"to Bellwether Elementary for Owen","waits":"Owen",
 		"note":"Owen Marr, 7. Past the fish, under the sun. The water hums.",
 		"pins":["owen_pin_1","owen_pin_2","owen_pin_3"]},
 	"house":{"area":"Bench","who":["alice"],"pin":"Put a pin for Alice Dunn.","to":"to West Bench for Alice","waits":"Alice Dunn",
@@ -102,9 +102,12 @@ func _steps(list: String) -> Array:
 			["drop"],
 			["cross","Bus 7. Rail bell. Fire siren, twice. Apple bins."],
 			["ask","intro_job","look:window|use:window|still:20","Look out of the window."],
-			# Bell, siren, crash and the lamps over there take nine seconds, the clocks less than four.
+			# First the clocks, then a second of rain. Bell, siren, crash and the lamps over there
+			# take nine seconds, and for three more nobody says a word.
+			["until",12],
+			["wait",1],
 			["call","_bridge_goes"],
-			["wait",5],
+			["wait",12],
 			["flag","bus_saved"],
 			["say","bus_seen"],
 			["say","intro_nobody"],
@@ -117,25 +120,28 @@ func _steps(list: String) -> Array:
 			["set","radio",true],
 			# She has a light in her hand, and then she needs it.
 			["set","mains",false],
-			["wait",2],
+			["wait",4],
 			["ask","intro_light","did:torch","Turn on your flashlight."],
 			["say","intro_there"],
-			["say","intro_radio"],
 			["call","_again"],
 			["set","way","station>yard"],
-			# The open line. sound.gd looks for the wait that follows this call, and lets the
-			# pipe knock behind him there.
-			["ask","","help|there:yard","Ask Kit what is ringing out there."],
+			# Nobody speaks, but the line is open, and the pipe knocks behind him.
+			["set","open_line",true],
 			["wait",3],
+			["set","open_line",false],
 			["say","yard_ring"],
-			["ask","intro_hall","there:yard","Go down the hall, turn the bolt and open the door.",["intro_hall_1","intro_hall_2","intro_hall_3"],
+			["ask","","there:yard","Go down the hall, turn the bolt and open the door.",["intro_hall","intro_hall_1","intro_hall_3"],
 				{"look:coat":"intro_coat","use:coat":"intro_coat"}],
 			["set","mains",true],
 			["mark"],
 			["ask","","place:box_lift","Wade over to the ringing phone booth and pick up.",["yard_ring_1","yard_ring_2","yard_ring_3"],{"place:pipe":"yard_pipe"}],
+			# From here on the key counts, whenever she takes it.
 			["set","box","lifted"],
+			["wait",2],
 			["ask","yard_lift","place:window_seen","Turn around. Look at your window.",[],{"place:pipe":"yard_pipe"}],
-			["ask","yard_seen","place:truck_key","Take the truck key out of the coin return.",[],{"place:pipe":"yard_pipe"}],
+			["wait",4],
+			["say","yard_seen"],
+			["ask","yard_key","place:truck_key","Take the truck key out of the coin return.",[],{"place:pipe":"yard_pipe"}],
 			["set","truck_key",true],
 			["set","box",""],
 			["skip","pipe_fixed",2],
@@ -346,7 +352,7 @@ func _home() -> Array:
 
 func opening() -> void:
 	state.merge({"list":"","step":0,"spoken":false,"early":"","queue":[],"way":"","box":"","speaker":false,
-		"torch":false,"radio":false,"truck_key":false,"speaker_gone":false,"cable":false,"barred":false,
+		"torch":false,"radio":false,"open_line":false,"truck_key":false,"helped":false,"speaker_gone":false,"cable":false,"barred":false,
 		"pipe_fixed":false,"print":false,"finale":"","sheet":[],"sheet_date":false,"handed":false,"aboard":[],"guests":[],"before":0,"come":[],"answer":"","knock":0,"cut":"","tape":-1})
 	start("handover")
 
@@ -507,6 +513,10 @@ func _cut_off() -> void:
 func on(event: String) -> void:
 	# He asks for it later on. It can be done before.
 	if event=="place:pipe": state.pipe_fixed = true
+	if event=="place:truck_key" and state.box=="lifted":
+		while _step()[0]!="ask" or _step()[2]!=event: state.step += 1
+		_next()
+		return
 	if event=="begin":
 		state.cut = ""
 		_begin()
@@ -516,12 +526,19 @@ func on(event: String) -> void:
 		return
 	if event=="use:door" and state.way=="" and state.speaker and state.finale=="":
 		var word := _not_yet()
-		if word!="" and not busy(): say(word)
+		if busy() or word=="": return
+		# He was about to say just that.
+		if _step()[0]=="wait" and _steps(state.list)[state.step+1][1]==word: _next()
+		else: say(word)
 		return
 	if state.cut!="":
 		if event=="use:"+state.cut:
 			state.cut = ""
 			_begin()
+		return
+	if state.box=="lifted" and (state.place!="yard" or event=="there:yard"):
+		# The booth is out there. What he says into it waits until she is back.
+		if state.place=="yard" and _step()[0]!="wait" and not state.spoken: _begin()
 		return
 	if event=="still:5" and _lost():
 		return
@@ -765,12 +782,12 @@ func pad() -> Dictionary:
 func goal() -> String:
 	if state.cut!="": return _indoors("Pick up the red phone." if state.cut=="red" else "Answer the phone.")
 	if state.list=="": return _free_goal()
+	if _back_out(): return "Go down the hall and out into the yard again."
 	var step := _step()
 	if step.is_empty(): return ""
 	match step[0]:
 		"ring": return "Listen." if state.spoken else _indoors(step[3])
 		"ask":
-			if _back_out(): return "Go down the hall and out into the yard again."
 			# The map hangs indoors. Whoever is out already may just as well drive.
 			if state.list=="school" and state.place!="": return "Go out to the truck."
 			if step.size()>6: return "Answer him."
@@ -784,7 +801,7 @@ func _indoors(words: String) -> String:
 
 ## What he asks for in the introduction is out in the yard, and she has gone in again.
 func _back_out() -> bool:
-	return state.list=="handover" and state.place=="" and waits_for().begins_with("place:")
+	return state.list=="handover" and state.place=="" and (state.box=="lifted" or waits_for().begins_with("place:"))
 
 ## The event the story waits for now, "did:torch" or "pin:School|there:ride". "" while
 ## he speaks, a phone rings or a question is open.
@@ -801,6 +818,14 @@ func keys() -> Array:
 		return ["replay","help"] if state.box=="" and state.list=="handover" and _heard_red() else []
 	if state.sheet.size()>1: return []
 	return ["help","replay"] if _open_calls() or state.list=="school" else []
+
+## Before she goes out she should have asked him once.
+func teaches() -> String: return "help" if state.list=="handover" and waits_for()=="there:yard" and not state.helped else ""
+
+func help() -> bool:
+	var answered := super()
+	if answered: state.helped = true
+	return answered
 
 ## The red phone has spoken in the introduction and the bridge is not found yet.
 func _heard_red() -> bool:
@@ -841,7 +866,7 @@ func _at_the_phone(phone: String) -> Array:
 ## phone has already told.
 func _bridge_goes() -> void:
 	effect.emit("bridge")
-	clack(8)
+	_next()
 
 func _write() -> void:
 	for who in state.come:
@@ -907,8 +932,6 @@ func _end_out() -> void:
 ## Events while one of those is going on.
 func _during(what: String, event: String) -> void:
 	match what:
-		"_bridge_goes":
-			if event=="clacked": _next()
 		"_who":
 			if event.begins_with("heard:voice_who_"): _next()
 		"_helped":

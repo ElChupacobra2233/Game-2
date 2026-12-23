@@ -601,7 +601,7 @@ func use(id: String) -> bool:
 			# He has asked her to leave it on.
 			main.items.lamp = not main.items.lamp
 			main.sound.fx("lamp")
-			if not main.items.lamp and night.hands_free and not night.busy() and night.state.get("truck_key",false): _once_more("yard_seen",0)
+			if not main.items.lamp and night.hands_free and not night.busy() and night.state.get("truck_key",false): _once_more("yard_seen",1)
 		"tape":
 			# The deck beside the phones has the red line on it, like the recorder in her pocket.
 			main.sound.fx("cassette")

@@ -223,6 +223,7 @@ func _initialize() -> void:
 	_outside()
 	_early_pins()
 	_bridge()
+	_window()
 	_dark()
 	_left_behind()
 	if "short" not in OS.get_cmdline_user_args():
@@ -410,7 +411,7 @@ func _silence() -> void:
 	night.aim = ""
 	night.ways = []
 	desk.pass_by(130.)
-	_same(night.events,["still:2","still:3","still:5","still:10","still:20","still:40","still:60","still:120"],"silence is counted once")
+	_same(night.events,Bare.STILL.map(func(seconds: int) -> String: return "still:%d" % seconds),"silence is counted once")
 	night.events.clear()
 	desk.do("load")
 	night = desk.night
@@ -418,7 +419,7 @@ func _silence() -> void:
 	desk.pass_by(2.4)
 	night.say("b")
 	desk.pass_by(4.5)
-	_same(night.events.filter(func(event: String) -> bool: return event not in ["still:2","still:3"]),["heard:b"],"whatever happens begins the silence again")
+	_same(night.events.filter(func(event: String) -> bool: return event not in ["still:1","still:2","still:3","still:4"]),["heard:b"],"whatever happens begins the silence again")
 	desk.leave()
 
 func _answers() -> void:
@@ -609,7 +610,7 @@ func _pipe() -> void:
 		for event in ["place:box_lift","place:window_seen","place:truck_key"]:
 			if desk.night.waits_for()!=event: continue
 			desk.do(event)
-			desk.pass_by(4.)
+			desk.pass_by(6.)
 		desk.pass_by(20.)
 		_same([desk.night.ringing,desk.asked.count("yard_pipe"),desk.asked.count("yard_ask")],["beige",1,0],"the pipe is fixed before "+when)
 		desk.leave()
@@ -792,10 +793,6 @@ func _marks() -> void:
 ## From the end of the bridge to the yard: a phone rings out there, one hand takes both
 ## things off the wall, the lights go out, and she asks him or runs out without asking.
 func _way_out() -> void:
-	# The sound opens her radio there with his knock.
-	var steps: Array = Real.new()._steps("handover")
-	var asked: Array = steps.filter(func(step: Array) -> bool: return step[0]=="ask" and "help" in step[2])
-	_same(steps[steps.find(asked[0])+1],["wait",3],"three seconds of open line after her first call")
 	for thing in ["use:flashlight","use:handset"]:
 		var desk := _reach("the ringing",func(night) -> bool: return night.state.box=="ringing")
 		desk.pass_by(5.)
@@ -808,21 +805,27 @@ func _way_out() -> void:
 		desk.do("load")
 		night = desk.night
 		_same([night.state.torch,night.state.radio,night.power,night.state.mains],[true,true,false,false],thing+" takes both, and then it is dark, also after a load")
-		_same("intro_light" in desk.asked,false,"two seconds of dark before he speaks")
-		desk.pass_by(4.)
+		desk.pass_by(3.5)
+		_same("intro_light" in desk.asked,false,"four seconds of dark before he speaks")
+		desk.pass_by(2.5)
 		_same([desk.asked.count("intro_light"),night.channel_of("t_intro_light_0")],[1,"radio"],"then he does, out of her hand")
 		desk.do("use:door")
 		_same([desk.asked.count("intro_light"),night.state.way],[2,""],"the door, with the light off")
 		desk.do("did:torch")
-		desk.pass_by(3.)
-		_same([night.waits_for(),night.state.way],["help|there:yard","station>yard"],"she has a light")
-		if thing=="use:handset": desk.do("help")
-		else: desk.do("there:yard")
-		desk.pass_by(2.)
-		_same("yard_ring" in desk.asked,false,"the line is open and he says nothing")
-		desk.pass_by(2.)
-		_same(["yard_ring" in desk.asked,night.power],[true,night.state.place!=""],"then he speaks")
-		desk.do("there:yard")
+		desk.pass_by(1.)
+		_same([night.state.open_line,night.state.way,night.goal()],[true,"station>yard",""],"she has a light, and the line is open")
+		if thing=="use:handset": desk.do("there:yard")
+		desk.pass_by(1.5)
+		_same("yard_ring" in desk.asked,false,"he says nothing")
+		desk.pass_by(1.5)
+		_same(["yard_ring" in desk.asked,night.state.open_line],[true,false],"then he speaks")
+		if thing=="use:flashlight":
+			_same([night.power,night.teach],[false,"help"],"in the hall it is dark, and she can ask him")
+			desk.pass_by(1.)
+			desk.do("help")
+			_same([desk.asked.back(),night.teach],["intro_hall",""],"she has")
+			desk.pass_by(1.)
+			desk.do("there:yard")
 		desk.pass_by(3.)
 		_same([night.power,night.waits_for(),desk.asked.count("yard_ring")],[true,"place:box_lift",1],"in the yard, with her window lit")
 		desk.leave()
@@ -833,9 +836,43 @@ func _quick() -> void:
 	desk.do("use:flashlight")
 	_same([desk.night.state.torch,"intro_stand" in desk.asked],[true,false],"she takes the light before he says so")
 	desk.do("did:torch")
-	desk.pass_by(3.)
-	_same(["intro_light" in desk.asked,"intro_there" in desk.asked,desk.night.waits_for()],[false,true,"help|there:yard"],"and turns it on in the dark")
+	desk.pass_by(5.)
+	_same(["intro_light" in desk.asked,"intro_there" in desk.asked,desk.night.waits_for()],[false,true,"there:yard"],"and turns it on in the dark")
 	desk.leave()
+	desk = _reach("the dark",func(night) -> bool: return not night.power)
+	desk.pass_by(1.)
+	desk.do("use:door")
+	desk.pass_by(5.)
+	_same(desk.asked.count("intro_light"),1,"whoever tries the door in the dark hears it once")
+	desk.leave()
+
+## The window and the key. She looks for as long as she likes and nobody says a word, but
+## the key counts from the moment she has picked up.
+func _window() -> void:
+	var desk := _reach("the booth",func(night) -> bool: return night.state.box=="lifted")
+	var night = desk.night
+	desk.pass_by(1.5)
+	_same([desk.asked.back()=="yard_lift",night.goal()],[false,""],"she has picked up, and he waits")
+	desk.pass_by(1.5)
+	_same([desk.asked.back(),night.goal()],["yard_lift","Turn around. Look at your window."],"then he speaks")
+	desk.pass_by(1.)
+	desk.do("place:window_seen")
+	desk.pass_by(3.5)
+	_same([desk.asked.back(),desk.speaking(),night.goal()],["yard_lift",false,""],"four seconds for her window")
+	desk.pass_by(.7)
+	_same(desk.asked.back(),"yard_seen","then he speaks again")
+	desk.pass_by(1.)
+	_same([desk.asked.back(),night.goal()],["yard_key","Take the truck key out of the coin return."],"and of the key")
+	desk.leave()
+	for seconds in [.5,2.5,4.]:
+		desk = _reach("the booth",func(night_) -> bool: return night_.state.box=="lifted")
+		desk.pass_by(seconds)
+		if seconds==4.: desk.do("place:window_seen")
+		desk.do("place:truck_key")
+		_same([desk.night.state.truck_key,desk.night.state.box],[true,""],"the key at once")
+		desk.pass_by(30.)
+		_same([desk.asked.has("yard_seen"),desk.asked.has("yard_key"),desk.night.ringing],[false,false,"beige" if desk.night.state.pipe_fixed else ""],"and nothing more about it")
+		desk.leave()
 
 ## Both phones stand indoors.
 func _outside() -> void:
@@ -849,11 +886,14 @@ func _outside() -> void:
 func _bridge() -> void:
 	var desk := _reach("the end of the bridge",func(night) -> bool: return night.waits_for()=="look:window|use:window|still:20" and night.state.spoken)
 	desk.do("look:window")
-	_same([desk.effects.get("bridge",0),desk.night.has("bus_saved")],[1,false],"it goes")
-	desk.pass_by(8.)
-	_same([desk.asked.has("bus_seen"),desk.night.has("bus_saved")],[false,false],"nine seconds long")
-	desk.pass_by(1.5)
-	_same([desk.asked.has("bus_seen"),desk.night.has("bus_saved")],[true,true],"then he speaks")
+	while desk.night.jumping(): desk.tick(STEP)
+	_same([desk.effects.get("bridge",0),desk.night._clock(desk.night.time)],[0,"00:12"],"first the clocks")
+	desk.pass_by(1.3)
+	_same([desk.effects.get("bridge",0),desk.night.has("bus_saved")],[1,false],"then it goes")
+	desk.pass_by(11.5)
+	_same([desk.asked.has("bus_seen"),desk.night.has("bus_saved")],[false,false],"nine seconds long, and three of nothing")
+	desk.pass_by(1.)
+	_same([desk.asked.has("bus_seen"),desk.night.has("bus_saved")],[true,true],"then Cal speaks")
 	desk.leave()
 
 ## Who listens well sets the pin before he has asked for it.
@@ -930,7 +970,7 @@ func _dark() -> void:
 	desk.pass_by(1.)
 	_same(desk.events.count("there:yard"),1,"she comes to a place once")
 	desk.do("place:box_lift")
-	desk.tick(STEP)
+	desk.pass_by(2.2)
 	_same(desk.speaking(),true,"he speaks out of the booth")
 	desk.night.state.place = ""
 	desk.do("load")
@@ -938,7 +978,21 @@ func _dark() -> void:
 	_same([desk.speaking(),desk.events.slice(-2)],[false,["heard:yard_lift","home"]],"the booth is out there, and she is at home")
 	desk.do("help")
 	_same([desk.night.goal(),desk.asked.back()],["Go down the hall and out into the yard again.","intro_hall_1"],"and he sends her out again")
+	desk.do("there:yard")
+	desk.pass_by(1.)
+	_same([desk.asked.back(),desk.asked.count("yard_lift")],["yard_lift",2],"what she has not heard he says again")
 	desk.leave()
+	# She goes in for a while in each of these moments, and nothing is said meanwhile.
+	for word in ["yard_lift","yard_seen","yard_key"]:
+		desk = _reach(word,func(night) -> bool: return word in night.host.asked)
+		desk.do("home")
+		var said: int = desk.asked.size()
+		desk.pass_by(20.)
+		_same([desk.asked.size(),desk.night.goal()],[said,"Go down the hall and out into the yard again."],"in the station after "+word)
+		desk.do("there:yard")
+		desk.tick(STEP)
+		_same(desk.asked.back(),word,"and there he begins it again")
+		desk.leave()
 	desk = _reach("a rescue",func(night) -> bool: return night.state.list=="" and night.state.aboard)
 	desk.do("there:ride")
 	desk.night.state.place = ""

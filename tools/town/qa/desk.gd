@@ -388,6 +388,7 @@ func go_on() -> bool:
 		answer(ids[dice.randi()%ids.size()])
 		return true
 	if state.list=="": return _roam()
+	if state.box=="lifted" and place=="": return _towards("yard")
 	var step: Array = night._step()
 	match step[0]:
 		"ring":
