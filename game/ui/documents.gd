@@ -1240,30 +1240,51 @@ func refresh_log(bookmark:Dictionary={}) -> void:
 	var written:=[] if log_voices else names.duplicate()
 	journal_heading.text = "VOICE LOG" if log_voices else "SHIFT LOG"
 	journal_toggle.text = "Shift log" if log_voices else "Voices"
-	for child in journal_rows.get_children():
-		journal_rows.remove_child(child)
-		child.queue_free()
 	var rows := log_lines if log_voices else log_history
-	if rows.is_empty(): _entry(journal_rows,"No audio logged." if log_voices else "23:47   Shift opened.")
+	var page := []	# From the top down: a name, or a row with its text.
 	for i in range(rows.size()-1,maxi(rows.size()-251,-1),-1):
-		var row = rows[i]
-		if log_voices:
-			var entry := VBoxContainer.new()
-			entry.add_theme_constant_override("separation",_spacing(penned(journal_size),HAND_FACE) if ink else 2)
-			journal_rows.add_child(entry)
-			_entry(entry,str(row.at)+"   "+str(row.who).to_upper(),true)
-			_entry(entry,str(row.words))
-		else:
-			# The stamp first, then who it was. The newest stands on top.
-			while not written.is_empty() and written.back().at>=Shift.read_clock(str(row)):
-				_write_name(written.pop_back())
-			_entry(journal_rows,str(row))
-		journal_rows.get_child(-1).set_meta("entry",str(row))
-	while not written.is_empty(): _write_name(written.pop_back())
+		# The stamp first, then who it was. The newest stands on top.
+		while not written.is_empty() and written.back().at>=Shift.read_clock(str(rows[i])):
+			page.append({"name":written.pop_back()})
+		page.append({"entry":str(rows[i]),"row":rows[i]})
+	while not written.is_empty(): page.append({"name":written.pop_back()})
+	if rows.is_empty(): page.push_front({"entry":"","row":"No audio logged." if log_voices else "23:47   Shift opened."})
+	# Late in the night there are hundreds of rows. Whatever is on the page in
+	# this type already stays, and only what is new is written. The names are
+	# few and are written again each time.
+	var made := [log_voices,journal_size,journal_rows.size.x if journal_rows.size.x>0. else COLUMN]
+	var stays := {}
+	if journal_rows.get_meta("made",[])==made:
+		for part in page:
+			if part.has("entry"): stays[part.entry] = true
+	journal_rows.set_meta("made",made)
+	for child in journal_rows.get_children():
+		if child is NameRow or not stays.has(child.get_meta("entry")): _tear_out(child)
+	for i in page.size():
+		if page[i].has("name"): _write_name(page[i].name)
+		elif i<journal_rows.get_child_count() and journal_rows.get_child(i).get_meta("entry")==page[i].entry: continue
+		else: _write_row(page[i].row,page[i].entry)
+		journal_rows.move_child(journal_rows.get_child(-1),i)
+	while journal_rows.get_child_count()>page.size(): _tear_out(journal_rows.get_child(-1))
+	journal_rows.queue_sort()
 	_thread_names()
 	if hand: _take_up(str(hand.get_meta("entry")))
 	if mark.get("scroll",0)!=0:
 		journal_rows.sort_children.connect(_restore_log.bind(journal_rows,mark),CONNECT_ONE_SHOT)
+
+func _tear_out(row:Control) -> void:
+	journal_rows.remove_child(row)
+	row.queue_free()
+
+func _write_row(row:Variant,entry:String) -> void:
+	if row is Dictionary:
+		var pair := VBoxContainer.new()
+		pair.add_theme_constant_override("separation",_spacing(penned(journal_size),HAND_FACE) if ink else 2)
+		journal_rows.add_child(pair)
+		_entry(pair,str(row.at)+"   "+str(row.who).to_upper(),true)
+		_entry(pair,str(row.words))
+	else: _entry(journal_rows,str(row))
+	journal_rows.get_child(-1).set_meta("entry",entry)
 
 func _entry(list:Control,words:String,who:=false) -> void:
 	var points := penned(journal_size)
