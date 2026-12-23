@@ -98,6 +98,7 @@ var _background_clear := true
 var _visit := {}
 var _dawn_to := 0.
 var _dawn_rate := INF
+var _far: RefCounted	# The lamps beyond the river. Not there until somebody asks.
 
 func _ready() -> void:
 	add_to_group("storm")
@@ -519,6 +520,19 @@ func tread(feet: Vector4, steps: Array[Vector4]) -> void:
 ## Rain falls round whoever is out in it, not only where the windows show it.
 func rain_round(at: Vector4) -> void: _spray.set_shader_parameter("round_her",at)
 
+## Cider Bridge goes, and the far bank with it. Bell, siren, the lamps from left
+## to right and a crash that comes late, all within so many seconds (3 to 12).
+func bridge_goes(seconds: float) -> void:
+	far_side(true)
+	_far.fall(seconds)
+
+## The far bank as a loaded night finds it: its lamps lit, or dark for good.
+func far_side(on: bool) -> void:
+	if not _far:
+		if not on: return
+		_far = preload("res://storm/far_side.gd").new(self)
+	_far.stand(on)
+
 ## Actual visibility of the parked car from the desk or an inspection
 ## position. Each sample must clear the sash, sill and overhanging shade.
 ## This only observes the camera. The director owns player intent and timing.
@@ -734,6 +748,7 @@ func _refresh_windows(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_age += delta
+	if _far: _far.tick(delta)
 	if Night.gray!=_dawn_to: Night.dawn(move_toward(Night.gray,_dawn_to,delta*_dawn_rate))
 	if _hurried:
 		_ahead -= delta
