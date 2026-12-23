@@ -5,7 +5,9 @@
     python tools/station/visitor_plate.py --clay FOLDER   # also photograph the model
 
 Requires Blender's Python module and Mitsuba 3 (pip install bpy mitsuba).
-Nothing here ships. No scan or photograph enters the figure. The outputs are
+Nothing here ships. The hand is the one that artists made and the operator has
+too, CC0 1.0, see tools/desk/skin_model.py. The rest of the figure is modelled
+here. No scan or photograph enters it. The outputs are
 
     game/world/finishes/visitor_body.png   light past the figure: near, soft, far. Rain on the coat
     game/world/finishes/visitor_hand.png   light past the hand: pressed, held off. Skin, water
@@ -14,7 +16,8 @@ Nothing here ships. No scan or photograph enters the figure. The outputs are
 A wet pane scatters what is behind it, so an edge blurs in proportion to its
 distance. Every plate stores the share of light still getting through at a
 given scatter. The hand is on the glass and stays sharp, the sleeve sinks
-away from it and the head stands a forearm's length back.
+away from it and the head stands a forearm's length back. The print is what
+the pads of that same hand touch, so it lies exactly under the palm.
 
 Metres throughout. X runs to the right as seen from the hall, Y up from the
 middle of the pane, Z away from the hall with the outer face at zero.
@@ -27,10 +30,13 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates
-from scipy.sparse import coo_matrix, diags
+from scipy.optimize import least_squares
 
 import bpy
 import mitsuba as mi
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'desk'))
+import skin_build, skin_hand, skin_lean, skin_model, skin_paint, skin_pose, skin_poses  # noqa: E401, E402
 
 mi.set_variant('llvm_ad_rgb')
 import drjit as dr  # noqa: E402  (the variant has to be chosen first)
@@ -39,10 +45,9 @@ OUTPUT = Path(__file__).resolve().parents[2] / 'game/world/finishes'
 BODY = (1.2, 1.2), (0., -.18)       # width and height of the plate, then its middle
 HAND = (.36, .48), (-.225, -.125)
 AX, HEAD_Z = .049, .243             # a little to the right of the middle
-UNIT = .0117                        # a large hand
-BROAD, SHORT, WEB = 1.12, .90, 3.75 # with a wide palm. Fingers part at WEB
 PALM = np.array([-.226, -.0995, 0.])
 ELBOW = np.array([-.302, -.398, .232])
+SOFT = 144                          # rays through a soft edge
 strands = np.random.default_rng(19971114)
 
 
@@ -303,151 +308,123 @@ def figure():
     return {'head': (pose(hv), hf), 'hair': (pose(cv), cf), 'coat': coat, 'rest': sew(hanging(-1)), 'arm': sew(upper())}
 
 
-# The hand, in units of 11.7 mm from the middle of the palm
-# x, y, height of the bone over the glass, half width, half thickness
+# The hand. An artist's, the same that the operator has (tools/desk), broader.
+# Millimetres until it is laid on the pane: x to the finger tips, y out of the
+# back, z to the little finger.
 
-DIGITS = {
-    'index': [[2.35, .2, 1.35, 1.18, 1.2], [2.92, 2.4, 1.22, 1.12, 1.14], [3.43, 4.45, 1.12, 1.02, 1.03], [3.93, 6.45, 1.09, 1.045, 1.01],
-        [4.29, 7.95, .95, .925, .90], [4.57, 9.15, .90, .935, .87], [4.80, 10.25, .80, .955, .81], [4.96, 11.10, .80, .86, .67]],
-    'middle': [[.55, .6, 1.35, 1.18, 1.2], [.72, 3.0, 1.22, 1.15, 1.17], [.86, 5.25, 1.12, 1.04, 1.06], [.99, 7.55, 1.11, 1.075, 1.03],
-        [1.08, 9.2, .96, .945, .92], [1.17, 10.6, .91, .955, .88], [1.27, 11.8, .81, .975, .82], [1.34, 12.70, .81, .88, .68]],
-    'ring': [[-1.10, .4, 1.35, 1.12, 1.15], [-1.36, 2.6, 1.20, 1.07, 1.11], [-1.66, 4.65, 1.08, .97, 1.00], [-1.93, 6.70, 1.06, 1.005, .98],
-        [-2.13, 8.25, .92, .885, .87], [-2.31, 9.55, .88, .895, .83], [-2.46, 10.65, .78, .915, .78], [-2.58, 11.50, .78, .825, .64]],
-    'little': [[-2.45, -.2, 1.25, 1.05, 1.05], [-3.20, 1.45, 1.10, .98, 1.01], [-3.98, 2.95, .97, .86, .88], [-4.62, 4.34, .95, .875, .85],
-        [-5.02, 5.46, .83, .77, .76], [-5.35, 6.45, .79, .785, .73], [-5.64, 7.33, .70, .805, .69], [-5.86, 8.05, .70, .72, .56]],
-    'thumb': [[2.2, -4.0, 1.75, 1.75, 1.55], [3.6, -3.25, 1.60, 1.62, 1.45], [5.05, -2.52, 1.38, 1.38, 1.30], [6.25, -1.93, 1.22, 1.16, 1.15],
-        [7.25, -1.42, 1.17, 1.22, 1.12], [8.15, -.92, 1.02, 1.18, 1.00], [8.92, -.40, .90, 1.11, .87], [9.46, .06, .88, .94, .70]]}
-
-# Creases across every joint: two ends, width, depth.
-JOINTS = [
-    ((3.35, 3.75), (4.45, 3.45), .10, .07), ((-.2, 4.45), (1.9, 4.45), .10, .07), ((-2.65, 3.75), (-.55, 3.95), .10, .07), ((-4.75, 2.40), (-2.9, 3.05), .10, .07),
-    ((2.95, 6.85), (4.9, 6.35), .10, .085), ((3.02, 6.50), (4.82, 6.02), .08, .05), ((-.05, 7.75), (2.05, 7.70), .10, .085), ((-.05, 7.38), (2.0, 7.33), .08, .05),
-    ((-2.88, 6.65), (-.92, 6.90), .10, .085), ((-2.80, 6.30), (-.88, 6.55), .08, .05), ((-5.40, 4.20), (-3.86, 4.72), .09, .075),
-    ((3.75, 9.3), (5.5, 8.95), .08, .06), ((.25, 10.7), (2.15, 10.62), .08, .06), ((-3.18, 9.48), (-1.44, 9.70), .08, .06), ((-6.10, 6.28), (-4.62, 6.70), .08, .055),
-    ((6.85, -.25), (7.72, -2.42), .10, .08), ((4.75, -1.25), (5.55, -3.55), .10, .05)]
-# Heart, head and life lines and the one that runs up the middle.
-LINES = [
-    ([(-3.9, 1.1), (-2.2, 1.35), (-.4, 1.75), (1.0, 2.75), (1.7, 3.4)], .12, .10), ([(3.55, 1.15), (1.9, .85), (.2, .25), (-1.5, -.6), (-2.9, -1.6)], .12, .09),
-    ([(3.55, 1.05), (2.0, .15), (.95, -1.3), (.55, -3.1), (.75, -4.9)], .13, .11), ([(-.35, -4.3), (-.1, -2.4), (.35, -.6)], .09, .05)]
+LONG = 190. / 182. / 1000.          # a grown man's hand, from there to metres
+BREADTH = .085                      # and broader than the operator's by this
+TILT = np.radians(5.)               # the fingers lean a little towards the body
+CENTRE = np.array([54., 0., -1.])   # what lies where the shader looks for the palm
+# Spread towards the little finger and twist. Nobody spreads the four evenly.
+SPREAD = ((-7., -2.), (.6, 0.), (4.4, 2.), (12.5, 4.))
+THUMB = -1., -14.                   # out to the side, round its own length
+# How far each pad would sink into the pane if it did not give, in millimetres.
+DEEP = {'tip': 2.9, 'middle': 1.8, 'root': 1.1, 'knuckle': 1.6, 'ball': 3.0, 'edge': 2.7, 'heel': 2.8}
 
 
-def broad(p):
-    """The table describes a slender hand. This one is wide, with short fingers."""
-    y = p[:, 1]
-    return np.c_[p[:, 0] * BROAD, np.where(y > WEB, WEB + (y - WEB) * SHORT, y), p[:, 2]]
+def pads(p, n):
+    """Points on the pads that carry the weight, by the name of each pad."""
+    who, s, y, z = skin_lean.nearest(p)
+    q = p / skin_hand.SCALE
+    low = n[:, 1] < -.2
+
+    def around(x, side, r):
+        return low & (np.hypot(q[:, 0] - x, q[:, 2] - side) < r)
+
+    out = {}
+    for i, d in enumerate(skin_hand.DIGITS):
+        _, a, b, end = d.joints
+        own = (who == i) & (y < 0) & (abs(z) < 6)
+        out['tip', i] = own & (s > b + .38 * (end - b)) & (s < b + .72 * (end - b))
+        out['middle', i] = own & (s > a + .35 * (b - a)) & (s < a + .75 * (b - a))
+        if i < 4:
+            out['root', i] = own & (s > .55 * a) & (s < .8 * a)
+            out['knuckle', i] = around(d.root[0] - 2, d.root[2], 6)
+    out['ball', 4], out['edge', 3] = around(34, -22, 8), around(36, 24, 8)
+    out['heel', 3], out['heel', 4] = around(12, 14, 6), around(14, -12, 6)
+    return out
 
 
-def table(v):
-    """From metres on the glass back to the units of the table."""
-    p = (v - PALM) / UNIT
-    y = p[:, 1]
-    return np.c_[p[:, 0] / BROAD, np.where(y > WEB, WEB + (y - WEB) / SHORT, y), p[:, 2]]
+def posed(u):
+    """Slope of the palm both ways, its height and arch, three joints a finger."""
+    basis = skin_pose.turn((0, 0, 1), np.radians(u[0])) @ skin_pose.turn((1, 0, 0), np.radians(u[1]))
+    fingers = [(a, *way, b, c) for way, (a, b, c) in zip(SPREAD, u[4:16].reshape(4, 3))]
+    return skin_pose.Pose(fingers, (THUMB[0], u[16], THUMB[1], u[17], u[18]), u[3], basis, (0, u[2], 0))
 
 
-def hand():
-    parts = []
-    for name, t in DIGITS.items():
-        t = np.array(t, float)
-        t[:, 3:] *= 1.03
-        parts.append(limb(t, 70, 36, wide=(1, 0, 0) if name != 'thumb' else (.62, -.78, 0), power=2.25))
-    # Metacarpals, then the heel of the hand and the two mounds.
-    for a, b, r in (((1.9, -3.6, 1.7), (2.65, 1.5, 1.55), 1.35), ((.6, -3.8, 1.75), (.70, 2.1, 1.6), 1.4),
-            ((-.7, -3.8, 1.7), (-1.25, 1.7, 1.55), 1.35), ((-1.9, -3.6, 1.6), (-2.75, .9, 1.4), 1.25)):
-        a, b = np.array(a), np.array(b)
-        parts.append(limb([[*a, r, r * .95], [*(a * .5 + b * .5), r, r * .92], [*b, r, r * .95]], 24, 30))
-    parts.append(ball((2.75, -2.60, 1.62), (1.80, 3.05, 1.62), turn=-.74))
-    parts.append(ball((3.65, -1.85, 1.5), (1.45, 2.5, 1.4), turn=-.96))
-    parts.append(ball((-2.45, -2.3, 1.50), (1.42, 3.35, 1.50), turn=.10))
-    parts.append(ball((-.2, -4.6, 1.75), (2.6, 1.7, 1.5)))
-    for x, y, r in ((2.75, 2.55, 1.05), (.72, 3.0, 1.08), (-1.34, 2.62, 1.02), (-3.04, 1.42, .95)):     # pads under the knuckles
-        parts.append(ball((x, y, 1.05), (r, r * .95, 1.02), n=20))
-    for x, y, r in ((1.92, 3.72, .62), (-.28, 3.85, .60), (-2.26, 2.95, .58)):                          # webs
-        parts.append(ball((x, y, 1.25), (r, .75, .72), n=16))
-    for k in np.linspace(0, 1, 7):
-        p = np.array([3.55, .85, 1.45]) * (1 - k) + np.array([5.2, -1.80, 1.35]) * k
-        parts.append(ball(p - [.45, .55, 0], (1.05, 1.05, .70), n=16))
-    return [(broad(v) * UNIT + PALM, f) for v, f in parts]
+def settle(p, n):
+    """Bend the straight hand until every pad bears on the pane as it should."""
+    where = pads(p, n)
+    at = np.flatnonzero(np.any(list(where.values()), axis=0))
+    skin = skin_pose.Skin(p[at])
+    sets = [np.flatnonzero(m[at]) for m in where.values()]
+    want = -np.array([DEEP[k] for k, _ in where])
+    easy = np.concatenate([[-8, 0, 20, 2], np.tile([-4, 4, -3], 4), [16, 7, 12]]).astype(float)
+    stiff = np.concatenate([[0, 0, 0, .5], np.tile([.03, .10, .10], 4), [.03, .08, .12]])
+
+    def lowest(v):
+        return np.sort(v)[:max(3, len(v) // 5)].mean()
+
+    def miss(u):
+        y = skin.bend(posed(u))[:, 1]
+        return np.r_[[lowest(y[m]) for m in sets] - want, stiff * (u - easy)]
+
+    return least_squares(miss, easy, x_scale=np.maximum(abs(easy), 4), max_nfev=60).x
 
 
-def at_wrist(x, y, z):
-    return np.array([x, y, z]) * UNIT + PALM
-
-
-def forearm():
-    w = at_wrist(.1, -6.3, 2.35)
-    return [limb([[*at_wrist(.05, -3.9, 1.85), .0350, .0165], [*at_wrist(.05, -5.2, 2.05), .0365, .0185], [*w, .0355, .0205],
-        [*(w + (ELBOW - w) * .14), .0360, .0235], [*(w + (ELBOW - w) * .34), .0400, .030]], 30, 40, power=2.2)]
-
-
-def sleeve():
-    w = at_wrist(.1, -6.3, 2.35)
-    k = np.array([.120, .135, .165, .205, .27, .40, .57, .78, 1., 1.08])
-    rx = np.array([.0420, .0452, .0470, .0480, .0503, .0560, .0622, .0680, .0700, .064])
-    rz = rx * np.array([.86, .86, .86, .87, .89, .92, .96, .99, 1., 1.])
-    return [limb(np.c_[np.array([w + (ELBOW - w) * q for q in k]), rx, rz], 60, 48, power=2.1)]
-
-
-def relax(v, f, weight, times):
-    """Even out the joins, each vertex by its own weight."""
-    e = np.vstack([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]])
-    e = np.vstack([e, e[:, ::-1]])
-    a = coo_matrix((np.ones(len(e), 'f4'), (e[:, 0], e[:, 1])), shape=(len(v), len(v))).tocsr()
-    a.data[:] = 1
-    a = diags(1 / np.maximum(np.asarray(a.sum(1)).ravel(), 1)) @ a
-    v = v.astype('f4')
-    w = weight.astype('f4')[:, None]
-    for _ in range(times):
-        v += w * (a @ v - v)
-    return v.astype(float)
-
-
-def normals(v, f):
-    a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
-    m = np.cross(b - a, c - a)
-    n = np.zeros_like(v)
-    for k in range(3):
-        np.add.at(n, f[:, k], m)
-    return unit(n)
-
-
-def creased(v, n):
-    p = table(v)
-    xy = p[:, :2]
-
-    def beside(a, b):
-        a, b = np.array(a, float), np.array(b, float)
-        k = np.clip(((xy - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1)
-        return k, np.linalg.norm(xy - a - k[:, None] * (b - a), axis=1)
-
-    w = np.zeros(len(v))
-    for a, b, width, depth in JOINTS:
-        k, off = beside(a, b)
-        w -= depth * np.exp(-(off / width)**2) * np.sin(np.clip(k, .02, .98) * np.pi)**.3
-    for points, width, depth in LINES:
-        q = spline(np.array(points, float), 15)
-        g = np.zeros(len(v))
-        for a, b in zip(q, q[1:]):
-            g = np.maximum(g, np.exp(-(beside(a, b)[1] / width)**2))
-        w -= depth * g
-    w = w * np.clip(-n[:, 2], 0, 1)**.6 + .035 * noise(p, 1.1, 21) + .014 * noise(p, .42, 22)
-    return v + n * (w * UNIT)[:, None]
+def on_pane(p):
+    """From the hand to the pane. Seen from the hall the thumb is on the right."""
+    x, y, z = (p - CENTRE * skin_hand.SCALE * [1, 0, 1]).T * LONG
+    c, s = np.cos(TILT), np.sin(TILT)
+    return np.stack([x * s - z * c, x * c + z * s, y], 1) + PALM
 
 
 def pressed():
-    """The bare hand against the glass, and the sleeve behind it."""
-    v, f, _ = remesh(hand() + forearm(), .00075, 6, .55)
-    p = table(v)
-    # The palm, the webs and the wrist are one skin. Fingers keep their joints.
-    web = np.exp(-((p[:, 0] - 4.5) / 1.6)**2 - ((p[:, 1] - .1) / 2.0)**2)
-    slit = np.exp(-((p[:, 1] - 3.75 + .22 * np.minimum(p[:, 0] + .6, 0)**2 * .35) / .85)**2) * (abs(p[:, 0] + .3) < 3.6)
-    whole = (1 - fade(1.2, 3.4, p[:, 1])) * (1 - fade(4.6, 6.4, p[:, 0]))
-    v = relax(v, f, np.clip(.10 + .60 * whole + .85 * web + .62 * slit, 0, .92), 170)
-    v = creased(v, normals(v, f))
-    v[:, 2] -= .0016 + .0011 * fade(-3.4, -1.4, -p[:, 1]) * (1 - fade(3.4, 5.2, -p[:, 1]))
-    v[:, 2] = np.maximum(v[:, 2], 0)            # flesh spreads where the glass stops it
-    sv, sf, sn = remesh(sleeve(), .0016, 4)
+    """The bare hand against the glass, and the sleeve behind it. For every
+    point also where it was at rest and how hard it bears on the pane."""
+    if not (skin_lean.CACHE / 'lean.npz').exists():
+        skin_model.build()
+    rest = skin_model.rest()
+    p, f, n = rest['p'].astype(float), rest['f'], rest['n'].astype(float)
+    pose = posed(settle(p, n))
+    skin = skin_pose.Skin(p)
+    skin.part = skin_build.webbing(p, f)
+    q = skin.p
+    # A lean hand becomes a man's: broader, and thicker in the fingers.
+    who, s, y, z = skin_lean.nearest(p)
+    side = np.stack([d.b for d in skin_hand.DIGITS])[who]
+    fingers = fade(4., 30., s) * (who < 4)
+    q[:, 2] += BREADTH * (q[:, 2] * (1 - skin.thumb) - 20.5 * skin.thumb)
+    pad = np.clip(-y / 6, 0, 1)                 # flesh that has nowhere else to go
+    q += side * (z * (.02 * fingers + .07 * skin.thumb * fade(30., 50., s) + .07 * pad * (fingers + (who == 4) * fade(48., 60., s))))[:, None]
+    # The hollow of the palm, open towards the wrist.
+    under = np.clip(-n[:, 1], 0, 1)
+    q[:, 1] += under * (3.6 * np.exp(-((q[:, 0] - 52) / 17)**2 - ((q[:, 2] - 1) / 11)**2) + 2.6 * np.exp(-((q[:, 0] - 22) / 20)**2 - ((q[:, 2] - .5) / 5.5)**2))
+    v = skin_build.eased(skin.bend(pose), p, f, own=.5)
+    # The wrist bends back, for the elbow is most of a forearm off the pane.
+    joint = pose.basis @ skin_poses.CUFF + pose.origin
+    wrist = on_pane(joint[None])[0]
+    x, y, z = unit(ELBOW - wrist)
+    c, s = np.cos(TILT), np.sin(TILT)
+    back, way = -pose.basis[:, 0], np.array([x * s + y * c, z, y * s - x * c])
+    axis = np.cross(back, way)
+    share = 1 - fade(-20., 14., p[:, 0] / skin_hand.SCALE)
+    v = np.einsum('nij,nj->ni', skin_pose.turn(axis, np.arctan2(np.linalg.norm(axis), back @ way) * share), v - joint) + joint
+    push = np.maximum(-v[:, 1], 0) * (share < .5)
+    flesh = skin_build.Flesh(f, len(p), reach=3.4)
+    v = skin_build.yield_to(v, skin_pose.normals(v, f), flesh, lambda a: a[:, 1], skin_build.by_nails(p), swell=.35, rounds=3)
+    v[:, 1] = np.maximum(v[:, 1], 0)            # flesh spreads where the glass stops it
+    sv, sf, sn = remesh(sleeve(wrist), .0016, 4)
     sv = sv + sn * (.0016 * noise(sv * [1, .6, 1], .022, 31) + .0010 * noise(sv, .010, 32))[:, None]
-    return (v, f), (sv, sf)
+    return {'skin': (on_pane(v), f[:, ::-1]), 'rest': p, 'way': n, 'push': push}, (sv, sf)
+
+
+def sleeve(w):
+    k = np.array([.085, .11, .145, .195, .27, .40, .57, .78, 1., 1.08])
+    rx = np.array([.0415, .0450, .0470, .0480, .0503, .0560, .0622, .0680, .0700, .064])
+    rz = rx * np.array([.86, .86, .86, .87, .89, .92, .96, .99, 1., 1.])
+    return [limb(np.c_[np.array([w + (ELBOW - w) * q for q in k]), rx, rz], 60, 48, power=2.1)]
 
 
 # Light
@@ -551,18 +528,42 @@ def body(figure):
     pack('visitor_body', near, soft, far, sheen + mist + np.where(inside, gaussian_filter(np.minimum(ledge, 3.), 2.) * stand, 0))
 
 
-def palm(skin, cloth):
+def bearing(hand, scene, w, h):
+    """For every texel the skin right behind it: which point of the hand at
+    rest it is, how far it stays off the glass and how hard it bears, in mm."""
+    px, py = (a.ravel().astype('f4') for a in lattice(w, h, HAND))
+    hit = scene.ray_intersect_preliminary(mi.Ray3f(mi.Point3f(mi.Float(px), mi.Float(py), mi.Float(np.full(w * h, -.001, 'f4'))), mi.Vector3f(0, 0, 1)))
+    t = np.array(hit.t)
+    on = np.flatnonzero(np.isfinite(t))
+    uv = np.array(hit.prim_uv).reshape(2, -1).T[on]
+    corner, share = hand['skin'][1][np.array(hit.prim_index)[on]], np.c_[1 - uv.sum(1), uv]
+    gap, push = np.full(w * h, 300.), np.zeros(w * h)
+    gap[on] = (t[on] - .001) * 1000
+    push[on] = (hand['push'][corner] * share).sum(1)
+    place, lines = np.full((w * h, 3), np.nan), np.zeros(w * h)
+    place[on] = (hand['rest'][corner] * share[..., None]).sum(1)
+    # The same creases and lines as in the operator's own palm.
+    near = on[gap[on] < 9]
+    way = unit((hand['way'][corner] * share[..., None]).sum(1)[gap[on] < 9])
+    lines[near] = skin_paint.relief(skin_paint.Place(place[near], way))
+    return tuple(a.reshape(h, w, *a.shape[1:]) for a in (gap, push, lines, place))
+
+
+def palm(hand, cloth):
     w, h = 960, 1280
+    skin = hand['skin']
     bare = stage([skin])
     alone = past(bare, w, h, HAND, .05, 64)
-    on = alone * np.minimum(1, gaussian_filter(past(stage([cloth]), w, h, HAND, .13, 144), 1.6))
+    # What stands off the glass is soft enough for half the texels.
+    on = alone * np.minimum(1, larger(gaussian_filter(past(stage([cloth]), w // 2, h // 2, HAND, .13, SOFT), 1.), w, h))
     away = stage([(v + [0, 0, .040], f) for v, f in (skin, cloth)])
-    off = gaussian_filter(past(away, w, h, HAND, .17, 144), 1.5)
-    px, py = lattice(w, h, HAND)
-    hit = bare.ray_intersect(mi.Ray3f(mi.Point3f(mi.Float(px.ravel().astype('f4')), mi.Float(py.ravel().astype('f4')), mi.Float(-.001)), mi.Vector3f(0, 0, 1)))
-    gap = np.minimum(np.nan_to_num(np.array(hit.t), posinf=.3).reshape(h, w) - .001, .3)
-    # Skin that touches, and the wedge of water that creeps in round it.
-    press = np.clip(.62 * gaussian_filter((gap < .00025).astype(float), 1.1) + .38 * np.exp(-gap / .0011), 0, 1)
+    off = np.clip(larger(gaussian_filter(past(away, w // 2, h // 2, HAND, .17, SOFT), 1.), w, h), 0, 1)
+    gap, push, lines, place = bearing(hand, bare, w, h)
+    # Skin that touches is pressed pale, most in the middle of a pad. Round it
+    # creeps a wedge of water. The creases stay off the glass.
+    air = gap + np.maximum(-lines, 0) * (1 - .45 * fade(0, 2.5, push))
+    touch = fade(.34, .12, air) * (.62 + .38 * fade(0, 1.6, push))
+    press = np.clip(.74 * gaussian_filter(touch, .8) + .26 * np.exp(-gap / 1.1), 0, 1)
     # Water running down the pane is held up where it meets skin from above.
     rng = np.random.default_rng(5)
 
@@ -570,22 +571,27 @@ def palm(skin, cloth):
         g = gaussian_filter(rng.standard_normal((h, w)), size)
         return g / g.std()
 
+    solid = alone < .5
+
     def facing_up(soft, gain, power):
-        gy, gx = np.gradient(gaussian_filter((alone < .5).astype(float), soft))
+        gy, gx = np.gradient(gaussian_filter(solid.astype(float), soft))
         return np.clip(gy * gain, 0, 1) * np.clip(gy / np.maximum(np.hypot(gx, gy), 1e-4), 0, 1)**power
 
     blot, bead = field(13), field((4., 6.))
     dam = facing_up(1.4, 7., 2) * np.clip(.10 + .55 * blot + .42 * bead, 0, 1.3)
     # The web of the thumb holds the most and the end of it a little. Beads
     # stand in it, so it is never one clean line.
-    u, v = (px - PALM[0]) / UNIT, (py - PALM[1]) / UNIT
-    bowl = np.maximum(np.exp(-(((u - 5.9) / 1.15)**2 + ((v + .4) / 1.5)**2)), .42 * np.exp(-(((u - 10.5) / .9)**2 + ((v - 1.) / 1.)**2)))
-    dam = np.maximum(dam * np.clip(.75 + .5 * field(3.), 0, 1.5) * (1 - .8 * fade(5.6, 7.6, u)), facing_up(2.0, 10., 3) * bowl * np.clip(.75 + .42 * field((2.6, 3.4)) + .25 * bead, .10, 1.5))
-    pack('visitor_hand', on, off, press, gaussian_filter(dam, .6) * (v > -7.2))
-    return gap, on
+    top = np.where(solid.any(0), solid.argmax(0), -1)
+    end = np.flatnonzero(solid.any(0)).max()
+    first = np.flatnonzero(top[:end - 60] == top[end - 260:end - 60].max())[-1] if end > 260 else end
+    x, y = np.arange(w)[None], np.arange(h)[:, None]
+    bowl = np.maximum(np.exp(-((x - first) / 42.)**2 - ((y - top[first]) / 46.)**2), .42 * np.exp(-((x - end + 34) / 30.)**2 - ((y - top[end - 34]) / 30.)**2))
+    dam = np.maximum(dam * np.clip(.75 + .5 * field(3.), 0, 1.5) * (1 - .8 * fade(first - 20, first + 50, x)), facing_up(2.0, 10., 3) * bowl * np.clip(.75 + .42 * field((2.6, 3.4)) + .25 * bead, .10, 1.5))
+    pack('visitor_hand', on, off, press, gaussian_filter(dam, .6) * (y < 795))
+    return gap, push, lines, place, on
 
 
-def left_behind(gap, on, rest):
+def left_behind(gap, push, lines, place, on, rest):
     """Glass wiped clear, a ridge of beads and the water that runs from it."""
     h, w = gap.shape
     rng = np.random.default_rng(12)
@@ -594,37 +600,63 @@ def left_behind(gap, on, rest):
         g = gaussian_filter(rng.standard_normal((h, w)), size)
         return g / g.std()
 
-    ragged = gap + .0005 * field(5) + .0006 * field(16)
-    clear = gaussian_filter(1 - fade(.0004, .0030, ragged), 1.)
-    # The hand is drawn away downwards, so the heel and the thumb smear.
-    smear = clear.copy()
-    first = np.clip(field(2), -1, 1)
-    for k in range(1, 40):
-        smear = np.maximum(smear, np.roll(clear, k, 0) * (1 - k / 40)**1.4 * (.55 + .25 * (first if k == 1 else 0)))
-    clear = np.maximum(clear, smear * .55)
+    who, s, _, _ = skin_lean.nearest(np.nan_to_num(place, nan=-900.))
+    q = np.nan_to_num(place, nan=-900.) / skin_hand.SCALE
+    # A pad wipes where it bears. Towards its rim, and all along the first bone
+    # of a finger, it hardly does, and the film closes again in spots.
+    bears = push + .34 * field(5) + .30 * field(15) - .10
+    air = gap + np.maximum(-lines, 0) * (1 - .35 * fade(0, 2.5, push))
+    clear = fade(0, .62, bears) * fade(.42, .12, air)
+    clear *= 1 - .42 * np.clip((-lines - .012) / .07, 0, 1) * (gap < 1)         # the finest lines, only close to
+    clear *= np.clip(.90 + .10 * field(2.2) + .06 * field(24), 0, 1)
+    clear = gaussian_filter(clear, .7)
+    # One finger slipped a centimetre before the hand came away.
+    slid, mm = np.where((who == 2) & (s > 38), clear, 0), w / (HAND[0][0] * 1000)
+    grain = np.clip(1 + .22 * gaussian_filter(rng.standard_normal(w), 1.6)[None] / .4, .45, 1.1)
+    far = int(10.5 * mm)
+    for k in range(1, far):
+        clear = np.maximum(clear, np.roll(slid, k, 0) * (1 - .38 * k / far) * np.where(k > .55 * far, grain, 1))
+    # It is drawn away downwards, so the heel smears.
+    heel = np.where((q[..., 0] < 44) & (who < 9), clear, 0)
+    smear = np.zeros_like(clear)
+    for k in range(1, 34):
+        smear = np.maximum(smear, np.roll(heel, k, 0) * (1 - k / 34)**1.5)
+    clear = np.maximum(clear, smear * .55 * np.clip(.75 + .4 * gaussian_filter(rng.standard_normal(w), 2.2)[None] / .33, .2, 1.2))
+    clear = np.clip(clear, 0, 1)
     edge = gaussian_filter(clear, 1.2) - gaussian_filter(clear, 4.5)
-    ridge = np.clip(-edge * 7, 0, 1) * np.clip(.45 + .5 * field(2.4), 0, 1) * fade(.15, .55, gaussian_filter(on, 3.))
-    # Drops let go of the heel, the thumb and the edge of the palm in turn.
+    ridge = np.clip(-edge * 7, 0, 1) * np.clip(.45 + .5 * field(2.4), 0, 1) * (.30 + .70 * fade(.15, .55, gaussian_filter(on, 3.)))
+    # Drops let go of the lowest edge of each pad in turn.
     drip, when = np.zeros((h, w)), np.ones((h, w))
-    span, middle = HAND
-    for x, y, length, start, wide in ((-3.2, -4.45, .150, .10, 1.5), (1.45, -4.95, .205, .02, 1.9), (3.8, -4.3, .095, .30, 1.3),
-            (-5.4, -1.20, .060, .42, 1.1), (8.3, -1.95, .075, .24, 1.2), (-1.4, -4.70, .052, .55, 1.1), (-5.6, 4.10, .040, .50, .9)):
-        u, v = (x * UNIT + PALM[0] - middle[0]) / span[0] * w + w / 2, (middle[1] - PALM[1] - y * UNIT) / span[1] * h + h / 2
-        rows = int(length / span[1] * h)
-        mm = w / (span[0] * 1000)
-        walk = np.cumsum(gaussian_filter(rng.standard_normal((rows, 1)), (9, 0))[:, 0]) * .35
+    wiped = gaussian_filter(clear, 2) > .45
+    for spot, length, start, wide in (((q[..., 0] < 34) & (q[..., 2] > 9), .150, .10, 1.5), ((q[..., 0] < 46) & (q[..., 2] < -9), .205, .02, 1.9),
+            ((who == 4) & (s > 84), .075, .24, 1.2), ((q[..., 0] < 60) & (q[..., 2] > 27) & (who > 2), .060, .42, 1.1),
+            ((who == 3) & (s > 50), .040, .50, .9), ((who == 2) & (s > 60), .046, .36, 1.0), ((q[..., 0] < 30) & (abs(q[..., 2]) < 9), .085, .33, 1.2)):
+        rows_, cols = np.nonzero(spot & wiped)
+        if not len(rows_):
+            continue
+        v = rows_.max()
+        u = float(np.median(cols[rows_ > v - 3]))
+        rows = int(length * 1000 * mm)
+        # It runs straight, sticks, and goes on a little to one side.
+        walk = np.cumsum(gaussian_filter(rng.standard_normal(rows), 9)) * .30 + np.cumsum((rng.random(rows) < .006) * rng.normal(0, 3., rows))
+        walk = gaussian_filter(walk, 3)
+        swell = 1 + .22 * gaussian_filter(rng.standard_normal(rows), 7) / .2
+        broken = gaussian_filter(rng.standard_normal(rows), 5) / .24 + 2.4 * np.linspace(-.35, 1, rows) + .9 * (wide > 1.3)
         for j in range(rows):
-            row = int(v + j)
+            row = v - 2 + j
             if row >= h:
                 break
+            if broken[j] < -1.0 and j > 12:
+                continue
             c = u + walk[j]
-            q = wide * mm * (.62 + .38 * np.exp(-((rows - j) / (6 * mm))**2))
-            i = np.arange(int(c - q * 2 - 2), int(c + q * 2 + 3))
+            left = rows - j                     # to the round end of it
+            r = wide * mm * (.58 * np.clip(swell[j], .6, 1.4) + .36 * np.exp(-(left / (4.5 * mm))**2)) * np.sqrt(1 - max(0, 1 - left / (wide * mm))**2)
+            i = np.arange(int(c - r * 2 - 2), int(c + r * 2 + 3))
             i = i[(i >= 0) & (i < w)]
-            g = np.exp(-((i - c) / q)**4)
+            g = np.exp(-((i - c) / r)**4)
             when[row, i[g > drip[row, i]]] = start + .42 * j / rows
             drip[row, i] = np.maximum(drip[row, i], g)
-    arm = larger(gaussian_filter(past(stage([rest]), w // 2, h // 2, HAND, .075, 96), 1.5), w, h)
+    arm = larger(gaussian_filter(past(stage([rest]), w // 2, h // 2, HAND, .075, SOFT * 2 // 3), 1.5), w, h)
     pack('visitor_print', clear, ridge, np.where(drip > .02, 1 - when, 0), arm)
 
 
@@ -649,13 +681,12 @@ if __name__ == '__main__':
     options = parser.parse_args()
     began = time.time()
     shape = figure()
-    skin, cloth = pressed()
+    hand, cloth = pressed()
     if options.clay:
-        clay(options.clay, shape, skin, cloth)
+        clay(options.clay, shape, hand['skin'], cloth)
     if options.only != 'hand':
         body(shape)
     if options.only != 'body':
-        gap, on = palm(skin, join([cloth, shape['arm']]))
-        left_behind(gap, on, shape['rest'])
+        left_behind(*palm(hand, join([cloth, shape['arm']])), shape['rest'])
     print(f'{time.time() - began:.0f} s')
     sys.exit(0)
