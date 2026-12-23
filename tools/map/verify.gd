@@ -4,12 +4,12 @@ const PAPER_IDS := ["map", "crossings", "photo", "photo_late", "directory", "arc
 	"roster", "routes", "gates", "pairs", "inquest", "relief",
 	"carbon", "carbon_named", "wren", "wren_late", "booth", "sol", "sol_late",
 	"timecard", "timecard_late", "duty"]
-const PROPS := ["coat_ticket","coat_stub","ticket","journal","desk_survey","print_marker"]
+const PROPS := ["coat_ticket","coat_stub","ticket","typebars","desk_survey","print_marker"]
 const UNUSUAL_SIZES := {
 	"duty": Vector2i(1100,1390), "print_marker": Vector2i(512,390),
 	"timecard": Vector2i(1600, 2400), "timecard_late": Vector2i(1600, 2400),
 	"coat_ticket": Vector2i(1100, 640), "coat_stub": Vector2i(1100, 210),
-	"ticket": Vector2i(1200, 1800), "journal": Vector2i(2100, 1174)
+	"ticket": Vector2i(1200, 1800), "typebars": Vector2i(1152, 672)
 }
 
 # These are authored observations, independent of the raster generator. Keep the
@@ -118,6 +118,31 @@ func correct_layout(id: String, img: Image) -> bool:
 			if ink_density(img, Rect2i(x,442,395,118)) > .01: return false
 	if id=="ticket":
 		return ink_density(img, Rect2i(588,104,25,27)) > .95
+	if id=="typebars": return bars_in_order(img)
+	return true
+
+## Every letter the closing report can type stands alone in the cell where the
+## report looks for it. Those with a place of their own on the line prove the order.
+func bars_in_order(img: Image) -> bool:
+	const Report := preload("res://ui/report.gd")
+	if img.is_compressed(): img.decompress()
+	var cell := Vector2i(Report.CELL)
+	for i in Report.COLUMNS_OF_BARS*7:
+		var from := Vector2i(i%Report.COLUMNS_OF_BARS,i/Report.COLUMNS_OF_BARS)*cell
+		var top := cell.y
+		var low := -1
+		for y in cell.y:
+			for x in cell.x:
+				if img.get_pixelv(from+Vector2i(x,y)).a<.25: continue
+				if x<2 or x>cell.x-3 or y<1 or y>cell.y-3: return false
+				top = mini(top,y)
+				low = maxi(low,y)
+		if (low>=0)!=(i<Report.ORDER.length()): return false
+		if low<0: continue
+		# The line begins three quarters of the way down.
+		var letter: String = Report.ORDER[i]
+		if letter in ".,_" and top<58 or letter in "’‘'“”\"º°" and low>58: return false
+		if (letter in "gjpqyQ_,;()/\\$")!=(low>78): return false
 	return true
 
 func _init() -> void:

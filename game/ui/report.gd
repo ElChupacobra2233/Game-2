@@ -16,7 +16,13 @@ const STOCK := preload("res://ui/paper.gdshader")
 const LAMP := preload("res://ui/page_light.gdshader")
 const DEPTH := preload("res://ui/depth.gdshader")
 const TYPE := preload("res://ui/typed.gdshader")
-const FACE := preload("res://ui/fonts/IBMPlexMono-Medium.ttf")
+const FACE := preload("res://ui/fonts/IBMPlexMono-Medium.ttf")	# Of the rubber stamp.
+## The type of the machine on the night desk, see tools/duty/typebars.py.
+const BARS := preload("res://art/typebars.png")
+const ORDER := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,:;!?-–—_/\\()+=’‘'“”\"•·°%&#*$ºáéíóúÁÉ"
+const CELL := Vector2(72,96)
+const COLUMNS_OF_BARS := 16
+const ROUND := Rect2(-.15,-.9,.9,1.2)	# What a cell shows of a letter, in sizes from where its line begins.
 const PLACE := Rect2(135,8,1010,610)
 const FOLDS := Vector3(.334,.669,-9.)
 const RIBBON := Color("2b2844")
@@ -45,11 +51,19 @@ const AIM := Vector3(.03,.76,-.06)
 class Struck extends Control:
 	var hits := []
 	var edge := Rect2()
+	func _init() -> void: texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	func _draw() -> void:
 		if edge.has_area(): draw_rect(edge,RUBBER,false,2.4)
-		# The machine has one type for the letter and the nought.
-		for hit in hits: draw_char(hit.font,hit.at,"O" if hit.mark=="0" else hit.mark,hit.size,hit.ink)
+		for hit in hits:
+			var bar := -1 if edge.has_area() else ORDER.find(hit.mark)
+			if bar<0:
+				# The stamp has one type for the letter and the nought.
+				draw_char(hit.font,hit.at,"O" if hit.mark=="0" else hit.mark,hit.size,hit.ink)
+				continue
+			draw_texture_rect_region(BARS,Rect2(hit.at+ROUND.position*hit.size,ROUND.size*hit.size),
+				Rect2(CELL*Vector2(bar%COLUMNS_OF_BARS,bar/COLUMNS_OF_BARS),CELL),hit.ink)
 
+var both := Control.new()	# The sheets, crooked. What is behind them is not.
 var top := Control.new()
 var under:Names
 var turned := false
@@ -68,11 +82,12 @@ var _light := ColorRect.new()
 func fill_in(subject:String,narrative:String,shift) -> void:
 	var closed:float = shift.time
 	_dice.seed = hash(narrative)
-	pivot_offset = PLACE.get_center()
-	rotation_degrees = LIES
+	_lay(both,Rect2(0,0,1280,720))
+	both.pivot_offset = PLACE.get_center()
+	both.rotation_degrees = LIES
 	_face = FACE.duplicate()
 	_face.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_ONE_QUARTER
-	_lay(top,PLACE)
+	_lay(top,PLACE,both)
 	top.pivot_offset = PLACE.size*.5
 	var whole := Rect2(Vector2.ZERO,PLACE.size)
 	_sheet.texture = BLANK
@@ -126,8 +141,8 @@ func attach(names:Array,remarks:=[]) -> void:
 			left -= 1
 	under = Names.new()
 	under.film = film
-	_lay(under,PLACE)
-	move_child(under,top.get_index())
+	_lay(under,PLACE,both)
+	both.move_child(under,0)
 	under.pivot_offset = PLACE.size*.5
 	under.fill_in(names,type,PLACE)
 	# What the upper sheet keeps from the lower one.
@@ -171,7 +186,7 @@ func _move() -> void:
 ## page from the desk sticks out of the second one.
 func aside(at:Vector2) -> bool:
 	var other:Control = top if turned else under
-	at = get_transform().affine_inverse()*at
+	at = both.get_transform().affine_inverse()*at
 	if other==null or PLACE.has_point(at): return false
 	return Rect2(Vector2.ZERO,PLACE.size).expand(Names.LEAF.position).grow(4.).has_point(other.get_transform().affine_inverse()*at)
 

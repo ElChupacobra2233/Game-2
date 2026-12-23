@@ -1267,7 +1267,7 @@ func _entry(list:Control,words:String,who:=false) -> void:
 	if ink:
 		# Only type leaves that much room round a stroke, and nobody begins a new
 		# line for the last word if it will go in when written closer.
-		words = words.replace("  /  "," / ")
+		for gap in ["   /   ","  /  "]: words = words.replace(gap," / ")
 		face = hand_of(words)
 		var over := face.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x-wide
 		if over>0. and over<words.length()-4: face = hand_of(words,false,true)
