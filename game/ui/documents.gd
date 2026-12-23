@@ -894,15 +894,20 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	var copy := button(self,"review|duty","Duty form",Rect2(199,622,106,31),box,17,true)
 	journal_time = label(self,"DISPATCH   /   "+time,Rect2(330,622,250,31),16,CREAM if plain else PALE,MONO,HORIZONTAL_ALIGNMENT_CENTER)
 	journal_toggle = button(self,"listen_log","Voices",Rect2(668,622,104,31),box,17,true)
-	button(self,"notes_smaller","A−",Rect2(812,622,50,31),box,18,true)
+	var smaller := button(self,"notes_smaller","A−",Rect2(812,622,50,31),box,18,true)
 	journal_point=label(self,str(journal_size),Rect2(864,622,40,31),16,CREAM if plain else PALE,MONO,HORIZONTAL_ALIGNMENT_CENTER)
-	button(self,"notes_larger","A+",Rect2(906,622,50,31),box,18,true)
+	var larger := button(self,"notes_larger","A+",Rect2(906,622,50,31),box,18,true)
 	# A direct path across the fold keeps arrow and D-pad navigation
 	# clear of the text editor when reading the filed copy.
 	journal_toggle.focus_neighbor_left=journal_toggle.get_path_to(copy)
 	copy.focus_neighbor_right=copy.get_path_to(journal_toggle)
 	_references(reference.slice(0,9),box)
 	first = button(self,"close","Close log",Rect2(1059,622,106,31),box,17,true)
+	# The papers in the row below are nearer than the next words in this one.
+	var along := [journal_toggle,smaller,larger,first]
+	for i in along.size()-1:
+		along[i].focus_neighbor_right = along[i].get_path_to(along[i+1])
+		along[i+1].focus_neighbor_left = along[i+1].get_path_to(along[i])
 	if ink:
 		for l:Label in [journal_time,journal_point]: shadow(l)
 	_set_type()
