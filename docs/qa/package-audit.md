@@ -48,7 +48,7 @@ The stage table at `f269165` has 183 stages for Standalone and 231 for Extended.
 
 All four programs were started from exactly these archives, each with an empty profile, on llvmpipe at 1280 × 720. The Windows ones ran under Wine 9.0. Every picture of the four runs was looked at. The logs hold no error, only one warning each about the display (V-Sync, or the white level under Wine). Under Wine key 4 of the beige phone keeps its amber frame, because the pointer rests on it.
 
-Two more machines took the same commit from Git. One built Extended and played both programs from its own archives with the same result: 231 of 231 stages, audit passed, 22 of 22 pictures and exit code 0 each time. The other ran the stages of both editions without a failure. The hashes of two builds of one commit differ, because Godot does not write some of the 42 scenes the same way twice. At `d69c36b` the other 2,916 files of the Extended pack were compared and were identical.
+Three more machines took the same commit from Git. One built Extended and played both programs from its own archives with the same result: 231 of 231 stages, audit passed, 22 of 22 pictures and exit code 0 each time. One did the same with Standalone: 183 of 183 stages, audit passed, 21 of 21 pictures and exit code 0 each time, there under Wine 10. The third ran the stages of both editions without a failure. The hashes of two builds of one commit differ, because Godot does not write some of the 42 scenes the same way twice. At `d69c36b` the other 2,916 files of the Extended pack were compared and were identical.
 
 ### Start what was packed
 
