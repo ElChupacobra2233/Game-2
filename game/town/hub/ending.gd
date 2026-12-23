@@ -10,7 +10,12 @@ const GAP := Vector3(.930,1.50,5.270)
 const FOG := preload("res://town/hub/fog.gdshader")
 ## How bright the sky of the room gets, in the measure of world/room.gd.
 const SKY := 4.6
+## The way of the conduit, tools/town/hub/things.py: the knocking runs along it
+## from the clock to the cord.
+const WAY := [Vector3(1.613,1.833,-1.68),Vector3(1.613,2.6,-1.68),Vector3(3.69,2.6,-1.68),Vector3(3.69,2.6,3.98),
+	Vector3(.895,2.6,3.98),Vector3(.895,2.6,4.24),Vector3(.895,2.455,4.24),Vector3(.895,2.455,5.215),Vector3(.93,1.5,5.27)]
 var hub
+var _knocks := false
 var _panes: Array[ShaderMaterial] = []
 var _fog: Array[MeshInstance3D] = []
 var _day := 0.
@@ -85,6 +90,10 @@ func use(id: String) -> bool:
 	return false
 
 func frame(dt: float) -> void:
+	# The host gets its sounds only after the hub has been built.
+	if not _knocks and hub.host and hub.host.town and hub.host.town.sound:
+		_knocks = true
+		hub.host.town.sound.pipe.along(PackedVector3Array(WAY))
 	_pull = move_toward(_pull,0.,dt*1.8)
 	_cord.position.y = GAP.y-.055*sin(minf(1.,_pull*1.4)*PI)
 	var day := 1. if _finale in MORNING else 0.

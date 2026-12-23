@@ -17,10 +17,10 @@ const HEATER := [Vector3(2.93,0.,5.86),-90.]
 ## all look at a wall, a heater or the board of lines, from the crown down under
 ## gray wool. The free cot stays free.
 const PLACES := {
-	"alice":[Vector3(2.16,0.,5.86),84.,true],
-	"ora":[Vector3(3.09,0.,5.06),180.,true],
+	"alice":[Vector3(2.10,0.,5.98),84.,true],
+	"ora":[Vector3(3.20,0.,5.06),186.,true],
 	"sol":[Vector3(1.50,0.,6.42),-12.,true],
-	"dell":[Vector3(1.55,0.,4.52),232.,true],
+	"dell":[Vector3(2.62,0.,5.30),172.,true],
 	"lyle":[Vector3(3.36,TOP,6.55),70.,false],
 }
 const OWEN_UP := [Vector3(2.42,TOP,6.56),-8.]
@@ -44,6 +44,7 @@ var _bar: ShaderMaterial
 var _shade: ShaderMaterial
 var _wool: MeshInstance3D
 var _glow := OmniLight3D.new()
+var _warm := OmniLight3D.new()	# On the hems of the blankets.
 var _time := 0.
 var _shown := ""
 var _lean := 0.
@@ -88,6 +89,14 @@ func _table() -> void:
 	_shade = hub.stuff(hub.SOLID,true,"lamp")
 	hub.put(self,"lamp_shade",LAMP,0.,true,"lamp").name = "Shade"
 	add_child(_glow)
+	add_child(_warm)
+	_warm.name = "HeaterGlow"
+	_warm.position = HEATER[0]+Vector3(-.20,.17,0.)
+	_warm.light_color = Color(1.,.36,.09)
+	_warm.omni_range = 1.7
+	_warm.omni_attenuation = 1.4
+	_warm.light_cull_mask = LAYER
+	_warm.shadow_enabled = false
 	_glow.name = "SmallLamp"
 	_glow.position = LAMP+Vector3(0,.26,.06)
 	_glow.light_color = Color(1.,.62,.28)
@@ -139,7 +148,8 @@ func _people() -> void:
 	_folded(_blankets,OWEN_UP[0]-Vector3.UP*.008,.04)
 	for id in PLACES:
 		var at: Vector3 = PLACES[id][0]
-		var turn := deg_to_rad(PLACES[id][1])
+		# One of the chairs has been turned towards the door.
+		var turn := deg_to_rad(PLACES[id][1] if id!="alice" else -118.)
 		if PLACES[id][2]:
 			hub.put(_blankets,"chair",at,turn,true)
 			hub.ground(_blankets,"chair",at,turn,true)
@@ -245,6 +255,7 @@ func sync(state: Dictionary) -> void:
 	_blankets.visible = empty
 	_wool.visible = gap
 	_glow.light_energy = .0 if gap else .10
+	_warm.light_energy = .16 if count>0 and not gap and not empty else 0.
 	_shade.set_shader_parameter("lit",Vector3.ZERO if gap else Vector3(.62,.36,.13))
 	_cot.visible = count>0
 	_look(_cot,"pillow" if empty else "none")
@@ -262,6 +273,6 @@ func frame(dt: float) -> void:
 	_time += dt
 	_shift(dt)
 	# The bar of an old heater is never quite the same.
-	_bar.set_shader_parameter("lit",Vector3.ZERO if _wool.visible else Vector3(1.5,.30,.045)*(.94+.06*sin(_time*1.7)*sin(_time*.61)))
+	_bar.set_shader_parameter("lit",Vector3.ZERO if _wool.visible or _blankets.visible else Vector3(2.4,.50,.075)*(.94+.06*sin(_time*1.7)*sin(_time*.61)))
 	# The station sets the door every frame, so this does it after the station.
 	if is_instance_valid(hub.station.get("service")) and not hub._state.is_empty(): hub.station.service.lean(_lean)

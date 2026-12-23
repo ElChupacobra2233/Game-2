@@ -10,6 +10,12 @@ const SWING := 101.
 const EDGE := .512
 var hub
 var open := false
+## Her own hand on the wet pane, from "Go in." on. Whoever comes later lays a palm
+## on the same place: both are the same plate of threshold.gd.
+const MARKED := ["inside","knock","shut","still"]
+const PRINT := .80
+var _marked := false
+var _told := Vector4(-1.,0.,0.,0.)
 var _shut: Node3D
 var _leaf: Node3D
 var _frame: Node3D
@@ -171,10 +177,12 @@ func show_open(on: bool) -> void:
 	for body in _leaf.find_children("*","StaticBody3D",true,false): body.collision_layer = 1 if on else 0
 
 func sync(state: Dictionary) -> void:
+	_marked = str(state.get("finale","")) in MARKED
 	var on: bool = str(state.get("finale","")) in OPEN or bool(state.get("door_open",false))
 	if on!=open: show_open(on)
 
 func frame(dt: float) -> void:
+	_print()
 	if not open: return
 	_time = fmod(_time+dt,3600.)
 	var storm: Vector4 = hub.station.threshold.storm
@@ -183,3 +191,12 @@ func frame(dt: float) -> void:
 		made.set_shader_parameter("seconds",_time)
 		made.set_shader_parameter("flash",storm.z)
 		made.set_shader_parameter("mains",storm.w)
+
+## threshold.gd tells the pane only what has changed, so this may add to it.
+func _print() -> void:
+	var door = hub.station.threshold
+	var now: Vector4 = door.contact
+	if _marked: now.z = maxf(now.z,PRINT)
+	if now==_told: return
+	_told = now
+	door.pane.set_shader_parameter("contact",now)

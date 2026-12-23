@@ -116,6 +116,14 @@ func obey(line: String) -> void:
 			cam.look_at(three(bits[2]),Vector3.UP if absf((three(bits[2])-three(bits[1])).normalized().y)<.98 else Vector3.FORWARD)
 			cam.fov = bits[3].to_float() if bits.size()>3 else 60.
 			cam.make_current()
+		# outside 0|1: the pane as the yard shows it, without and with somebody.
+		"outside":
+			var pane = load("res://town/hub/outside.gd").new()
+			game.world.add_child(pane)
+			pane.position = Vector3(0,1.604,8.13)
+			pane.get_node("Glass").layers = 1
+			pane.someone(bits[1]=="1")
+		"age": game.host._glass = bits[1].to_float()
 		"seat": game.player.camera.make_current()
 		"torch": torch = bits[1]=="on"
 		"flash": flash = true

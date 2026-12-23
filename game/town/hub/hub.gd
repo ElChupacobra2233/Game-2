@@ -184,6 +184,31 @@ func _hooks() -> void:
 	stuff(SOLID,false,"hook").set_shader_parameter("gain",2.6)
 	radio.name = "Handset"
 	touch(board,"handset",Vector3(.052,.02,.05),Vector3(.09,.30,.08))
+	# The charger burns red while the radio stands in it: a point to be seen from
+	# the chair, and a gleam on the chrome beside it.
+	var lens := MeshInstance3D.new()
+	var bead := SphereMesh.new()
+	bead.radius = .0034
+	bead.height = .0068
+	bead.radial_segments = 12
+	bead.rings = 6
+	lens.name = "Charging"
+	lens.mesh = bead
+	lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var red := StandardMaterial3D.new()
+	red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	red.albedo_color = Color(1.,.13,.06)
+	lens.material_override = red
+	lens.position = Vector3(.036,-.128,.076)
+	board.add_child(lens)
+	var gleam := OmniLight3D.new()
+	gleam.light_color = Color(1.,.16,.07)
+	gleam.light_energy = .11
+	gleam.omni_range = .42
+	gleam.omni_attenuation = 1.3
+	gleam.light_cull_mask = 1
+	gleam.position = Vector3(-.006,.004,.030)
+	lens.add_child(gleam)
 
 # --- What they had with them --------------------------------------------
 
@@ -213,6 +238,7 @@ func sync(state: Dictionary) -> void:
 	for id in hung:
 		get_node("HookBoard").get_node(id.to_pascal_case()).visible = hung[id]
 		offer(id,hung[id])
+	get_node("HookBoard/Charging").visible = hung.handset
 	var board := get_node("Brought")
 	for pair in [["owen","Drawing"],["alice","Chart"],["ora","Pad"],["lyle","Order"]]: board.get_node(pair[1]).visible = pair[0] in guests
 	offer("cork","owen" in guests)
