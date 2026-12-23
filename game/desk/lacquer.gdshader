@@ -1,9 +1,11 @@
 shader_type spatial;
 #define ROOM_OWN_VERTEX
-// A coil is a hundred thin rims. If they showed the window as a moulding does,
-// it would have a pale outline drawn round it.
+// The window lies along a handset in one long streak. The dull sides of a set
+// show less of it, and the hundred rims of a coil next to nothing, or it would
+// have a pale outline drawn round it.
 uniform bool lead = false;
-#define DESK_PANES (lead ? .45 : 2.2)
+varying float panes;
+#define DESK_PANES panes
 #define DESK_VEIL (lead ? 0. : .45)
 #define DESK_HAZE .9
 #define DESK_WET
@@ -243,7 +245,7 @@ void fragment() {
 	rough += grease*((computer || iron) ? -.10 : .10)-.045*worn;
 	// Nobody has ever wiped the upright sides. They went dull with the dust.
 	// The slope has been wiped so often that it shows a light, but not its edge.
-	if (enamel && !grip) rough += mix(red ? .10 : .04,.22,smoothstep(.45,.85,length(room_normal.xz)));
+	if (enamel && !grip) rough += mix(red ? .10 : .04,red ? .32 : .22,smoothstep(.45,.85,length(room_normal.xz)));
 	float dust = lead ? .010*(.4+marks.dust) : marks.dust*(.012+(red ? .055 : .085)*shelf*(.40+.85*nook))*(1.-.80*worn)+.05*film*marks.dust;
 	// Under the receiver the slope is never wiped. Its dust lies evenly and
 	// thins out down to where the wrist rubs over the edge.
@@ -253,6 +255,7 @@ void fragment() {
 	vec3 n = relief(NORMAL,VERTEX,height);
 	if (enamel) n = normalize(n+frame*desk_wave(at,.0085));
 	desk_wet = 0.;
+	panes = lead ? .45 : (grip ? 2.2 : 1.);
 	if (grip) {
 		// The mesh lies turned the way the telephone does.
 		vec2 turn = red ? vec2(.8069,.5907) : vec2(.6593,-.7519);
