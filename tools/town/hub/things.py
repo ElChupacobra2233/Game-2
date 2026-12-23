@@ -350,8 +350,8 @@ def heater():
     """Electric radiant heater, 1950s, two bars, one of them still works."""
     t = Thing("heater", .10, floor=0.)
     w, h, d = .46, .40, .17
-    t.add("ivory_dark", box(w, .020, d, .005).move(0, h-.01+.03, 0)); t.add("ivory_dark", box(w, .035, d, .005).move(0, .0475, 0))
-    for s in (-1, 1): t.add("ivory_dark", box(.018, h-.03, d, .004).move(s*(w/2-.009), .03+h/2, 0)); t.add("rubber", box(.03, .03, d+.02, .004).move(s*.17, .015, 0))
+    t.add("iron", box(w, .020, d, .005).move(0, h-.01+.03, 0)); t.add("iron", box(w, .035, d, .005).move(0, .0475, 0))
+    for s in (-1, 1): t.add("iron", box(.018, h-.03, d, .004).move(s*(w/2-.009), .03+h/2, 0)); t.add("rubber", box(.03, .03, d+.02, .004).move(s*.17, .015, 0))
     a = np.linspace(-.5, .5, 9)
     t.add("worn", sheet(lambda u, v: ((u-.5)*(w-.036), .065+v*(h-.055), -.066+.050*(2*v-1)**2), 4, 10, None, back=True))
     for k, y in enumerate((.165, .305)):

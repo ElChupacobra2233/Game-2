@@ -15,11 +15,12 @@ the hooded people next door from two sides.
 Not done or not seen:
 1. The figure and its palm on top of the print at "knock" (threshold.gd, viewer order `age 6` showed nobody).
 2. The endings "open" and "out" with the real story. "shut" was played without a picture.
-3. hub.sitter(on) is built, nobody calls it yet: host.gd or the yard, while finale is "outside". From the booth and
-   from the northwest nothing of the front shows. From before the north window and from the landing it was not looked at.
+3. hub.sitter(on) is built, nobody calls it yet: host.gd or the yard, while finale is "outside". It is the
+   model "bed" (hair in a knot, collar); "desk" is a bald piece without colours. Seen only from the west, 4 m away.
+   From before the north window one might see that there is no face: not looked at, keep the player away or the blind down.
 4. The yellow coat after "A yellow coat.", the pad "Clear the six.", the chair that is still turning inside.
 5. The rows of the endings next door: at "dawn" and "kit" they sit, they do not lie asleep along the walls.
 6. Sounds of its own: none. Four small ones from next door were written and taken out again unheard (e3e68c8f).
    The knocking gets its way through pipe.along, nobody has listened to it.
-7. The hook board is the darkest thing of the opening. From the chair one finds it by the red lamp.
+7. The seats next door and the colliders of the people were changed after the last run of bot.gd: play it again.
 8. The sheet of 1965 for the exchange. Budgets, a test script, a second pair of eyes.
