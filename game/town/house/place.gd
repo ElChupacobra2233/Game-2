@@ -16,6 +16,19 @@ const WAY_DOWN: Array[Vector3] = [Vector3(-1.45,UPPER,-1.1), Vector3(-2.41,UPPER
 	Vector3(-.9,FLOOR,-5.3), Vector3(.5,FLOOR,-6.6), Vector3(.92,FLOOR,-7.5), Vector3(.92,FLOOR,-8.7),
 	Vector3(3.6,0.,-8.8), Vector3(3.6,0.,3.), Vector3(1.,0.,12.)]
 
+# Stock of things.glb: albedo, roughness, metal, opacity. Colours are sRGB.
+const STOCKS := {
+	"enamel":["d9d6c8",.28,0.,1.], "rubber":["3a3935",.8,0.,1.], "chrome":["b9bbba",.22,1.,1.], "steel":["8d9192",.35,1.,1.],
+	"china":["dddbd0",.18,0.,1.], "laminate":["8f9a8c",.3,0.,1.], "bluebox":["4f7690",.35,0.,1.], "void":["050505",.9,0.,1.],
+	"amber":["a8551a",.12,0.,.62], "ivory":["cdc19c",.32,0.,1.], "white":["e4e1d8",.7,0.,1.], "yolk":["d3a52c",.6,0.,1.],
+	"glass":["c9d6d4",.05,0.,.22], "glass_green":["4d6a50",.08,0.,.6], "brass":["857049",.34,1.,1.], "chimney":["e8e4d6",.05,0.,.15],
+	"flame":["ffb45a",1.,0.,1.], "water":["10171a",.04,0.,.55], "tread":["5c4a39",.42,0.,1.], "riser":["9c9a8d",.55,0.,1.],
+	"rail":["35291f",.3,0.,1.], "iron":["2b2a28",.5,.7,1.], "paint":["b3b09f",.45,0.,1.], "porcelain":["d6d2c2",.14,0.,1.],
+	"oak":["5a4938",.45,0.,1.], "velvet":["4c4338",.92,0.,1.], "rubber_wet":["0e100f",.16,0.,1.], "brocade":["7a7352",.85,0.,1.],
+	"plastic":["d6dad2",.07,0.,.16], "cotton":["c6bfae",.95,0.,1.], "gown":["8f8c86",.95,0.,1.], "knit":["474a4c",.97,0.,1.],
+	"shade":["14110f",.95,0.,1.], "hair":["7d7b77",.5,0.,1.], "slipper":["6f5a63",.95,0.,1.],
+	"platter":["ffffff",.16,0.,1.], "photo":["ffffff",.12,0.,1.], "label_white":["ffffff",.7,0.,1.], "label_yellow":["ffffff",.7,0.,1.]}
+
 # What has happened. Saved as it is.
 var did := {}
 var pill := ""				# "", "whole", "half", "yellow"
@@ -28,8 +41,9 @@ var _platter: Node3D
 var _shards: Node3D
 var _knob: Node3D
 var _chart: Node3D
-var _chart_text: Label3D
+var _pages: Array[MeshInstance3D] = []
 var _drape: Node3D
+var _drawn: Node3D
 var _boots: Node3D
 var _wet: Node3D
 var _bolted: StaticBody3D
@@ -37,6 +51,7 @@ var _door: Node3D
 var _alice: Node3D
 var _given: Node3D
 var _receiver: Node3D
+var _tumbler: Node3D
 var _screen_box: StaticBody3D
 var _ajar := 0.				# of the screen door, 0..1
 var _swing := 0.
@@ -52,12 +67,17 @@ var _hers: OmniLight3D		# her bedside lamp, and what of it comes under the door
 var _gap: OmniLight3D
 var _pane: Node3D
 var _talk := -1
+var _parts_of := {}			# fixture: its nodes in things.glb
+var _stock := {}
 var _other := 0.
 
 
 func build() -> void:
 	for i in WAY_DOWN.size()-1:
 		_length += WAY_DOWN[i].distance_to(WAY_DOWN[i+1])
+	var things: Node = load("res://town/house/things.glb").instantiate()
+	for node in things.find_children("*","MeshInstance3D",true,false):
+		_parts_of.get_or_add(String(node.name).get_slice("__",0),[]).append(node)
 	_outside()
 	_shell()
 	_stairs()
@@ -66,6 +86,8 @@ func build() -> void:
 	_upstairs()
 	_people()
 	_names()
+	_parts_of.clear()
+	things.free()
 	room(Vector3(-.5,1.6,-3.9),Vector3(4.8,2.6,7.8),.3)
 	room(Vector3(-2.4,3.6,-1.6),Vector3(1.1,2.6,3.4),.35)
 	lamp(0,Vector3(.35,4.25,-.55),Vector3(1.0,.62,.30)*3.)		# her bedside lamp
@@ -78,15 +100,85 @@ func build() -> void:
 	_talk = loop("murmur",Vector3(-1.2,UPPER+.9,-1.1),3.6)		# he is still on her telephone
 
 
+# ---------------------------------------------------------------- models
+
+func _plain(tint: Color, rough: float, metal := 0., path := "", toned := false) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://town/house/plain.gdshader")
+	m.set_shader_parameter("tint",tint)
+	m.set_shader_parameter("rough",rough)
+	m.set_shader_parameter("metal",metal)
+	m.set_shader_parameter("tone",1.275 if toned else 1.)
+	if path: m.set_shader_parameter("print_",load(path))
+	return m
+
+
+func _stuff_of(kind: String) -> Material:
+	if _stock.has(kind): return _stock[kind]
+	var row: Array = STOCKS[kind]
+	if row[3]>=1. and kind!="flame":
+		var path := ""
+		match kind:
+			"platter": path = "res://town/house/platter.png"
+			"photo": path = "res://town/house/photographs.png"
+			"label_white","label_yellow": path = "res://town/house/labels.png"
+		var solid := _plain(Color(row[0]),row[1],row[2],path,true)
+		if kind.begins_with("label"): solid.set_shader_parameter("part",Vector4(1.,.5,0.,0. if kind=="label_white" else .5))
+		_stock[kind] = solid
+	else:
+		var clear := StandardMaterial3D.new()
+		clear.albedo_color = Color(row[0])
+		clear.albedo_color.a = row[3]
+		clear.roughness = row[1]
+		if kind=="flame":
+			clear.emission_enabled = true
+			clear.emission = Color(row[0])
+			clear.emission_energy_multiplier = 3.
+		else: clear.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_stock[kind] = clear
+	return _stock[kind]
+
+
+## A fixture of things.glb. Fixed ones already stand where they belong.
+func _model(title: String, parent: Node3D = null, at := Vector3.ZERO) -> Node3D:
+	var root := Node3D.new()
+	root.name = title.to_pascal_case()
+	root.position = at
+	(parent if parent else self).add_child(root)
+	for part in _parts_of[title]:
+		var node := MeshInstance3D.new()
+		node.mesh = part.mesh
+		var kind := String(part.name).get_slice("__",1)
+		node.material_override = _stuff_of(kind)
+		if STOCKS[kind][3]<1. or kind=="flame": node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(node)
+	dress(root)
+	return root
+
+
+## Only the obstacle. What is seen there is modelled.
+func _bar(from: Vector3, to: Vector3, action := "") -> StaticBody3D:
+	return _hit(self,(from+to)/2,(to-from).abs(),action)
+
+
+func _page(path: String, back: bool) -> void:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(.216,.28)
+	quad.material = _plain(Color.WHITE,.9,0.,path)
+	var node := MeshInstance3D.new()
+	node.mesh = quad
+	node.visible = not back
+	_chart.add_child(node)
+	dress(node)
+	_pages.append(node)
+
+
 # ---------------------------------------------------------------- gray boxes
 
 func _mass(size: Vector3, colour: Color, at := Vector3.ZERO, parent: Node3D = null) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = size
-	var finish := StandardMaterial3D.new()
-	finish.albedo_color = colour
-	finish.roughness = .9
-	mesh.material = finish
+	mesh.material = _plain(colour,.9)
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.position = at
@@ -126,7 +218,7 @@ func _outside() -> void:
 
 func _shell() -> void:
 	var white := Color(.55,.56,.53)
-	surface(_block(Vector3(-2.98,0,-7.92),Vector3(1.86,FLOOR,.12),Color(.30,.22,.15)),"lino")
+	surface(_block(Vector3(-2.98,0,-7.92),Vector3(1.86,FLOOR,.12),Color(.25,.24,.21)),"lino")
 	# Kitchen: north wall with the door, east wall, west wall with the way to the stair.
 	_block(Vector3(-1.86,FLOOR,-7.92),Vector3(.48,2.74,-7.80),white)
 	_block(Vector3(1.36,FLOOR,-7.92),Vector3(1.86,2.74,-7.80),white)
@@ -157,15 +249,11 @@ func _shell() -> void:
 
 
 func _stairs() -> void:
-	for i in range(1,13):
-		var z := FOOT+(i-1)*TREAD
-		var deep := TREAD if i<12 else 1.96
-		_mass(Vector3(.98,RISE,deep),Color(.34,.25,.17) if i!=5 else Color(.38,.27,.17),Vector3(STAIR_X,FLOOR+(i-.5)*RISE,z+deep/2))
+	_model("stairs")
+	_mass(Vector3(.98,.06,1.87),Color(.24,.20,.16),Vector3(STAIR_X,UPPER-.03,-.935))	# the landing
 	# One slope over the treads. The landing carries by itself.
-	var run := Vector3(0,12*RISE,12*TREAD)
 	_ramp(self,Vector3(STAIR_X,FLOOR,FOOT-TREAD),Vector3(STAIR_X,UPPER,FOOT+11*TREAD),.98,"wood")
 	surface(_hit(self,Vector3(STAIR_X,UPPER-.06,-.98),Vector3(1.0,.12,1.96),""),"wood")
-	_mass(Vector3(.05,.05,3.6),Color(.3,.2,.12),Vector3(-2.88,2.5,-3.28)).rotation.x = -atan2(run.y,run.z)
 
 
 func _kitchen() -> void:
@@ -178,79 +266,51 @@ func _kitchen() -> void:
 		_mass(bar[1],Color(.5,.5,.46),bar[0],_screen)
 	_screen_box = _hit(self,Vector3(.92,1.4,-7.9),Vector3(.88,2.06,.05),"screen")
 	# Icebox and what hangs on it.
-	_block(Vector3(-1.78,FLOOR,-7.72),Vector3(-1.05,1.95,-7.05),Color(.7,.7,.66))
+	_model("icebox")
+	_bar(Vector3(-1.78,FLOOR,-7.72),Vector3(-1.05,1.95,-7.05))
 	_chart = Node3D.new()
-	_chart.position = Vector3(-1.4,1.52,-7.03)
+	_chart.position = Vector3(-1.415,1.56,-7.024)
 	add_child(_chart)
-	_mass(Vector3(.216,.28,.002),Color(.85,.84,.78),Vector3.ZERO,_chart)
-	_chart_text = Label3D.new()
-	_chart_text.pixel_size = .0005
-	_chart_text.font_size = 26
-	_chart_text.outline_size = 0
-	_chart_text.modulate = Color(.07,.08,.16)
-	_chart_text.position.z = .003
-	_chart.add_child(_chart_text)
-	dress(_chart_text)
-	_soft(self,Vector3(-1.4,1.52,-7.02),Vector3(.24,.3,.04),"chart")
-	_mass(Vector3(.3,.1,.3),Color(.5,.5,.5),PAN)
+	_page("res://town/house/chart_front.png",false)
+	_page("res://town/house/chart_back.png",true)
+	_soft(self,Vector3(-1.415,1.56,-7.01),Vector3(.24,.3,.04),"chart")
+	_model("pan")
 	# Drainboard under the window, the platter on its edge against the wall.
-	_block(Vector3(1.12,FLOOR,-7.5),Vector3(1.70,1.27,-5.75),Color(.6,.6,.57))
-	_mass(Vector3(.4,.04,.5),Color(.2,.2,.2),Vector3(1.42,1.28,-6.9))
+	_model("drainboard")
+	_bar(Vector3(1.12,FLOOR,-7.5),Vector3(1.70,1.27,-5.75))
 	_soft(self,Vector3(1.42,1.4,-6.9),Vector3(.5,.35,.5),"tap")
 	_platter = Node3D.new()
 	add_child(_platter)
-	var plate := MeshInstance3D.new()
-	var disc := CylinderMesh.new()
-	disc.top_radius = .18
-	disc.bottom_radius = .11
-	disc.height = .025
-	plate.mesh = disc
-	plate.rotation.x = PI/2
-	_platter.add_child(plate)
-	dress(plate)
-	_shards = Node3D.new()
-	_shards.position = Vector3(.86,FLOOR,-6.1)
-	add_child(_shards)
-	for i in 11:
-		var a := i*2.4
-		_mass(Vector3(.05+.012*(i%4),.008,.04+.01*(i%3)),Color(.8,.8,.77),Vector3(cos(a),0,sin(a))*(.07+.035*i)+Vector3(0,.005,0),_shards).rotation.y = a
+	_model("platter",_platter).rotation.x = -PI/2
+	_shards = _model("shards",null,Vector3(.86,FLOOR,-6.1))
 	# Table with the pills.
-	_block(Vector3(.72,FLOOR,-5.25),Vector3(1.66,1.10,-4.25),Color(.45,.40,.30))
-	for i in 7: _mass(Vector3(.026,.02,.03),Color(.35,.45,.6),Vector3(.95+i*.03,1.11,-4.95))
+	_bar(Vector3(.72,FLOOR,-5.25),Vector3(1.66,1.10,-4.25))
+	for title in ["table","pillbox","white","yellow","cutter","glasses","oil"]: _model(title)
+	_tumbler = _model("glass")
 	_soft(self,Vector3(1.04,1.13,-4.95),Vector3(.24,.08,.09),"pillbox")
-	for bottle in [["white",Vector3(.86,1.14,-4.72),Color(.8,.8,.8)],["yellow",Vector3(.98,1.14,-4.62),Color(.8,.65,.15)]]:
-		_mass(Vector3(.035,.075,.035),bottle[2],bottle[1])
+	for bottle in [["white",Vector3(.86,1.14,-4.72)],["yellow",Vector3(.98,1.14,-4.62)]]:
 		_soft(self,bottle[1],Vector3(.09,.12,.09),bottle[0])
-	_mass(Vector3(.05,.03,.08),Color(.2,.35,.5),Vector3(1.16,1.115,-4.72))
 	_soft(self,Vector3(1.16,1.13,-4.72),Vector3(.11,.09,.12),"cutter")
-	for i in 3: _mass(Vector3(.06,.10,.06),Color(.5,.6,.62),Vector3(1.36,1.15,-4.9+i*.1))
 	_soft(self,Vector3(1.36,1.16,-4.8),Vector3(.12,.14,.3),"glass")
 	# The wall phone by the way to the stair. Its other end is upstairs.
-	_mass(Vector3(.09,.22,.16),Color(.62,.60,.50),Vector3(-1.755,1.62,-6.15))
-	_receiver = _mass(Vector3(.05,.21,.05),Color(.66,.64,.54),Vector3(-1.69,1.63,-6.19))
+	_model("phone")
+	_receiver = _model("receiver",null,Vector3(-1.69,1.63,-6.205))
 	_soft(self,Vector3(-1.73,1.62,-6.15),Vector3(.16,.3,.24),"extension")
 
 
 func _parlor() -> void:
-	_block(Vector3(-1.78,FLOOR,-3.1),Vector3(-.98,.80,-1.2),Color(.40,.36,.30))
-	_mass(Vector3(.2,.45,1.9),Color(.40,.36,.30),Vector3(-1.68,1.0,-2.15))
-	_block(Vector3(1.05,FLOOR,-2.6),Vector3(1.75,.85,-1.9),Color(.33,.30,.27))
-	for i in 5: _mass(Vector3(.02,.2,.15),Color(.13,.10,.08),Vector3(1.78,1.75+.12*(i%2),-3.3+i*.42))
+	for title in ["sofa","photographs","rods"]: _model(title)
+	_bar(Vector3(-1.78,FLOOR,-3.12),Vector3(-.98,.80,-1.18))
+	_bar(Vector3(-1.78,.8,-3.12),Vector3(-1.55,1.25,-1.18))
+	_bar(Vector3(1.05,FLOOR,-2.6),Vector3(1.75,.81,-1.9))
 	# Two curtains to the floor. Behind the left one, as she would see it, the boots.
-	_drape = _mass(Vector3(.95,2.05,.05),Color(.30,.17,.15),Vector3(.85,FLOOR+1.05,-.36))
+	_drape = _model("drape_left",null,Vector3(.85,FLOOR,-.36))
+	_drawn = _model("drape_drawn",null,Vector3(.85,FLOOR,-.36))
 	_soft(self,Vector3(.85,1.4,-.36),Vector3(.95,2.05,.08),"curtain")
-	_mass(Vector3(.95,2.05,.05),Color(.30,.17,.15),Vector3(-.85,FLOOR+1.05,-.36))
+	_model("drape_right",null,Vector3(-.85,FLOOR,-.36))
 	_soft(self,Vector3(-.85,1.4,-.36),Vector3(.95,2.05,.08),"curtain_right")
-	_boots = Node3D.new()
-	_boots.position = Vector3(.85,FLOOR,-.17)
-	add_child(_boots)
-	_wet = Node3D.new()
-	_wet.position = _boots.position
-	add_child(_wet)
-	for x in [-.08,.08]:
-		_mass(Vector3(.10,.32,.12),Color(.05,.06,.05),Vector3(x,.16,.04),_boots)
-		_mass(Vector3(.10,.09,.28),Color(.05,.06,.05),Vector3(x,.045,-.04),_boots)
-		_mass(Vector3(.09,.002,.27),Color(.10,.07,.05),Vector3(x,.002,-.04),_wet)
+	_boots = _model("boots",null,Vector3(.85,FLOOR,-.17))
+	_wet = _model("wet_marks",null,_boots.position)
 
 
 func _upstairs() -> void:
@@ -262,14 +322,15 @@ func _upstairs() -> void:
 	_door = Node3D.new()
 	_door.position = Vector3(-1.86,UPPER,-1.51)
 	add_child(_door)
-	_mass(Vector3(.045,1.99,.82),Color(.60,.59,.54),Vector3(0,1.015,.41),_door)
-	_knob = _mass(Vector3(.055,.055,.055),Color(.45,.35,.15),Vector3(-.055,.95,.74),_door)
+	_model("her_door",_door)
+	_model("casing")
+	_knob = _model("knob",_door,Vector3(-.022,.97,.75))
 	_bolted = _hit(self,Vector3(-1.86,UPPER+1.05,-1.1),Vector3(.06,1.9,.84),"knob")
 	_soft(self,Vector3(-1.94,UPPER+.05,-1.1),Vector3(.16,.12,.8),"gap")
 	_given = _mass(Vector3(.011,.004,.006),Color(.9,.9,.88),Vector3(-2.02,UPPER+.004,-1.1))
 	# A straight chair at the end of the landing.
-	_block(Vector3(-2.88,UPPER,-.44),Vector3(-2.46,UPPER+.45,-.04),Color(.35,.25,.16),"chair")
-	_mass(Vector3(.42,.5,.03),Color(.35,.25,.16),Vector3(-2.67,UPPER+.7,-.05))
+	_model("chair")
+	_bar(Vector3(-2.88,UPPER,-.44),Vector3(-2.46,UPPER+.45,-.04),"chair")
 	# As much of her room as the open door shows.
 	_mass(Vector3(3.6,.02,3.9),Color(.33,.25,.18),Vector3(0,UPPER,-1.95))
 	_mass(Vector3(1.4,.5,1.95),Color(.55,.53,.47),Vector3(.95,UPPER+.27,-2.4))
@@ -277,21 +338,7 @@ func _upstairs() -> void:
 
 
 func _people() -> void:
-	_alice = Node3D.new()
-	add_child(_alice)
-	var coat := MeshInstance3D.new()
-	var shape := CapsuleMesh.new()
-	shape.radius = .2
-	shape.height = 1.2
-	coat.mesh = shape
-	coat.position.y = .72
-	var dark := StandardMaterial3D.new()
-	dark.albedo_color = Color(.10,.10,.12)
-	coat.material_override = dark
-	_alice.add_child(coat)
-	dress(coat)
-	_mass(Vector3(.19,.22,.2),Color(.3,.3,.3),Vector3(0,1.38,-.03),_alice)
-	_mass(Vector3(.36,.3,.3),Color(.6,.6,.58),Vector3(0,.2,0),_alice)
+	_alice = _model("alice")
 
 
 func _names() -> void:
@@ -323,8 +370,8 @@ func _settle() -> void:
 	_platter.position = Vector3(1.58,1.45,-6.1)
 	_platter.rotation = Vector3(0,PI/2,0)
 	_shards.visible = did.get("platter",false)
-	_drape.scale.x = .32 if did.get("curtain",false) else 1.
-	_drape.position.x = 1.17 if did.get("curtain",false) else .85
+	_part_curtain(1. if did.get("curtain",false) else 0.)
+	_tumbler.visible = not did.get("glass",false)
 	_wet.visible = true
 	_boots.visible = not did.get("boots_gone",false)
 	# Whoever comes back after she has gone finds her window dark, and the boots
@@ -341,13 +388,15 @@ func _settle() -> void:
 		_boots.position = Vector3(1.55,FLOOR,-8.2)
 		_boots.rotation.y = PI
 	_given.visible = false
-	_door.rotation.y = -1.45 if did.get("open",false) else 0.
+	_door.rotation.y = 1.45 if did.get("open",false) else 0.
 	_free(_bolted,did.get("open",false))
 	_alice.visible = did.get("open",false) and not over
 	_set_alice()
 	if did.get("open",false): stop(_talk)
 	_write_chart()
 	_was_y = INF
+	mouth("door",Vector3(-1.75,UPPER+1.15,-1.1))
+	if _alice.visible: mouth("local",_alice.position+Vector3(0,1.35,0))
 
 
 func _free(body: StaticBody3D, yes: bool) -> void:
@@ -399,6 +448,7 @@ func use(what: String) -> bool:
 			if did.get("glass",false): _fill()
 		"glass":
 			did.glass = true
+			_tumbler.visible = false
 			play("glass",Vector3(1.36,1.15,-4.8))
 		"pillbox":
 			play("pillbox",Vector3(1.04,1.13,-4.95))
@@ -420,9 +470,7 @@ func use(what: String) -> bool:
 				play("curtain",_drape.position)
 				night.tell("curtain")
 				if did.get("half",false): night.flag("house_boots_seen")
-				var slide := create_tween().set_parallel()
-				slide.tween_property(_drape,"scale:x",.32,.8)
-				slide.tween_property(_drape,"position:x",1.17,.8)
+				create_tween().tween_method(_part_curtain,0.,1.,.8)
 		"curtain_right":
 			play("curtain",Vector3(-.85,1.4,-.36))
 		"chair":
@@ -438,6 +486,14 @@ func use(what: String) -> bool:
 		_:
 			return false
 	return true
+
+
+## The cloth is pushed together to one side. At the end hangs the one modelled drawn.
+func _part_curtain(how: float) -> void:
+	_drape.visible = how<1.
+	_drawn.visible = how>=1.
+	_drape.scale.x = lerpf(1.,.32,how)
+	_drape.position.x = lerpf(.85,1.17,how)
 
 
 func _fill() -> void:
@@ -499,6 +555,7 @@ func _push() -> void:
 
 func _lift() -> void:
 	did.lifted = true
+	mouth("phone",_receiver.position)
 	night.tell("extension")
 	_receiver.visible = false
 	play("receiver_up",_receiver.position)
@@ -513,10 +570,8 @@ func _hang_up() -> void:
 
 
 func _write_chart() -> void:
-	if side==0:
-		_chart_text.text = "ALICE\n\nMorning, with breakfast\nYELLOW   one\n\nNoon\nnothing\n\nTen at night\nWHITE   HALF of one\nwith a glass of water\nNOT A WHOLE ONE"
-	else:
-		_chart_text.text = "Bolt the door.\nDon't open to\nanybody.\nWait there.\nSomebody's\ncoming."
+	_pages[0].visible = side==0
+	_pages[1].visible = side==1
 
 
 # ---------------------------------------------------------------- her side of the door
@@ -554,10 +609,11 @@ func _come_out() -> void:
 	_free(_bolted,true)
 	play("door",_door.position+Vector3(0,1.,.4))
 	stop(_talk)
-	create_tween().tween_property(_door,"rotation:y",-1.45,1.8).set_delay(.7)
+	create_tween().tween_property(_door,"rotation:y",1.45,1.8).set_delay(.7)
 	_alice.visible = true
 	along = 0.
 	_set_alice()
+	mouth("local",_alice.position+Vector3(0,1.35,0))
 	night.tell("alice_out")
 
 
@@ -580,6 +636,13 @@ func _follow(dt: float) -> void:
 	if gap>0. and not _seen(_alice.position+Vector3(0,.9,0)):
 		along = minf(along+minf(gap,dt*2.3),_length)
 		_set_alice()
+		mouth("local",_alice.position+Vector3(0,1.35,0))
+	# Her back is all that is ever seen of her. She turns as slowly as whoever walks round her.
+	var off := _alice.position-at
+	if Vector2(off.x,off.z).length()>.05:
+		var want := atan2(-off.x,-off.z)
+		if not _seen(_alice.position+Vector3(0,.9,0)): _alice.rotation.y = want
+		else: _alice.rotation.y = rotate_toward(_alice.rotation.y,want,dt*2.2)
 
 
 func _seen(point: Vector3) -> bool:

@@ -243,7 +243,7 @@ def phone():
         cup = lathe([(0, -.002), (.026, -.002), (.030, .002), (.030, .012), (.022, .022), (.0, .026)], 26, .002, 2, axis="x").move(-.022, 0, 0).turn("z", -12*s).move(0, .092*s, 0)
         add(r, "ivory", cup)
         for k in range(6): add(r, "void", lathe([(0, .0003), (.0018, .0003)], 6, axis="x").turn("z", 180).move(-.0243, .092*s+.010*cos(k*pi/3), .010*sin(k*pi/3)))
-    t = np.linspace(0, 1, 900)
+    t = np.linspace(0, 1, 672)
     hang = curve([(x+.05, y-.115, z-.045), (x+.055, y-.35, z-.05), (x+.06, y-.60, z-.02), (x+.055, y-.36, z+.02), (x+.07, y-.13, z+.005)], 60)
     path = np.stack([np.interp(t, np.linspace(0, 1, len(hang)), hang[:, i]) for i in range(3)], 1)
     a = t*2*pi*112
@@ -264,7 +264,7 @@ def stairs():
     for i in range(1, 13):
         y, z = FLOOR+i*RISE, FOOT+(i-1)*TREAD
         deep = TREAD+.026 if i < 12 else .09
-        board = box(w, .030, deep, .009, 3, cut=(22, 0, 5))
+        board = box(w, .030, deep, .009, 2, cut=(14, 0, 3))
         off = rng.uniform(-.05, .05)
 
         # Seventy years of the same two feet: dished either side of the middle, the nose worst.
@@ -372,12 +372,12 @@ def drape(name, x0, x1, seed, full=1.62):
         x = x0+w*u+.30*a*np.sin(4*pi*s)+.006*np.sin(6*v+seed)*(1-v)
         y = .012+2.05*v+.010*np.sin(2*pi*s+1)*(1-v)**4
         return x, y, z
-    m = sheet(f, folds*18, 30, thick=.0025)
+    m = sheet(f, folds*11, 13, thick=.0025)
     m = m.shade(lambda p: np.clip(.62+.38*(p[:, 2]/max(amp, .01)*.5+.5), .35, 1.))
     add(name, "velvet", m)
     for k in range(folds+1):
-        ring = [(x0+w*k/folds, 2.085+.020*cos(a), .020*sin(a)) for a in np.linspace(0, 2*pi, 15)[:-1]]
-        add(name, "brass", tube(ring, .0022, n=6, closed=True))
+        ring = [(x0+w*k/folds, 2.085+.020*cos(a), .020*sin(a)) for a in np.linspace(0, 2*pi, 11)[:-1]]
+        add(name, "brass", tube(ring, .0022, n=4, closed=True))
 
 
 def curtains():
@@ -434,13 +434,13 @@ def sofa():
     crease = lumps(77, .11, 9), lumps(78, .045, 9)
     for a, b, r in parts:
         size = np.subtract(b, a)
-        cut = tuple(int(max(2, s/.05)) for s in size)
-        m = box(*size, r, 6, cut=cut).move(*(np.add(a, b)/2))
+        cut = tuple(int(max(2, s/.13)) for s in size)
+        m = box(*size, r, 3, cut=cut).move(*(np.add(a, b)/2))
         soft = lambda p, a=np.array(a), b=np.array(b): p+np.stack([0*p[:, 0], .014*np.prod(np.sin(pi*np.clip((p[:, [0, 2]]-a[[0, 2]])/(b-a)[[0, 2]], 0, 1)), 1)*(p[:, 1] > a[1]+.05), 0*p[:, 0]], 1)
         m = m.warp(soft)
         add(n, "brocade", m)
         size = size+.012
-        film = box(*size, r+.005, 6, cut=tuple(int(max(3, s/.022)) for s in size)).move(*(np.add(a, b)/2)).warp(soft)
+        film = box(*size, r+.005, 3, cut=tuple(int(max(3, s/.052)) for s in size)).move(*(np.add(a, b)/2)).warp(soft)
         film = film.warp(lambda p: p*1.+.0030*crease[0](p)[:, None]*np.array([.4, 1, .4])+.0012*np.abs(crease[1](p))[:, None]*np.array([.5, 1, .5]))
         add(n, "plastic", film)
     for z in (-3.02, -1.28):
@@ -473,9 +473,9 @@ def alice():
     She looks along -Z. There is nothing in front of her head but hair in shadow."""
     n = "alice"
 
-    def body(rows, seg=52, wrinkle=0., seed=1, folds=0.):
+    def body(rows, seg=44, wrinkle=0., seed=1, folds=0.):
         rows = np.array(rows, float)          # height, half width, half depth, z
-        t = np.linspace(0, 1, len(rows)*7)
+        t = np.linspace(0, 1, len(rows)*5)
         r = np.stack([np.interp(t, np.linspace(0, 1, len(rows)), smooth_line(rows[:, k])) for k in range(4)], 1)
         ang = np.linspace(0, 2*pi, seg+1)
         f = lumps(seed, .10, 9)
@@ -497,18 +497,19 @@ def alice():
     for k in range(3): add(n, "knit", tube([(.197*sin(a), .725+.012*k, .010+.167*cos(a)) for a in np.linspace(0, 2*pi, 41)[:-1]], .0052, n=6, closed=True).shade(.92))
     add(n, "knit", tube([(.066*sin(a), 1.312, -.014+.060*cos(a)) for a in np.linspace(0, 2*pi, 25)[:-1]], .009, n=8, closed=True))
     # The left arm holds the cardigan shut in front, the right one is out on the rail. No hand leaves its sleeve.
-    left = curve([(-.150, 1.235, .005), (-.205, 1.08, .025), (-.215, .95, .01), (-.165, .90, -.10), (-.05, .93, -.17)], 7)
-    right = curve([(.150, 1.235, .005), (.215, 1.09, .010), (.262, .985, -.03), (.300, .945, -.13), (.325, .935, -.225)], 7)
+    left = curve([(-.118, 1.222, .006), (-.176, 1.150, .014), (-.212, 1.05, .022), (-.215, .95, .01), (-.165, .90, -.10), (-.05, .93, -.17)], 7)
+    right = curve([(.118, 1.222, .006), (.180, 1.150, .012), (.226, 1.06, .006), (.262, .985, -.03), (.300, .945, -.13), (.325, .935, -.225)], 7)
     for path in (left, right):
         s = np.linspace(0, 1, len(path))
-        wide = .058-.019*s+.004*np.sin(s*31)+.007*np.exp(-((s-.98)/.03)**2)
+        wide = (.058-.019*s)*(.72+.28*np.clip(s/.16, 0, 1))+.004*np.sin(s*31)+.007*np.exp(-((s-.98)/.03)**2)
         add(n, "knit", tube(path, wide, wide*.94, 18, caps=True))
-    neck = lathe([(.044, 1.29), (.043, 1.36), (.046, 1.40)], 20).move(0, 0, -.020)
-    add(n, "shade", neck)
-    skull = body([(1.335, .030, .040, -.030), (1.36, .062, .078, -.030), (1.40, .074, .092, -.028), (1.445, .077, .095, -.027), (1.485, .066, .080, -.028), (1.508, .036, .044, -.030), (1.513, .004, .005, -.030)], seg=40, wrinkle=.0012, seed=8)
+    # The collar of the nightgown stands up under the hair and is all there is of a neck.
+    neck = lathe([(.062, 1.295), (.055, 1.330), (.0535, 1.362), (.057, 1.374), (.054, 1.376), (.048, 1.355)], 28, .001, 2).warp(lambda p: p*[1+.02, 1, 1.06]).move(0, 0, -.018)
+    add(n, "gown", neck.shade(dirt(83, .06, .12)))
+    skull = body([(1.335, .040, .044, -.024), (1.355, .062, .078, -.030), (1.40, .074, .092, -.028), (1.445, .077, .095, -.027), (1.485, .066, .080, -.028), (1.508, .036, .044, -.030), (1.513, .004, .005, -.030)], seg=40, wrinkle=.0012, seed=8)
     add(n, "hair", skull)
     rng = np.random.default_rng(81)
-    for k in range(120):           # strands combed back and up into the knot
+    for k in range(80):            # strands combed back and up into the knot
         a = rng.uniform(-2.5, 2.5)
         y = rng.uniform(1.35, 1.49)
         w = np.interp(y, [1.35, 1.40, 1.445, 1.49], [.055, .075, .078, .062])
