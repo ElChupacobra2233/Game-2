@@ -437,9 +437,31 @@ def pinned(name, title, w, h, seed, curl=.010, tape=False):
     return t
 
 
+def boots():
+    """Rubber boots of a boy of seven, one of them a little turned. Origin between them, the toes along +z."""
+    t = Thing("boots", .07, floor=0.)
+    for side, turn, step in ((-1, 7, 0.), (1, -16, .022)):
+        put = lambda m: m.turn("y", turn).move(side*.052, 0, step)
+        shaft = lathe([(.030, .050), (.034, .080), (.037, .130), (.040, .172), (.0425, .176), (.0425, .183), (.0385, .184), (.0350, .150), (.030, .095)], 26, .001)
+        foot = tube(curve([(0, .036, -.026), (0, .037, .010), (0, .034, .055), (0, .031, .096)], 6), .0325, n=20, e=.8)
+        t.add("yellow", put(shaft), put(foot))
+        t.add("rubber", put(plate(rounded(.066, .150, .031, 8), .011, .002).turn("x", -90).move(0, .0005, .032)))
+    return t
+
+
+def pencil():
+    """A red county pencil lying along x, sharpened, with its point at +x."""
+    t = Thing("pencil", .012, floor=0.)
+    lie = lambda m: m.turn("z", -90).move(0, .0036, 0)
+    t.add("red_lens", lie(lathe([(0, -.080), (.0034, -.080), (.0036, -.078), (.0036, .062), (0, .062)], 6, .0003)))
+    t.add("pine", lie(lathe([(.0035, .062), (.0011, .078), (0, .078)], 12, .0002)))
+    t.add("black", lie(lathe([(.0011, .078), (.0002, .083), (0, .083)], 10, .0001)))
+    return t
+
+
 def everything():
     made = [*speaker(), paper("sheet", "sheet", .216, .2795, 5), cable(), mug("cup", True), mug("cup_full", True, True), mug("cup_down", False), recorder(), hooks(), flashlight(), handset(),
-            canvas("cot", .36), folded(), folded("blanket_b", .350, .280, 8), spread("blanket_down"), spread("blanket_slept"), pillow(), chair(), table(), *heater(), *lamp(), *conduit()]
+            canvas("cot", .36), folded(), folded("blanket_b", .350, .280, 8), spread("blanket_down"), spread("blanket_slept"), pillow(), chair(), table(), *heater(), *lamp(), *conduit(), boots(), pencil()]
     made += [pinned("drawing", "drawing", .230, .176, 2, .014, True)]
     made += [pinned("chart", "chart", .150, .197, 4), pinned("pad", "pad", .105, .163, 7), pinned("order", "order", .140, .186, 3, .012)]
     return made

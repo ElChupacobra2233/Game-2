@@ -51,6 +51,10 @@ var _pressed := false
 var _burn := 0.
 var _turning := 0.
 var _prints := false
+var _pads := {}
+var _log: Node3D
+var _log_home: Transform3D
+const LOG_AWAY := Vector3(1.02,0.,-.085)
 
 func build(place: Node3D) -> void:
 	station = place
@@ -72,6 +76,7 @@ func build(place: Node3D) -> void:
 	waiting = Waiting.new()
 	add_child(waiting)
 	waiting.build(self)
+	_clear()
 	sync({})
 
 ## The two finishes, for the dispatch room and, on its layer, for the line room.
@@ -142,6 +147,60 @@ func touch(parent: Node3D, id: String, at: Vector3, size: Vector3) -> StaticBody
 func offer(id: String, on: bool) -> void:
 	if _hits.has(id): _hits[id].collision_layer = 2 if on else 0
 
+# --- What was there before ----------------------------------------------
+
+## The station joins what never moves into a few large meshes. Every one of them
+## that has something inside a box, above a height, gets a twin without that.
+func without(box: AABB, above: float, not_in: Node = null) -> Dictionary:
+	var out := {}
+	for part: MeshInstance3D in station.find_children("*","MeshInstance3D",true,false):
+		if is_ancestor_of(part) or (not_in and not_in.is_ancestor_of(part)) or not part.mesh or part.layers&3==3: continue
+		var frame := part.global_transform
+		if not (frame*part.get_aabb()).intersects(box): continue
+		var made := ArrayMesh.new()
+		var lost := 0
+		for k in part.mesh.get_surface_count():
+			var data := part.mesh.surface_get_arrays(k)
+			var at: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+			var faces = data[Mesh.ARRAY_INDEX]
+			if faces==null or faces.is_empty(): faces = PackedInt32Array(range(at.size()))
+			var inside := PackedByteArray()
+			inside.resize(at.size())
+			for i in at.size(): inside[i] = int(box.has_point(frame*at[i]))
+			var kept := PackedInt32Array()
+			for i in range(0,faces.size(),3):
+				var gone := inside[faces[i]] and inside[faces[i+1]] and inside[faces[i+2]]
+				if gone and maxf((frame*at[faces[i]]).y,maxf((frame*at[faces[i+1]]).y,(frame*at[faces[i+2]]).y))>above: lost += 1
+				else: kept.append_array(faces.slice(i,i+3))
+			if kept.is_empty(): continue
+			data[Mesh.ARRAY_INDEX] = kept
+			made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+			if part.mesh.surface_get_material(k): made.surface_set_material(made.get_surface_count()-1,part.mesh.surface_get_material(k))
+		if lost: out[part] = [part.mesh,made]
+	return out
+
+func swap(cut: Dictionary, gone: bool) -> void:
+	for part in cut:
+		if is_instance_valid(part): part.mesh = cut[part][int(gone)]
+
+## Only the night sheet asks for a pencil tonight. The clipboard goes over to
+## the drawers, the pad that lay there into them.
+func _clear() -> void:
+	_pads = without(AABB(Vector3(.835,.7612,-.165),Vector3(.40,.040,.365)),.7613)
+	_log = station.get_node_or_null("FieldCopies/DutyLog")
+	if _log: _log_home = _log.transform
+	visibility_changed.connect(_tidy)
+	_tidy()
+
+## The other nights find everything where it was.
+func _tidy() -> void:
+	swap(_pads,visible)
+	if _log:
+		_log.transform = _log_home
+		if visible: _log.global_transform = Transform3D(Basis(Vector3.UP,-.62)*_log.global_basis,_log.global_position+LOG_AWAY)
+	if not visible and south: south.show_open(false)
+	if south and south._pilot: south._pilot.emission = south._amber if not visible else Color(.40,.015,.008)
+
 # --- On the desk ---------------------------------------------------------
 
 func _desk() -> void:
@@ -175,7 +234,7 @@ func _desk() -> void:
 
 func _hooks() -> void:
 	var board := put(self,"hook_board",Vector3(1.150,1.47,3.976),PI,false,"board")
-	stuff(SOLID,false,"board").set_shader_parameter("gain",1.7)
+	stuff(SOLID,false,"board").set_shader_parameter("gain",2.5)
 	board.name = "HookBoard"
 	var torch := put(board,"flashlight",Vector3(-.055,.134,.0465),0.,false,"hook")
 	torch.rotation = Vector3(0,.22,.03)

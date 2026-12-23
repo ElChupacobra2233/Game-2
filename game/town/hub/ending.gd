@@ -16,6 +16,8 @@ const WAY := [Vector3(1.613,1.833,-1.68),Vector3(1.613,2.6,-1.68),Vector3(3.69,2
 	Vector3(.895,2.6,3.98),Vector3(.895,2.6,4.24),Vector3(.895,2.455,4.24),Vector3(.895,2.455,5.215),Vector3(.93,1.5,5.27)]
 var hub
 var _knocks := false
+var _lit := 1.
+var _low := false
 var _panes: Array[ShaderMaterial] = []
 var _fog: Array[MeshInstance3D] = []
 var _day := 0.
@@ -95,6 +97,7 @@ func frame(dt: float) -> void:
 		_knocks = true
 		hub.host.town.sound.pipe.along(PackedVector3Array(WAY))
 	_pull = move_toward(_pull,0.,dt*1.8)
+	_map(dt)
 	_cord.position.y = GAP.y-.055*sin(minf(1.,_pull*1.4)*PI)
 	var day := 1. if _finale in MORNING else 0.
 	_day = move_toward(_day,day,dt/9.) if dt>0. else day
@@ -112,3 +115,13 @@ func _sky(day: float) -> void:
 	var power: Vector4 = Room._power
 	_last = power
 	RenderingServer.global_shader_parameter_set("room_power",Vector4(power.x*(1.-.35*day),power.y,maxf(power.z,SKY*day),power.w))
+
+## The map is wanted only after the red call. Until then its lamp is turned low.
+func _map(dt: float) -> void:
+	var flags: Dictionary = hub._state.get("flags",{})
+	var full := 1. if hub._state.is_empty() or flags.has("bus_heard") or not hub._state.get("guests",[]).is_empty() else .30
+	_lit = move_toward(_lit,full,dt/2.5) if dt>0. else full
+	var glow: Vector4 = Room._glow
+	if _lit<.999: RenderingServer.global_shader_parameter_set("room_glow",Vector4(glow.x,glow.y,glow.z,glow.w*_lit))
+	elif _low: RenderingServer.global_shader_parameter_set("room_glow",glow)
+	_low = _lit<.999

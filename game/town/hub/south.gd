@@ -15,6 +15,8 @@ var open := false
 const MARKED := ["inside","knock","shut","still"]
 const PRINT := .80
 var _marked := false
+var _pilot: StandardMaterial3D
+var _amber := Color.BLACK
 var _told := Vector4(-1.,0.,0.,0.)
 var _shut: Node3D
 var _leaf: Node3D
@@ -53,38 +55,12 @@ func build(owner_) -> void:
 	_step()
 	hub.touch(_shut,"bolt",Vector3(-.386,1.206,.13),Vector3(.24,.15,.09))
 	for body: StaticBody3D in _shut.find_children("*","StaticBody3D",true,false): _solid[body] = body.collision_layer
-	_carve()
+	# The shut leaf without its casing and its sill.
+	_cut = hub.without(AABB(Vector3(-EDGE,-.002,7.80),Vector3(2.*EDGE,2.150,.33)),.030,_shut)
+	_glint()
+	_pilot = s.entry_contact.pilot
+	if _pilot: _amber = _pilot.emission
 	show_open(false)
-
-## The station joins what never moves into a few large meshes, and the shut leaf
-## is in there too. Each of them gets a twin without it, for when the door is open.
-func _carve() -> void:
-	var box := AABB(Vector3(-EDGE,-.002,7.80),Vector3(2.*EDGE,2.150,.33))
-	for part: MeshInstance3D in hub.station.find_children("*","MeshInstance3D",true,false):
-		if hub.is_ancestor_of(part) or _shut.is_ancestor_of(part) or not part.mesh or part.layers&3==3: continue
-		var frame := part.global_transform
-		if not (frame*part.get_aabb()).intersects(box): continue
-		var out := ArrayMesh.new()
-		var lost := 0
-		for k in part.mesh.get_surface_count():
-			var data := part.mesh.surface_get_arrays(k)
-			if part.mesh is ArrayMesh and part.mesh.surface_get_primitive_type(k)!=Mesh.PRIMITIVE_TRIANGLES: continue
-			var at: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
-			var faces = data[Mesh.ARRAY_INDEX]
-			if faces==null or faces.is_empty(): faces = PackedInt32Array(range(at.size()))
-			var inside := PackedByteArray()
-			inside.resize(at.size())
-			for i in at.size(): inside[i] = int(box.grow(.002).has_point(frame*at[i]))
-			var kept := PackedInt32Array()
-			for i in range(0,faces.size(),3):
-				var top := maxf(at[faces[i]].y,maxf(at[faces[i+1]].y,at[faces[i+2]].y))+frame.origin.y
-				if top>.030 and inside[faces[i]] and inside[faces[i+1]] and inside[faces[i+2]]: lost += 1
-				else: kept.append_array(faces.slice(i,i+3))
-			if kept.is_empty(): continue
-			data[Mesh.ARRAY_INDEX] = kept
-			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
-			if part.mesh.surface_get_material(k): out.surface_set_material(out.get_surface_count()-1,part.mesh.surface_get_material(k))
-		if lost: _cut[part] = [part.mesh,out]
 
 ## The side that has stood in the rain. It is turned to the hall now, so it takes
 ## the light of the hall like everything else that hangs there.
@@ -167,11 +143,24 @@ func _plain(parent: Node3D, mesh: Mesh, layer: float) -> MeshInstance3D:
 	_outside.append(made)
 	return part
 
+## The bolt is what a hand goes for: a little of the light of the pane lies on
+## it. The lamp of the plate beside the door only says that there is power.
+func _glint() -> void:
+	var light := OmniLight3D.new()
+	light.name = "Glint"
+	light.light_color = Color(.80,.90,1.)
+	light.light_energy = .055
+	light.omni_range = .42
+	light.omni_attenuation = 1.2
+	light.light_cull_mask = 64
+	hub.add_child(light)
+	light.global_position = Vector3(.30,1.38,7.70)
+
 func show_open(on: bool) -> void:
 	open = on
 	_shut.visible = not on
 	_frame.visible = on
-	for part in _cut: part.mesh = _cut[part][int(on)]
+	hub.swap(_cut,on)
 	for body in _solid: body.collision_layer = 0 if on else _solid[body]
 	# Whoever goes for the open door means the way out.
 	for body in _leaf.find_children("*","StaticBody3D",true,false): body.collision_layer = 1 if on else 0

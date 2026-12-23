@@ -45,6 +45,8 @@ var _shade: ShaderMaterial
 var _wool: MeshInstance3D
 var _glow := OmniLight3D.new()
 var _warm := OmniLight3D.new()	# On the hems of the blankets.
+var _sill := OmniLight3D.new()
+var _boots: Node3D
 var _time := 0.
 var _shown := ""
 var _lean := 0.
@@ -81,6 +83,21 @@ func _folded(parent: Node3D, at: Vector3, turn: float, model := "blanket") -> No
 	hub.put(made,"cup_down",Vector3(.012,.0775,.010),at.x*9.,true)
 	return made
 
+## After the first rescue one can tell from the hall that somebody is in there:
+## warm light over the sill, and beside the door a pair of small wet boots.
+func _door_light() -> void:
+	add_child(_sill)
+	_sill.name = "OverTheSill"
+	_sill.position = Vector3(1.02,.30,5.42)
+	_sill.light_color = Color(1.,.58,.24)
+	_sill.omni_range = 1.9
+	_sill.omni_attenuation = 1.3
+	_sill.light_cull_mask = 64
+	_sill.shadow_enabled = false
+	if hub._things.has("boots"):
+		_boots = hub.put(self,"boots",Vector3(.80,.001,5.02),-1.35)
+		hub.ending.hall(_boots)
+
 func _table() -> void:
 	hub.put(self,"table",TABLE,0.,true)
 	hub.ground(self,"table",TABLE,0.,true)
@@ -90,6 +107,7 @@ func _table() -> void:
 	hub.put(self,"lamp_shade",LAMP,0.,true,"lamp").name = "Shade"
 	add_child(_glow)
 	add_child(_warm)
+	_door_light()
 	_warm.name = "HeaterGlow"
 	_warm.position = HEATER[0]+Vector3(-.20,.17,0.)
 	_warm.light_color = Color(1.,.36,.09)
@@ -255,6 +273,8 @@ func sync(state: Dictionary) -> void:
 	_blankets.visible = empty
 	_wool.visible = gap
 	_glow.light_energy = .0 if gap else .10
+	_sill.light_energy = .10 if count>0 and not gap and not empty else 0.
+	if _boots: _boots.visible = here
 	_warm.light_energy = .16 if count>0 and not gap and not empty else 0.
 	_shade.set_shader_parameter("lit",Vector3.ZERO if gap else Vector3(.62,.36,.13))
 	_cot.visible = count>0

@@ -7,8 +7,8 @@ const SIZE := Vector2i(990,1281)
 const COLUMNS := [.060,.115,.400,.640,.745,.945]
 const FIRST := .3600
 const PITCH := .0720
-const PLACE := Vector3(.690,.7605,.215)
-const TURN := -.115
+const PLACE := Vector3(.622,.7605,.112)
+const TURN := -.070
 const CELL := Rect2(4./2048.,4./2048.,990./2048.,1281./2048.)
 const DATE := "Nov 15, 1997"
 var _view := SubViewport.new()
@@ -35,6 +35,7 @@ func build(hub) -> void:
 	var page: ShaderMaterial = hub.stuff(hub.PAPER,false,"sheet")
 	page.set_shader_parameter("pencil",_view.get_texture())
 	page.set_shader_parameter("field",Vector4(CELL.position.x,CELL.position.y,CELL.size.x,CELL.size.y))
+	if hub._things.has("pencil"): hub.put(self,"pencil",Vector3(.052,.0012,.098),.42)
 	hub.touch(self,"sheet",Vector3(0,.006,0),Vector3(.225,.016,.29))
 
 func sync(state: Dictionary) -> void:
