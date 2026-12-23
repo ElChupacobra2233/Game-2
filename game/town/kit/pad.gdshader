@@ -41,7 +41,7 @@ void fragment() {
 	paper *= mix(vec3(1.),vec3(.78,.63,.42)*(.90+.18*pool),soak);
 	paper *= 1.-rim*vec3(.15,.23,.30);
 
-	base = paper;
+	base = pow(paper,vec3(1.35))*.86;	// The lead is darker against the flame.
 	// Lead shines, and so do grease and a wet sheet.
 	rough = mix(made.b,min(made.b,.60),soak*.8);
 	mirror = vec3(mix(.040,.022,smoothstep(.45,.90,made.b)));

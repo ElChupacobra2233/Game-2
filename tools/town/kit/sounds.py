@@ -485,6 +485,16 @@ def wall_phone():
     return finish(x, -21.)
 
 
+def ring():
+    """The house bell, an older set than the beige one in the station: the same two
+    cups, a third lower, on a wooden wall between bare boards."""
+    x = equipment.telephone(False)
+    t = np.arange(int(len(x)*1.21))/1.21
+    x = np.interp(t, np.arange(len(x)), x)
+    x = .8*x+.35*d.band(x, 150, 900)
+    return finish(d.wet(x, .021, .20), -19.)
+
+
 def shirt():
     """Twill, starched. The wire of the hanger walks on the paint of the door."""
     t = d.ticks(1.05)
@@ -718,6 +728,7 @@ SOUNDS = {
     "pencil": (pencil, False, 0, "Graphite over paper grain (field.graphite), six-edged pencil losing speed over paper, then wood"),
     "pour": (pour, False, 0, "Patter that turns into bubbles as the puddle grows, key along china, key on wood at 1.30 s, last drops, cup down"),
     "chair": (chair, False, 0, "Two hind legs in stick and slip over lino, each release striking one wooden frame and the floor, front legs set down"),
+    "ring": (ring, False, 0, "Bells of equipment.telephone, a third lower, in a small bare room"),
     "wall_phone": (wall_phone, False, 0, "Receiver off and on its hook (equipment.handset), silence of the line between"),
     "shirt": (shirt, False, 0, "Speed-driven weave noise, hanger wire and one badge against a door"),
     "river": (river, True, -9, "Broad moving noise bands, eddies, trapped air near by, rain drops as single bubbles"),

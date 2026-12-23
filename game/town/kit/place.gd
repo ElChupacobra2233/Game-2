@@ -23,9 +23,9 @@ const TABLE := Vector3(-10.9,FLOOR,.55)
 const TOP := FLOOR+.75
 const STOVE := Vector3(-9.42,FLOOR,-1.36)
 const SEAT := Vector3(-11.62,FLOOR,.55)	# The second chair at the table.
-const CREEP := .036			# How far it goes while nobody looks,
-const CREEPS := 6			# and how often,
-const AWAY := .62			# and where it stands when somebody has got up.
+const AWAY := .62			# How far it is pushed back, once.
+const PHONE := Vector3(-9.85,FLOOR+1.42,1.62)
+const PAD := Vector3(TABLE.x+.16,TOP,TABLE.z+.05)
 const HERE := "res://town/kit/"
 const FLAME := STOVE+Vector3(.17,1.02,.12)
 const PENCIL := Vector3(TABLE.x+.02,TOP+.004,TABLE.z+.12)
@@ -43,9 +43,11 @@ var _tilts: Array[float] = [0.,0.,0.,0.,0.]
 var _lift: Array[float] = [0.,0.,0.,0.,0.]
 var _catching := -1.
 var _pour := 0.
-var _creep := 0
-var _seen_chair := false
-var _unseen := 0.
+var _held := 0.			# The pad in her hands, 0 to 1,
+var _holds := false		# and whether she wants it there.
+var _asked := false		# Her own sentence stands on the screen.
+var _held_at := Vector3.ZERO
+var _rings := -1.		# Seconds to the next ring of the wall phone.
 var _out := 0.
 var _left := false
 var _idle := 0.
@@ -144,21 +146,23 @@ func _things() -> void:
 	_parts.leaf = leaf
 	_soft(self,Vector3(-8.52,FLOOR+1.22,.25),Vector3(.08,.16,.12),"light_switch")
 	_hit(self,STOVE+Vector3(0.,.46,0.),Vector3(.76,.92,.64),"stove")
-	_soft(self,TABLE+Vector3(.16,.775,.05),Vector3(.24,.05,.32),"pad")
+	_parts.sheet = _at(self,PAD,0.,true)
+	_soft(_parts.sheet,Vector3(0.,.03,0.),Vector3(.31,.05,.22),"pad")
 	_parts.cup = _at(self,Vector3(TABLE.x+.31,TOP,TABLE.z-.16),0.,true)
 	_parts.cup_zone = _soft(self,Vector3(TABLE.x+.31,TOP+.05,TABLE.z-.16),Vector3(.12,.11,.12),"cup")
 	_parts.old_key = _at(self,Vector3(TABLE.x+.17,TOP+.006,TABLE.z-.07),0.,true)
 	_parts.old_key_zone = _soft(self,Vector3(TABLE.x+.17,TOP+.04,TABLE.z-.07),Vector3(.13,.07,.11),"exchange_key")
-	_soft(self,Vector3(-9.85,FLOOR+1.42,1.62),Vector3(.24,.36,.16),"wall_phone")
+	_soft(self,PHONE,Vector3(.24,.36,.16),"wall_phone")
 	_soft(self,Vector3(-12.56,FLOOR+1.42,-.42),Vector3(.18,.80,.50),"shirt")
 	var chair := _at(self,SEAT,0.,true)
 	_parts.chair_body = _hit(chair,Vector3(0.,.44,0.),Vector3(.40,.88,.42),"second_chair")
 	_parts.chair = chair
 	_soft(self,Vector3(.4,-1.05,-7.75),Vector3(2.2,.3,1.),"car")
+	_parts.order_zone = _soft(self,Vector3(1.78,.98,28.78),Vector3(.12,.24,.20),"work_order")
 	exit(self,Vector3(-.92,1.,32.4),Vector3(.24,1.5,1.3),"kit>ride",false)
 	for each in [["gate","Gate"],["house_key","Key"],["kitchen_door","Kitchen door"],["light_switch","Light switch"],
 			["stove","Gas stove"],["pad","Pad"],["cup","Cup"],["exchange_key","Key"],["wall_phone","Telephone"],
-			["shirt","Uniform shirt"],["second_chair","Chair"],["car","Car"],["kit>ride","Get in the truck"]]:
+			["shirt","Uniform shirt"],["second_chair","Chair"],["work_order","Work order"],["car","Car"],["kit>ride","Get in the truck"]]:
 		named(each[0],each[1])
 
 # The models. -------------------------------------------------------------------
@@ -172,6 +176,7 @@ func _holder(name_: String) -> Node3D:
 		"KeyExchange": return _parts.old_key
 		"KeyHouse": return _parts.house_key
 		"Pencil": return _parts.pencil
+		"Pad","PadFace": return _parts.sheet
 		"Gate": return _parts.gate
 		"Door": return _parts.leaf
 		"PotOne": return _parts.pot_1
@@ -192,7 +197,7 @@ func _put_in(name_: String, outside: bool) -> void:
 		mesh.owner = null
 		mesh.get_parent().remove_child(mesh)
 		_holder(title).add_child(mesh)
-		mesh.transform = still if _holder(title)==self else Transform3D(still.basis,Vector3.ZERO)
+		mesh.transform = Transform3D(Basis.IDENTITY,-PAD) if title.begins_with("Pad") else still
 		mesh.material_override = finish
 		mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		match title:
@@ -264,15 +269,6 @@ func _flame_and_lamp() -> void:
 	steam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_parts.cup.add_child(steam)
 	_parts.steam = steam
-	# The truck waits with its one good head lamp on.
-	var head := SpotLight3D.new()
-	head.position = BEAM
-	head.light_color = Color("ffe2b4")
-	head.spot_range = 48.
-	head.spot_angle = 24.
-	head.light_energy = 2.
-	add_child(head)
-	head.look_at(to_global(BEAM+BEAM_WAY),Vector3.UP)
 
 # Plain boxes, until each of them has its own model. ---------------------------
 
@@ -325,7 +321,7 @@ func _gray_kitchen() -> void:
 			for z: float in [-.17,.17]: _b(node[0],Vector3(x,.21,z),Vector3(.03,.42,.03),"oak")
 	_b(_parts.chair,Vector3(0.,.50,0.),Vector3(.34,.08,.34),"iron")
 	_c(_parts.chair,Vector3(0.,.585,0.),.04,.09,"ivory")
-	_b(self,TABLE+Vector3(.16,.756,.05),Vector3(.21,.012,.30),"ivory")
+	_b(_parts.sheet,Vector3(0.,.006,0.),Vector3(.30,.012,.21),"ivory")
 	_c(_parts.cup,Vector3(0.,.045,0.),.04,.09,"ivory")
 	_b(_parts.old_key,Vector3.ZERO,Vector3(.07,.005,.025),"brass")
 	_b(self,Vector3(-9.85,FLOOR+1.42,1.66),Vector3(.20,.24,.10),"ivory")
@@ -357,6 +353,9 @@ func _step(name_: String) -> bool:
 	return true
 
 func use(what: String) -> bool:
+	if _holds and what!="pad" and not what.begins_with("say:"):
+		_lay_down()
+		return true
 	match what:
 		"gate":
 			if not night.has("kit_called"):
@@ -389,13 +388,14 @@ func use(what: String) -> bool:
 			play("gas",STOVE+Vector3.UP*.95)
 			night.tell("stove")
 		"pad":
-			if not night.has("kit_stove"):
-				# Too dark to read. The flashlight will do.
-				if not player.torch.visible: return true
-			if not _step("pad"): return true
-			play("pencil",TABLE+Vector3(0.,.77,.15))
-			night.clack(1)
-			night.tell("pad")
+			if _holds: _lay_down()
+			elif night.has("kit_stove") or player.torch.visible:
+				_holds = true
+				_held_at = here()
+				play("pencil",TABLE+Vector3(0.,.77,.15))
+				if _step("pad"):
+					night.clack(1)
+					night.tell("pad")
 		"cup":
 			if not _step("cup"): return true
 			_pour = .001
@@ -407,12 +407,23 @@ func use(what: String) -> bool:
 			night.flag("exchange_key")
 			night.note("The key to the old exchange.")
 			night.clack(1)
-			if _step("pad"):
-				# Nobody can have it without having had the pad before her eyes.
-				play("pencil",TABLE+Vector3(0.,.77,.15))
-				night.clack(1)
-				night.tell("pad")
-		"wall_phone": play("wall_phone",Vector3(-9.85,FLOOR+1.42,1.62))
+			# It lay on the pad. Nobody can have it without seeing whose hand that is.
+			if _step("pad"): night.tell("pad")
+			_lay_down()
+		"wall_phone":
+			if night.has("kit_rings") and not night.has("kit_answered"):
+				if not night.busy() and not _asked:
+					_asked = true
+					_rings = -1.
+					play("wall_phone",PHONE)
+					night.offer({"kit_sit":"Third pot. The key's in the cup. Sit down a minute."})
+			else: play("wall_phone",PHONE)
+		"say:kit_sit":
+			_asked = false
+			_step("answered")
+			mouth("phone",PHONE)
+			night.say("kitchen_you")
+		"work_order": night.note("10:52. Stand by the mailbox. One good headlight.")
 		"shirt": play("shirt",Vector3(-12.56,FLOOR+1.5,-.42))
 		"second_chair": pass
 		"car": _near_the_car()
@@ -420,24 +431,32 @@ func use(what: String) -> bool:
 	_show()
 	return true
 
+## Nobody says a word here, and he does not either.
 func _near_the_car() -> void:
 	if not night.has("kit_called") or not _step("car"): return
-	night.say("car_near")
 	night.tell("car")
 
-## The chair goes back, and the place is over.
-func _got_up() -> void:
+func _lay_down() -> void:
+	_holds = false
+	if _step("rings"): _rings = 1.1
+
+## The tape has come to its end. Behind her somebody gets up from the table.
+func heard(scene: String) -> void:
+	if scene!="kitchen_you" or not _step("chair"): return
 	_out = .001
-	_step("done")
 	play("chair",SEAT+Vector3.UP*.3)
 	night.clack(1)
-	night.say("kitchen_out")
 	night.tell("chair")
 	_show()
+
+func _on_landing() -> bool:
+	var feet := here()
+	return feet.z<-3.4 and feet.x>-1.2 and feet.x<1.8
 
 func goal() -> String:
 	if not night.has("kit_called"): return "Nobody is home."
 	if night.has("kit_done"): return "Take the key back to the truck."
+	if night.has("kit_rings") and not night.has("kit_answered"): return "Answer the wall phone."
 	if night.has("kit_exchange_key"): return "Take the key and go."
 	if night.has("kit_cup"): return "Take the key."
 	if night.has("kit_stove"): return "Find the key to the old exchange."
@@ -446,7 +465,10 @@ func goal() -> String:
 	if night.has("kit_gate"): return "Look under the third pot."
 	return "Do what you heard yourself do. The gate first."
 
-func hints() -> Array: return [] if night.has("kit_done") else ["kitchen_1","kitchen_2"]
+func hints() -> Array:
+	if night.has("kit_done"): return []
+	if _on_landing(): return [""]
+	return ["kitchen_1","kitchen_2"]
 
 # Every frame. -------------------------------------------------------------------
 
@@ -469,11 +491,15 @@ func frame(dt: float) -> void:
 	river.run(dt)
 	_hear(dt)
 	_point(dt)
-	_watch_the_chair(dt)
+	_hold(dt)
+	_bell(dt)
 	var feet := here()
 	if feet.z<-5.2 and _looks_at(CAR,.80): _near_the_car()
-	# The chair is pushed back behind her, on her way to the door.
-	if night.has("kit_exchange_key") and not night.has("kit_done") and feet.x>-9.55 and not _looks_at(SEAT+Vector3.UP*.5,.55): _got_up()
+	# What she heard first on the tape is what she comes to last.
+	if feet.x>-3.6 and night.has("kit_exchange_key") and night.has("kit_chair") and not night.has("kit_done"):
+		_step("done")
+		night.say("kitchen_out")
+		_show()
 	_pose()
 
 ## Four walls between her and the rain.
@@ -508,21 +534,27 @@ func _looks_at(p: Vector3, share: float) -> bool:
 	var way: Vector3 = to_global(p)-player.camera.global_position
 	return -player.camera.global_basis.z.dot(way.normalized())>share
 
-## Whenever her back is turned it stands a little further from the table. It has
-## to have been looked at before, and never moves against her.
-func _watch_the_chair(dt: float) -> void:
-	var feet := here()
-	if not night.has("kit_door") or feet.x>-8.5 or night.has("kit_done"): return
-	if _looks_at(SEAT+Vector3.UP*.5,.40):
-		if _looks_at(SEAT+Vector3.UP*.5,.80): _seen_chair = true
-		_unseen = 0.
+## The pad comes up before her eyes and goes back when she is done with it, or
+## walks off.
+func _hold(dt: float) -> void:
+	if _holds and here().distance_to(_held_at)>.45: _lay_down()
+	_held = move_toward(_held,1. if _holds else 0.,dt/.45)
+	var node: Node3D = _parts.sheet
+	if _held<=0.:
+		node.transform = Transform3D(Basis.IDENTITY,PAD)
 		return
-	_unseen += dt
-	if _seen_chair and _unseen>.7 and _creep<CREEPS and Vector2(feet.x-SEAT.x,feet.z-SEAT.z).length()>.75:
-		_creep += 1
-		_seen_chair = false
+	var lens: Transform3D = global_transform.affine_inverse()*player.camera.global_transform
+	# Its foot is turned to her, as it lies there.
+	var before := Transform3D(Basis(-lens.basis.y,lens.basis.z,-lens.basis.x),lens*Vector3(0.,-.01,-.33))
+	var lies := Transform3D(Basis.IDENTITY,PAD)
+	node.transform = lies.interpolate_with(before,smoothstep(0.,1.,_held))
 
-func _chair_back() -> float: return lerpf(_creep*CREEP,AWAY,smoothstep(0.,1.,_out))
+func _bell(dt: float) -> void:
+	if not night.has("kit_rings") or night.has("kit_answered") or _asked: return
+	_rings -= dt
+	if _rings>0.: return
+	_rings = 4.4
+	play("ring",PHONE)
 
 func _pose() -> void:
 	_parts.gate.rotation.y = -smoothstep(0.,1.,_gate)*1.45
@@ -532,7 +564,7 @@ func _pose() -> void:
 		var t := smoothstep(0.,1.,_tilts[i])
 		pot.position = Vector3(POT_X-.05*t,DECK+.05*t,POTS[i])
 		pot.rotation.z = .95*t
-	_parts.chair.position = SEAT-Vector3(_chair_back(),0.,0.)
+	_parts.chair.position = SEAT-Vector3(AWAY*smoothstep(0.,1.,_out),0.,0.)
 	var t := smoothstep(0.,.35,_pour)-smoothstep(.72,1.,_pour)
 	_parts.cup.position = Vector3(TABLE.x+.31-.05*t,TOP+.10*t,TABLE.z-.16+.02*t)
 	_parts.cup.rotation.z = 1.75*t
@@ -564,18 +596,18 @@ func _show(now := false) -> void:
 		_gate = 1. if night.has("kit_gate") else 0.
 		_leaf = 1. if night.has("kit_door") else 0.
 		_pour = 1. if night.has("kit_cup") else 0.
-		_out = 1. if night.has("kit_done") else 0.
+		_out = 1. if night.has("kit_chair") else 0.
 		_roll = 1. if night.has("kit_pad") else 0.
 		_flame = 1. if _burns() else 0.
 	_parts.house_key.visible = _lift[2]>0. and not night.has("kit_key")
 	_parts.house_key_zone.collision_layer = 1 if _parts.house_key.visible else 0
+	_parts.order_zone.collision_layer = 1 if night.has("kit_done") else 0
 	_parts.cup_zone.collision_layer = 0 if night.has("kit_cup") else 1
 	_pose()
 
-func dump() -> Dictionary: return {"creep":_creep,"pots":Array(_lift)}
+func dump() -> Dictionary: return {"pots":Array(_lift)}
 
 func restore(data: Dictionary) -> void:
-	_creep = int(data.get("creep",0))
 	var pots: Array = data.get("pots",[])
 	for i in pots.size(): _lift[i] = float(pots[i])
 	_tilts = _lift.duplicate()

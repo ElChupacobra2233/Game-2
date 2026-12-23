@@ -8,14 +8,11 @@ uniform int part;
 uniform float wipe;			// Seconds of the wipers' motor.
 uniform sampler2D sheet : repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D relief : repeat_disable, filter_linear_mipmap_anisotropic;
-uniform sampler2D palm : repeat_disable, filter_linear_mipmap_anisotropic;
 varying vec3 still;
 varying vec3 side;
 varying vec3 at;
 varying vec3 way;
 
-const vec2 HAND = vec2(.285,.405);	// Middle of the print on the glass, in metres.
-const float HAND_SIZE = .285;
 const vec3 CLOCK = vec3(.07,.958,.770);
 
 void vertex() {
@@ -67,6 +64,51 @@ vec3 cabin(vec3 q, vec3 n) {
 	return (sum+LCD*(.0030*(.4+.6*max(0.,dot(n,to/sqrt(d2))))/(d2+.012)))*power;
 }
 
+// A paper cup with its lid on: a cone between the middle of its foot and that
+// of its rim. Returns the way to it, or -1.
+float cup(vec3 o, vec3 d, vec3 foot, vec3 axis, out vec3 n, out vec3 colour) {
+	const float LONG = .124;
+	const float LOW = .031;
+	const float WIDE = .0125/LONG;
+	vec3 q = o-foot;
+	float oa = dot(q,axis), da = dot(d,axis);
+	vec3 a = d-axis*da, b = q-axis*oa;
+	float r = LOW+WIDE*oa;
+	float A = dot(a,a)-WIDE*WIDE*da*da;
+	float B = dot(a,b)-WIDE*da*r;
+	float C = dot(b,b)-r*r;
+	float D = B*B-A*C;
+	float best = -1.;
+	if (D>0.) {
+		float t = (-B-sqrt(D))/A;
+		float h = oa+da*t;
+		if (t>0. && h>0. && h<LONG) {
+			best = t;
+			vec3 p = b+a*t;
+			n = normalize(normalize(p)-axis*WIDE);
+			vec3 side_ = normalize(cross(axis,vec3(.3,.1,.9)));
+			float turn = atan(dot(p,side_),dot(p,cross(axis,side_)));
+			// White card, a brown sleeve round its waist, the roll of the lid.
+			colour = vec3(.78,.76,.70)*(1.-.35*smoothstep(.45,.75,cloud(vec2(turn*2.,h*40.))));
+			if (abs(h-.060)<.029) colour = vec3(.33,.20,.10)*(.80+.22*sin(turn*46.));
+			if (h>LONG-.011) colour = vec3(.86,.85,.80)*(h>LONG-.0085 ? 1. : .45);
+		}
+	}
+	float t = (LONG-oa)/da;
+	vec3 p = b+a*t;
+	float r2 = dot(p,p);
+	if (t>0. && r2<.0019 && (best<0. || t<best)) {
+		best = t;
+		n = axis;
+		float ring_ = sqrt(r2);
+		vec3 side_ = normalize(cross(axis,vec3(.3,.1,.9)));
+		vec2 on = vec2(dot(p,side_),dot(p,cross(axis,side_)));
+		colour = vec3(.88,.87,.82)*(1.-.45*smoothstep(.0025,.0,abs(ring_-.034)))*(1.-.9*smoothstep(.0045,.0030,length((on-vec2(.027,0.))*vec2(1.,.6))));
+		n = normalize(axis+normalize(p+1e-5)*(.5*smoothstep(.004,0.,abs(ring_-.036))));
+	}
+	return best;
+}
+
 // The empty seats, the wheel, the top of the dash, the clock on it.
 vec3 inside(vec3 o, vec3 d) {
 	float best = 9.;
@@ -97,8 +139,29 @@ vec3 inside(vec3 o, vec3 d) {
 		float spoke = abs(dot(q,normalize(vec3(0.,.91,.42)))+.03);
 		if (abs(r-.180)<.014 || r<.05 || r<.18 && spoke<.013) { best = t; n = -axis*sign(dot(d,axis)); colour = vec3(.032); }
 	}
+	// Two cups. He was bringing coffee. They float where the car is highest and
+	// look out, and knock against the glass when it is their turn.
+	bool paper = false;
+	for (int i=0; i<2; i++) {
+		float w = wipe*.71+float(i)*2.4;
+		vec3 lid = i==0 ? vec3(.250,1.212,.425) : vec3(-.150,1.150,.560);
+		lid += vec3(.014*sin(w*.63),.005*sin(w*1.31),.012*sin(w*.47+1.));
+		vec3 axis_ = normalize((i==0 ? vec3(.30,.80,.52) : vec3(-.55,.62,.56))+vec3(.16*sin(w*.8),0.,.16*cos(w*.6)));
+		vec3 c;
+		t = cup(o,d,lid-axis_*.128,axis_,m,c);
+		if (t>=0. && t<best) { best = t; n = m; colour = c; paper = true; }
+	}
 	vec3 q = o+d*best;
 	vec3 seen = colour*cabin(q,n);
+	// The bulb is behind them. Paper lets some of it through, and the river
+	// gives them the rest.
+	if (paper) seen += colour*(DOME*.030*power+below((car*vec4(q,1.)).xyz,normalize(mat3(car)*n),.8)*.9);
+	// She is full of water. The bulb hangs in it like a moon.
+	vec3 moon = vec3(0.,1.36,-.12)-o;
+	float along_ = dot(moon,d);
+	float miss = dot(moon,moon)-along_*along_;
+	float glow_ = .030/(miss+.055)*smoothstep(-.2,.6,along_);
+	seen = seen*exp(-MURK*best*.9)+DOME*vec3(.86,1.,.80)*(power*glow_*(1.-exp(-best*1.6))*(.75+.5*cloud(q.xz*5.+wipe*.03)));
 	if (n.y>.5 && abs(q.y-.955)<.004) {
 		vec2 p = (q.xz-CLOCK.xz)/.088;
 		float face = 1.-smoothstep(0.,.05,max(abs(p.x)-1.95,abs(p.y)-.82));
@@ -114,17 +177,9 @@ vec3 pane(vec3 p, vec3 v, vec3 n) {
 	vec3 o = still;
 	bool front = side.z>.25 && side.y>.5;
 	vec2 g = vec2(still.x,(still.y-.982)/.322*.71);
-	float fog = 1.;
 	float film = .34+.42*cloud(still.xz*7.+still.y*5.);
 	float dark = 0.;
 	if (front) {
-		// The heater keeps the foot of the glass clear, and no more than that.
-		fog = smoothstep(.10,.27,g.y+.07*cloud(vec2(g.x*6.,3.))-.05*cos(g.x*5.));
-		vec2 h = (g-HAND)/HAND_SIZE;
-		h = mat2(vec2(.985,-.174),vec2(.174,.985))*h;
-		vec3 hand = texture(palm,vec2(.5+h.x,.5-h.y)).rgb*step(max(abs(h.x),abs(h.y)),.495);
-		fog *= 1.-clamp(hand.r*1.05,0.,.96);
-		fog *= 1.-.85*hand.g;
 		// Two blades, a third of a turn, dry on the outside for good.
 		float turn = .07+1.62*(.5-.5*cos(wipe*6.2831853/1.35));
 		for (int i=0; i<2; i++) {
@@ -140,16 +195,9 @@ vec3 pane(vec3 p, vec3 v, vec3 n) {
 		}
 	} else if (side.x>.5 && still.z>-.30) {
 		// His window is down by a hand.
-		fog *= still.y>1.175 ? 0. : .92;
 		film *= still.y>1.175 ? 0. : 1.;
 	}
 	vec3 seen = inside(o,d);
-	// Breath on the glass takes light from both sides.
-	vec3 mist = cabin(still-side*.03,-side)*1.25+below(p,n,1.)*.25;
-	// Beads of it, wet edges, and more of it where nobody ever wiped.
-	vec2 bead = still.xz*vec2(1.,1.2)+still.y*.7;
-	mist *= (.50+.62*cloud(bead*5.))*(.72+.50*mix_noise(bead*140.))*(front ? 1.-.55*smoothstep(.45,.72,abs(g.x))-.35*smoothstep(.52,.71,g.y) : .8);
-	seen = mix(seen,mist,fog*.93);
 	seen = mix(seen,SILT*(below(p,n,1.)+cabin(still,-side)*.35),clamp(film,0.,.85));
 	seen = mix(seen,vec3(.012)*(below(p,n,1.)+.02),dark);
 	// A pane under water hardly mirrors. What there is comes from the torch.

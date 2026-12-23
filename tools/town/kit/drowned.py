@@ -1,6 +1,5 @@
 """What the car in the river needs beyond the county sedan of the yard:
 
-    game/town/kit/palm.png    print of a right palm on fogged glass, seen from outside
     game/town/kit/phone.glb   handset of a car phone on its coiled cord
 
     python tools/town/kit/drowned.py
@@ -8,87 +7,10 @@
 import sys
 from pathlib import Path
 import numpy as np
-from PIL import Image
-from scipy import ndimage as nd
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0,str(ROOT/"tools"/"station"))
 sys.path.insert(0,str(ROOT/"tools"/"storm"))
 OUT = ROOT/"game"/"town"/"kit"
-rng = np.random.default_rng(1052)
-
-
-def noise(size,cell,seed):
-    r = np.random.default_rng(seed)
-    n = r.standard_normal((size//cell+3,)*2)
-    return nd.zoom(n,cell,order=3)[:size,:size]
-
-
-def palm():
-    """256 mm square, 2 px to a millimetre. Fingers up, thumb to the right.
-    red: skin was here. green: where water ran down from it. blue: ridges."""
-    S = 512
-    y,x = np.mgrid[0:S,0:S].astype(float)
-    x = (x-S/2)/2.+4.; y = (S-26-y)/2.	# millimetres, y up from the heel
-    x += noise(S,64,3)*1.2; y += noise(S,64,4)*1.2
-    print_ = np.zeros((S,S))
-
-    def capsule(a,b,ra,rb):
-        a,b = np.array(a,float),np.array(b,float)
-        d = b-a
-        t = np.clip(((x-a[0])*d[0]+(y-a[1])*d[1])/(d@d),0.,1.)
-        return np.hypot(x-a[0]-t*d[0],y-a[1]-t*d[1])-(ra+(rb-ra)*t)
-
-    def press(sd,share=1.,soft=2.2):
-        nonlocal print_
-        print_ = np.maximum(print_,share*(1./(1.+np.exp(sd/soft*2.2))))
-
-    # The hollow of the palm hardly touches: three pads do.
-    press(capsule((-24,18),(-29,58),17,14))				# side of the little finger
-    press(capsule((17,22),(27,46),17,13))				# ball of the thumb
-    press(capsule((-31,84),(24,90),10.5,11.5))			# under the fingers
-    press(capsule((-6,24),(-2,80),18,22),.55,5.)
-    # Finger: root, tip, half widths. The ring finger ends after its first joint.
-    def finger(root,tip,wide,joints,share=1.):
-        root,tip = np.array(root,float),np.array(tip,float)
-        for a,b in joints: press(capsule(root+(tip-root)*a,root+(tip-root)*b,wide*(1.-.10*a),wide*(1.-.14*b)),share)
-    three = ((.08,.29),(.42,.60),(.77,.93))
-    finger((25,102),(38,178),8.6,three)
-    finger((4,106),(6,192),8.9,three)
-    finger((-14,102),(-19,141),8.4,((.12,.44),(.72,.90)))	# short
-    finger((-33,92),(-55,149),7.2,three)
-    finger((36,44),(77,92),10.2,((.30,.50),(.70,.92)))		# thumb
-    # Skin leaves its pattern, and more of it where it was pressed.
-    whorl = .5+.5*np.sin((np.hypot(x-2,(y-60)*.8)+noise(S,48,8)*2.5)*2.*np.pi/2.1)
-    grain = np.clip(.80+.05*noise(S,3,5)+.07*noise(S,10,9)+.07*noise(S,40,6),0.,1.)
-    skin = np.clip(print_*grain*1.15-.04,0.,1.)
-    # Creases of the palm stay fogged.
-    def crease(points,wide):
-        nonlocal skin
-        t = np.linspace(0,1,120)
-        p = np.array(points,float)
-        c = ((1-t)**2)[:,None]*p[0]+(2*t*(1-t))[:,None]*p[1]+(t**2)[:,None]*p[2]
-        d = np.min(np.hypot(x[...,None]-c[:,0],y[...,None]-c[:,1]),-1)
-        skin *= 1.-.75*np.exp(-(d/wide)**2)
-    crease([(33,66),(4,66),(-2,14)],1.5)
-    crease([(34,72),(4,74),(-38,54)],1.4)
-    crease([(-44,74),(-10,72),(14,98)],1.4)
-    # Drops gather along the lower edges and run.
-    runs = np.zeros((S,S))
-    edge = np.argwhere((skin[:-2]>.45)&(skin[2:]<=.45))
-    for k in rng.choice(len(edge),26,replace=False):
-        row,col = edge[k]
-        length = int(rng.gamma(2.,34.))+10
-        c = float(col); wide = rng.uniform(1.1,2.4)
-        for r in range(row,min(S-1,row+length)):
-            c += rng.normal(0.,.22)
-            a = max(0,int(c)-6); b = min(S,int(c)+7)
-            w = wide*(1.35 if r>row+length-7 else 1.)
-            runs[r,a:b] = np.maximum(runs[r,a:b],np.exp(-((np.arange(a,b)-c)/w)**2))
-    image = np.stack([nd.gaussian_filter(skin,.6),nd.gaussian_filter(runs,.5),whorl],-1)
-    # The print never reaches the rim of the picture.
-    rim = np.clip(np.minimum.reduce([np.arange(S)[:,None]*np.ones(S),np.arange(S)[::-1,None]*np.ones(S),np.arange(S)*np.ones((S,1)),np.arange(S)[::-1]*np.ones((S,1))])/10.,0.,1.)
-    image[...,:2] *= rim[...,None]
-    Image.fromarray((np.clip(image,0,1)*255).astype("u1")).save(OUT/"palm.png",optimize=True)
 
 
 def phone():
@@ -144,7 +66,6 @@ def glb(path,name,p,n,c,f):
 
 
 def main():
-    palm()
     phone()
 
 

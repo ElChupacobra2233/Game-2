@@ -31,7 +31,6 @@ func build(at: Vector3, level: float) -> void:
 			m.set_shader_parameter("part",parts.get(mesh.mesh.surface_get_material(i).resource_name,0))
 			m.set_shader_parameter("sheet",load("res://storm/car_sheet.png"))
 			m.set_shader_parameter("relief",load("res://storm/car_relief.png"))
-			m.set_shader_parameter("palm",load(HERE+"palm.png"))
 			if m.get_shader_parameter("part")==1: _panes = m
 			mesh.set_surface_override_material(i,m)
 	var handset: Node3D = load(HERE+"phone.glb").instantiate()
@@ -109,5 +108,4 @@ func run(dt: float) -> void:
 	_panes.set_shader_parameter("wipe",_time)
 	_phone.set_shader_parameter("flow_time",_time)
 
-func hand() -> Vector3: return car*(GLASS+Vector3(.28,.02,0.))
 func handset() -> Vector3: return car*WINDOW+Basis(Vector3.UP,YAW)*Vector3(.15,-.44,.02)

@@ -129,6 +129,16 @@
   "licence": "Original synthesis, no samples",
   "sha256": "ac05d7f746c61c68791e98cfa3ed3161d61f259a632e3c9e18f8f0c280e23e2c"
  },
+ "ring": {
+  "seconds": 2.36,
+  "peak": -7.1,
+  "loop": false,
+  "how": "Bells of equipment.telephone, a third lower, in a small bare room",
+  "frames": 56628,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "d6af9ac38ce6df3d7825e002ddee1214ab86575453fa48539bb30d259df599db"
+ },
  "wall_phone": {
   "seconds": 1.75,
   "peak": -3.4,

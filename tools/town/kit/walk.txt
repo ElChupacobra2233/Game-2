@@ -48,9 +48,16 @@ go -9.35,-.5
 use stove
 wait 1.8
 shot stove
-go -10.2,-.2
+go -9.9,-.2
+use wall_phone
+expect no flag kit_rings
+go -10.4,-.25
 use pad
-shot table
+wait 1
+shot pad_up
+use pad
+expect flag kit_rings
+expect goal phone
 wait 1
 use cup
 wait 1
@@ -59,24 +66,30 @@ load
 wait 2
 shot poured
 use exchange_key
-expect flag kit_pad
 expect no flag kit_done
-go -9.6,.3
-go -9.0,.95
+go -9.4,.2
+go -9.6,.7
+use wall_phone
+expect no flag kit_chair
+say kit_sit
+wait quiet
+expect flag kit_chair
 wait .3
-expect flag kit_done
 look -11.6,1,.55
 wait 1
 shot got_up
-wait quiet
-go -9.6,.6
-use wall_phone
-go -9.0,.95
+go -8.9,.95
+expect no flag kit_done
 go -7.3,.95
 go -5.8,.95
-go -3.4,.95
+go -3.3,.95
+wait .2
+expect flag kit_done
 go -1.6,.95
 go -1.5,20
+go -.2,28.6
+use work_order
+go -1.5,31.2
 go -1.5,31.8
 look -.9,1,32.4
 expect target kit>ride
