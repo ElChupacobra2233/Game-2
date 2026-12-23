@@ -2,7 +2,7 @@ extends "res://desk/hand.gd"
 ## A private tap on the station door. The outside answers without a player hand.
 
 const PLATE := preload("res://world/entry_contact.gd")
-const Shade := preload("res://desk/contact_shade.gd")
+const SHADE := preload("res://desk/hand_shade.gdshader")
 const FIST := preload("res://desk/skin_fist.glb")
 # The same skin and cloth in the light of the south hall.
 const SKIN := preload("res://desk/skin_knock.gdshader")
@@ -10,8 +10,9 @@ const SLEEVE := preload("res://desk/skin_knock_sleeve.gdshader")
 # The middle knuckle of the fist, from tools/desk/skin_contact.py.
 const CONTACT := Vector3(-0.016761409,-0.011890752,-0.035026900)
 const FACING := Basis(Vector3.UP,PI)
+const ASIDE := Vector3(-.015,-.010,.0)	# From the middle of the disc, below its legend.
 const BEAT := .224
-var _shadow: Shade
+var _shadow := MeshInstance3D.new()
 var _at := BEAT
 var _camera: Camera3D
 var _target := Vector3.ZERO
@@ -25,15 +26,23 @@ func _ready() -> void:
 	for key in ["Palm","Nail"]:
 		_materials[key].set_shader_parameter("knocking",true)
 
-	# This small contact patch follows the moving brass diaphragm.
-	var disk := QuadMesh.new()
-	disk.size = Vector2(.117,.089)
-	_shadow = Shade.new(disk,[.0,.36,.69,1.],[.73,.54,.13,.0])
+	# The shade of the fist lies on the brass diaphragm and moves with it.
+	var disc := QuadMesh.new()
+	disc.size = Vector2(.143,.143)
+	var shade := ShaderMaterial.new()
+	shade.shader = SHADE
+	shade.set_shader_parameter("digits",_digits)
+	# Half of the light there comes from the lantern on the other wall.
+	shade.set_shader_parameter("lamp",Vector3(.792,1.700,6.600))
+	shade.set_shader_parameter("share",.45)
+	# The print on the brass is drawn late, the shade has to follow it.
+	shade.render_priority = 1
+	_shadow.mesh = disc
+	_shadow.material_override = shade
+	_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_shadow)
 	_shadow.top_level = true
-	_shadow.global_basis = FACING*Basis(Vector3.BACK,-.68)
-	# The print on the brass is drawn late, the shade has to follow it.
-	_shadow.material_override.render_priority = 1
+	_shadow.global_basis = FACING
 	_borrow()
 
 ## The station lends the light of its hall. On a bench the hand keeps the room's.
@@ -50,7 +59,7 @@ func _borrow() -> void:
 func enter(camera: Camera3D, center: Vector3, sway: float) -> void:
 	_borrow()
 	_camera = camera
-	_target = (PLATE.CENTER if center==Vector3.ZERO else center)+Vector3(-.015,-.010,.0)
+	_target = (PLATE.CENTER if center==Vector3.ZERO else center)+ASIDE
 	_at = BEAT
 	_breath = .0
 	advance(.0,sway)
@@ -86,10 +95,11 @@ func advance(delta: float, sway: float) -> void:
 	# Follow the plate spring during contact. The knuckles separate on the
 	# rebound, giving a fast impact and softer return before the next tap.
 	var stroke := PLATE.offset(_at)
-	_shadow.global_position = _target+Vector3(.009-.011*distance,.004-.009*distance,stroke-.00041)
-	_shadow.fade(1.-smoothstep(.0,.79,distance))
 	offset.z -= stroke
 	global_transform = Transform3D(base,_target+FACING*offset-base*CONTACT)
+	_shadow.visible = true
+	_shadow.global_position = _target-ASIDE+Vector3(.0,.0,stroke-.00041)
+	_shadow.material_override.set_shader_parameter("hand_space",_rig.global_transform.affine_inverse())
 	var joint := _rig.to_global(WRIST)
 	var elbow := _camera.to_global(Vector3(.314,-.49,.082))
 	var tangent := ((elbow-joint).normalized()+global_basis.z*.87+global_basis.x*.35).normalized()

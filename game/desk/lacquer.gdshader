@@ -2,6 +2,7 @@ shader_type spatial;
 #define ROOM_OWN_VERTEX
 #include "res://desk/desk_light.gdshaderinc"
 #include "res://desk/tap_shade.gdshaderinc"
+#include "res://desk/hand_shade.gdshaderinc"
 
 // Moulded shells: both telephones, the terminal, their leads and the cast
 // trim of the radio. The vertex carries contact in red, exposed curvature in
@@ -15,7 +16,6 @@ uniform bool bed = false;
 uniform bool iron = false;
 uniform bool rim = false;
 uniform vec3 pull = vec3(.0);
-uniform mat4 hand_space;
 uniform float clasp = 0.;
 varying vec3 fingers;
 varying vec3 p;
@@ -61,28 +61,6 @@ float switch_shadow(vec2 point) {
 	return mix(.16,1.,slit)*mix(.62,1.,open);
 }
 
-// The hand on the handle keeps the room from what lies under it. A digit is three rods between
-// its joints and its end, as they lie in the space of the hand, and the palm one over the
-// roots of the fingers. x is the light that is left, y how much of the hand the polish shows.
-uniform vec3 digits[20];
-
-vec2 coverage(vec3 point, vec3 n, vec3 r) {
-	float open = 1.;
-	float shown = 0.;
-	for (int i = 0; i<16; i++) {
-		int k = i/3*4+i%3;
-		vec3 a = digits[i<15 ? k : 0];
-		vec3 b = digits[i<15 ? k+1 : 12]-a;
-		float wide = i<15 ? .0101-.0013*float(i%3)+(i>11 ? .0019 : 0.) : .0135;
-		vec3 way = a+b*clamp(dot(point-a,b)/max(dot(b,b),.0000001),0.,1.)-point;
-		float d = max(length(way),wide);
-		open *= 1.-.93*max(dot(n,way),0.)*wide/(d*d);
-		float along = dot(way,r);
-		shown = max(shown,step(0.,along)*(1.-smoothstep(wide*.75,wide*1.3+.22*d,length(way-r*along))));
-	}
-	return vec2(open,shown);
-}
-
 void fragment() {
 	vec4 finish = texture(wear,p.xy)*wt.z+texture(wear,p.xz)*wt.y+texture(wear,p.zy)*wt.x;
 	bool enamel = !(iron || computer || lead);
@@ -112,7 +90,7 @@ void fragment() {
 	if (clasp>0. && dot(fingers,fingers)<.011) {
 		mat3 turn = mat3(hand_space);
 		vec3 n = normalize(turn*room_normal);
-		vec2 hand = coverage(fingers,n,normalize(turn*reflect(-(INV_VIEW_MATRIX*vec4(VIEW,0.)).xyz,normalize(room_normal))));
+		vec2 hand = hand_cover(fingers,n,normalize(turn*reflect(-(INV_VIEW_MATRIX*vec4(VIEW,0.)).xyz,normalize(room_normal))));
 		cavity *= mix(1.,hand.x*(1.-.62*hand.y),clasp*(1.-smoothstep(.0085,.011,dot(fingers,fingers))));
 	}
 	cavity *= tap_shade(room_position);

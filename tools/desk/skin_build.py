@@ -477,7 +477,9 @@ def joints(name):
 				b = b if np.cross(b, tips[4]-a)@away < 0. else -b
 			pivots.append(a*size)
 			hinges.append(b)
-	return np.array(pivots), np.array(hinges), tips*size
+	# The middle of the rounding at the end, as deep as test_hand_shade.py takes the rods.
+	ends = np.array([carry(d.out(d.length-(9.7 if i == 4 else 7.8), 0., 0.), i, 3) for i, d in enumerate(DIGITS)])
+	return np.array(pivots), np.array(hinges), ends*size
 
 
 def write_joints():

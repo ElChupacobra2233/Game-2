@@ -3,6 +3,7 @@ extends "press.gd"
 ## caps. The visible arm follows the same wheel angle as the receiver.
 const WHEEL := 4
 const TUNING := preload("res://desk/tuning.glb")
+const SHADE := preload("res://desk/hand_shade.gdshader")
 const AXLE := Vector3(0.017922014,-0.015553484,-0.027812192)
 const RANGE := .182
 # At the collar the hand stands on edge, the thumb over it and two fingers under it. The arm
@@ -47,6 +48,8 @@ var _unload:=.0
 var _low:=.0	# How far the arm has gone over to the collar,
 var _from:=.0	# and where it was when this reach began.
 var _hop:=1.	# From one control to the next it goes over the microphone.
+var _shade:=MeshInstance3D.new()	# Of the hand, on the dial
+var _brass:Array[ShaderMaterial]=[]	# and on the cast wheel.
 
 
 func _ready() -> void:
@@ -57,12 +60,37 @@ func _ready() -> void:
 	_pinch = bent.get_node("Grip").mesh
 	bent.free()
 	_sleeve.extra_cull_margin = .48
+	var dial := QuadMesh.new()
+	dial.size = Vector2(.0875,.0875)
+	_shade.mesh = dial
+	_shade.material_override = ShaderMaterial.new()
+	_shade.material_override.shader = SHADE
+	_shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shade.top_level = true
+	add_child(_shade)
+	# Only a radio has a wheel. The rehearsal builds this hand without one.
+	var wheel := get_parent().get("_mark") as MeshInstance3D
+	for i in wheel.mesh.get_surface_count() if wheel!=null else 0:
+		var finish := wheel.get_surface_override_material(i) as ShaderMaterial
+		if finish!=null and finish.get_shader_parameter("iron"): _brass.append(finish)
+	for finish in _brass+[_shade.material_override]:
+		finish.set_shader_parameter("digits",Flesh.digits("pinch"))
 
 
 func hide_finger() -> void:
 	visible = false
 	target = -1
 	age = .0
+	_cover(.0,global_transform)
+
+## The hand keeps the light of the room from the dial and the brass under it.
+func _cover(amount: float, dial: Transform3D) -> void:
+	_shade.visible = amount>0.
+	_shade.global_transform = dial
+	_shade.material_override.set_shader_parameter("amount",amount)
+	for finish in _brass+[_shade.material_override]:
+		finish.set_shader_parameter("hand_space",_hand.global_transform.affine_inverse())
+	for finish in _brass: finish.set_shader_parameter("clasp",amount)
 
 func _shape(collar:bool)->void:
 	var mesh:=_pinch if collar else _straight
@@ -146,6 +174,7 @@ func advance(delta: float, axes: Basis, center: Vector3, keys: Array[MeshInstanc
 	var axis := _rest.z.lerp(tangent,.62).normalized()
 	_sleeve.basis = Basis(Quaternion(_rest.z,axis))*_rest
 	_wrist(_rest.z)
+	_cover(smoothstep(.0,.6,force) if pinching else .0,Transform3D(axes,center-axes.z*.0133))
 	var forearm := _sleeve.global_basis.inverse()*(elbow-joint)-Vector3.BACK*.062
 	var dir := forearm.normalized()
 	var curve := _sleeve.global_basis.inverse()*Vector3(.012,.022,.018)
