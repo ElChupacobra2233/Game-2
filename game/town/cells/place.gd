@@ -36,6 +36,7 @@ const LAMP := Vector3(-1.4,1.52,-9.6)
 const YARD := -.16
 ## The way out of cell two, by its corners: corridor, gate, counter, door, lot.
 const WALK: Array[Vector2] = [Vector2(.1,-11.55),Vector2(-1.35,-11.5),Vector2(-1.4,-4.5),Vector2(1.0,-4.25),Vector2(1.4,-2.4),Vector2(1.45,2.)]
+const BOUNCE := 5.
 const GAP := 1.75		# He stays that far behind.
 const KEYS := ["front","cars","evidence","cells","blank","boiler"]
 const WORDS := {
@@ -73,6 +74,7 @@ var _wettable: Array[ShaderMaterial] = []
 var _mirror: Node
 var _wet := INF
 var _ripple := 0.
+var _glare := -1.
 var _held := 0.			# Seconds for which the tag is still before the eyes.
 
 func build() -> void:
@@ -623,6 +625,12 @@ func _burn_lamps(dt: float) -> void:
 	_burns = 0. if over() else 1.
 	_parts.bulb.light_energy = 1.5*_burns*(1. if s.clacks<4 else dip)
 	_parts.blue.light_energy = (0. if over() else 1.4)*dip
+	var lit: float = _parts.bulb.light_energy/1.5+_parts.blue.light_energy*10.
+	if absf(lit-_glare)>.004:
+		_glare = lit
+		for stock in _wettable:
+			stock.set_shader_parameter("bulb",Vector3(1.,.56,.20)*BOUNCE*_parts.bulb.light_energy/1.5)
+			stock.set_shader_parameter("blue",Vector3(.10,.20,1.)*BOUNCE*_parts.blue.light_energy/1.4)
 
 # Dell. -----------------------------------------------------------------------
 

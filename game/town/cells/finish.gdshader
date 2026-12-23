@@ -9,6 +9,8 @@ uniform float metal = 0.;
 uniform int kind = 0;		// 0 paint on steel, 1 block wall, 2 floor, 3 slab, 4 bare metal, 5 wool, 6 ticking.
 uniform float wear = .5;
 uniform vec3 ambient = vec3(.0040,.0046,.0058);
+uniform vec3 bulb = vec3(0.);	// Colour of the two lamps, as bright as they burn now.
+uniform vec3 blue = vec3(0.);
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float cells_river = -9.;
 varying vec3 at;
@@ -113,5 +115,6 @@ void fragment() {
 	ROUGHNESS = clamp(r,.08,1.);
 	METALLIC = m;
 	SPECULAR = kind==5 ? .15 : .5;
-	EMISSION = base*ambient*COLOR.rgb;
+	// Light that has been round the room, traced by bounce.py.
+	EMISSION = base*(ambient*COLOR.rgb+UV2.x*bulb+UV2.y*blue);
 }
