@@ -43,7 +43,7 @@ words, looked at one by one.
 
 ## Not done, not seen
 
-- Since the last changes of the opening nobody has run `ENDING=out`, `SAVES=1` or the monkey.
+- `ENDING=out`, `SAVES=1` and `monkey.gd` have not been run from here since the last changes of the opening.
 - `hub.sitter()` is called and has never been seen here, the hub is not in this tree.
 - Gray stand-ins: yard, ride, poles, school, house, motel, cells, kit, exchange, and the plain things in
   `hub_plain.gd` until `town/hub/hub.gd` brings its own.
