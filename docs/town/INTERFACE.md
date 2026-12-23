@@ -187,7 +187,9 @@ place_power={
 - (S) Cells: `mouth("radio", position of the intercom)` while she is in the cell corridor, so that what he says there comes out of the wall, and `mouth("radio", Vector3.INF)` on the steps.
 - (S) The morning (`state.finale` `kit`): three knocks when she has left the cord or stood still for ten seconds, again every twenty, `effect("bolt")` when she uses the door, three seconds later "Morning." For the hub: once the bolt is drawn the south door stands open on gray fog, and nobody stands in it.
 - (S) `state.pad`: whoever is home is crossed out (`done`). After the sixth name "Clear the six." stands there without a time and without the sound of a pencil.
-- (S) After her first call on the radio the step `["wait",3]` stays right behind the one that waits for `help`: `sound.gd` finds the open line by that and lets the pipe knock on it.
+- (S) After her first call on the radio the step `["wait",3]` stays right behind the one that waits for `help|there:yard`: `sound.gd` finds the open line by that and lets the pipe knock on it.
+- (S) Yard: the booth rings by itself. The shared sound does it as long as `state.box` is `ringing`, in the station and in the yard. The place says where in `build()`, `mouth("booth", position)`, and has no bell of its own.
+- (S) From the moment she has the flashlight until she is out in the yard the mains are off: `state.mains` false, also after a load. No list of the night begins in the dark.
 
 ## Host, third round (core, 20:50 UTC)
 - (C) 20:50: keys. E uses, and never hangs up on anybody. Esc, the right mouse button or B hangs up. While answers are on offer E does nothing but take the lit one. T asks him everywhere, also over the two maps, the green book and the keypad. V turns a paper into plain text (T in the old nights). Reason: three fresh players hung up on him by mistake.
