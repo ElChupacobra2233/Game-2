@@ -33,6 +33,14 @@ float skin(vec3 q) {
 		mix(mix(speck(c+vec3(0,0,1)),speck(c+vec3(1,0,1)),k.x),mix(speck(c+vec3(0,1,1)),speck(c+vec3(1,1,1)),k.x),k.y),k.z);
 }
 
+// Paint that has been knocked off: x how bare, y the shadow of the coat round that. Weak is
+// 1 on an edge, where it goes first.
+vec2 chipped(vec3 q, float weak) {
+	float n = .55*skin(q*165.+7.)+.29*skin(q*430.)+.16*skin(q*1150.);
+	float line = .755-.33*weak;
+	return vec2(smoothstep(line,line+.028,n),smoothstep(line-.045,line,n));
+}
+
 void fragment() {
 	vec3 p = hall_position;
 	vec3 g = normalize(hall_normal);
@@ -65,26 +73,27 @@ void fragment() {
 		rough += .20*lies;
 	} else if (kind==1.) {
 		// Brushed on by hand, knocked off at the edges down to fir and grey primer.
-		float chip = smoothstep(.60,.72,edge*.62+.55*(skin(part*vec3(240.))-.2)*edge+.10*cloud);
+		vec2 chip = chipped(part,edge);
 		albedo *= .90+.20*cloud;
-		albedo = mix(albedo,vec3(.125,.082,.047)*(.7+.6*fine),chip);
+		albedo = mix(albedo*(1.-.4*chip.y),vec3(.105,.068,.038)*(.7+.6*fine),chip.x);
 		albedo *= mix(vec3(1.),vec3(.62,.55,.44),.45*smoothstep(.80,.35,open));
-		rough = mix(.44+.10*cloud,.8,chip);
+		rough = mix(.44+.10*cloud,.8,chip.x);
 	} else if (kind==2.) {
 		// Spring steel: bright where the flashlight goes in and out, brown spots elsewhere.
-		float rust = smoothstep(.60,.80,skin(part*420.)*.62+.42*cloud);
+		float rust = smoothstep(.66,.86,skin(part*900.)*.45+.30*skin(part*260.)+.40*cloud);
 		metal = 1.-rust;
-		albedo = mix(albedo*(.85+.3*cloud),vec3(.085,.040,.018),rust);
-		rough = mix(.34+.12*cloud,.85,rust);
+		albedo = mix(albedo*(.75+.35*cloud+.25*skin(part*vec3(400.,4000.,400.))),vec3(.050,.028,.016),rust);
+		rough = mix(.30+.14*cloud+.10*edge,.85,rust);
 	} else if (kind==4.) {
 		vec4 print = texture(prints,UV);
 		albedo = hall_linear(print.rgb)*(.90+.20*cloud);
 		rough = print.a;
 		if (UV.x<.345) {	// The front of the board, chipped like its edges.
-			float chip = smoothstep(.655,.70,skin(part*vec3(150.,95.,150.)+11.)*.75+.25*cloud);
-			albedo = mix(albedo,vec3(.125,.082,.047),.75*chip);
+			vec2 brim = vec2(.046,.131)-abs(part.zy);
+			vec2 chip = chipped(part,.42*smoothstep(.011,.001,min(brim.x,brim.y)));
+			albedo = mix(albedo*(1.-.4*chip.y),vec3(.105,.068,.038)*(.7+.6*fine),chip.x);
 			albedo *= mix(vec3(1.),vec3(.62,.55,.44),.45*smoothstep(.80,.35,open));
-			rough = mix(rough-.06,.8,chip);
+			rough = mix(rough-.06,.8,chip.x);
 		}
 	} else {
 		albedo = vec3(.020,.075,.030);

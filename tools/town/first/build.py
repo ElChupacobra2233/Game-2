@@ -462,17 +462,18 @@ def screw(x, y, z, turn, r=.0036):
 
 def fittings_of_torch():
 	parts = []
-	board = plate(rounded(.092, .262, .003, 3), .015, r=.0016, inner=.006)
+	board = plate(rounded(.092, .262, .0034, 4), .015, r=.0016, inner=.0010)
 	board = out(board).move(WALL, 0, 0)
 	parts.append(of(board, PAINT, "8e9079"))
 	x = WALL+.015
 	parts.append(wall_card("board", x+.00012, 0, 0, .086, .256))
 	for k, (y, z) in enumerate(((.117, .034), (.117, -.034), (-.117, .034), (-.117, -.034))): parts += screw(x, y, z, 23+61*k)
-	for y in (.066, -.062):
-		half = [(AXIS+.0190, .0236), (AXIS+.0152, .0186), (AXIS+.0117, .0167), (AXIS+.0060, .0196), (AXIS-.0010, .0205), (AXIS-.0110, .0180), (AXIS-.0220, .0116), (x+.0016, .0085), (x+.0007, .0060)]
+	for y in (.066, -.060):
+		half = [(AXIS+.0168, .0262), (AXIS+.0179, .0247), (AXIS+.0176, .0226), (AXIS+.0156, .0196), (AXIS+.0128, .0168), (AXIS+.0104, .0172), (AXIS+.0060, .0196), (AXIS-.0010, .0205), (AXIS-.0110, .0180), (AXIS-.0220, .0116), (x+.0016, .0085), (x+.0007, .0060)]
 		path = curve([(a, 0., b) for a, b in half]+[(a, 0., -b) for a, b in half[::-1]], 5)
-		clip = tube(path, .00042, .0095, up=(0, 1, 0), power=.35, n=12, e=.7)
-		parts.append(of(clip.move(0, y, 0), STEEL, "8f8c84"))
+		far = np.minimum(np.arange(len(path)), np.arange(len(path))[::-1])
+		clip = tube(path, .00045, .0062*(1-.62*np.clip(1-far/5., 0, 1)**2), up=(0, 1, 0), power=.35, n=16, e=.8, caps=True)
+		parts.append(of(clip.move(0, y, 0), STEEL, "77746d"))
 	kind = np.concatenate([q.kind for q in parts])
 	m = join(parts)
 	m.kind = kind
@@ -481,7 +482,7 @@ def fittings_of_torch():
 
 def radio():
 	parts = []
-	black, grey = "2b2a28", "34332f"
+	black, grey = "201f1e", "282725"
 	# The charger: a plate on the wall, and a pocket that the radio stands in.
 	back = plate(rounded(.078, .118, .006, 5), .007, r=.0014, inner=.003)
 	parts.append(of(out(back).move(WALL, -.046, 0), PLASTIC, grey))
@@ -512,17 +513,17 @@ def radio():
 		parts.append(of(tube(curve([(WALL, y, -.0175), (WALL+.0062, y, -.0160), (WALL+.0066, y, -.0128), (WALL+.0060, y, -.0098), (WALL, y, -.0083)], 4), .0006, n=6, e=.3), STEEL, "77746c"))
 	# The radio leans back a little in its pocket.
 	r_ = []
-	body = plate(rounded(.0590, .1240, .0065, 6), .0345, r=.0026, inner=.004)
+	body = plate(rounded(.0590, .1240, .0065, 6), .0345, r=.0026, inner=.0012)
 	r_.append(of(body, PLASTIC, black))
 	f = .0345
 	# Two thirds of the front are the loudspeaker: slats over a dark hollow, in a raised rim.
-	r_.append(of(plate(rounded(.0450, .0370, .0030, 4, cy=.0265), f+.00025, r=.0001, base=f-.001), PLASTIC, "0b0b0a"))
+	r_.append(of(plate(rounded(.0450, .0370, .0030, 4, cy=.0265), f+.00025, r=.0001, inner=.0008, base=f-.001), PLASTIC, "0b0b0a"))
 	rim = np.array(rounded(.0458, .0378, .0034, 6, cy=.0265))
 	r_.append(of(tube(np.column_stack([rim, np.full(len(rim), f+.0003)]), .0008, .0009, up=(0, 0, 1), closed=True, n=8, e=.35), PLASTIC, black))
-	for k in range(9): r_.append(of(box(.0444, .0024, .0016, r=.0005, seg=2).move(0, .0265+.0150-k*.00375, f+.0007), PLASTIC, black))
+	for k in range(9): r_.append(of(box(.0444, .0023, .0016, r=.0005, seg=2).kept(.72).move(0, .0265+.0150-k*.00375, f+.0007), PLASTIC, black))
 	# A waist round the body where the two shells meet, and the bar that one talks with.
 	for side in (1,): r_.append(of(box(.0032, .040, .0150, r=.0014, seg=2).move(-side*.0302, .018, .019), RUBBER, "1a1a19"))
-	r_.append(of(box(.0022, .0085, .0085, r=.0010, seg=2).move(-.0300, .048, .019), RUBBER, "6e2016"))
+	r_.append(of(box(.0022, .0085, .0085, r=.0010, seg=2).move(-.0300, .048, .019), RUBBER, "3a3733"))
 	tape = wall_card("tape", 0, 0, 0, .0465, .0135)
 	tape = Mesh(np.column_stack([-tape.p[:, 2], tape.p[:, 1], tape.p[:, 0]]), np.column_stack([-tape.n[:, 2], tape.n[:, 1], tape.n[:, 0]]), tape.t, tape.e, tape.uv, tape.tone)
 	tape = tape.turn("z", -1.7).move(.0004, -.0056, f+.00025)
@@ -593,15 +594,15 @@ def atlas():
 	d.text((x+w-60, y+h*.36), "NI-CD", font=face("Barlow-Medium.ttf", 60), fill=(140, 135, 121), anchor="rm")
 	# The tape, 46.5 by 13.5 mm: cloth tape gone yellow, lettered with a marker.
 	x, y, w, h = cell("tape", 360, 190, 632, 184)
-	d.rectangle((x, y, x+w, y+h), fill=(198, 186, 152)); dr.rectangle((x, y, x+w, y+h), fill=200)
+	d.rectangle((x, y, x+w, y+h), fill=(170, 157, 124)); dr.rectangle((x, y, x+w, y+h), fill=215)
 	f = ImageFont.truetype(str(PENCIL), 236)
 	pen = Image.new("L", (w, h), 0)
 	pd = ImageDraw.Draw(pen)
 	wide = pd.textlength("DISPATCH 2", font=f)
 	if wide > w*.90: f = ImageFont.truetype(str(PENCIL), int(236*w*.90/wide))
-	pd.text((w/2, h*.54), "DISPATCH 2", font=f, fill=255, anchor="mm", stroke_width=5)
+	pd.text((w/2, h*.54), "DISPATCH 2", font=f, fill=255, anchor="mm", stroke_width=9)
 	pen = pen.filter(ImageFilter.GaussianBlur(1.6))
-	im.paste(Image.new("RGB", (w, h), (31, 29, 33)), (x, y), pen.point(lambda v: int(v*.93)))
+	im.paste(Image.new("RGB", (w, h), (20, 19, 22)), (x, y), pen.point(lambda v: int(v*.93)))
 	im, rough = im.resize((W, H), Image.LANCZOS), rough.resize((W, H), Image.LANCZOS)
 	a = np.asarray(im, np.float32).copy()
 	g = np.asarray(rough, np.float32).copy()
