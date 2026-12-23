@@ -215,10 +215,10 @@ func _lot() -> void:
 	surface(_hit(self,Vector3(1.45,-.08,.95),Vector3(1.9,.16,1.3)),"tile")
 	_stay(["front","bluelamp","side","slab"])
 	_far = _stay(["fence","lot","weeds"])
-	# The street, the wood on its far side and behind the building.
+	# The street, the wood on its far side and behind the building. No tree north of -9 and south of -17: there the corridor runs.
 	air.brush([Vector3(20.,YARD,20.4),Vector3(-18.,YARD,20.4)],2.6,.55,.35)
 	air.timber([Vector3(22.,YARD,21.),Vector3(-20.,YARD,21.)],14.,.11,.35)
-	air.timber([Vector3(-20.,YARD,-9.),Vector3(22.,YARD,-9.)],14.,.10,.35)
+	air.timber([Vector3(-20.,YARD,-17.),Vector3(22.,YARD,-17.)],14.,.10,.35)
 	air.timber([Vector3(11.,YARD,-9.),Vector3(11.,YARD,11.)],10.,.10,.35)
 	air.timber([Vector3(-8.5,YARD,11.),Vector3(-8.5,YARD,-9.)],10.,.10,.35)
 	var truck := People.truck(self,Vector3(1.6,YARD,12.4),PI,{"lamps":1,"level":.3})
