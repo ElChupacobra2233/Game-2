@@ -147,6 +147,15 @@ func skip() -> void:
 	heard.emit(id)
 	if queue.is_empty(): finished.emit()
 
+## These lines are not said any more. The others stay.
+func drop(ids: Array) -> void:
+	queue = queue.filter(func(row: Dictionary) -> bool: return row.id not in ids)
+	if current.is_empty() or current.id not in ids: return
+	current = {}
+	sound.stop_voice()
+	hud.caption("","",21)
+	gap = .16
+
 func clear() -> void:
 	current = {}
 	remaining = 0
