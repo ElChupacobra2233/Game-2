@@ -1,6 +1,7 @@
 extends SceneTree
 ## An eye to the wired glass of the south door, in the running game: it rests on
-## the pane, looks through it, and one lightning shows more than the yard.
+## the pane, looks through it, and one lightning shows more than the yard. Then
+## the relief register, where a second shadow falls on the page.
 ## With a display, --capture=DIR photographs the moments at 1600 x 900.
 const STEP := 1./60.
 var game
@@ -34,6 +35,38 @@ func shot(name:String) -> void:
 func look() -> void:
 	game.use("peephole")
 	game.hud.alert_timer = 0.
+
+## The shadow on the pages, from what the lamp over them is told.
+func shadow() -> float:
+	var found:Variant = game.documents.light.material.get_shader_parameter("beside")
+	return found.z if found is Vector3 else 0.
+
+## Somebody else reads the relief register too, once.
+func over_the_shoulder() -> void:
+	# The third call has been taken, and one sheet no longer reads as it did.
+	game.shift.tick(maxf(0.,1891.-game.shift.time))
+	for id in ["red","hangup"]: game.shift.act(id)
+	game.dialogue.clear()
+	game.shift.state.changed = maxi(1,game.shift.state.changed)
+	check(game.shift.ringing=="" and game.shift.horror<4,"Nothing rings")
+	said.clear()
+	game.director.memory.hold = 0.
+	game.use("archive")
+	check(game.modal=="archive","The register lies open")
+	await step(13.)
+	check(game.documents.company==0. and shadow()==0.,"She reads alone at first")
+	await step(9.)
+	check(game.documents.company==1. and is_equal_approx(shadow(),1.),"Then a second shadow lies on the page: %.2f" % shadow())
+	shot("register")
+	game._close()
+	await step(.2)
+	check(game.documents.company==0.,"It goes with the page")
+	game.director.memory.hold = 0.
+	game.use("archive")
+	await step(22.)
+	check(game.modal=="archive" and game.documents.company==0. and shadow()==0.,"The next time she reads alone")
+	check(said.is_empty(),"Nothing is said about that either")
+	game._close()
 
 func run() -> void:
 	for argument in OS.get_cmdline_user_args():
@@ -117,6 +150,7 @@ func run() -> void:
 		again += int(value("beside")!=0.)
 	check(again==0,"The next lightning shows the yard and nobody")
 	game._close()
+	await over_the_shoulder()
 	print("At the glass • ",total," checks, ",failures," failures")
 	game.quitting = true
 	await game.sound.drain()
