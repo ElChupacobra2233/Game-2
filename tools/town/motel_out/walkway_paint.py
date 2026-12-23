@@ -145,7 +145,7 @@ def grate(s):
     p = Paint(.60,.066,850,71004,"5e5146",.75)
     p.colour = mix(tint("4c3324"),tint("767470"),smooth(.40,.66,p.cloud(.06,.0014,1.))[...,None])*(.75+.5*p.cloud(.01,.0014))[...,None]
     rust(p,smooth(.52,.62,p.cloud(.045,.0012,1.)),.6)
-    tooth = np.abs(((p.X/.012)%1.)-.5)*2.
+    tooth = np.abs(((p.X/.0075)%1.)-.5)*2.
     p.height += smooth(.044,.047,p.Y)*smooth(.35,.6,tooth)*.0016
     p.lay(smooth(.044,.047,p.Y)*smooth(.55,.9,tooth)*.75,"b1a595",.38)
     p.lay(smooth(.043,.049,p.Y)*smooth(.5,.1,tooth)*.8,"1c1511",.9)

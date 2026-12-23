@@ -87,8 +87,8 @@ func _land() -> void:
 	var path := HERE+"_ground"
 	var sheets := {"tiles":air.AIR+"ground_tiles.webp","reliefs":air.AIR+"ground_relief.webp","stuff":path+"_stuff.png","lie":path+"_lie.png",
 		"light_":path+"_light.png","weather":air.STORM+"weather.png","ring":air.STORM+"flood_ring.png"}
-	var stone: ShaderMaterial = air.finish("ground",sheets.merged({"tint":Vector3.ONE*1.6}))
-	stone.next_pass = air.finish("mirror",sheets.merged({"tint":Vector3.ONE*1.6}),-9)
+	var stone: ShaderMaterial = air.finish("ground",sheets.merged({"tint":Vector3.ONE*1.8}))
+	stone.next_pass = air.finish("mirror",sheets.merged({"tint":Vector3.ONE*1.8}),-9)
 	for it in _meshes(path+".glb"): _put(it.mesh,"Ground",stone)
 
 ## Where the middle of the river runs. walkway_make.py has the same line.
@@ -100,17 +100,17 @@ func _water() -> void:
 	var xs := PackedFloat32Array()
 	for x: float in [-170.,-150.,-132.,-116.,-101.,-88.,-76.,-65.,-55.,-46.,-38.,-31.,-25.,-20.,-15.,-11.,-8.,-5.5,-3.6,-2.5]: xs.append(x)
 	var x := -1.9
-	while x<9.: xs.append(x); x += .32
+	while x<9.: xs.append(x); x += .44
 	for far: float in [9.6,10.6,11.8,13.4,15.4,18.,21.,25.,31.,38.,46.,55.,65.,76.,88.,101.,116.,132.,150.,170.]: xs.append(far)
 	var sheet = air._Sheet.new()
-	var rows := 86
+	var rows := 66
 	for j in rows:
 		var across := lerpf(-21.,21.,j/(rows-1.))
 		for at in xs:
 			var way := Vector3(1.,0.,(_course(at+.5)-_course(at-.5))).normalized()
 			var u := across/20.
 			var runs := clampf(1.-.75*u*u*u*u,.12,1.)
-			var broken := .10+.34*pow(absf(u),6.)
+			var broken := .06+.34*pow(absf(u),6.)
 			# Scum draws out in long lines, some of them nearly unbroken.
 			broken += .30*smoothstep(.62,.95,sin(across*1.13+.02*at+1.2*sin(at*.045))*.5+.5)*(.5+.5*sin(at*.21+across))
 			for z: float in PIERS:
@@ -120,12 +120,12 @@ func _water() -> void:
 				if past<0.: broken += .75*exp(-side*side/.30)*(1.+past)
 				else:
 					var arm := side-.42-.20*past
-					broken += .95*exp(-arm*arm/(.020+.012*past))*exp(-past/6.5)
-					broken += .55*exp(-pow(side/(.55+.10*past),4.))*exp(-maxf(0.,past-2.6)/3.6)
+					broken += .80*exp(-arm*arm/(.020+.012*past))*exp(-past/2.8)
+					broken += .42*exp(-pow(side/(.55+.10*past),4.))*exp(-maxf(0.,past-2.6)/1.6)
 					runs *= 1.-.55*exp(-pow(side/.6,4.))*exp(-past/5.)
 			sheet.point(Vector3(at,RIVER,_course(at)+across),Vector2.ZERO,way,Color(runs,clampf(broken,0.,1.),0.,1.))
 	sheet.grid(xs.size(),rows)
-	var it := _put(sheet.commit(),"River",air.finish("water",{"weather":air.STORM+"weather.png","ring":air.STORM+"flood_ring.png","speed":SPEED,"murk":7.,"rough_":1.7,"silt":Vector3(.019,.0145,.0095)},-9))
+	var it := _put(sheet.commit(),"River",air.finish("water",{"weather":air.STORM+"weather.png","ring":air.STORM+"flood_ring.png","speed":SPEED,"murk":7.,"rough_":.75,"silt":Vector3(.019,.0145,.0095)},-9))
 	it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func _trees() -> void:

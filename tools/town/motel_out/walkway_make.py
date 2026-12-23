@@ -114,7 +114,7 @@ def ground_sheets(n=1024):
     paved_n = smooth(20.5,18.6,ax+1.4*(b-.5))*smooth(24.,21.,d)
     edge = smooth(.15,1.3,d+1.1*(b-.5))
     paved = np.where(south,paved_s,paved_n)*edge
-    crumb = np.where(south,smooth(.50,.60,.6*a+.4*b),smooth(.66,.74,.6*a+.4*b))
+    crumb = np.where(south,smooth(.46,.66,.6*a+.4*b),smooth(.56,.80,.6*a+.4*b)*.8)
     crack = np.where(south,smooth(.36,.55,cloud(X,Z,5.,6,3)),smooth(.48,.62,cloud(X,Z,5.,7,3)))
     # The way in from the road: out of the south, over the yard, into the bay.
     way = np.exp(-((X+3.+.018*np.maximum(0.,Z-33.)**2)/3.)**4)*smooth(29.,33.,Z)*south
@@ -134,16 +134,16 @@ def ground_sheets(n=1024):
     crack = np.clip(paved*crack*(1.-gravel)*keep,0.,1.)
     # Water in whatever is low.
     low = .55*cloud(X,Z,6.5,9,2)+.30*cloud(X,Z,2.6,10,2)+.15*c
-    high = np.interp(low,[.30,.46,.56,.64,.74],[.33,.445,.50,.545,.60])
+    high = np.interp(low,[.30,.46,.56,.64,.74],[.36,.450,.492,.520,.545])
     high = np.where(south,high+.05*tracks+.012,high)
     # Whoever arrives stands on the crown of the yard.
-    high -= .055*south*np.exp(-((X-.2)/2.4)**4-((Z-25.)/3.2)**4)
+    high = mix(high,np.minimum(high,.455),south*np.exp(-((X-.4)/2.6)**4-((Z-24.6)/3.4)**4))
     high = high*paved+(1.-paved)*(.25+.30*tracks*way+.22*way*smooth(.5,.62,low))
     high = np.where(slab>0.,.44,high)
     high = np.where(d<.5,np.minimum(high,.42),high)
     high = np.where(d<0.,.2,high)
     # Round every puddle the stones are soaked before the water covers them.
-    rim = np.exp(-((high-.462)/.030)**2)*paved*keep
+    rim = np.exp(-((high-.468)/.034)**2)*paved*keep
     lie = np.dstack([high,np.clip(tracks*.95+paved*.25*smooth(.4,.7,c)+np.where(south,0.,paved*smooth(6.,2.,np.abs(d-7.))*.5)+.95*rim,0.,1.),leaves*keep,slab])
     gravel,mud,grass = gravel*keep,np.clip(mud+tracks*(1.-paved)*.6+.30*smooth(.47,.54,high)*paved,0.,1.)*keep,grass*keep*(1.-tracks)
     for label,sheet in (("stuff",np.dstack([crack,gravel*(1.-leaves),mud,grass])),("lie",lie)):
@@ -204,7 +204,7 @@ def tiles(m,o,ux,uy,long,tall,name,start=(0.,0.)):
     n = np.cross(ux,uy)
     for a,b,u0,u1 in cuts(long,start[0],w):
         for c,d,v0,v1 in cuts(tall,start[1],h):
-            g,f = np.meshgrid(np.linspace(0.,1.,3),np.linspace(0.,1.,3))
+            g,f = np.meshgrid([0.,1.],[0.,1.])
             p = o+(a+(b-a)*g)[...,None]*ux+(c+(d-c)*f)[...,None]*uy
             m._quads(p,np.broadcast_to(n,p.shape),np.broadcast_to(ux,p.shape),m.sheet.at(name,u0+(u1-u0)*g,v0+(v1-v0)*f))
 
@@ -279,11 +279,10 @@ def main_pipe(m,rng):
     run(m,[(0.,PIPE_Y,z) for z in np.arange(20.,-20.1,-2.)],PIPE_R,"pipe",22)
     for z in (16.6,11.9,7.3,.0,-5.9,-12.0,-16.9):
         old = m.within((0.,PIPE_Y,z),[[1.,0.,0.],[0.,0.,1.],[0.,-1.,0.]])
-        for s in (-.024,.024):
-            m.lathe([(.298,s-.022),(.405,s-.022),(.412,s-.016),(.412,s+.016),(.405,s+.022),(.298,s+.022)],"scale",24,v=(0.,.4,.45,.55,.6,1.))
+        m.lathe([(.298,-.046),(.408,-.046),(.412,-.003),(.398,0.),(.412,.003),(.408,.046),(.298,.046)],"scale",18,v=(0.,.4,.48,.5,.52,.6,1.))
         m.frame = old
-        for k in range(10):
-            a = 2.*np.pi*(k+.5)/10.
+        for k in range(9 if z in (.0,-5.9) else 0):
+            a = 2.*np.pi*(k+.5)/9.
             c = np.array([np.cos(a)*.357,PIPE_Y+np.sin(a)*.357,z])
             for s in (-1.,1.): m.bolt(c+[0.,0.,s*.046],(0.,0.,s),.017,.016,"scale")
 
@@ -295,7 +294,7 @@ def bearers(m,rng):
         old = m.within((0.,0.,z),ax)
         top = GRATE-.030
         m.slab((0.,top-.006,0.),(1.30,.055,.008),"angle",axes=[[1.,0.,0.],[0.,0.,-1.],[0.,1.,0.]],bevel=.002)
-        m.slab((0.,top-.045,.024),(1.30,.082,.007),("angle",(0.,1.),(.1,.4)),bevel=.002)
+        box(m,(0.,top-.045,.024),(1.30,.082,.007),"angle",(0.,1.),(.1,.4),np.eye(3))
         # The saddle: a strap over the crown, its feet bolted under the channel.
         a = np.linspace(-1.05,1.05,11)
         line = np.stack([np.sin(a)*(PIPE_R+.008),PIPE_Y+np.cos(a)*(PIPE_R+.008),np.zeros(11)],1)
@@ -309,8 +308,7 @@ def bearers(m,rng):
             foot = np.array([s*.215,PIPE_Y+.232,0.])
             head = np.array([s*.250,top-.012,0.])
             box(m,(foot+head)*.5,(np.linalg.norm(head-foot)+.02,.080,.008),"angle",(.2,.6),(.2,.45),[unit(head-foot),[0.,0.,1.],np.cross(unit(head-foot),[0.,0.,1.])])
-            m.pipe([(s*.33,top-.02,-.012),(s*.335,PIPE_Y+.02,-.012),(s*.22,PIPE_Y-.24,-.012),(0.,PIPE_Y-.315,-.012)],.008,"scale",5,caps=False)
-            m.bolt((s*.33,top+.0,-.012),UP,.013,.012,"scale")
+            m.pipe([(s*.33,top-.02,-.012),(s*.335,PIPE_Y+.02,-.012),(s*.22,PIPE_Y-.24,-.012),(0.,PIPE_Y-.315,-.012)],.008,"scale",4,caps=False)
         m.frame = old
 
 def grating(m,far,a,b,rng,x0=-.548,x1=.548):
@@ -321,8 +319,8 @@ def grating(m,far,a,b,rng,x0=-.548,x1=.548):
     mid = (a+b)*.5
     for i in range(bars+1):
         x = x0+(x1-x0)*i/bars
-        for f,g in ((a,mid),(mid,b)): strip(m,[(x,y(x,f),f),(x,y(x,g),g)],.0052,.030,"grate",((.06,.62),(.72,.97)),u0=0. if i%2 else .02)
-    for z in np.arange(a-.05,b+.02,-.105): strip(m,[(x0,GRATE-.002,z),(x1,GRATE-.002,z)],.0055,.009,"grate",((.1,.4),(.72,.97)),(0.,0.,1.))
+        for f,g in ((a,b),): strip(m,[(x,y(x,f),f),(x,y(x,g),g)],.0052,.030,"grate",((.06,.62),(.72,.97)),u0=0. if i%2 else .02)
+    for z in np.arange(a-.05,b+.02,-.13): strip(m,[(x0,GRATE-.002,z),(x1,GRATE-.002,z)],.0055,.009,"grate",((.1,.4),(.72,.97)),(0.,0.,1.))
     for z in (a-.003,b+.003): strip(m,[(x0,GRATE,z),(x1,GRATE,z)],.005,.030,"grate",((.06,.62),(.72,.97)),(0.,0.,1.))
     g,f = np.meshgrid([x0,x1],[a,b])
     p = np.stack([g,np.full_like(g,GRATE-.012),f],-1)
@@ -393,7 +391,7 @@ def deck(m,rng):
         for x in (-.46,.46):
             for z in (z0-.07,p,z1+.07): m.bolt((x,-.0005,z),UP,.012,.007,"scale",.02)
     # Rag of old leaves in the lee of every edge.
-    for _ in range(150):
+    for _ in range(115):
         z = rng.uniform(-18.9,18.9)
         if -3.9<z<-2.2: continue
         x = rng.choice([-.27,.27,-.5,.5,.0])+rng.normal()*.025
@@ -419,12 +417,12 @@ def rails(m,rng):
                     f = unit(np.cross(up,w))
                     box(m,(a+b)*.5+w*.023,(np.linalg.norm(b-a)+.004,.046,.005),"angle",(i*.3,i*.3+.32),(.55,.69),[up,w,f])
             m.slab((s*.575-s*.02,-.10,z+.03),(.11,.09,.008),("scale",(.1,.4),(.1,.5)),bevel=.002)
-            for dx in (-.03,.03): m.bolt((s*.575-s*.02+dx,-.10,z+.034),(0.,0.,1.),.010,.008,"scale")
+            for dx in (.0,): m.bolt((s*.575-s*.02+dx,-.10,z+.034),(0.,0.,1.),.010,.008,"scale")
             for y in (.55,1.0):
                 c = at(y)+[-s*.013,0.,0.]
                 tops[s,z,y] = c
-                ring = np.linspace(0.,2.*np.pi,9)
-                m.pipe([c+[np.cos(a)*.015,np.sin(a)*.015,0.] for a in ring],.0042,"scale",4,caps=False)
+                ring = np.linspace(0.,2.*np.pi,7)
+                m.pipe([c+[np.cos(a)*.015,np.sin(a)*.015,0.] for a in ring],.0042,"scale",3,caps=False)
         for y in (.55,1.0):
             pts = [np.array([s*.56,y+.02,19.15])]+[tops[s,z,y] for z in zs]+[np.array([s*.56,y+.02,-19.15])]
             for i,(a,b) in enumerate(zip(pts[:-1],pts[1:])):
@@ -439,7 +437,7 @@ def rails(m,rng):
                     continue
                 t = np.linspace(0.,1.,9)[:,None]
                 line = a+(b-a)*t-UP*(4.*sag*t*(1.-t))
-                run(m,line,r,name,5)
+                run(m,line,r,name,4,.5)
                 # Weed that the last flood left.
                 for _ in range(rng.integers(0,5) if y<.6 else rng.integers(0,2)):
                     k = rng.random()
@@ -540,11 +538,11 @@ def stones(m,rng):
             y = land(x,z)
             if y+size*.35<WATER-.12: continue
             rock(m,np.array([x,y+size*.10,z]),size,rng)
-        for _ in range(105):		# Drowned grass, combed down by the water.
+        for _ in range(80):		# Drowned grass, combed down by the water.
             x,d = rng.uniform(2.,23.)*rng.choice([-1.,1.]),rng.uniform(-1.9,-.1)
             z = s*(NEAR+d)
             y = land(x,z)
-            for _ in range(3): weed(m,(x+rng.normal()*.06,max(y,WATER-.03),z+rng.normal()*.06),rng,rng.uniform(.2,.55),(.55,.75 if d>-1.4 else .15,-s*.35),wide=.011,bend=.25)
+            for _ in range(2): weed(m,(x+rng.normal()*.06,max(y,WATER-.03),z+rng.normal()*.06),rng,rng.uniform(.2,.55),(.55,.75 if d>-1.4 else .15,-s*.35),wide=.011,bend=.25)
 
 # Fire 2. ---------------------------------------------------------------------
 X0,X1,Z0,Z1 = 4.875,13.925,20.675,32.125
@@ -679,8 +677,8 @@ def chain(m,rng):
     way = unit(np.gradient(at,axis=0))
     for i in range(n):
         side = np.array([0.,0.,1.]) if i%2 else unit(np.cross(way[i],[0.,0.,1.]))
-        k = np.linspace(0.,2.*np.pi,9)
-        m.pipe([at[i]+way[i]*np.cos(q)*.0215+side*np.sin(q)*.0095 for q in k],.0036,"scale",5,caps=False)
+        k = np.linspace(0.,2.*np.pi,7)
+        m.pipe([at[i]+way[i]*np.cos(q)*.0215+side*np.sin(q)*.0095 for q in k],.0036,"scale",4,caps=False)
     for p,s in ((a,-1.),(b,1.)): m.pipe([p+[0.,0.,.02],p+[s*.02,.0,.03],p+[s*.03,0.,.0],p+[0.,0.,-.02]],.005,"scale",5)
     c = at[n//2]
     old = m.within(c+[.015,-.165,.012],turn(.05,.06,-.035))
