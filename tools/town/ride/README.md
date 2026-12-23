@@ -22,7 +22,7 @@ The truck and the ring road. Code in `game/town/ride/`, sounds in `game/sound/to
 
 ## Cost
 
-Measured with `cost`: 127,000 triangles with two people aboard, 32 to 89 draws, 241 MB of video memory with everything of the tool. A new piece of road is laid over several frames; before that the longest took 17 ms on this machine. The time after the change was not measured.
+Measured with `cost`: 113,000 to 127,000 triangles, 32 to 89 draws, 241 MB of video memory with everything of the tool. A new piece of road is laid over several frames; before that the longest took 17 ms on this machine. The time after the change was not measured.
 
 ## Limits
 
@@ -31,4 +31,5 @@ Measured with `cost`: 127,000 triangles with two people aboard, 32 to 89 draws, 
 - The mirrors show a painted night, not what is behind.
 - The cab follows `car_truck.glb` in seats, windows, racks and colour. Its roof is about 11 cm higher.
 - The people come from `game/town/people/` and are plain shapes there for now. In the cab `cab/rider.gdshader` lights them, because the lamps of the town know nothing of the dials.
-- The picking ladder is not built.
+- The picking ladder stands one tree nearer on every trip from our lot, up to the sixth. On the first it is hardly to be seen. The tool moves it with `trip N`; six real trips in a row were not driven.
+- The low beam leaves a white spot on the lowest board of a barricade right before the truck.

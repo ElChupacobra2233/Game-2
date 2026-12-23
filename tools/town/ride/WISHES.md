@@ -9,3 +9,4 @@
 2. `game/town/open_air.gd`: `_plate`, `_plant`, `_add`, `_done` and `road._stuff` are used from outside. Please keep their names, or make them public.
 3. `game/town/people/`: please keep the material names and shader values of `cloth.gdshaderinc`; the cab swaps the shader and copies them.
 4. `game/sound/town/common/`: `engine_off`, the engine dying. Until then `gear` plays.
+5. `game/town/people/`, from a second pair of eyes: the seated one under the blanket reads as a smooth lump without folds, edge or hem. Sol's shins are white in the head lamps and end without shoes, so he seems to float.

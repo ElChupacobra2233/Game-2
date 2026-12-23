@@ -90,7 +90,10 @@ func _station() -> void:
 	Things.add(air,self,trim.mesh(),"Trim",{"rough":.6})
 	for z: float in [-8.6,1.9]: _box(Vector3(x+.01,HOME.y,z),Vector3(.03,1.2,1.5),Color(.02,.025,.03),"Dark window",{"rough":.15})
 	var pane := QuadMesh.new(); pane.size = Vector2(2.,1.2)
-	var it := Things.add(air,self,pane,"Window",{"glow":Vector3.ONE*.8,"tint":Vector3(1.,.68,.36)},Vector3(x+.02,HOME.y,HOME.z))
+	var it := MeshInstance3D.new(); it.mesh = pane; it.name = "Window"; it.layers = LAYER
+	var glass := ShaderMaterial.new(); glass.shader = preload("res://town/poles/window.gdshader")
+	it.material_override = glass
+	add_child(it); it.position = Vector3(x+.02,HOME.y,HOME.z)
 	it.rotation.y = PI/2.
 	air.lamp(7,HOME+Vector3(.5,0.,0.),OpenAir.BULB*3.,Vector3(1.,-.12,0.),Vector2(-1.2,-1.),1.)
 	# Woods all round it, or the water would run to the edge of the world.

@@ -30,7 +30,7 @@ const FLOODS := {
 	"highway":["motel_done",90.,692.,""],"lane":["kit_done",62.,204.,"kit"],
 }
 const WAITING := {"sol":["motel_done"],"lyle":["kit_done"]}
-const MEET := {"sol":["levee",160.,1,1.75],"lyle":["lane",136.,-1,-4.2]}
+const MEET := {"sol":["levee",160.,1,1.75],"lyle":["lane",136.,-1,-3.3]}
 const ON_THE_WAY := {
 	"owen":["ride_owen"],"alice":["ride_alice"],"ora":["ride_ora"],"dell":["ride_dell","ride_dell_2"],"lyle":["ride_lyle"],
 }

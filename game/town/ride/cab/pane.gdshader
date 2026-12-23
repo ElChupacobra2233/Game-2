@@ -60,7 +60,9 @@ vec3 beads(vec2 p, float cell, float age, float seed, float full) {
 		o.y *= .82+.3*h.x;
 		float r = (.17+.30*h.x*h.y)*smoothstep(0.,.10,age-born);
 		float l = length(o)/max(.001,r);
-		if (l<1.) best = vec3(o/r,1.);
+		// Its edge is as soft as one point of the picture.
+		float full_ = clamp((1.-l)/max(.02,fwidth(p.x)*1.3/(cell*max(.02,r))),0.,1.);
+		if (full_>best.z) best = vec3(o/r,full_);
 	}
 	return best;
 }
@@ -99,7 +101,7 @@ void fragment() {
 		shift = -lens.xy*(.030+.085*l2)*vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,-1.);
 		rim = smoothstep(.45,1.,l2);
 	}
-	shift += vec2(smear*.0018,smear*.003);
+	shift += vec2(smear*.0005,smear*.0008);
 	vec2 seen = clamp(SCREEN_UV+shift,vec2(.002),vec2(.998));
 	vec3 view = night_linear(texture(screen,seen).rgb);
 	// The deck is drawn after what the drops look at, so it is put in here.
@@ -108,7 +110,7 @@ void fragment() {
 		vec3 ray = normalize(mat3(INV_VIEW_MATRIX)*(far.xyz/far.w));
 		view = air_eyes(night_deck(normalize(vec3(ray.x,max(ray.y,-.6*ray.y),ray.z)))+air_glare(CAMERA_POSITION_WORLD,CAMERA_POSITION_WORLD+ray*170.));
 	}
-	view *= 1.-.55*rim;
+	view *= 1.-.26*rim;
 	vec3 n = normalize(NORMAL);
 	// What a drop gathers from the lit road, and from any lamp that stands there.
 	view += lens.z*(1.-rim)*max(0.,.5-.5*lens.y)*(vec3(.0052,.0040,.0027)+glare*.05);
@@ -118,6 +120,6 @@ void fragment() {
 	float edge = fog*exp(-dot(p-breath,p-breath)*46.)*(.75+.5*noise(p*70.));
 	view = mix(view,view*.35+vec3(.012,.0145,.0165)+glare*.02,clamp(edge,0.,.85));
 	// Where the glass is clear, what stands behind it stays as it is.
-	ALPHA = max(max(lens.z,clamp(abs(smear)*1.4,0.,.5)),clamp(edge*3.,0.,1.));
+	ALPHA = max(max(lens.z,clamp(abs(smear)*.7,0.,.25)),clamp(edge*3.,0.,1.));
 	ALBEDO = night_film_grain(view,FRAGCOORD.xy);
 }

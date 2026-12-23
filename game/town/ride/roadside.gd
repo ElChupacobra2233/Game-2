@@ -17,7 +17,7 @@ const GREEN := Color(.05,.25,.12)
 const PAINT := Color(.85,.86,.82)
 ## What a road is like. West Bench climbs, the lane is dirt, the levee has water on both sides.
 const KIND := {
-	"first":{"right":"bank"},"school":{"left":"bank","lines":1},"highway":{},"cider":{"left":"drop","right":"drop","bare":.6},
+	"first":{"right":"flat"},"school":{"left":"bank","lines":1},"highway":{},"cider":{"left":"drop","right":"drop","bare":.6},
 	"fire":{"lines":1,"right":"drop"},"levee":{"left":"drop","bare":.15},"lane":{"lines":0,"edges":false,"mud":.8,"traffic":.3,"faded":1.},
 	"poles":{"right":"flat"},"home":{"lines":1,"left":"flat"},"bench":{"left":"bank","lines":1,"faded":.8},"lot":{"lines":0,"edges":false,"left":"flat","right":"flat","bare":.5},
 }
@@ -87,7 +87,7 @@ func _keep_free() -> void:
 		var stop: Array = place.STOPS[id]
 		if stop[4]!=0.: air.keep_free(place.drive.beside(stop[0],stop[1],signf(stop[4])*14.).origin,17.)
 	air.keep_free(place.drive.beside("lot",45.).origin,24.)
-	air.keep_free(place.drive.beside("cider",118.,-11.).origin,11.)
+	air.keep_free(place.drive.beside("cider",150.,-2.5).origin,9.)
 	for k in 7: air.keep_free(place.drive.beside("home",ORCHARD-6.+k*4.6,9.+k*2.4).origin,7.)
 	air.keep_free(place.drive.beside("levee",150.,20.).origin,18.)
 
@@ -119,7 +119,8 @@ func _turnout(id: String) -> void:
 	if stop[4]==0.: return
 	var road = roads[stop[0]][0]
 	var d: float = stop[1]-roads[stop[0]][1]
-	road.turnout(d-13.,minf(road.length+6.,d+15.),road.RIGHT if stop[4]>0. else road.LEFT,6.5)
+	# Level also where the building stands, which is ahead of the truck.
+	road.turnout(d-(13. if stop[4]>0. else 24.),minf(road.length+6.,d+(32. if stop[4]>0. else 15.)),road.RIGHT if stop[4]>0. else road.LEFT,6.5)
 
 ## Which stretch of every road can be seen from here.
 func _lay(at_once := 1) -> void:
@@ -327,12 +328,12 @@ func _water(id: String) -> void:
 		sign_.set_meta("at",sign_.position); _far.append(sign_)
 
 func _cider() -> void:
-	# The roof of Bus 7, a hand below the water, and its lights still on. It has been
-	# carried off the road, so that the boards do not hide it.
-	var pose: Transform3D = place.drive.beside("cider",120.,-11.)
-	pose.basis = pose.basis.rotated(Vector3.UP,.85)
+	# The roof of Bus 7, just out of the water, and its lights still on below. It lies
+	# so far out that a driver sees it over the boards.
+	var pose: Transform3D = place.drive.beside("cider",150.,-2.5)
+	pose.basis = pose.basis.rotated(Vector3.UP,.95)
 	var bus := Node3D.new(); bus.name = "Roof"; add_child(bus)
-	bus.transform = Transform3D(pose.basis,Vector3(pose.origin.x,level_.cider-2.95,pose.origin.z))
+	bus.transform = Transform3D(pose.basis,Vector3(pose.origin.x,level_.cider-2.52,pose.origin.z))
 	bus.rotate_object_local(Vector3.RIGHT,-.05); bus.rotate_object_local(Vector3.BACK,.10)
 	var tin := Batch.new()
 	tin.box(Vector3(0.,1.35,0.),Vector3(2.4,1.5,9.),Color(.75,.46,.04))
@@ -340,7 +341,7 @@ func _cider() -> void:
 	for i in 8: tin.box(Vector3(0.,2.3,-4.2+i*1.2),Vector3(2.4,.42,.12),Color(.70,.43,.04))
 	Things.add(air,bus,tin.mesh(),"Tin",{"rough":.5})
 	var glow := Batch.new(); glow.box(Vector3(0.,2.3,0.),Vector3(2.3,.40,8.6),Color.WHITE)
-	Things.add(air,bus,glow.mesh(),"Windows",{"rough":.4,"tint":Vector3(1.,.62,.24),"glow":Vector3.ONE*2.})
+	Things.add(air,bus,glow.mesh(),"Windows",{"rough":.4,"tint":Vector3(1.,.62,.24),"glow":Vector3.ONE*4.})
 	bus.set_meta("at",bus.position); _far.append(bus)
 
 # Lamps. ----------------------------------------------------------------------
@@ -407,35 +408,36 @@ func _stops() -> void:
 		var stop: Array = place.STOPS[id]
 		if stop[4]!=0.: _backdrop(stop[0],stop[1],signf(stop[4]))
 	_backdrop("levee",150.,1.)
-	var brick := Color(.17,.10,.08)
-	var board := Color(.20,.20,.18)
+	var brick := Color(.34,.22,.17)
+	var board := Color(.42,.42,.38)
 	var gone := func(id: String) -> bool: return place.night.has(id+"_done")
 	var s: Dictionary = place.STOPS
 	var d: float = s.cells[1]
-	var sheriff := _house(_front("first",d+2.,21.),14.,9.,3.4,brick)
+	var sheriff := _house(_front("first",d+21.,19.),14.,9.,3.4,brick)
 	_name("sheriff","first",d-19.,6.4); _name("sheriff","first",d+22.,-6.4,-1)
-	if not gone.call("cells"): _lamp(sheriff.transform*Vector3(1.6,2.9,.7),Vector3(1.1,2.6,9.),Vector3(0.,-.6,.8),Vector2(-1.2,-1.),1.,1.6)
+	if not gone.call("cells"): _lamp(sheriff.transform*Vector3(1.6,2.9,.7),Vector3(4.,8.,24.),Vector3(0.,-.6,.8),Vector2(-1.2,-1.),1.,1.8)
 	d = s.school[1]
-	_house(_front("school",d+3.,25.),44.,14.,4.2,brick,.1)
+	_house(_front("school",d+14.,24.),44.,14.,4.2,brick,.1)
 	_name("school","school",d-21.,6.6)
 	_post("school",d+13.,13.2,Air.MERCURY,not gone.call("school"))
 	d = s.motel[1]
-	_house(_front("fire",d+4.,23.),16.,12.,4.8,brick,.16)
+	_house(_front("fire",d+17.,21.),16.,12.,4.8,brick,.16)
 	_name("FIRE 2","fire",d-20.,6.4)
 	_post("fire",d+13.,12.6,Air.MERCURY,not gone.call("motel"))
 	d = s.exchange[1]
-	_house(_front("poles",d+2.,-22.),13.,10.,4.4,brick,.12)
+	_house(_front("poles",d-15.,-19.),13.,10.,4.4,brick,.12)
 	_name("OLD EXCHANGE","poles",d+21.,-6.4,-1); _name("OLD EXCHANGE","poles",d-19.,-6.4)
 	_post("poles",d-13.,-12.8,Air.SODIUM,place.night.has("exchange_called"))
 	d = s.kit[1]
-	_house(_front("lane",d+8.,17.),8.,7.,3.,board)
+	_house(_front("lane",d+13.,17.),8.,7.,3.,board)
+	_post("lane",d+4.,11.5,Air.MERCURY*.7,not gone.call("kit"))
 	d = s.house[1]
-	var alice := _house(_front("bench",d+8.,18.),9.,8.,5.4,board,.45)
+	var alice := _house(_front("bench",d+13.,16.),9.,8.,5.4,board,.45)
 	air.mailbox(ground("bench",d-13.,6.),roads["bench"][0].across(d-13.-roads["bench"][1],6.),"DUNN")
 	if not gone.call("house"):
 		var pane := QuadMesh.new(); pane.size = Vector2(.9,1.2)
 		Things.add(air,alice,pane,"Window",{"glow":Vector3.ONE*1.,"tint":Vector3(1.,.60,.26)},Vector3(2.2,4.,.03))
-		_lamp(alice.transform*Vector3(2.2,4.,.35),Air.BULB,Vector3(0.,-.2,1.),Vector2(-1.2,-1.),1.,1.2)
+		_lamp(alice.transform*Vector3(2.2,4.,.35),Air.BULB*2.,Vector3(0.,-.2,1.),Vector2(-1.2,-1.),1.,1.2)
 	# The packing sheds and the one lamp there, where Sol will stand.
 	for x: float in [-13.,8.]: _house(_front("levee",150.+x,23.),18.,16.,5.4,Color(.14,.12,.10),.28)
 	_name("APPLE PACKING","levee",128.,6.4); _name("APPLE PACKING","levee",174.,-6.4,-1)
@@ -460,6 +462,15 @@ func _backdrop(id: String, d: float, side: float) -> void:
 		if not air.free_at(foot): continue
 		air._plate(parts,(air.TIMBER if k%4 else air.THICKET)[random.randi()%(air.TIMBER if k%4 else air.THICKET).size()],foot,random.randf_range(.8,1.25),.25)
 	var it := Node3D.new(); it.name = "Backdrop "+id; add_child(it)
+	# A bank behind them: between the trunks one would see the end of the world.
+	var bank := Batch.new()
+	for k in 13:
+		var along: float = d-roads[id][1]+(k-6)*10.
+		var pose: Transform3D = road.at(clampf(along,1.,road.length-1.))
+		var past := along-clampf(along,1.,road.length-1.)		# The road ends, the bank goes on and round it.
+		var foot := ground(id,d+(k-6)*10.,side*21.)-pose.basis.z*past+Vector3(pose.basis.x.x,0.,pose.basis.x.z).normalized()*side*(37.-absf(past)*.55)
+		bank.box(Vector3(foot.x,foot.y+.6,foot.z),Vector3(15.,5.6+random.randf()*1.6,15.),Color(.03,.034,.028),Basis(Vector3.UP,random.randf()*3.))
+	Things.add(air,it,bank.mesh(),"Bank",{"rough":.95})
 	air._plant(it,parts)
 	it.set_meta("at",ground(id,d,side*20.)); _far.append(it)
 

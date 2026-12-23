@@ -403,7 +403,7 @@ def bench(m):
         sweep(m,seat_,a,b,"seat",step=.034,v=(0.,1.),u=(0.,.37) if s<0 else (.63,1.),bow=give,to=[0,1.6,-.1])
         ends(m,outline,a,"rubber",-1.); ends(m,outline,b,"rubber",1.)
         lean = AX(-.20)
-        m.slab((s*.43,1.500,.535),(.270,.150,.095),"cloth",axes=lean,bevel=.034)		# Head rest on two rods
+        m.slab((s*.43,1.500,.535),(.270,.165,.095),"cloth",axes=lean,bevel=.046)		# Head rest on two rods
         for d in (-.06,.06): m.pipe([(s*.43+d,1.37,.515),(s*.43+d,1.45,.528)],.006,"chrome",6)
     # Belts: two straps, a buckle that lies on the seat.
     for s in (-1.,1.):

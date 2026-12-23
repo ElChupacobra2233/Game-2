@@ -21,7 +21,7 @@ void fragment() {
 	float sky = p.y+.02;
 	float trees = .034+.040*ridge(p.x*46.+floor(way*.02))*(.4+ridge(p.x*9.))+.05*smoothstep(.10,.5,abs(p.x));
 	vec3 c = mix(NIGHT_LOW,NIGHT_HIGH,clamp(sky*3.,0.,1.))*.8;
-	c *= smoothstep(trees-.004,trees+.004,sky)*.92+.08;
+	c *= smoothstep(trees-.013,trees+.016,sky+.010*ridge(p.x*131.))*.92+.08;
 	if (sky<0.) {
 		// The lamps redden the spray and the next few metres, no more.
 		float near = smoothstep(0.,-.16,p.y);
