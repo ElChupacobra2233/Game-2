@@ -13,17 +13,19 @@ const Goods := preload("res://world/wing_stock.gd")
 const LAYER := Wing.LAYER
 const SHELL := ["shell","skirting","frame","stop","beams","services","switch","ladder","striplight","hood","emergency","mats","webs","pencils","traces","flies"]
 const GEAR := ["rack","meters","battery","terminals","spares","stool","board"]
-## The pins the door turns in, how wide it is and how far it stands open, counted
-## from the wall. Whoever works the board sees it from EYE, in the glass and out.
-const PIN := Vector3(1.076,0.,6.1115)
-const LEAF := .895
-const OPEN := 83.
+## The pins the door turns in, how far it reaches from them, how far its inner face
+## stands in front of them, and the angle at which it stands open.
+const PIN := Vector2(1.076,6.1115)
+const LEAF := Vector2(.899,.064)
+const OPEN := 97.
+## Whoever works the board sees it from here, in the glass and out of it.
 const EYE := Vector2(5.889,6.01)
+const JAMB := Vector2(1.056,6.08)
 ## So much further closed it leaves half of the doorway.
-const AJAR := 23.
+const AJAR := 31.5
 var panel: BOARD
 var _leaf: Node3D
-var _leant := 0.
+var _leant := -1.
 var _bodies: Array[Node] = []
 var _maps := {}
 
@@ -110,7 +112,7 @@ func _is_hardware(mat: StandardMaterial3D) -> bool:
 func _solid() -> void:
 	for wall in [_at(self,Vector3(2.89,0,4.156)),_at(self,Vector3(2.89,0,7.97),180.),_at(self,Vector3(4.75,0,6.063),-90.)]:
 		_hit(wall,Vector3(0,1.425,-.046),Vector3(3.845,2.85,.092))
-	_hit(_at(_leaf,Vector3(1.48,0,6.149),180.),Vector3(0,1.071,0),Vector3(.92,2.142,.082))
+	_hit(_at(_leaf,Vector3(1.525,0,6.124),90.-OPEN),Vector3(0,1.071,0),Vector3(.92,2.142,.06))
 
 ## The door comes to stand this many degrees further closed, with the box that a
 ## shoulder meets. The director sees to it that nobody is looking.
@@ -118,10 +120,14 @@ func lean(degrees: float) -> void:
 	if degrees==_leant: return
 	_leant = degrees
 	var turn := Basis(Vector3.UP,deg_to_rad(degrees))
-	_leaf.transform = Transform3D(turn,PIN-turn*PIN)
-	var way := deg_to_rad(OPEN-degrees)
-	var free := Vector2(PIN.x+LEAF*sin(way),PIN.z-LEAF*cos(way))
-	panel.behind(EYE.y+(free.y-EYE.y)*(EYE.x-1.056)/(EYE.x-free.x))
+	var pin := Vector3(PIN.x,0.,PIN.y)
+	_leaf.transform = Transform3D(turn,pin-turn*pin)
+	var way := Vector2.from_angle(deg_to_rad(OPEN-degrees))
+	var edge := JAMB.y
+	for reach: float in [0.,LEAF.x]:
+		var corner := PIN+Vector2(way.y,-way.x)*reach-way*LEAF.y
+		edge = minf(edge,EYE.y+(corner.y-EYE.y)*(EYE.x-JAMB.x)/(EYE.x-corner.x))
+	panel.behind(edge)
 
 ## The side of the doorway that faces the hall.
 func _trim() -> void:

@@ -27,7 +27,7 @@ vec3 glass_holds(vec2 at, vec2 door, vec3 eye) {
 	float hall = open*mix(.72,1.,smoothstep(.2,1.5,wall.y))*(1.-.97*coat);
 	// The wall round it is lit by the tubes above the paint line, and the leaf keeps
 	// the light from what is behind it.
-	float lit = mix(.60,1.,smoothstep(1.15,1.55,wall.y))*(.55+.45*exp(-pow((wall.x-4.6)/1.5,2.)));
+	float lit = mix(.60,1.,smoothstep(1.15,1.55,wall.y))*(.55+.45*room_bell((wall.x-4.6)/1.5));
 	lit *= 1.-.40*glass_within(wall.x,edge,GLASS_DOOR.z+.10,.09)*smoothstep(2.25,2.0,wall.y);
 	float lamps = sqrt(clamp(wing_power.x/30.,0.,1.));
 	return vec3(.0062,.0062,.0058)*(.4+.6*lamps)+vec3(.0034,.0034,.0030)*lit*(1.-open)*lamps

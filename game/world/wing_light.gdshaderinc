@@ -74,6 +74,11 @@ vec3 room_radiance(vec3 s) {
 	return pow((max(s,vec3(0.))+.055)/1.055,vec3(2.4));
 }
 
+// A bell of height one.
+float room_bell(float x) {
+	return exp(-x*x);
+}
+
 struct RoomLight {
 	vec3 falling;	// Radiance of a white, open surface.
 	vec3 around;	// Dim radiance from the direction of a reflection.

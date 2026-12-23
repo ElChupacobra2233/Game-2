@@ -121,7 +121,7 @@ void fragment() {
 			// Water up to a third. The hydrometer stands in it.
 			float up = p.y-.956;
 			through *= mix(1.,1.55,smoothstep(.0610,.0600,up))*(1.+1.2*exp(-up/.006));
-			through += stock*.50*exp(-pow((up-.0605)/.0011,2.));
+			through += stock*.50*room_bell((up-.0605)/.0011);
 			vec3 away = cross(FLOAT_UP,v);
 			float off = abs(dot(p-FLOAT_AT,away))/max(length(away),.05);
 			through += stock*(.42*smoothstep(.0088,.0070,off)-.24*smoothstep(.0062,.0045,off))*smoothstep(.120,.112,up);
@@ -129,7 +129,7 @@ void fragment() {
 			// The lamp on its hook: a glass foot in the neck and a wire on two hooks.
 			float up = p.y-1.298;
 			float foot = smoothstep(.972,.996,mid)*smoothstep(.036,.030,up);
-			float wire = smoothstep(.93,.97,mid)*exp(-pow((up-.0450+.006*mid)/.0011,2.))+smoothstep(.0045,.002,abs(sqrt(max(1.-mid*mid,0.))-.22+.10*smoothstep(.030,.045,up)))*step(.028,up)*step(up,.0450);
+			float wire = smoothstep(.93,.97,mid)*room_bell((up-.0450+.006*mid)/.0011)+smoothstep(.0045,.002,abs(sqrt(max(1.-mid*mid,0.))-.22+.10*smoothstep(.030,.045,up)))*step(.028,up)*step(up,.0450);
 			through = mix(through,vec3(.42,.42,.38),.55*foot)+vec3(.20,.19,.17)*wire;
 		}
 		glow = max(through,vec3(0.))*(wing_power.x*.0021+wing_power.y*.00006);

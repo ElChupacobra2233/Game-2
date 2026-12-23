@@ -12,7 +12,7 @@ const GAP := AABB(Vector3(-.47,.0,7.9),Vector3(.94,.06,.1))
 const SEEN := .8
 ## The air that the door of the line room turns in, and where its pins stand. Out
 ## of its reach nobody can be touched by it.
-const SWEEP := AABB(Vector3(1.,.0,5.12),Vector3(1.02,2.2,1.06))
+const SWEEP := AABB(Vector3(1.,.0,5.12),Vector3(1.02,2.2,1.14))
 const PINS := Vector2(1.076,6.111)
 const REACH := 1.35
 var memory := {}
@@ -161,7 +161,8 @@ func ajar(shift,player,board:bool,free:bool) -> void:
 	var arrived := board and not at_board
 	at_board = board
 	if not arrived or memory.has("ajar"): return
-	memory.boards = int(memory.get("boards",0))+1
+	var before:Variant = memory.get("boards",0)
+	memory.boards = (clampi(before,0,99) if before is int or before is float else 0)+1
 	if memory.boards<3 or shift.state.get("chapter",1)<5 or shift.ending!="" or not free or memory.hold>0. or occupied(): return
 	if Vector2(player.position.x,player.position.z).distance_to(PINS)<REACH or not last.unseen(player.camera,SWEEP): return
 	memory.ajar = true

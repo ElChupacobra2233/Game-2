@@ -1,4 +1,5 @@
 shader_type spatial;
+#define ROOM_OWN_VERTEX
 #include "res://world/wing_light.gdshaderinc"
 #include "res://world/wing_finish.gdshaderinc"
 #include "res://world/wing_glass.gdshaderinc"

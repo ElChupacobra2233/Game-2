@@ -7,7 +7,7 @@ shader_type spatial;
 const vec3 NEW = vec3(.76,1.,.94);
 const vec3 OLD = vec3(1.,.90,.70);
 const vec3 PINK = vec3(1.,.60,.47);
-const vec3 WARM = vec3(1.,.56,.21);
+const vec3 WARM = vec3(1.,.59,.25);
 const vec3 LENS = vec3(1.,.090,.042);
 
 void fragment() {
@@ -18,17 +18,17 @@ void fragment() {
 		// Tungsten from the cathodes blackens the ends of a tube, the older the more.
 		float end = min(UV.x,1.-UV.x)*1.32;
 		bool old = UV.y>.5;
-		float spent = old ? .90*exp(-pow(end/.052,2.))+.35*exp(-end/.13) : .72*exp(-pow(end/.022,2.));
+		float spent = old ? .90*room_bell(end/.052)+.35*exp(-end/.13) : .72*room_bell(end/.022);
 		albedo = mix(albedo,vec3(.045,.036,.030),clamp(spent,0.,.95));
 		vec3 tone = old ? mix(OLD,PINK,clamp(1.6*exp(-end/.10),0.,1.)) : NEW;
 		glow = tone*(old ? .74 : 1.)*(1.-clamp(spent,0.,.97))*wing_power.x*.105*(.72+.28*facing);
 		// The cathode itself glows a dull orange inside the dark end.
-		glow += vec3(.9,.24,.06)*exp(-pow((end-.020)/.008,2.))*wing_power.x*.018;
+		glow += vec3(.9,.24,.06)*room_bell((end-.020)/.008)*wing_power.x*.018;
 	} else if (COLOR.g>.5) {
 		// Showcase lamps: a stretched filament behind clear glass gone brown.
 		// The third has burnt longest. Its wire has blackened the end over the holder.
 		bool black = abs(UV.y-.6667)<.1;
-		float wire = exp(-pow((1.-facing)/.30,2.))*smoothstep(.05,.13,UV.x)*smoothstep(.94,.85,UV.x);
+		float wire = room_bell((1.-facing)/.30)*smoothstep(.05,.13,UV.x)*smoothstep(.94,.85,UV.x);
 		float spent = black ? .93*smoothstep(.34,.06,UV.x)+.30 : .75*smoothstep(.10,.02,UV.x);
 		glow = mix(WARM,vec3(1.,.74,.44),wire)*wing_power.y*(.0042+.0125*wire)*(1.-.97*min(spent,1.));
 		albedo = mix(vec3(.16,.12,.08),vec3(.030,.024,.018),min(spent,1.));
