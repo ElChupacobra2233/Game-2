@@ -195,6 +195,12 @@ that the town has its own lines. The other two stay.
 
 ## 2. The new stages
 
+    python3 tools/town/qa/run.py [NAME ...]
+
+runs all of them that need no picture, one after the other, each with a profile of its
+own. It takes five to ten minutes. The engine's own test (`tools/town/test_story.gd`)
+and the map's (`tools/map/town_pins.gd`) are stages there too.
+
 Each ends with one line, `NAME  ok` or `NAME  NOT OK`, and the exit code follows it.
 Only "first look" needs a picture. Those in GDScript run from the worktree with
 
@@ -210,7 +216,7 @@ Only "first look" needs a picture. Those in GDScript run from the worktree with
 | warm | `warm.gd [release] [place ...]` | On the way to a place `game/town/warm.gd` draws all that is in it, shown or not, and the renderer hears the truth again at the end, also when a save is loaded in the middle. Every solid shader of the town is worn in one of the nine places | ok for the gray rooms and for `sample_road`; the shaders can only be asked for when the places are built |
 | first look | `tools/town/qa/first_look.sh PLACE [cold]`, needs a display and Mesa, one to three minutes, 1 GB | After `warm.gd` the graphics driver has nothing left to build: not when she turns round, not when the flashlight comes on, not when a mission brings out what was hidden. It counts the programs that the driver writes down, so other programs on the machine do not disturb it | ok for `sample_road`: 80 programs on the way there, none afterwards. Without `warm.gd` the flashlight alone needs 8 new ones |
 | travel | `travel.gd [slow=3000]` | Every way of every place ends in a place that knows it, she stands on something there, some way leads out again, and all nine can be reached. The time each takes to come up | ok: 18 ways, but all nine are gray rooms still, so the times (.1 to .5 s) say nothing yet |
-| pins | `godot --headless --path game -s ../tools/map/town_pins.gd` (by the map's builder) | Pins on the ten places by mouse, keyboard and controller, and the old nights keep their four | ok: 500 checks |
+| pins | `godot --headless --path game -s ../tools/map/town_pins.gd` (by the map's builder) | Pins on the ten places by mouse, keyboard and controller, and the old nights keep their four | ok |
 
 `tell=17` prints everything that happens to player 17, `list=1` every moment with its
 goal and what T says.
