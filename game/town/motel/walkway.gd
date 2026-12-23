@@ -138,8 +138,44 @@ func _water() -> void:
 	var floor_ := _put(bed,"Bed",mud)
 	floor_.position.y = -3.3
 	floor_.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var it := _put(sheet.commit(),"River",air.finish("water",{"weather":air.STORM+"weather.png","ring":air.STORM+"flood_ring.png","speed":SPEED,"murk":7.,"rough_":.75,"silt":Vector3(.0065,.0050,.0033)},-9))
+	var it := _put(sheet.commit(),"River",_river({"weather":load(air.STORM+"weather.png"),"ring":load(air.STORM+"flood_ring.png"),"speed":SPEED,"murk":7.,"rough_":.75,"silt":Vector3(.0065,.0050,.0033)}))
 	it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+## water.gdshader for a river between woods. Where a mirrored ray meets nothing on
+## the screen it meets the trees of the far bank and not the open sky, and what the
+## flashlight leaves in the rain before the eye is not mirrored a second time.
+func _river(values: Dictionary) -> ShaderMaterial:
+	var code: String = load("res://town/air/water.gdshader").code
+	# The sky of the screen has the flashlight in it.
+	var meet: String = load("res://town/air/meet.gdshaderinc").code
+	code = code.replace('#include "res://town/air/meet.gdshaderinc"',meet)
+	for each: Array in [
+		["if (t>240.) break;","if (t>150.) break;"],
+		["if (t<60. || last.x<0.) return vec4(0.);","return vec4(0.);"],
+		["	vec3 sky = mix(air_deck(p,ray)*open,found.rgb,found.a);","""	vec2 here = p.xz-middle;
+	float run = clamp((24.*(ray.z<0. ? -1. : 1.)-here.y)/(abs(ray.z)<.001 ? .001 : ray.z),0.,400.);
+	float along = here.x+ray.x*run;
+	float crown = 13.+8.*textureLod(weather,vec2(along*.021,.37),0.).r+4.*textureLod(weather,vec2(along*.11,.71),0.).g;
+	float wood = 1.-smoothstep(crown-1.5-run*.5*r_,crown+1.5+run*.5*r_,ray.y*run);
+	vec3 bough = night_deck(normalize(vec3(ray.x,.2,ray.z)))*mix(.10,.55,1.-exp(-run/90.));
+	vec3 met = found.rgb;
+	float warm = max(0.,met.r-met.b);
+	met -= warm*vec3(1.,.55,0.)*(1.-smoothstep(.04,.14,warm));
+	vec3 sky = mix(mix(air_deck(p,ray)*open,bough,wood),met,found.a);"""],
+		["uniform float rain = 1.;","uniform float rain = 1.;\nuniform vec2 middle;"],
+		["smoothstep(.62,.85,rag.r*.65+torn*.45+broken*.42-.19)","smoothstep(.66,1.02,rag.r*.60+torn*.55+broken*.36-.19)"],
+		["seen = mix(seen,vec3(.33,.31,.26)*fill,clamp(foam,0.,1.)*.75);","seen = mix(seen,vec3(.15,.135,.11)*fill,clamp(foam,0.,1.)*.55);"]]:
+		assert(code.contains(each[0]),"water.gdshader has changed: "+each[0])
+		code = code.replace(each[0],each[1])
+	code = code.replace("vec3(.33,.31,.26),foam*.7","vec3(.15,.135,.11),foam*.55")
+	var it := ShaderMaterial.new()
+	it.shader = Shader.new()
+	it.shader.code = code
+	var at: Vector3 = get_parent().global_position
+	values.middle = Vector2(at.x,at.z)
+	for key: String in values: it.set_shader_parameter(key,values[key])
+	it.render_priority = -9
+	return it
 
 func _trees() -> void:
 	var arrays: Array = _meshes(HERE+"_trees.glb")[0].mesh.surface_get_arrays(0)
