@@ -149,6 +149,7 @@ func stamp(t:float) -> void:
 	var focus_id := ""
 	if game.console.active=="crt":
 		game.console.current_time.text=game.clock_text()
+		game.console.screen_text.text=game.shift.screen	# The same second as the clock beside it.
 		focus_id = "act|replay:bus"
 	elif game.console.active=="dial" and game.console.digits!="":
 		focus_id = "digit|"+(game.console.digits.right(1) if t<21.69 else "CALL")
