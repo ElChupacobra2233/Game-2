@@ -123,6 +123,9 @@ class Scene:
         if "speech" in self.parts:
             talk = level(self.parts["speech"], n)
             still = ~ndimage.binary_dilation(talk > -50., iterations=8)
+        # Two telephones, or the switch and a telephone, are no loop.
+        for a, b in self.bells() + [(t - .2, t + 2.5) for t, kind, _ in self.marks if kind == "mains"]:
+            still[max(0, int(a*20)):int(b*20) + 1] = False
         edges = np.geomspace(90, 11000, 13)
         mono = self.x.mean(axis=1)[:, None]
         out = []
@@ -220,6 +223,11 @@ class Scene:
         turns = [(t, what) for t, kind, what in self.marks if kind == which] + [(len(self.x)/self.rate, "")]
         return [(a, b) for (a, what), (b, _) in zip(turns, turns[1:]) if what]
 
+    def bells(self):
+        """Telephones and clocks. They are not the rain."""
+        return (self.ringing("rings") + [(t, t + 3.) for t, kind, _ in self.marks if kind == "peal"]
+                + [(t - .05, t + .5) for t, kind, what in self.marks if kind == "effect" and what == "clack"])
+
     def knocks(self):
         """The pipe behind him, where he says nothing: how loud it is on the line, and how far it
         stands out of everything else in the third of an octave in which it is heard best."""
@@ -229,9 +237,7 @@ class Scene:
         spans = sorted((a, b, id) for id, a, b in self.spans())
         struck = [t for t, kind, _ in self.marks if kind == "pipe"]
         calls = [t for t, kind, what in self.marks if kind == "opens"]
-        # A bell is no rain. What knocks under it is not judged, and nothing is judged by it.
-        over = self.ringing("rings") + [(t, t + 3.) for t, kind, _ in self.marks if kind == "peal"]
-        over += [(t - .05, t + .5) for t, kind, what in self.marks if kind == "effect" and what == "clack"]
+        over = self.bells()  # What knocks under one is not judged, and nothing is judged by it.
         mono = self.x.mean(axis=1).astype(np.float64)
         thirds = [signal.butter(3, [f*2**(-1/6), f*2**(1/6)], "bandpass", fs=rate, output="sos") for f in 250*2**(np.arange(11)/3)]
         for t, kind, what in self.marks:
