@@ -53,6 +53,11 @@ vec3 car_matt(vec3 p, vec3 n, float open, vec4 lit) {
 		vec3 l = night_toward(CAR_LAMPS[i],p,share);
 		sum += NIGHT_LAMP[CAR_LAMPS[i]]*(share*lit[i]*max(0.,dot(n,l))/NIGHT_PI);
 	}
+	if (night_hand()>0.) {
+		vec3 came;
+		vec3 l = night_carried(p,came);
+		sum += came*(max(0.,dot(n,l))/NIGHT_PI);
+	}
 	return sum;
 }
 
@@ -75,7 +80,7 @@ vec3 car_gloss(vec3 p, vec3 n, vec3 v, float rough, vec3 f0, vec4 lit) {
 		vec3 f = f0+(1.-f0)*pow(clamp(1.-dot(h,v),0.,1.),5.);
 		sum += NIGHT_LAMP[CAR_LAMPS[i]]*f*(shape*share*lit[i]*ndl);
 	}
-	return min(sum,vec3(18.));
+	return min(sum,vec3(18.))+night_held(p,n,v,vec3(0.),rough,f0);
 }
 
 // Everything at once. Paint is linear and dry, beads is how much water stands

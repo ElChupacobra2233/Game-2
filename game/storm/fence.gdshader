@@ -50,6 +50,10 @@ vec3 lamps(vec3 p, vec3 along, vec3 v) {
 		l = night_toward(i,p,share);
 		if (share>.0002) sum += strand(NIGHT_LAMP[i]*share,l,along,v);
 	}
+	if (night_hand()>0.) {
+		l = night_carried(p,came);
+		sum += strand(came,l,along,v);
+	}
 	return sum;
 }
 
@@ -93,6 +97,8 @@ void fragment() {
 		vec3 came;
 		vec3 l = porch_toward(p,came);
 		bead += came*(.10+.5*pow(fract(luck*29.1),8.));
+		night_carried(p,came);
+		bead += came*(.05+.4*pow(fract(luck*17.3),8.));
 		seen = mix(seen,bead,beads/max(beads+cover*(1.-beads),1e-3));
 		cover = 1.-(1.-cover)*(1.-beads);
 	}
@@ -112,6 +118,8 @@ void fragment() {
 		float share;
 		l = night_toward(3,p,share);
 		on += NIGHT_LAMP[3]*(share*(max(0.,dot(n,l))+.22*max(0.,-dot(n,l)))/NIGHT_PI);
+		l = night_carried(p,came);
+		on += came*max(0.,dot(n,l))/NIGHT_PI;
 		seen = mix(seen,dirt*on,litter/max(litter+cover*(1.-litter),1e-3));
 		cover = 1.-(1.-cover)*(1.-litter);
 	}

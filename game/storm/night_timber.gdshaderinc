@@ -48,6 +48,11 @@ vec3 timber_light(vec4 baked, vec3 p, vec3 eye, vec3 kind) {
 		float at = front*max(0.,dot(l,f))+2.*mean*abs(across)*(across>0. ? side : 1.-side)+.5*open*max(0.,l.y);
 		lamps += NIGHT_LAMP[i]*(share*at);
 	}
+	if (night_hand()>0.) {
+		vec3 came;
+		vec3 l = night_carried(p,came);
+		lamps += came*(front*max(0.,dot(l,f)));
+	}
 	// Needles, bark, and the straw of last summer's reeds.
 	vec3 colour = mix(mix(vec3(.026,.036,.022),vec3(.050,.044,.036),min(1.,kind.r*2.)),vec3(.112,.095,.066),max(0.,kind.r*2.-1.));
 	return colour*(light+lamps/NIGHT_PI);

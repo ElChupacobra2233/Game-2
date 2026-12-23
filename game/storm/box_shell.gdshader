@@ -157,13 +157,14 @@ void fragment() {
 			seen += matt*NIGHT_LAMP[i]*(share*open*max(0.,dot(n,l))/NIGHT_PI)+street(i,p,skin,v,rough,f0)*open;
 		}
 	}
+	seen += night_held(p,skin,v,matt,rough,f0);
 	if (kind==1.) {
 		// Print on opal acrylic with the tube behind it, and the rain in front.
 		// The flood has the light of the number among its lamps.
 		vec3 through = paint*BOX_COLD*(BOX_SIGN*box_behind(p,abs(flat_.x)>.7)*(1.-.8*twin));
 		through *= 1.+.55*tilt.y*rain.b-.18*strings;
 		seen = through+(night_deck(ray)*woods_open(p,ray)*open+street(1,p,skin,v,.2,vec3(.04))*clamp(street_*400.,0.,1.))*f;
-		seen += paint*(night_dome(n)*open*.6+box_room(p,n)*storm_state.y);
+		seen += paint*(night_dome(n)*open*.6+box_room(p,n)*storm_state.y)+night_held(p,n,v,paint*.6,.2,vec3(.04));
 	} else if (kind==2.) {
 		seen = paint*BOX_COLD*(1.-.88*twin);
 	} else if (kind==3.) {

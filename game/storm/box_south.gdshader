@@ -124,6 +124,7 @@ void fragment() {
 	float share;
 	l = night_toward(3,p,share);
 	seen += lit(NIGHT_LAMP[3]*(share*traced.g),l,n,v,matt,rough,f0);
+	seen += night_held(p,n,v,matt,rough,f0);
 	for (int i=1; i<3; i++) {
 		l = night_toward(i,p,share);
 		if (share*max(0.,dot(n,l))<.0004) continue;

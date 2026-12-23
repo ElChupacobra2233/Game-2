@@ -189,6 +189,16 @@ void fragment() {
 	if (payphone>0. && p.x<-3.5 && p.x>-15. && abs(p.z-1.22)<8.) {
 		level_ += box_ring(p,up)*(payphone*smoothstep(-15.,-11.,p.x)*(1.-smoothstep(4.5,8.,abs(p.z-1.22))));
 	}
+	vec3 held;
+	vec3 hand_ = night_carried(p,held);
+	if (held.r>0.) {
+		// It looks down into the brown, and more of that comes back than of a
+		// lamp that only grazes the surface.
+		vec3 e = held*(2.4/NIGHT_PI);
+		level_ += e*max(hand_.y,0.);
+		east += e*hand_.x;
+		south += e*hand_.z;
+	}
 	float porch = 0.;
 	if (p.z>8. && storm_state.y>0.) {
 		porch = (1.-kept_off(shade_of(4,p,PORCH_AT)))*smoothstep(8.,9.4,p.z);
@@ -370,6 +380,10 @@ void fragment() {
 		FLOOD_LAMP(there+ROAD_STOP,ROAD_TAIL*.9,near)
 	}
 	if (porch>0.) FLOOD_LAMP(PORCH_AT,PORCH_LAMP,porch*storm_state.y)
+	if (held.r>0.) {
+		vec3 there = torch_at.xyz-p;
+		FLOOD_LAMP(torch_at.xyz,held,dot(there,there))
+	}
 	if (p.x<-3. && abs(p.z)<6.) {
 		// The number over the door stands on its head in front of the step. Of the
 		// panel in the box nothing gets past the glass that could show out here.

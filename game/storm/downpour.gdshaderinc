@@ -28,6 +28,13 @@ vec3 rain_light(vec3 p, vec3 look) {
 		float a2 = ahead*ahead;
 		sum += NIGHT_LAMP[i]*(share*(.8+15.*a2*a2*a2*ahead));
 	}
+	if (night_hand()>0.) {
+		// Right behind the eye a drop shows only the little that its far side
+		// throws back.
+		vec3 came;
+		night_carried(p,came);
+		sum += came*1.6;
+	}
 	return sum/(4.*NIGHT_PI)+rain_tube(p,look)+rain_porch(p,look);
 }
 

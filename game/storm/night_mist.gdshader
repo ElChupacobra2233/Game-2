@@ -47,6 +47,9 @@ void fragment() {
 		night_toward(i,p,share);
 		lamps += NIGHT_LAMP[i]*share;
 	}
+	vec3 came;
+	night_carried(p,came);
+	lamps += came;
 	vec3 seen = night_deck(level)*(.60+.35*rag.b)+lamps*(.080*(.6+.6*rag.b));
 	ALBEDO = night_film_grain(night_air(night_eye,p,seen),FRAGCOORD.xy);
 	ALPHA = clamp(thick*(.34+.46*rain),0.,.55);

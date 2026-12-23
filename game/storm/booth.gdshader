@@ -67,6 +67,12 @@ void fragment() {
 		seen += street*(breath*(.008+.03*on*on+.20*pow(on,18.))+marks.g*(.03+.10*on*on)+cover*.02+marks.b*.03);
 	}
 	seen += NIGHT_BOLT*(storm_state.x*.030*(breath+marks.g));
+	if (night_hand()>0.) {
+		vec3 came;
+		vec3 s = night_carried(p,came);
+		seen += came*(breath*.045+marks.g*.06+marks.a*.008+cover*.012+marks.b*.02);
+		seen += night_held(p,wet,v,vec3(0.),.13,vec3(.045));
+	}
 	float ndv = max(abs(dot(wet,v)),.05);
 	float f = .045+.93*pow(max(0.,1.-ndv),5.);
 	vec3 ray = reflect(-v,wet);

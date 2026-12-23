@@ -56,7 +56,7 @@ vec3 figure_lit(vec3 p, vec3 n, vec3 v, vec3 colour, float rough, float open, ve
 	vec3 ray = reflect(-v,n);
 	float f = .04+(max(1.-rough,.04)-.04)*pow(max(0.,1.-ndv),5.);
 	shine += night_deck(ray)*(f*open*woods_open(p,ray));
-	return matt+min(shine,vec3(24.));
+	return matt+min(shine,vec3(24.))+night_held(p,n,v,colour,rough,vec3(.04));
 }
 
 struct Figure {

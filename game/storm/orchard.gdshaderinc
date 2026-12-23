@@ -68,6 +68,11 @@ vec3 orchard_bead(vec3 p, vec3 v, float down, float luck) {
 		vec3 l = night_toward(i,p,share);
 		seen += NIGHT_LAMP[i]*share*(.08+(4.+90.*pow(luck,5.))*pow(max(0.,dot(l,-v)),6.));
 	}
+	if (night_hand()>0.) {
+		vec3 came;
+		night_carried(p,came);
+		seen += came*(.05+.5*pow(fract(luck*7.7),6.));
+	}
 	return seen;
 }
 
@@ -79,9 +84,17 @@ vec3 orchard_strand(vec3 p, vec3 along, vec3 v, vec3 colour, float open) {
 	float vl = max(length(vp),.05);
 	vec3 seen = colour*night_dome(normalize(vp+vec3(0.,.35,0.)))*open;
 	seen += (night_deck(-v)*.040+night_deck(vec3(v.x,.5,v.z))*.020)*open;
-	for (int i=0; i<NIGHT_LAMPS; i++) {
-		float share;
-		vec3 l = night_toward(i,p,share);
+	for (int i=0; i<=NIGHT_LAMPS; i++) {
+		float share = 1.;
+		vec3 came;
+		vec3 l;
+		if (i<NIGHT_LAMPS) {
+			l = night_toward(i,p,share);
+			came = NIGHT_LAMP[i];
+		} else {
+			if (night_hand()<=0.) break;
+			l = night_carried(p,came);
+		}
 		if (share<=0.) continue;
 		vec3 lp = l-along*dot(l,along);
 		float ll = max(length(lp),.05);
@@ -93,7 +106,7 @@ vec3 orchard_strand(vec3 p, vec3 along, vec3 v, vec3 colour, float open) {
 		float f = .02+.98*pow(clamp(1.-dot(h,v),0.,1.),5.);
 		float shine = f*line*.25*sqrt(max(0.,.5+.5*turn));
 		float matt = (sin(phi)+(NIGHT_PI-phi)*turn)*.25/NIGHT_PI;
-		seen += NIGHT_LAMP[i]*(share*ll)*(colour*matt+vec3(shine));
+		seen += came*(share*ll)*(colour*matt+vec3(shine));
 	}
 	return seen;
 }
