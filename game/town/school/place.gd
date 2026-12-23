@@ -81,8 +81,9 @@ func build() -> void:
 	# Outside: the truck, the chained doors, the flag, the book bag in the kitchen door.
 	_outside()
 	exit(self,Plan.TRUCK+Vector3(0,1.,.45),Vector3(1.6,1.6,.5),"school>ride")
+	_soft(self,Plan.TRUCK+Vector3(0.,1.,1.75),Vector3(5.3,2.,2.5),"school>ride")	# From every side.
 	_soft(self,Vector3(-.5,1.1,5.5),Vector3(1.6,1.6,.2),"front"); named("front","Chained doors")
-	named("kitchen","Kitchen door")
+	named("school>ride","The truck"); named("kitchen","Kitchen door")
 	_soft(self,Vector3(8.,1.75,-1.24),Vector3(13.,.22,.12),"pipe"); named("pipe","Humming pipe")
 	_soft(self,Plan.SWITCH+Vector3(0,0,.03),Vector3(.5,.6,.24),"switch"); named("switch","Main switch")
 	_equip()
@@ -93,7 +94,6 @@ func build() -> void:
 	lamp(1,Vector3(-12.88,1.95,0.),Vector3(.80,.062,.034),Vector3.RIGHT,Vector2(-.2,.3),0.,2,.09)
 	air.lamp(2,Plan.LAMP,air.SODIUM*.9,Vector3.DOWN,Vector2(-.03,.40),1.8,1.,3)
 	loop("water",Vector3(0.,-.1,0.),22.,-8.)
-	loop("rain",Vector3.INF,12.,-4.)
 	_set_out()
 
 ## The one state of the things, from the variables alone. Safe to call at any time.
@@ -131,6 +131,7 @@ func _set_out() -> void:
 		stop(_hum); _hum = -1
 
 func enter(_way: String) -> Dictionary:
+	if town.sound: town.sound.rain("rain_open","rain_in_school")
 	mouth("loudspeaker",SPEAKER); mouth("door",Plan.CUPBOARD[2]+Vector3(.3,0.,0.))
 	return {"at":Plan.TRUCK+Vector3(0,.02,-1.6),"yaw":0.,"pitch":0.}
 
@@ -221,6 +222,7 @@ func frame(dt: float) -> void:
 	_calm = maxf(0.,_calm-dt)
 	_move(dt,at)
 	if night.has("school_called")!=_called: _set_out()
+	if town.sound: town.sound.wade(maxf(0.,Plan.WATER-at.y) if within and at.x<13.1 else 0.)
 	# What the clouds give does not come in.
 	var thick := lerpf(_haze,.12 if within else 1.,1.-exp(-dt*2.2)) if _haze>=0. else 1.
 	if absf(thick-_haze)>.002:

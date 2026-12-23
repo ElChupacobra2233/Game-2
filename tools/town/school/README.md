@@ -16,13 +16,18 @@ Plan in metres and what stands where: `game/town/school/plan.gd`. Rules, state a
     tools/town/school/play.sh             5 s   truck to truck with the real night.gd
     tools/town/school/sheet.sh LIST      20-60 s   pictures of LIST.txt on one sheet, imports what is new.
                                          Lists: shots_out shots_near shots_hall shots_rooms shots_owen shots_carry
+    tools/town/school/whole.sh ENDING    5 min   the whole night headless, the school real, the rest gray rooms
+    tools/town/school/memory.sh [PLACE]  25 s    every texture that is loaded, biggest first
+    tools/town/school/listen.sh OUT      5 min   walks through the school in real time, records, common/hear.py judges
+
+`cost` depends on the size of the picture: 1600x900 takes 45 MB more than 960x540.
 
 After things.py or a change of STILL, WALLS or LAMP in plan.gd run bake.py as well. LAMPS, ROOMS and HOLES in bake.py must match place.gd.
 
 ## Numbers
 
 About 141,000 triangles with yard, trees, truck and Owen (`cost`, from the truck), 149 meshes, 96 draws at the most seen. Files 21 MB.
-Video memory: 308 MB together with the walking tool. The share of the place alone has not been measured.
+Video memory: 308 MB at 1600x900 together with the walking tool. memory.sh lists what it is.
 
 ## Limits today
 

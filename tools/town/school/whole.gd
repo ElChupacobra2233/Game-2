@@ -20,6 +20,13 @@ func act(step: Array):
 		while night.ringing=="" and not night.busy() and not night.state.spoken and Time.get_ticks_msec()-since<40000: await secs(.1)
 		note("rang after %.1f s%s" % [(Time.get_ticks_msec()-since)/1000.,", with the receiver in her hand" if EARLY else ""])
 		if night.busy() or night.state.spoken: return
+	# The clock on the wall runs through the night, or he waits for a minute to pass.
+	if step and (step[0]=="until" or step[0]=="call" and step[1]=="_run_clock"):
+		var at := "%s:%s" % [night.state.list,night.state.step]
+		for i in 600:
+			if at!="%s:%s" % [night.state.list,night.state.step]: return
+			await secs(.1)
+		fail("a minute at %s and nothing goes on" % at)
 	if night.state.cut!="" and not night.offered: await answer(night.state.cut)
 	else: await super(step)
 
@@ -82,7 +89,7 @@ func town():
 	for i in 40:
 		if not night.has("school_done"): await secs(.1)
 	if not night.has("school_done"): fail("school_done is not set at the way out")
-	await stand(9.,20.)
+	await stand(9.2,20.9)
 	note("the school took %.1f s with everything skipped" % ((Time.get_ticks_msec()-began)/1000.))
 
 func loaded(what: String):
