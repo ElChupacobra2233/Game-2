@@ -49,7 +49,7 @@ Triangles include rain and sky. Two budgets are missed. Room six alone holds 115
 - Nobody has listened to the sounds. `phone_ring` may start with up to 4 s of silence, `slipper` and `slipper_iron`
   have one take each, `knock_soft` and `third_step` may vanish on small loudspeakers.
 - Never played inside the whole game through the station. Never run on a real graphics card: no frame rate is known.
-- A second pair of eyes named ten faults. Repaired: river, foam, puddles, key board, Fire 2. Open: the seated woman and
-  the man in bed are smooth and without hair or cloth; Ora's outline is plain; her shadow on the wall of six has a hard
+- A second pair of eyes named ten faults. Repaired: river, foam, puddles, key board, Fire 2,
+  and by new figures the people. Open: the seated woman's hair is a smooth cap; Ora's shadow on the wall of six has a hard
   edge; the flashlight draws a gray oval on the clouds; the same grime on every block of the wall; nothing marks the
   way to the truck but the ruts.
