@@ -40,7 +40,7 @@ vec2 laid(float s) {
 	float rate = 1.+.05*sin(6.*PI*s+.7);
 	for (int i=0; i<4; i++) {
 		vec3 gap = OPEN[red?i:i+4];
-		float h = tanh((s-gap.x)/gap.y);
+		float h = tanh(clamp((s-gap.x)/gap.y,-12.,12.));
 		run += gap.z*gap.y*(2.*s-1.-h);
 		rate += gap.z*(2.*gap.y-1.+h*h);
 	}

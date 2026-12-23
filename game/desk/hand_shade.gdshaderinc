@@ -22,7 +22,7 @@ vec2 hand_cover(vec3 point, vec3 n, vec3 r) {
 	for (int i = 0; i<HAND_RODS; i++) {
 		vec3 a, b;
 		float wide = hand_rod(i,a,b);
-		float size = length(b);
+		float size = max(length(b),.00001);
 		vec3 along = b/size;
 		vec2 l = vec2(0.,size)+dot(a-point,along);
 		vec3 up = a-point-along*l.x;

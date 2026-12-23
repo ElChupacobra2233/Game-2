@@ -23,7 +23,7 @@ void vertex() {
 // The light of the chosen row this far from it, spread over so many units.
 float spread(vec2 p, float wide) {
 	vec2 q = abs(p-chosen.xy);
-	vec2 s = .5*(tanh((q+chosen.zw)/wide)-tanh((q-chosen.zw)/wide));
+	vec2 s = .5*(tanh(min((q+chosen.zw)/wide,12.))-tanh(clamp((q-chosen.zw)/wide,-12.,12.)));
 	return s.x*s.y;
 }
 
