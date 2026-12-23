@@ -33,6 +33,7 @@ var _mirrors: Array[ShaderMaterial] = []
 var _signals: Array[Node3D] = []
 var _radio: StandardMaterial3D
 var strokes := 0		# Wiper strokes and ticks of the signal so far, for the sounds
+var tops := 0			# and how often they turned back at the top
 var ticks := 0
 var _beat := 0.
 var _blink := 0.
@@ -166,7 +167,9 @@ func frame(dt: float, speed: float, turn: float, blink: float, _wet: float) -> v
 		var g: Array = GAUGES[id]
 		_spin(id,DIALS+Vector3(g[0].x,g[0].y,0.),Vector3.BACK,-g[1]*2.-.3*shiver)
 	# Wipers: up and back, a little slower on the way down.
+	var before := _beat
 	if running: _beat += dt/PERIOD
+	if before<.5 and _beat>=.5: tops += 1
 	if _beat>=1.: strokes += 1
 	_beat = fposmod(_beat,1.)
 	var up := .5-.5*cos(_beat*TAU)

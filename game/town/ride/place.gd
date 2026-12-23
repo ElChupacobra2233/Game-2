@@ -72,6 +72,7 @@ var _idle := -1
 var _tyres := -1
 var _dirt := -1
 var _strokes := 0
+var _tops := 0
 var _ticks := 0
 var _way := 0			# Which way she last rolled, for the gears
 var _braked := false
@@ -204,8 +205,10 @@ func _noises(dt: float, v: float) -> void:
 	level(_tyres,-60. if dirt else lerpf(-50.,-6.,sqrt(v)))
 	level(_dirt,lerpf(-50.,-7.,sqrt(v)) if dirt else -60.)
 	if cab.strokes!=_strokes: play("wiper",Vector3.INF,-7.)
+	# At the top they turn as well. His knock has to keep clear of both.
+	if cab.tops!=_tops and town.get("sound"): town.sound.beat()
 	if cab.ticks!=_ticks: play("signal",Vector3.INF,-5.)
-	_strokes = cab.strokes; _ticks = cab.ticks
+	_strokes = cab.strokes; _tops = cab.tops; _ticks = cab.ticks
 	var way := signi(int(drive.speed*4.))
 	if way!=0 and way!=_way:
 		if _way!=0 or _since>1.: play("gear",Vector3.INF,-4.)

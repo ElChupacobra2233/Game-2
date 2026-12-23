@@ -37,3 +37,4 @@ Measured with `cost`: 113,000 to 127,000 triangles, 32 to 89 draws, 253 MB of vi
 `real.sh` plays the real night.gd to the walk home and really drives every road: eleven
 drives, a load in the middle of each, one on the walk. What happens inside the places is
 only reported as done. About five minutes, `real.gd` says what it checks.
+What was heard (hear.gd, two drives, 2:40): no silence, no click, voices at least 14.6 dB above engine and rain, his knock at least .20 s from every turn of the wipers. The "loops" hear.py names are multiples of half a stroke: the wipers.
