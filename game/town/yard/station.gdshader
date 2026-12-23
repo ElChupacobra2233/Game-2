@@ -86,15 +86,15 @@ void fragment() {
 	// Paint, and what shows where it has gone.
 	float bare = 0.;
 	if (wood) {
-		if (kind>2.5) paint *= kind>3.5 ? CREAM*1.75 : GREEN*2.1;
+		if (kind>2.5) paint *= kind>3.5 ? CREAM*2.15 : GREEN*2.1;
 		if (mapped<.5) old = vec4(.16+.45*smoothstep(.45,.75,broad.g),.30+.40*(broad.r-.3)+.16*(1.-smoothstep(-.3,.9,p.y)),0.,.25+.3*close.g);
 		float gone = coat.a+.95*(old.g-.5)-.74;
 		bare = smoothstep(-.012,.012,gone);
 		float rim = smoothstep(-.10,-.012,gone)*(1.-bare);
-		vec3 under = kind>1.5 && kind<2.5 ? vec3(.225,.212,.188) : mix(vec3(.128,.108,.084),vec3(.245,.222,.186),smoothstep(.2,.9,close.r*.5+hollow*.5));
-		paint = mix(paint*(1.-.22*rim),under*(.55+.5*hollow),bare);
+		vec3 under = kind>1.5 && kind<2.5 ? vec3(.225,.212,.188) : mix(vec3(.205,.180,.146),vec3(.330,.302,.256),smoothstep(.2,.9,close.r*.5+hollow*.5));
+		paint = mix(paint*(1.-.12*rim),under*(.55+.5*hollow),bare);
 		// The coat before the last one stands round the bare places.
-		paint = mix(paint,mix(vec3(.17,.20,.175),paint,.35),smoothstep(-.055,-.030,gone)*(1.-bare)*.8);
+		paint = mix(paint,mix(vec3(.23,.26,.235),paint,.45),smoothstep(-.055,-.030,gone)*(1.-bare)*.8);
 		rough = mix(rough,.86,bare);
 	}
 	float runs = texture(weather,vec2(beside*2.3+p.y*.02,p.y*.09)).g*.58+texture(weather,vec2(beside*7.9,p.y*.21+.4)).r*.42;

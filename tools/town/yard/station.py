@@ -817,9 +817,9 @@ def aged(name,f,S,Y):
     y,s = p.Y+y0,p.X+s0
     # Splash from the drip line, mud of the last high water, moss at the foot.
     dirt += .55*(1.-smooth(.05,.62,y+.16*(p.cloud(.3,.03)-.5)))+.30*np.exp(-((y-FIRST-.02)/.05)**2)
-    wear += .30*(1.-smooth(FIRST+.02,FIRST+.40,y))*(y>CAP)+.22*(1.-smooth(-.3,.35,y))
+    wear += .17*(1.-smooth(FIRST+.02,FIRST+.62,y+.5*(p.cloud(.5,.03,1.3)-.5)))*(y>CAP)+.22*(1.-smooth(-.3,.35,y))
     # The gables and the west get the weather, the eaves keep a strip dry.
-    wear += dict(west=.16,south=.10,north=.02,east=-.04,step=-.06,bump=.0)[name]
+    wear += dict(west=.07,south=.06,north=.02,east=-.04,step=-.06,bump=.0)[name]
     if f.axis==2: wear -= .16*smooth(2.4,2.9,y); wet -= .25*smooth(2.2,2.9,y)
     def run(places,long,wide,k,to):
         if not places: return to

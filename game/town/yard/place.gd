@@ -74,6 +74,7 @@ func build() -> void:
 	named("yard>ride","County truck")
 	named("yard>station","South door")
 	room((Ground.SHED_LOW+Ground.SHED_HIGH)*.5,Ground.SHED_HIGH-Ground.SHED_LOW+Vector3(0.,.4,0.),.3)
+	mouth("door",Vector3(.12,1.38,7.86))	# Dell, close behind it.
 	loop("rain")
 	loop("eaves",Vector3(-3.9,2.8,3.),9.)
 	loop("shed_roof",Vector3(-3.8,2.4,13.),4.)

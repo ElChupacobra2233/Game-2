@@ -496,6 +496,7 @@ func _raise(waterline: float) -> void:
 func visit(with: Dictionary) -> void:
 	var over := with.is_empty() and not _visit.is_empty()
 	_visit = with
+	_water.set_shader_parameter("abroad",0. if with.is_empty() else 1.)
 	if over:
 		_yard.booth.pose(0.)
 		tread(Vector4.ZERO,[])

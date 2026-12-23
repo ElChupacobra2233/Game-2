@@ -27,6 +27,7 @@ uniform vec3 stop_right;
 uniform vec4 reserve = vec4(0.);
 uniform vec4 wake = vec4(0.);
 uniform vec4 caller = vec4(0.);
+uniform float abroad = 0.;	// Whether she stands outside, and sees more sides of it than the windows show.
 uniform vec4 walker = vec4(0.);	// Somebody who wades: x, z, the way she faces, how much she stirs.
 uniform vec4 steps[6];		// Rings of her last steps: x, z, age, strength.
 uniform float room = 0.;	// How much of the light in the dispatch room is on.
@@ -83,6 +84,16 @@ bool lamp_in(vec3 at, vec3 candela, float share, vec3 p, vec3 v, float spread, f
 	return max(power.r,power.g)*exp(-dot(need,need)/wide)>.0016*wide;
 }
 #define FLOOD_LAMP(AT,CANDELA,SHARE) if (lit<LIGHTS && lamp_in(AT,CANDELA,SHARE,p,v,whole,steep,need[lit],power[lit])) { edge[lit] = vec3(-1.,1.,0.); lit++; }
+
+bool behind_station(vec3 p, vec3 lamp) {
+	vec3 way = lamp-p;
+	way += (1.-step(.0001,abs(way)))*.0002;
+	vec3 a = (vec3(-3.86,-1.,-1.86)-p)/way;
+	vec3 b = (vec3(3.86,3.1,8.14)-p)/way;
+	vec3 low = min(a,b);
+	vec3 high = max(a,b);
+	return max(max(low.x,low.y),max(low.z,.01))<min(min(high.x,high.y),min(high.z,1.));
+}
 
 // How deep a place lies in the shade that something standing in the lot throws,
 // and over what width that shade gives way to the light. Both in metres.
@@ -167,6 +178,10 @@ void fragment() {
 	if (gate>0.) {
 		shade[3] = darker(shade_of(3,p,NIGHT_AT[3]),shade_of(4,p,NIGHT_AT[3]));
 		shade[3].x -= 1.-gate;
+	}
+	if (abroad>0.) {
+		// Out here the station stands between a lamp and the water behind it.
+		for (int i=0; i<NIGHT_LAMPS; i++) if (behind_station(p,NIGHT_AT[i])) shade[i] = vec2(9.,.1);
 	}
 	// Light on level water, and how it changes with the slope.
 	vec3 level_ = vec3(0.);
