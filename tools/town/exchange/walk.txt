@@ -92,6 +92,10 @@ shot seven
 say coming
 wait quiet
 use jack_7
+use valley_key
+save
+load
+wait 17
 expect goal key
 use valley_key
 expect goal Listen
