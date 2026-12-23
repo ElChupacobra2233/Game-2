@@ -89,8 +89,8 @@ func _land() -> void:
 	var path := HERE+"_ground"
 	var sheets := {"tiles":air.AIR+"ground_tiles.webp","reliefs":air.AIR+"ground_relief.webp","stuff":path+"_stuff.png","lie":path+"_lie.png",
 		"light_":path+"_light.png","weather":air.STORM+"weather.png","ring":air.STORM+"flood_ring.png"}
-	var stone: ShaderMaterial = air.finish("ground",sheets.merged({"tint":Vector3.ONE*1.8}))
-	stone.next_pass = air.finish("mirror",sheets.merged({"tint":Vector3.ONE*1.8}),-9)
+	var stone: ShaderMaterial = air.finish("ground",sheets.merged({"tint":Vector3.ONE*2.1}))
+	stone.next_pass = air.finish("mirror",sheets.merged({"tint":Vector3.ONE*2.1}),-9)
 	for it in _meshes(path+".glb"): _put(it.mesh,"Ground",stone)
 
 ## Where the middle of the river runs. walkway_make.py has the same line.
@@ -127,6 +127,16 @@ func _water() -> void:
 					runs *= 1.-.55*exp(-pow(side/.6,4.))*exp(-past/5.)
 			sheet.point(Vector3(at,RIVER,_course(at)+across),Vector2.ZERO,way,Color(runs,clampf(broken,0.,1.),0.,1.))
 	sheet.grid(xs.size(),rows)
+	# A bed that nobody sees. Without one the water would show the sky ball, and in
+	# it the glow of the flashlight, through its face.
+	var bed := PlaneMesh.new()
+	bed.size = Vector2(400.,400.)
+	var mud := StandardMaterial3D.new()
+	mud.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mud.albedo_color = Color.BLACK
+	var floor_ := _put(bed,"Bed",mud)
+	floor_.position.y = -3.3
+	floor_.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var it := _put(sheet.commit(),"River",air.finish("water",{"weather":air.STORM+"weather.png","ring":air.STORM+"flood_ring.png","speed":SPEED,"murk":7.,"rough_":.75,"silt":Vector3(.0065,.0050,.0033)},-9))
 	it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

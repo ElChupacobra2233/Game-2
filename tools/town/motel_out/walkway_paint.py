@@ -167,7 +167,7 @@ def plate(s):
     """Checker plate from somebody's truck bed, welded over a hole."""
     p = Paint(1.1,.9,430,71005,"5d5a55",.5)
     p.colour = tint("625e58")*(.7+.5*p.cloud(.2,.003))[...,None]
-    rust(p,smooth(.44,.62,.6*p.cloud(.12,.002,1.1)+.4*p.cloud(.5)),.5)
+    rust(p,smooth(.44,.62,.4*p.cloud(.08,.002,.9)+.6*p.cloud(.6,.01)),.5)
     a,b = p.X/.034,p.Y/.034
     lug = np.zeros_like(a)
     for turn in (0.,1.):
@@ -177,7 +177,7 @@ def plate(s):
         x,y_ = (x,y_) if turn==0. else (y_,x)
         lug = np.maximum(lug,smooth(.0,.25,1.-np.hypot(x/.40,y_/.11)))
     p.height += lug*.0018
-    p.lay(lug*smooth(.3,.7,p.cloud(.25,.01))*.75,"9d9890",.30)
+    p.lay(lug*smooth(.3,.7,p.cloud(.25,.01))*.75,"7d7871",.32)
     p.lay((1.-lug)*smooth(.35,.8,p.cloud(.08,.002))*.6,"231b14",.85)
     s.place("plate",p,1.)
 
@@ -283,7 +283,7 @@ def siding(s):
     p.height += -.010*(y/each)+(fibre-.5)*.0006
     crack = p.cloud(.03,.003,.8,(1.6,.35))
     peel = .5*p.cloud(.10,.0035,1.,(2.2,.6))+.35*p.cloud(.7)+.25*smooth(.05,.0,y)
-    p.lay(smooth(.70,.80,crack)*.5,"4d493e",.8,None,-.0004)
+    p.lay(smooth(.72,.86,crack)*.28,"5d594d",.8,None,-.0004)
     p.lay(smooth(.60,.615,peel),mix(tint("3a332a"),tint("7d7465"),fibre[...,None]),.9,None,-.0005)
     joints = [(i,p.rng.uniform(.1,2.3)) for i in range(6)]
     for i,x in joints: p.lay(smooth(.003,.0012,np.abs(p.X-x))*(row==i),"15130f",.9,None,-.003)

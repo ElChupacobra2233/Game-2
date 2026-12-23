@@ -58,6 +58,7 @@ def height(x,z):
     free = np.maximum(wild,back)
     low = np.where(d<0.,np.maximum(d*.66,-3.4),0.)
     low = low+np.where(d<0.,smooth(0.,-.6,d),free)*(cloud(x,z,9.,1)-.5)*(.7+.9*free)
+    low = low+np.where(d<0.,smooth(0.,-1.1,d),0.)*((cloud(x,z,3.4,12)-.5)*1.1+(cloud(x,z,1.7,13)-.5)*.35)
     start = np.where(off<0.,mix(25.,6.,wild),mix(14.,6.,wild))
     hill = .20*np.maximum(0.,d-start)*(.6+.8*cloud(x,z,60.,2))
     return low+hill*smooth(0.,8.,d-start)+free*smooth(0.,6.,d)*.55
@@ -82,10 +83,10 @@ def ground():
     river ends where nobody sees it any more."""
     out = []
     far = np.r_[26.,29.,33.,38.,44.,51.,59.,68.,78.,89.,101.,114.,128.,142.,156.,170.]
-    x = np.r_[-far[::-1],np.linspace(-24.3,24.3,28),far]
+    x = np.r_[-far[::-1],np.linspace(-24.3,24.3,44),far]
     d = np.r_[-3.0,-2.4,-2.,-1.6,-1.2,-.8,-.4,0.,.5,2.,5.,9.,14.,18.,23.,29.,37.,47.,60.,78.,100.]
     for side in (-1.,1.):
-      for part,(i,j) in enumerate(((0,17),(16,44),(43,60))):
+      for part,(i,j) in enumerate(((0,17),(16,60),(59,76))):
         m = Mesh(Plain())
         out.append(("Ground%d%d"%(side>0.,part),m))
         X,D = np.meshgrid(x[i:j],d)
@@ -527,16 +528,16 @@ def fences(m,rng):
 def stones(m,rng):
     for s in (-1.,1.):
         spots = []
-        for _ in range(2200):
+        for _ in range(3600):
             near = rng.random()<.62
             x = rng.uniform(.35,8.) if near else rng.uniform(7.,23.5)
             x *= rng.choice([-1.,1.])
-            d = -3.1+3.2*rng.random()**.8
+            d = -3.1+3.2*(rng.random()**.8 if rng.random()<.5 else rng.uniform(.15,.65))
             if abs(x)<2.1 and d>-1.15: continue
             size = rng.uniform(.28,.85)*(1. if d<-.6 else .75)
-            if any((x-a)**2+(d-b)**2<((size+c)*.36)**2 for a,b,c in spots): continue
+            if any((x-a)**2+(d-b)**2<((size+c)*.33)**2 for a,b,c in spots): continue
             spots.append((x,d,size))
-            if len(spots)>=200: break
+            if len(spots)>=250: break
         for x,d,size in spots:
             z = s*(NEAR+d)
             y = land(x,z)
