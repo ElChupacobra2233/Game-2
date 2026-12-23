@@ -9,6 +9,7 @@ height in pixels).
 """
 from math import pi, sin, cos
 from pathlib import Path
+import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 from scipy import ndimage as nd
@@ -156,6 +157,11 @@ def drawing():
     p.text((70, 440), "OWEN", "hand", 40, (.14, .12, .16), tilt=3)
     return p
 
+def home():
+    """The drawing for the corkboard at the station, a file of its own."""
+    out = ROOT/"game/town/papers"; out.mkdir(exist_ok=True)
+    Image.fromarray((np.clip(drawing().a, 0, 1)*255+.5).astype("u1")).convert("RGB").save(out/"drawing.png", optimize=True)
+
 def back():
     p = Page(640, 470, (.79, .76, .68), 22)
     ghost = np.asarray(Image.fromarray((drawing().a*255).clip(0, 255).astype("u1")).transpose(Image.FLIP_LEFT_RIGHT).convert("L").filter(ImageFilter.GaussianBlur(3)))/255.
@@ -207,4 +213,5 @@ def main():
     out[..., :3] = out[..., :3][i[0], i[1]]
     Image.fromarray((out.clip(0, 1)*255+.5).astype("u1")).save(OUT, optimize=True); print(OUT.relative_to(ROOT), OUT.stat().st_size)
 
-if __name__ == "__main__": main()
+if __name__ == "__main__":
+    home() if sys.argv[1:] == ["home"] else main()
