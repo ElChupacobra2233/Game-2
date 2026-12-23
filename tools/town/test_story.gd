@@ -7,6 +7,7 @@ extends SceneTree
 ## Ends with 1 when something is wrong, also when a script has reported an error.
 
 const STEP := .1
+const Rooms := preload("res://town/blank/plain.gd")
 const HOST := ["main.gd","dialogue.gd","front.gd","town/host.gd","town/town.gd","town/place.gd"]
 const WORDS := {
 	"a":["speaker",["Voice","One."],["Voice","Two."]],
@@ -214,6 +215,8 @@ func _initialize() -> void:
 	_marks()
 	_way_out()
 	_quick()
+	_ways()
+	_asked_for()
 	_numbers()
 	_outside()
 	_early_pins()
@@ -585,7 +588,7 @@ func _forgotten() -> void:
 func _truck() -> void:
 	var desk := _reach("the exchange",func(night) -> bool: return night.state.list=="" and "exchange" in night._open_calls())
 	var way := func() -> Array: return [desk.night.refuses("exchange>ride"),desk.night.refuses("exchange>poles"),desk.night.refuses("ride>station")]
-	_same([way.call(),desk.night.has("truck_lost")],[[false,true,false],false],"before she drives there")
+	_same([way.call(),desk.night.has("truck_lost"),desk.night.refuses("ride>exchange")],[[false,true,false],false,false],"before she drives there")
 	desk.do("there:ride")
 	desk.do("there:exchange")
 	desk.do("load")
@@ -598,6 +601,61 @@ func _truck() -> void:
 	_same(way.call(),[true,false,false],"when the six are clear")
 	desk.do("there:poles")
 	_same(desk.night.state.list,"door","the way home")
+	desk.do("there:yard")
+	_same(desk.night.refuses("yard>ride"),true,"no truck in the lot")
+	desk.leave()
+
+## Wherever the open ways lead her, one leads back to where the night goes on. Along
+## the poles there is none, there the last scene begins. And nobody can walk away from
+## somebody who waits for an answer and has no other way to go on.
+func _ways() -> void:
+	var seen := {}
+	for ending in ["open","out"]:
+		_reach("the end, "+ending,func(night) -> bool:
+			var here: String = night.state.place
+			var at := "%s at %s" % [night._spot(),here if here else "station"]
+			if not seen.has(at):
+				seen[at] = true
+				var open := _open_to(night,here)
+				for there: String in open:
+					if here not in _open_to(night,there): _fail("%s: a way to %s and none back" % [at,there if there else "the station"])
+				var asks: bool = night.offered!={} and night._step()[0]=="ask"
+				if asks and open.size()>1: _fail("%s: he waits for an answer and she can go to %s" % [at,open.slice(1)])
+			return night.state.finale in ["open","black"],ending).leave()
+	_same(seen.size()>100,true,"every step of the night has been looked at")
+
+func _open_to(night, from: String) -> Array:
+	var out := [from]
+	var i := 0
+	while i<out.size():
+		var ways: Array = Rooms.PLACES[out[i]].ways.keys() if out[i] else [night.state.way]
+		i += 1
+		for way: String in ways:
+			if way in ["","exchange>poles","poles>yard"] or night.refuses(way): continue
+			var to := way.get_slice(">",1)
+			if to=="station":
+				if night.state.barred: continue
+				to = ""
+			# Where he sends her the night goes on.
+			if to in out or night._is("there:"+to if to else "home",night.waits_for()): continue
+			out.append(to)
+	return out
+
+## What the host asks before it shows a key or passes on a look.
+func _asked_for() -> void:
+	var desk := _reach("the map",_waits("pin:Cider"))
+	var night = desk.night
+	_same([night.wants_pin(),night.replies("pin:Quarry"),night.replies("look:coat")],[true,true,false],"he waits for a pin")
+	desk.do("pin:Cider")
+	_same([night.wants_pin(),night.replies("pin:Quarry")],[false,false],"it stands")
+	desk.leave()
+	desk = _reach("two calls",func(night_) -> bool: return night_.state.list=="" and night_._open_calls().size()==2)
+	night = desk.night
+	var wants := [night.wants_pin()]
+	for place in night._open_calls():
+		desk.do("pin:"+night.PLACES[place].area.get_slice("|",0))
+		wants.append(night.wants_pin())
+	_same(wants,[true,true,false],"one for each")
 	desk.leave()
 
 ## Three knocks, the bolt, then his sentence.
