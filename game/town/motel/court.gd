@@ -118,7 +118,7 @@ func build(at_place, open_air) -> void:
 	var model: Node = load(PATH+".glb").instantiate()
 	for node in model.find_children("*","MeshInstance3D",true,false): _parts[String(node.name)] = node.mesh
 	model.free()
-	var close := {"grain":PATH+"_grain.png"}
+	var close := {"sheet":PATH+"_sheet.webp","relief":PATH+"_relief.webp","grain":PATH+"_grain.png"}
 	var dry: ShaderMaterial = air.solid(PATH,true,close.merged({"rain":.22}))
 	var wet: ShaderMaterial = air.solid(PATH,true,close)
 	_stand("Walls",dry)
@@ -130,8 +130,8 @@ func build(at_place, open_air) -> void:
 	for each: Array in [["Curtain16",4,Vector3(1.25,.64,.23)]]:
 		_stand(each[0],_like(code,{"rain":0.,"lamp":each[1],"glow":each[2]}))
 	_stand("Glass",air.finish("glass",{"runs":"res://storm/weather.png","rain":.35,"dirt":.16}),-3)
-	_stand("Lit1",air.finish("glow",{"sheet":PATH+"_sheet.png","light":Vector3(9.,5.4,2.5),"lamp":1}))
-	_stand("Lit2",air.finish("glow",{"sheet":PATH+"_sheet.png","light":Vector3(1.55,2.1,1.92),"lamp":2}))
+	_stand("Lit1",air.finish("glow",{"sheet":PATH+"_sheet.webp","light":Vector3(9.,5.4,2.5),"lamp":1}))
+	_stand("Lit2",air.finish("glow",{"sheet":PATH+"_sheet.webp","light":Vector3(1.55,2.1,1.92),"lamp":2}))
 	_fir()
 	_drops()
 	_lamps.call_deferred()
@@ -158,7 +158,7 @@ func _made(code: String, values := {}) -> ShaderMaterial:
 
 ## solid.gdshader with something changed in it, on the sheets of the court.
 func _like(code: String, values := {}) -> ShaderMaterial:
-	return _made(code,{"sheet":load(PATH+"_sheet.png"),"relief":load(PATH+"_relief.png"),"weather":load("res://storm/weather.png"),"grain":load(PATH+"_grain.png"),"baked":true}.merged(values,true))
+	return _made(code,{"sheet":load(PATH+"_sheet.webp"),"relief":load(PATH+"_relief.webp"),"weather":load("res://storm/weather.png"),"grain":load(PATH+"_grain.png"),"baked":true}.merged(values,true))
 
 # The fir. --------------------------------------------------------------------
 

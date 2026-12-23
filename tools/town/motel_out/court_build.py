@@ -2,7 +2,7 @@
 
     python tools/town/motel_out/court_build.py [--keep-sheet]
 
-Writes court.glb, court_sheet.png, court_relief.png, court_grain.png and
+Writes court.glb, court_sheet.webp, court_relief.webp, court_grain.png and
 court_neon.png into game/town/motel. Measures are those of place.gd, in metres of
 the place. Light is baked with tools/kit/shade.py against the lamps LAMPS below,
 the same places as in court.gd. About a minute and a half.

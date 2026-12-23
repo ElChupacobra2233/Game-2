@@ -5,6 +5,7 @@ extends Node3D
 ## tools/town/motel_out/walkway_make.py builds to.
 
 const HERE := "res://town/motel/walkway"
+const SHEETS := {"sheet":HERE+"_sheet.webp","relief":HERE+"_relief.webp"}
 const NEAR := 19.
 const RIVER := -1.15
 const PIERS := [11.,1.6,-8.4]
@@ -27,9 +28,9 @@ var _clock := 0.
 func build(_place: Node3D, air_) -> void:
 	air = air_
 	name = "Walkway"
-	var outside: ShaderMaterial = air.solid(HERE,true)
-	var under_roof: ShaderMaterial = air.solid(HERE,true,{"rain":0.})
-	_finish = air.solid(HERE)
+	var outside: ShaderMaterial = air.solid(HERE,true,SHEETS)
+	var under_roof: ShaderMaterial = air.solid(HERE,true,SHEETS.merged({"rain":0.}))
+	_finish = air.solid(HERE,false,SHEETS)
 	for it in _meshes(HERE+".glb"):
 		var label: String = it.name
 		var made := _put(it.mesh,label,under_roof if label=="Inside" else outside)

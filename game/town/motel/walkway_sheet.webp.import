@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bxy5ytyy7mi6y"
-path.bptc="res://.godot/imported/court_sheet.png-e0c32f98f274087c109ed2b40c897157.bptc.ctex"
+uid="uid://duh42pkt8b8em"
+path.bptc="res://.godot/imported/walkway_sheet.webp-529755f76f8e490fb2b2919bf41ba5b9.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://town/motel/court_sheet.png"
-dest_files=["res://.godot/imported/court_sheet.png-e0c32f98f274087c109ed2b40c897157.bptc.ctex"]
+source_file="res://town/motel/walkway_sheet.webp"
+dest_files=["res://.godot/imported/walkway_sheet.webp-529755f76f8e490fb2b2919bf41ba5b9.bptc.ctex"]
 
 [params]
 

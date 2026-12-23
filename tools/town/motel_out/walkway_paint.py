@@ -487,4 +487,9 @@ def sheet():
     return s
 
 
-if __name__=="__main__": sheet().save("walkway",OUT)
+if __name__=="__main__":
+    from court_paint import webp
+    sheet().save("walkway",OUT)
+    old = [OUT/("walkway_%s.png" % k) for k in ("sheet","relief")]
+    webp(OUT/"walkway",*[np.asarray(Image.open(f)) for f in old])
+    for f in old: f.unlink()

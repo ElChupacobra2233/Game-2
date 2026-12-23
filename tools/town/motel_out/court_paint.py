@@ -24,6 +24,15 @@ CREAM, GREEN, DOOR, IRON = "b3a98c", "46564a", "3f5c4c", "2f3a35"
 HEAVY, MONO, PLAIN = "BarlowCondensed-ExtraBold.ttf", "IBMPlexMono-Medium.ttf", "Barlow-SemiBold.ttf"
 
 
+def webp(path, colour, relief):
+    """Colour stands a little loss. The channels of the relief have nothing to do
+    with each other, so they are kept as they are."""
+    for end, v, how in (("_sheet", colour, dict(quality=96, alpha_quality=100, method=4)), ("_relief", relief, dict(lossless=True, quality=90, method=5))):
+        to = Path(str(path)+end+".webp")
+        Image.fromarray(v, "RGBA").save(to, exact=True, **how)
+        print(to.name, round(to.stat().st_size/1e6, 2), "MB")
+
+
 class Wide(Sheet):
     W, H = 4096, 2816
 
@@ -54,10 +63,7 @@ class Wide(Sheet):
         def bits(a, steps): return np.round(np.clip(a, 0., 1.)*steps)*(255./steps)
         a = np.dstack([bits(self.colour[..., :3], 127), bits(self.colour[..., 3], 31)]).astype(np.uint8)
         b = np.dstack([bits(self.relief[..., :2], 126), bits(self.relief[..., 2], 31), bits(self.relief[..., 3], 7)]).astype(np.uint8)
-        for end, v in (("_sheet", a), ("_relief", b)):
-            to = Path(str(path)+end+".png")
-            Image.fromarray(v, "RGBA").save(to)
-            print(to.name, round(to.stat().st_size/1e6, 2), "MB")
+        webp(path, a, b)
 
 
 def box(p, x0, y0, x1, y1, soft=0.):
@@ -354,7 +360,7 @@ def guests(s):
 def board(s):
     """Varnished fir, hung up in 1958 and handled every day since."""
     W, H = .62, .50
-    p = Paint(W, H, 1300, 116, "6a4c30", .42)
+    p = Paint(W, H, 1300, 116, "6a4c30", .66)		# The varnish went dull long ago: it must not mirror the flashlight.
     y = p.Y+(p.cloud(.5, .03, 2., (1., .4))-.5)*.05
     ring = np.sin(y*520.+5.*np.sin(y*61.))*.5+.5
     fibre = p.cloud(.05, .0009, .8, (3.5, .035))
@@ -397,7 +403,7 @@ def tags(s):
     """Fobs of pressed plastic. The nine is the six, read from the other end."""
     W, H = TAG
     for n in range(1, 9):
-        p = Paint(W, H, 3400, 400+n, "2f5f47", .3)
+        p = Paint(W, H, 3400, 400+n, "2f5f47", .52)
         p.colour = tint("2c5a43")*(.8+.3*p.cloud(.03, .0008))[..., None]
         ink = np.maximum(p.text("PINE REST", W*.5, .0635, .0062, HEAVY, .036), p.text(str(n), W*.5, .0385, .030, HEAVY))
         small = np.maximum(p.text("DROP IN ANY MAILBOX", W*.5, .0168, .0021, PLAIN), p.text("BELLWETHER, WASH.", W*.5, .0125, .0021, PLAIN))

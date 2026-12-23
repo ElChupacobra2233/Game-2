@@ -2,7 +2,7 @@
 
     ~/.venv-kit/bin/python tools/town/motel_out/walkway_make.py [--keep-sheet] [--draft]
 
-Writes into game/town/motel: walkway_sheet.png and walkway_relief.png (what
+Writes into game/town/motel: walkway_sheet.webp and walkway_relief.webp (what
 things are made of), walkway.glb (everything fixed, with the shade of the sky and
 of the four lamps of place.gd in its corners), walkway_things.glb (plank, chain,
 bottle, drift), walkway_ground.glb with walkway_ground_stuff, _lie and _light.png.

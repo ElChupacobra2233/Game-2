@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://db8r5ab1lgsal"
-path.bptc="res://.godot/imported/walkway_sheet.png-41df24e335aa02f53005639178535d67.bptc.ctex"
+uid="uid://dq7kb2ibdgxac"
+path.bptc="res://.godot/imported/walkway_relief.webp-2d1f624e0f5f53318541e7d616c6aa1d.bptc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://town/motel/walkway_sheet.png"
-dest_files=["res://.godot/imported/walkway_sheet.png-41df24e335aa02f53005639178535d67.bptc.ctex"]
+source_file="res://town/motel/walkway_relief.webp"
+dest_files=["res://.godot/imported/walkway_relief.webp-2d1f624e0f5f53318541e7d616c6aa1d.bptc.ctex"]
 
 [params]
 
