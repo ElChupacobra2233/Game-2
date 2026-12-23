@@ -95,8 +95,7 @@ func build() -> void:
 	_stairs()
 	_corridor()
 	_things()
-	_hum.rain = loop("rain_out",Vector3(1.4,2.,6.),26.,-3.)
-	_hum.inside = loop("rain_in",Vector3(0.,2.6,-2.5),9.,-6.)
+	if town.sound: town.sound.clocks([to_global(Vector3(-1.42,2.4,-4.9))])
 	_hum.burner = loop("burner",Vector3(-2.6,.95,-3.),3.2,-12.)
 	_hum.radio = loop("radio_idle",Vector3(-.3,.9,-3.5),5.,-14.)
 	_hum.blue = loop("lamp_buzz",Vector3(1.45,2.62,.5),4.,-14.)
@@ -217,6 +216,7 @@ func _lot() -> void:
 	_stay(["front","bluelamp","side","slab"])
 	_far = _stay(["fence","lot","weeds"])
 	# The street, the wood on its far side and behind the building.
+	air.brush([Vector3(20.,YARD,20.4),Vector3(-18.,YARD,20.4)],2.6,.55,.35)
 	air.timber([Vector3(22.,YARD,21.),Vector3(-20.,YARD,21.)],14.,.11,.35)
 	air.timber([Vector3(-20.,YARD,-9.),Vector3(22.,YARD,-9.)],14.,.10,.35)
 	air.timber([Vector3(11.,YARD,-9.),Vector3(11.,YARD,11.)],10.,.10,.35)
@@ -594,6 +594,7 @@ func frame(dt: float) -> void:
 	_hide(feet)
 	_river = move_toward(_river,river(),dt*.075)
 	_wash(feet)
+	if town.sound: town.sound.wade(maxf(0.,_river-feet.y) if feet.z<-5.4 else 0.)
 	for i in _steps.size():
 		var top: float = LOW if i==5 else -.16*(i+1)
 		surface(_steps[i],"water" if _river>top else "tile")

@@ -25,6 +25,9 @@ painted in `finish.gdshader`. Things that move are modelled round their own orig
 `walk` the whole way with wrong tries and saves, `order` other orders, `pictures`, `late`, `late2`, `edges` for the
 eye (`WALK_SIZE=960x540`), `cost` for the budget.
 
+`real.gd` walks the same scripts with the real `night.gd`; how to start it stands at its head. Both `walk` and `order`
+end there with Dell aboard and the pin on the board.
+
 ## Budget, measured with `cost.txt` and `pictures.txt`
 
 | from | triangles of 160,000 | draws of 500 |

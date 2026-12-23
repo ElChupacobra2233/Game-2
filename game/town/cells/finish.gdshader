@@ -87,7 +87,7 @@ void fragment() {
 		// What runs down from it: the same noise, drawn out along the bar.
 		vec2 run = vec2((w.x>w.z ? at.z : at.x)*2.1,at.y*.16);
 		float stain = smoothstep(.56,.80,texture(grain,run*2.3).r)*(1.-gone)*(1.-w.y);
-		base = mix(base,base*vec3(.56,.40,.27),stain*.62);
+		base = mix(base,base*vec3(.56,.40,.27),stain*.62*smoothstep(.30,.42,wear));
 		rise = -gone*.0004+(near.g-.5)*.0005;
 		soil = edge*.12*(1.-gone)+smoothstep(.5,.7,broad.r)*.25;
 	} else if (kind==4) {
