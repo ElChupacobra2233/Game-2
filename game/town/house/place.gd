@@ -78,6 +78,8 @@ var air := OpenAir.new()
 var _truck: Node3D
 var _skin: Array[Node3D] = []		# Its clapboard
 var _front: Array[Node3D] = []	# The front porch
+var _sofa: Node3D
+var _flood: Array[Node3D] = []	# The river, when she has gone
 var _far: Array[Node3D] = []		# What of the outside no window shows
 var _set: Node3D
 var light
@@ -196,7 +198,6 @@ func _outside() -> void:
 	lit.transform = Transform3D(Basis.from_scale(Vector3(1.,1.,.18)),TRUCK+LENS+Vector3(0,0,.02))
 	add_child(lit)
 	dress(lit)
-	air._halo(2,TRUCK+LENS,1.5)
 	dress(_truck)
 	_bar(Vector3(-1.1,0,15.2),Vector3(1.1,2.4,20.2))
 	exit(self,Vector3(0,.9,14.95),Vector3(2.,1.8,.5),"house>ride")
@@ -294,6 +295,7 @@ func _parlor() -> void:
 	# Two curtains to the floor. Behind the left one, as she would see it, the boots.
 	_drape = _set.get_node("drape")
 	_drawn = _set.get_node("drawn")
+	_sofa = _set.get_node("sofa")
 	_soft(self,Vector3(.85,1.4,-.36),Vector3(.95,2.05,.08),"curtain")
 	_soft(self,Vector3(-.85,1.4,-.36),Vector3(.95,2.05,.08),"curtain_right")
 	_boots = _set.get_node("boots")
@@ -349,6 +351,7 @@ func _settle() -> void:
 	var over: bool = did.get("left",false)
 	lamp_level(0,0. if over else 1.)
 	light.level(HER_LAMP,0. if over else 1.)
+	if over and _flood.is_empty(): _rise()
 	_given.visible = false
 	_door.rotation.y = AJAR if did.get("open",false) else 0.
 	_alice.visible = false
@@ -363,6 +366,20 @@ func _free(body: StaticBody3D, yes: bool) -> void:
 	for child in body.get_children():
 		if child is CollisionShape3D:
 			child.set_deferred("disabled",yes)
+
+
+## The river has come into the house: the lowest stair is under, and the sofa
+## lifts at one end. Nobody mentions it.
+func _rise() -> void:
+	var level: float = FLOOR+.13+.13*night.water
+	var brown := {"murk":3.2,"rough_":.5}
+	for part in [Rect2(-16,-24,13,48),Rect2(1.9,-24,14.1,48),Rect2(-3,-24,4.9,16.1),Rect2(-3,.13,4.9,23.87)]:
+		_flood.append(air.pond(part,level,Vector2(.22,.10),brown))
+	_flood.append(air.pond(Rect2(-3,-7.9,4.9,8.03),level,Vector2(.04,.02),{"murk":3.2,"rough_":.25,"open":.02,"rain":0.}))
+	_sofa.position.y = FLOOR+.11
+	_sofa.rotation = Vector3(.10,-.07,.02)
+	for body: Node in find_children("*","StaticBody3D",true,false):
+		if body.has_meta("surface") and (body as Node3D).position.y<1.: body.set_meta("surface","water")
 
 
 ## The next sound of her call has come true.
@@ -709,6 +726,7 @@ func _sort(at: Vector3) -> void:
 		if _set.get_node(pair[0]).visible!=pair[1]:
 			_set.get_node(pair[0]).visible = pair[1]
 			_set.get_node(pair[0]+"_trim").visible = pair[1]
+			if pair[0]=="parlor": _sofa.visible = pair[1]
 
 
 func _screen_door(at: Vector3, dt: float) -> void:

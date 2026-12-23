@@ -29,7 +29,7 @@ Screen door slaps, platter breaks, fifth stair cries, handle turns, half a table
 - The kitchen receiver hangs on its cord and mutters: the same take as behind her door, at the same moment. Lifted, it plays `house_extension`, and 1.1 s later he answers out of the receiver and the player's own radio at once (`voice` and `say` in one frame). Once only. After `house_open` it only hums.
 - `house_down`: light out, bolt, the door stands a hand's width open onto black. She comes when the player is down, one stair in .95 s. The fifth cries and there she stops. Through the opening one sees a hem and two slippers. Whoever goes back to the stair finds nobody on it, and she waits.
 - The boots change places as soon as the player starts down, out of sight. They stand on the mat by the kitchen door, heels to the wall. `house_parlor` waits until the player looks at the hem or at the mat, at most nine seconds.
-- On a return visit her window is dark and the boots are gone from the wet mat. The receiver still hangs and hums.
+- On a return visit the river stands in the house over the lowest stair (`_rise()`, height from `night.water`), the sofa lifts at one end, her window is dark, the boots are gone. The receiver still hangs and hums.
 
 ## Check
 
@@ -60,4 +60,4 @@ Synthesized, mono, 24 kHz. Levels and spectra are measured. **Nobody has listene
 
 Each room is a node of its own (`kitchen`, `kitchen_trim`, ...). `_sort()` in `place.gd` draws only what can be seen.
 
-Measured in the kitchen: 159,355 triangles of 160,000, 55 draws. 40 MB of files. Nobody has seen it on a real graphics card yet.
+What it costs is in `NEXT.md`. Nobody has seen it on a real graphics card yet.

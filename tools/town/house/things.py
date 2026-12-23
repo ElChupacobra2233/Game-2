@@ -309,7 +309,10 @@ def stairs():
     add(n, "string", plate(outline, .012, .001).turn("y", 90).move(x-.008, 0, 0))
     # Rail on the outer wall, dark from hands.
     a, b = np.array([-2.885, FLOOR+.98, FOOT-.05]), np.array([-2.885, UPPER+.92, FOOT+11.2*TREAD])
-    add(n, "rail", tube(np.linspace(a, b, 12), .020, .026, 14, caps=True))
+    # Its ends turn into the wall, so that no sleeve is caught.
+    way = (b-a)/np.linalg.norm(b-a)
+    turn = lambda p, w: [p+w*.030+[-.004, 0, 0], p+w*.050+[-.016, 0, 0], p+w*.056+[-.036, 0, 0]]
+    add(n, "rail", tube(np.array(turn(a, -way)[::-1]+list(np.linspace(a, b, 6))+turn(b, way)), .020, .026, 14, caps=True))
     for f in (.08, .5, .92):
         p = a+(b-a)*f
         add(n, "iron", tube(curve([p-[0, .022, 0], p-[.01, .065, 0], p-[.035, .075, 0]], 5), .006, n=8, caps=True))
@@ -402,41 +405,57 @@ def drape(name, x0, x1, seed, full=1.62):
 
 def curtains():
     # Origins: floor, line of the rod. The left one, as she sees it, is drawn to the outside.
-    drape("drape_left", -.475, .475, 11)
-    drape("drape_drawn", .17, .475, 11)
-    drape("drape_right", -.475, .475, 12)
+    drape("drape_left", -.545, .545, 11)
+    drape("drape_drawn", .17, .545, 11)
+    drape("drape_right", -.545, .545, 12)
     n = "rods"
     for cx in (.85, -.85):
         y, z = FLOOR+2.105, -.36
-        add(n, "brass", rod((cx-.54, y, z), (cx+.54, y, z), .008, 10))
+        add(n, "brass", rod((cx-.59, y, z), (cx+.59, y, z), .008, 10))
         for s in (-1, 1):
-            add(n, "brass", lathe([(0, .026), (.014, .020), (.016, .010), (.009, 0)], 14, axis="x").turn("y", 0 if s > 0 else 180).move(cx+.54*s, y, z))
+            add(n, "brass", lathe([(0, .026), (.014, .020), (.016, .010), (.009, 0)], 14, axis="x").turn("y", 0 if s > 0 else 180).move(cx+.59*s, y, z))
             add(n, "brass", tube(curve([(cx+.50*s, y-.004, z), (cx+.50*s, y-.03, z+.10), (cx+.50*s, y-.03, z+.355)], 5), .005, n=8))
 
 
 def boots():
-    # A pair of black rubber boots, toes along -Z, heels to the wall. Size eleven.
+    # A pair of black rubber boots, toes along -Z, heels to the wall. Size eleven. Nobody has stood
+    # in them for a while: the shafts have sunk a little and lean on each other.
+    mud = lumps(31, .035)
     for side in (-1, 1):
-        path, a, b = [], [], []
-        for y, z, hx, hz in ((.345, .030, .062, .066), (.33, .030, .061, .066), (.24, .026, .057, .062), (.16, .018, .050, .057), (.115, .004, .047, .066)):
-            path.append((0, y, z)); a.append(hx); b.append(hz)
-        shaft = tube(np.array(path)[::-1], np.array(a)[::-1], np.array(b)[::-1], 28, up=(0, 0, 1))
-        shaft = shaft.warp(lambda p, s=side: p+np.stack([.004*np.sin(31*p[:, 1]+s), 0*p[:, 1], .006*np.sin(24*p[:, 1]+2*s)*smooth(.34, .15, p[:, 1])], 1))
+        key = np.array([(.115, .004, .047, .064), (.16, .018, .050, .057), (.24, .026, .057, .062), (.33, .030, .061, .066), (.345, .030, .062, .066)])
+        ys = np.concatenate([np.linspace(.115, .215, 11), np.linspace(.245, .345, 4)])
+        at = lambda k: np.interp(ys, key[:, 0], key[:, k])
+        # Folds where the foot bends the shaft.
+        fold = 1+.075*np.sin((ys-.115)*175+side)*smooth(.215, .150, ys)
+
+        def slack(p, s=side):
+            """Squashed at the top, lower in front, leaning inwards."""
+            up = smooth(.20, .345, p[:, 1])
+            x, z = p[:, 0], p[:, 2]-.030
+            return np.stack([x*(1-(.24+.05*s)*up)-s*.016*up+.010*s*up*np.sin(z*38), p[:, 1]+up*(.16*z-.012*np.cos(x*40+s)), .030+z*(1+.13*up)+.006*up], 1)
+        shaft = tube(np.stack([0*ys, ys, at(1)], 1), at(2)*fold, at(3)*(1+(fold-1)*1.4), 22, up=(0, 0, 1)).warp(slack)
         foot = []
         for z, hx, hy, y in ((.070, .012, .035, .052), (.062, .031, .046, .058), (.035, .040, .058, .070), (0., .043, .060, .072), (-.045, .043, .047, .059), (-.095, .046, .037, .049), (-.14, .049, .031, .043), (-.175, .043, .027, .039), (-.198, .029, .021, .034), (-.207, .008, .010, .031)):
             foot.append((side*.006*sin((z+.05)*14), y, z, hx, hy))
         foot = np.array(foot)
-        vamp = tube(foot[:, :3], foot[:, 3], foot[:, 4], 24, up=(0, 1, 0), power=.86, caps=True)
-        sole = [(side*.006+sx*w, z) for sx, line in ((1, ((.072, .015), (.05, .036), (0, .043), (-.05, .042), (-.12, .051), (-.17, .046), (-.205, .022))), (-1, ((-.205, .022), (-.17, .046), (-.12, .051), (-.05, .042), (0, .043), (.05, .036), (.072, .015)))) for z, w in line]
-        tread = plate([(x, -z) for x, z in sole], .016, .003).turn("x", -90)
-        rim = tube([(.062*sin(t)*1., .345, .030+.066*cos(t)) for t in np.linspace(0, 2*pi, 29)[:-1]], .0035, n=8, closed=True)
-        inner = tube([(0, .344, .030), (0, .24, .026), (0, .17, .018)], [.058, .053, .046], [.062, .058, .054], 28, up=(0, 0, 1))
+        vamp = tube(foot[:, :3], foot[:, 3], foot[:, 4], 22, up=(0, 1, 0), power=.86, caps=True)
+        outline = [(0, 0, .080), (.030, 0, .066), (.043, 0, .020), (.042, 0, -.05), (.051, 0, -.12), (.046, 0, -.17), (.026, 0, -.205), (0, 0, -.214), (-.026, 0, -.205), (-.044, 0, -.17), (-.047, 0, -.12), (-.041, 0, -.05), (-.043, 0, .020), (-.030, 0, .066), (0, 0, .080)]
+        sole = [(side*(.006*(p[2] < -.02)+p[0]), p[2]) for p in curve(outline, 3)[:-1]]
+        if side < 0: sole = sole[::-1]
+        tread = plate([(x, -z) for x, z in sole], .018, .005).turn("x", -90)
+        a = np.linspace(0, 2*pi, 25)[:-1]
+        rim = tube(np.stack([.062*np.sin(a), 0*a+.345, .030+.066*np.cos(a)], 1), .0040, n=6, closed=True).warp(slack)
+        inner = tube([(0, .344, .030), (0, .24, .026), (0, .17, .018)], [.058, .053, .046], [.062, .058, .054], 22, up=(0, 0, 1)).warp(slack)
         inner = Mesh(inner.p, -inner.n, inner.t, inner.e, inner.uv, inner.tone)
-        turned = 4*side
-        put = lambda m: m.turn("y", -turned).move(.082*side, 0, 0)
-        add("boots", "rubber_wet", put(shaft.shade(dirt(20+side, .1, .25, .12, .0))), put(vamp.shade(dirt(22+side, .1, .35, .10, .0))), put(tread.shade(.8)), put(rim))
-        add("boots", "rubber_wet", put(inner.shade(.5)))
-        add("boots", "water", put(lathe([(0, .19), (.049, .19)], 24).move(0, 0, .020)))
+        put = lambda m: m.turn("y", -4*side).move(.082*side, 0, 0)
+        for m in (shaft.shade(dirt(20+side, .1, .25, .12, .0)), vamp.shade(dirt(22+side, .1, .35, .10, .0)), tread.shade(.8)):
+            # Dried mud up to a hand's breadth, thickest at the welt.
+            c = m.p[m.t].mean(1)
+            low = c[:, 1] < .030+.030*mud(c)+.018*(c[:, 2] > 0)
+            m = put(m)
+            for kind, keep in (("mud", low), ("rubber_wet", ~low)):
+                if keep.any(): add("boots", kind, Mesh(m.p, m.n, m.t[keep], m.e, m.uv, m.tone))
+        add("boots", "rubber_wet", put(rim), put(inner.shade(.5)))
         print_ = plate([(x, -z) for x, z in sole], .0006, .0001).turn("x", -90)
         add("wet_marks", "water", put(print_))
     puddle = lumps(9, .16)

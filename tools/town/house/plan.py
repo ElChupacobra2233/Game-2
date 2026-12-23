@@ -35,7 +35,7 @@ def wear(p, n, contact):
     leak = np.clip(1.4*bell(-.55, -7.35, .42)-.35, 0, 1)
     damp = leak*((n[:, 1] < -.9)+.35*up)
     damp += .8*np.exp(-((x+.55)/.22)**2)*(z < -7.7)*side*np.clip((y-1.4)/1.3, 0, 1)		# down the wall behind it
-    damp += .9*bell(1.0, -.28, .30)*(y < .8)*(z > -1)		# where the boots drip
+    damp += 1.5*bell(1.0, -.30, .32)*(y < .8)*(z > -1)		# where the boots drip
     path = np.maximum.reduce([bell(.75, -7.2, .55), bell(.35, -6.3, .55), bell(-.4, -5.7, .5), bell(-1.3, -5.25, .45), bell(.1, -4.4, .55), bell(.75, -6.7, .5)*.9])
     path = np.maximum(path*(y < 1), .8*np.exp(-((x+2.41)/.22)**2)*(y > 2.8))*up
     return np.clip(grime, 0, 1), np.clip(damp, 0, 1), .7*path, 0*grime

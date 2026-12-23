@@ -44,7 +44,7 @@ for name, what in {
     "icebox_white": part("d6d2c2", .26, 0., "paint"), "iron_white": part("d8d5c8", .18, 0., "plastic"),
     "laminate": part("8f9a8c", .26, 0., "plastic"), "blue": part("4f7690", .35, 0., "plastic"), "pill_white": part("e4e1d8", .7), "pill_yellow": part("d3a52c", .6),
     "phone_ivory": part("cdc19c", .30, 0., "plastic"), "gown": part("bcc1c4", .95, 0., "cloth"), "slipper": part("6f5a63", .95, 0., "cloth"),
-    "boot": part("0c0d0d", .30), "tread": part("64503c", .46, 0., "wood"), "rail": part("3a2a1e", .28, 0., "wood"), "chintz": part("a9a78f", .92, 0., "cloth", .06),
+    "mud": part("4f4232", .85), "boot": part("0c0d0d", .30), "tread": part("64503c", .46, 0., "wood"), "rail": part("5b3f29", .34, 0., "wood"), "chintz": part("a9a78f", .92, 0., "cloth", .06),
     "coat": part("4a4238", .94, 0., "cloth"), "kettle": part("5e7f86", .30, 0., "paint"), "red_wax": part("7a5a44", .5, 0., "wax"),
     "flame": glow("ffb45a", 0, 7.), "gap": glow("ffb060", 1, 1.3), "night": glow("8b9aa3", 3, .035),
 }.items(): shop.stock(name, what)
@@ -431,10 +431,10 @@ def stair():
 STOCK = {"enamel": "iron_white", "rubber": "rubber", "chrome": "chrome", "steel": "steel", "china": "porcelain", "laminate": "laminate", "bluebox": "blue", "void": "seal",
          "amber": "amber", "ivory": "phone_ivory", "white": "pill_white", "yolk": "pill_yellow", "glass": "clear_glass", "glass_green": "green_glass", "brass": "brass",
          "chimney": "clear_glass", "flame": "flame", "water": "dark_water", "tread": "tread", "riser": "paint", "string": "rail", "rail": "rail", "iron": "iron", "paint": "paint",
-         "porcelain": "porcelain", "oak": "oak", "velvet": "drape", "rubber_wet": "boot", "brocade": "brocade", "plastic": "plastic", "cotton": "chintz", "gown": "gown",
+         "porcelain": "porcelain", "oak": "oak", "velvet": "drape", "rubber_wet": "boot", "mud": "mud", "brocade": "brocade", "plastic": "plastic", "cotton": "chintz", "gown": "gown",
          "slipper": "slipper"}
 WHERE = {"kitchen": ["icebox", "drainboard", "table", "pillbox", "white", "yellow", "cutter", "glasses", "glass", "oil", "phone", "pan", "mat"],
-         "parlor": ["sofa", "photographs", "rods"], "stair": ["stairs", "casing", "chair"]}
+         "parlor": ["photographs", "rods"], "stair": ["stairs", "casing", "chair"]}
 
 
 def printed_(mesh, name):
@@ -468,6 +468,7 @@ def furniture():
                  things.boots, things.mat, things.sofa, things.photographs, things.alice): make()
     for room, titles in WHERE.items():
         for title in titles: bring(title, TRIM[room] if title in ("stairs", "casing") else ROOMS[room], (lambda m: m.move(.10, FLOOR, -7.54)) if title == "mat" else lambda m: m)
+    bring("sofa", shop.fixture("sofa", (-1.38, FLOOR, -2.15), moves=True), lambda m: m.move(1.38, -FLOOR, 2.15))
     bring("drape_right", ROOMS["parlor"], lambda m: m.move(-.85, FLOOR, -.36))
     bring("drape_left", shop.fixture("drape", (.85, FLOOR, -.36), moves=True, states="a"))
     bring("drape_drawn", shop.fixture("drawn", (.85, FLOOR, -.36), moves=True, states="b"))
