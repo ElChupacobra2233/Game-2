@@ -31,6 +31,8 @@ const WEATHERED := {
 const CHART := Vector3(-1.415,1.56,-7.02)
 # Lamps of the rooms, as plan.py groups them.
 const WINDOW := AABB(Vector3(.3,.7,-.4),Vector3(1.1,2.,.6))		# the left one of the parlor
+const DOOR := AABB(Vector3(.45,.3,-8.),Vector3(.95,2.2,.2))
+const CAR := AABB(Vector3(-1.2,0,15.1),Vector3(2.4,2.4,5.3))
 const OPENING := AABB(Vector3(-1.15,.3,-4.1),Vector3(2.3,2.2,.2))	# from there to the kitchen
 const People := preload("res://town/people/people.gd")
 enum {OIL,HER_LAMP,HEADLIGHT,NIGHT}
@@ -708,25 +710,29 @@ func _open_to(gap: AABB) -> bool:
 ## What is behind walls is not drawn: the truck from indoors, the rooms from the road.
 func _sort(at: Vector3) -> void:
 	var indoors := at.z<.1 and at.z>-7.95 and at.x>-3. and at.x<1.9
-	_truck.visible = not indoors and (at.z>-7.9 or at.x>2.7)
+	_truck.visible = not indoors and (at.z>-7.9 or at.x>2.7) and _open_to(CAR)
 	# Yard and trees show indoors only through the window whose curtain is drawn.
 	var yard: bool = not indoors or did.get("curtain",false) and at.y<1.5 and at.z>-5.5 and _open_to(WINDOW)
-	for each in _skin: each.visible = not indoors
+	var under := at.y>.2		# a porch roof hides the roof
+	for each in _skin: each.visible = not indoors and not (under and String(each.name).begins_with("roof"))
 	# Rain is seen from indoors through the drawn curtain and the screen door.
 	if air.rain: air.rain.visible = yard or at.z<-6.
 	var drawn: bool = did.get("curtain",false)
-	for each in _front: each.visible = yard
+	for each in _front: each.visible = yard and at.z>-7.9
 	_boots.visible = (drawn or at.z>-5.5 or did.get("boots_gone",false)) and not did.get("left",false)
 	_door.visible = _set.get_node("stair").visible and at.x<-1.
 	if _far.size() and _far[0].visible!=yard:
 		for each in _far: each.visible = yard
-	var near := at.z<-7.9 and at.x<4.2
+	# From the back porch one looks in at the screen door, past its jamb into the parlor or not.
+	var near := at.z<=-7.95 and at.x<4.2 and _open_to(DOOR)
+	var deep := near and 1.36+minf(0.,1.36-at.x)*3.9/maxf(.05,-7.9-at.z)>-1.2
 	var up := at.y>UPPER-.6
-	for pair in [["kitchen",(indoors or near) and not (at.z>-3.8 and at.x>-1.8 and at.y<1.5 and not _open_to(OPENING))],["parlor",(indoors or near) and not up],["stair",indoors and (at.x<.9 or at.z>-4.2)]]:
+	for pair in [["kitchen",(indoors or near) and not (at.z>-3.8 and at.x>-1.8 and at.y<1.5 and not _open_to(OPENING))],["parlor",(indoors or deep) and not up],["stair",indoors and (at.x<.9 or at.z>-4.2)]]:
 		if _set.get_node(pair[0]).visible!=pair[1]:
 			_set.get_node(pair[0]).visible = pair[1]
 			_set.get_node(pair[0]+"_trim").visible = pair[1]
 			if pair[0]=="parlor": _sofa.visible = pair[1]
+			if pair[0]=="kitchen": _set.get_node("receiver").visible = pair[1]
 
 
 func _screen_door(at: Vector3, dt: float) -> void:
