@@ -91,7 +91,7 @@ void fragment() {
 	if (spare) {
 		// Dirt that is darker than amber is lighter than black rubber.
 		float dirt = clamp(1.-3.*light,0.,1.);
-		albedo = mix(vec3(.064,.069,.056)*clamp(.45+1.6*light,.82,1.5),vec3(.084,.071,.053),.75*dirt);
+		albedo = mix(vec3(.037,.039,.030)*clamp(.45+1.6*light,.70,1.5),vec3(.052,.043,.030),.75*dirt);
 	}
 	// Amber that has soaked for a night is deeper than the dye on the sheet,
 	// under a bloom that rubber gets with age.
@@ -172,7 +172,7 @@ void fragment() {
 	vec3 dry = rail_shine(q,n,v,rough,vec3(.04),h,desk);
 	// The lantern across the hall is small. Only the drops show it, and from
 	// afar the glint is lost among the other drops in a pixel.
-	h.sees_lantern = .22*dome*smoothstep(.02,.6,seen.a);
+	h.sees_lantern = (spare ? .10 : .22)*dome*smoothstep(.02,.6,seen.a);	// On black rubber it looked like embers.
 	vec3 gleam = side>.5 ? rail_shine(q,wet,v,skin,vec3(spare ? .032 : .04),h,desk*mix(1.,12.,dome)) : vec3(0.);
 	// Many small creases that all find the lamp are still only a wet sleeve.
 	gleam /= 1.+(spare ? .4 : 1.8)*max(gleam.r,max(gleam.g,gleam.b));

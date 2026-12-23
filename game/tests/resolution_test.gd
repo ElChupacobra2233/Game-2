@@ -65,5 +65,16 @@ func run() -> void:
 			way.free()
 	check(is_equal_approx(Resolution.least(720),.6) and is_equal_approx(Resolution.least(1080),.6),"Small windows")
 	check(is_equal_approx(Resolution.least(1440),.45) and is_equal_approx(Resolution.least(2160),.3),"Large displays")
+	# A county camera on the whole screen has 480 lines, whatever the window has.
+	var way := Resolution.new()
+	root.add_child(way)
+	way.scale = .85
+	for lines in [720,800,1080,400]:
+		root.size = Vector2i(1280,lines)
+		way.limit(480.)
+		check(is_equal_approx(way.cap,minf(480./lines,1.)) and way.scale==.85,"A return of %d lines: %.2f"%[lines,way.cap])
+	way.limit(0.)
+	check(way.cap==1. and way.scale==.85,"The world gets its lines back")
+	way.free()
 	print("Resolution: %d checks, %d failed"%[total,failed])
 	quit(1 if failed else 0)

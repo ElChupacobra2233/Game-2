@@ -44,14 +44,21 @@ void fragment(){
 	if(!reduced) uv.x+=(hash(vec2(line,field))-.5)*.0016+.0032*roll;
 	// Three hundred lines across at the most.
 	vec2 texel=1./vec2(textureSize(video_feed,0));
-	float signal=.44*level(uv)+.28*(level(uv+texel*vec2(-2.1,.6))+level(uv+texel*vec2(2.1,-.6)));
+	float here=level(uv);
+	float beside=level(uv+texel*vec2(-2.1,.6))+level(uv+texel*vec2(2.1,-.6));
 	float grain=hash(floor(UV*vec2(620.,LINES*3.))+vec2(3.,field*5.));
-	float burn=.5*(level(uv-texel*vec2(4.+15.*grain,1.6-3.2*grain))+level(uv+texel*vec2(3.+11.*grain,1.6-3.2*grain)));
-	burn=max(burn-.27,0.)*1.5;
+	// What is brighter than the chip can hold spills along its line. The two
+	// far looks hardly move: with the noise in them, every edge crawled.
+	float left=level(uv-texel*vec2(6.2+2.*grain,0.));
+	float right=level(uv+texel*vec2(5.4+2.*grain,0.));
+	float signal=.44*here+.28*beside;
+	float wide=.16*here+.17*beside+.25*(left+right);
+	signal=max(signal+.14*(signal-left),0.);	// A long cable rings behind an edge.
 	// With the desk lamp out the gain goes up as far as it can, and most of what
 	// it finds in the dark is itself.
 	float dark=1.-smoothstep(.0,.6,room_power.x+.05*room_power.y);
-	float lum=pow(signal*mix(2.05,6.,dark),mix(1.2,1.05,dark))+burn*(.35+3.2*burn);
+	float burn=smoothstep(mix(.25,.60,dark),mix(.62,.95,dark),wide);
+	float lum=pow(signal*mix(2.05,6.,dark),mix(1.28,1.05,dark))+burn*mix(1.1,.25,dark);
 	lum=1.06*lum/pow(1.+lum*lum*lum,.3333);
 	float snow=.6*hash(floor(UV*vec2(250.,LINES))+vec2(17.,3.)*field)+.4*grain-.5;
 	lum+=.030+2.*snow*(.012+mix(.040,.075,dark)*(1.-smoothstep(0.,.55,lum)));

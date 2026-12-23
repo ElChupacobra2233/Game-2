@@ -121,6 +121,9 @@ void fragment() {
 	vec3 fuzz = vec3(0.);	// What the light behind her finds at an edge,
 	vec3 blood = vec3(0.);	// and what it finds in thin flesh.
 	if (finish==0) {
+		// Eleven hours into the shift a white collar is grey along its fold.
+		float linen = smoothstep(.20,.40,colour.g);
+		colour *= mix(vec3(1.),vec3(.74,.70,.62)*(.72+.56*broad.g)*(1.-.45*smoothstep(.594,.612,p.y)),linen);
 		Worn cloth = worn(UV2,colour,rough,broad);
 		n = normalize(n+TANGENT*cloth.slope.x+BINORMAL*cloth.slope.y);
 		colour = cloth.colour;

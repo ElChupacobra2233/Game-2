@@ -23,7 +23,7 @@ const REGRET := 6
 
 var scale := 1.
 var automatic := false
-var most := 1.			# What the picture on show can use at all.
+var cap := 1.			# What the picture on show can use at all.
 var _seconds := 0.
 var _frames := 0
 var _pause := 3.		# Shaders compile and pages load in the first seconds.
@@ -55,7 +55,7 @@ func choose(fixed: float) -> void:
 
 ## The return of a county camera has so many lines and no more. 0 for the world itself.
 func limit(lines: float) -> void:
-	most = clampf(lines/maxf(get_window().size.y,1.),LEAST,1.) if lines>0. else 1.
+	cap = clampf(lines/maxf(get_window().size.y,1.),LEAST,1.) if lines>0. else 1.
 	_pause = maxf(_pause,1.)
 	_show()
 
@@ -70,10 +70,10 @@ func _start_over() -> void:
 	_began = 0.
 
 func _show() -> void:
-	if DisplayServer.get_name()!="headless": get_viewport().scaling_3d_scale = minf(scale,most)
+	if DisplayServer.get_name()!="headless": get_viewport().scaling_3d_scale = minf(scale,cap)
 
 func _process(_delta: float) -> void:
-	if not automatic or most<1.: return
+	if not automatic or cap<1.: return
 	# The engine never reports a step longer than eight ticks of its physics.
 	var now := Time.get_ticks_usec()
 	var delta := (now-_clock)/1000000.
