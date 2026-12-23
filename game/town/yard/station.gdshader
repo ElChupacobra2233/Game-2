@@ -154,7 +154,7 @@ void fragment() {
 	vec3 ny = dFdy(n);
 	rough = pow(min(1.,pow(rough,4.)+min(.22,.35*(dot(nx,nx)+dot(ny,ny)))),.25);
 
-	float run_down = smoothstep(.42,.70,texture(weather,vec2(p.x*7.+p.z*5.,p.y*.55+TIME*.42)).r);
+	float run_down = smoothstep(.46,.66,texture(weather,vec2(p.x*7.+p.z*5.,p.y*.55+TIME*.42)).r);
 	paint = mix(paint,vec3(.30,.31,.30)*(.55+.45*b.a+.25*broad.g),gleam*.72);
 	rough = mix(rough,mix(.30,.12,run_down),gleam*.8);
 	vec3 f0 = mix(vec3(.04),paint,metal);
@@ -181,12 +181,12 @@ void fragment() {
 	l = porch_toward(p,came);
 	vec3 half_ = normalize(l+v);
 	float across = dot(normalize(vec3(n.x,0.,n.z)+1e-4),normalize(vec3(half_.x,0.,half_.z)));
-	seen += came*(gleam*a.a*(.16+.42*run_down)*pow(max(0.,across),20.));
+	seen += came*(gleam*a.a*(.30+.85*run_down)*pow(max(0.,across),20.));
 	float reach;
 	l = night_toward(1,p,reach);
 	half_ = normalize(l+v);
 	across = dot(normalize(vec3(n.x,0.,n.z)+1e-4),normalize(vec3(half_.x,0.,half_.z)));
-	seen += NIGHT_LAMP[1]*(gleam*reach*(.5+1.1*run_down)*pow(max(0.,across),14.));
+	seen += NIGHT_LAMP[1]*(gleam*reach*(.09+.62*run_down*run_down)*pow(max(0.,across),14.));
 	// What a wet face mirrors.
 	vec3 f = f0+(max(vec3(1.-rough),f0)-f0)*pow(max(0.,1.-ndv),5.);
 	vec3 ray = reflect(-v,n);

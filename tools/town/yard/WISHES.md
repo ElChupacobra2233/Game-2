@@ -7,3 +7,9 @@
 5. `storm.far_side(on)` on every load, whether Cider Bridge still stands, and `far_side(false)` before one of the old nights.
 6. The blinds of the north window come down only for whoever looks in from the yard (`sitter.gd`). If they shall stay down for the player who is let in again, the hub has to lower them.
 7. A figure from `game/town/people/` with her back to the west window, at (-.115, 0, .9), who can lift a receiver to her ear. Until then `sitter.gd` borrows the dispatcher of the old night.
+
+## For the host (game/town/host.gd)
+
+In `frame()`: `if main.storm.has_method("tonight"): main.storm.tonight(night.state.flags)`. Then the lamps of the bridge stay dark after a load
+with `bus_saved`, and the truck stays away after `exchange_called`. In the yard itself `place.gd` already says it. The lamps are lit from the start by
+`empty_lot(true)`, which the host calls already.
