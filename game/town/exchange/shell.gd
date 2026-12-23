@@ -7,7 +7,8 @@ const RAINCOAT := Vector3(-.88,1.25,-.42)
 const CLOCK := Vector3(10.1,1.75,-2.6)
 const LAMP := Vector3(6.24,2.05,-4.45)
 const ROOF := 3.5
-const TRUCK := Vector3(3.4,GROUND+.55,11.4)
+const TRUCK := Vector3(3.488,-1.03,11.31)	# The ground under it, it has sunk in.
+const People := preload("res://town/people/people.gd")
 const Front := preload("res://town/exchange/front.gd")
 const OpenAir := preload("res://town/open_air.gd")
 
@@ -56,7 +57,7 @@ func _outdoors() -> void:
 	road = air.road([Vector3(44.,GROUND,15.),Vector3(12.,GROUND,13.4),Vector3(-14.,GROUND,13.4),Vector3(-52.,GROUND,17.)],{"left":"flat","right":"flat","lines":1,"faded":.6,"timber":false})
 	road.turnout(24.,60.,road.RIGHT,14.,"gravel")
 	place.surface(place._hit(self,Vector3(2.,GROUND-.2,7.),Vector3(19.,.4,14.4)),"water")
-	_water = air.pond(Rect2(-150.,-4.,300.,150.),0.,Vector2(-.35,.12),{"murk":2.6})
+	_water = air.pond(Rect2(-80.,-4.,160.,48.),0.,Vector2(-.35,.12),{"murk":2.6})
 	air.roof(Vector3(4.6,3.5,-3.2),Vector2(12.4,7.2))
 	air.haze(1.,.35,GROUND,1.6)
 	air.clearing(Vector3(0.,0.,10.),Vector2(80.,30.),0.)
@@ -71,9 +72,22 @@ func _outdoors() -> void:
 		air.timber(line,12.)
 	# One good headlight, as he said. It looks at the doors until the water has it.
 	# One of the two has drowned. The other is a head lamp, not a bulb in a shade: soft at its edges.
-	var lamp: Vector3 = TRUCK+Vector3(-.62,.32,-2.45)
-	place.lamp(0,lamp,air.LOW_BEAM*1.1,Vector3(-.16,.10,-1.),Vector2.ZERO,.5,0,.075,2.)
+	_truck()
+	var lamp := TRUCK+Vector3(-.708,.93,-2.36)
+	place.lamp(0,lamp,air.LOW_BEAM*1.1,Vector3(-.16,.13,-1.),Vector2.ZERO,.5,0,.075,2.)
 	air._halo(0,lamp,1.)
+
+## It brought her here and goes nowhere any more: in the water up to its one good lamp.
+## tools/town/exchange/drowned_truck.py cut it out of storm/car_truck.glb.
+func _truck() -> void:
+	var it: Node3D = preload("res://town/exchange/truck.glb").instantiate()
+	it.transform = Transform3D(Basis(Vector3.UP,PI),TRUCK)
+	add_child(it)
+	for body: MeshInstance3D in it.find_children("*","MeshInstance3D",true,false):
+		body.layers = place.LAYER
+		for i in body.mesh.get_surface_count(): body.set_surface_override_material(i,People._solid_of("res://storm/car_truck",{"rain":1.}))
+	place._hit(self,TRUCK+Vector3(0.,.80,0.),Vector3(1.96,1.2,4.86))
+	place._hit(self,TRUCK+Vector3(0.,1.62,.35),Vector3(1.6,.7,2.6))
 
 func _walls() -> void:
 	# Floors.

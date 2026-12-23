@@ -7,6 +7,18 @@ use entry
 wall 0.4,-1.5
 expect no flag exchange_done
 flag exchange_called
+# The truck is lost now, and nobody walks home before the six are clear.
+look 3.2,0,11
+shot truck
+cost
+go 0.6,3
+go -5,8
+go -7.4,8
+wait 1
+expect place exchange
+go -5,8
+go 0.4,2.6
+go 0.4,0.5
 use entry
 wait 1.6
 go 0.4,-1.0
@@ -122,6 +134,8 @@ go 0.9,-3.8
 go 0.4,-1.0
 go 0.4,3.0
 go -5,8
+look -36,4,11.4
+shot home
 survey
 go -7.4,8
 expect place poles

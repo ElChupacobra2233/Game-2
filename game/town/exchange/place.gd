@@ -143,7 +143,9 @@ func use(what: String) -> bool:
 			play("truck_flooded",Vector3(3.,-.3,13.6))
 			return true
 		"exchange>poles":
-			return not done()
+			# The night keeps it shut, with its own sound, until the last siren goes. The lamp on
+			# the pole over there comes on then.
+			return not done() and not night.has_method("refuses")
 		"entry":
 			if not called():
 				play("door_locked",Vector3(.4,1.1,0.))
