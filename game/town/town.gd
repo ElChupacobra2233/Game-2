@@ -12,6 +12,7 @@ signal parted(place_id: String)		# And has just left there.
 const Place := preload("res://town/place.gd")
 const Atmosphere := preload("res://world/atmosphere.gd")
 const StandIn := preload("res://town/blank/stand_in.gd")
+const Warm := preload("res://town/warm.gd")
 const PLAIN := "res://town/blank/plain.gd"
 const HOME := {"at":Vector3(0.,.005,7.2),"yaw":0.,"pitch":-.06}
 const OUT := .34	# Seconds until it is black.
@@ -70,6 +71,8 @@ func go(new_way: String) -> void:
 	if not await _tick(turn): return
 	_move(new_way)
 	player.cinematic = true
+	if place and Warm.wanted(get_tree()): await Warm.run(place,player)
+	if turn!=_turn: return
 	if not await _stay_dark(turn,under): return
 	travelling = false
 	player.cinematic = false

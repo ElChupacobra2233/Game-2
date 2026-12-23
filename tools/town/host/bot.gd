@@ -77,6 +77,7 @@ func quiet(most := 60.):
 	## Skip everything that is said.
 	var t := 0.
 	while (g.dialogue.busy() or night.jumping() or g.town.travelling) and t<most:
+		keep()
 		if g.dialogue.busy(): g.dialogue.skip()
 		await process_frame
 		t += g.get_process_delta_time()

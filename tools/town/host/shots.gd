@@ -1,6 +1,12 @@
 extends "bot.gd"
 ## Photographs the saves that bot.gd has kept (KEEPS=1), one picture for every
-## step, with the thing in sight that he speaks of. PICTURES=folder, ONLY=names.
+## step, with the thing in sight that he speaks of.
+##
+##	KEEPS=1 UNTIL=house DATA=steps run.sh bot.gd
+##	SHOW=1 SIZE=1920x1080 DATA=steps KEEP=1 PICTURES=/some/folder run.sh shots.gd 2400
+##
+## ONLY=door,sheet takes only pictures with one of these in their names. The first
+## picture takes five minutes, every other one twenty seconds.
 const NAMES := {"handover:0":"first_ring","handover:1":"answer_him","handover:2":"speaker_key","handover:4":"wall_map",
 	"handover:6":"sheet_under_the_lamp","handover:10":"sixteen_minutes_gone","handover:12":"red_phone","handover:17":"find_the_bridge",
 	"handover:19":"call_bus_7","handover:21":"warn_him","handover:24":"look_out","handover:30":"flashlight_by_the_hall",
@@ -18,8 +24,14 @@ func picture(what: String):
 		RenderingServer.force_draw()
 	var file := "%s/%02d_%s.png" % [folder,_shots,what]
 	root.get_texture().get_image().save_png(file)
-	print("%6.1f  PICTURE %s" % [Time.get_ticks_msec()/1000.,file.get_file()])
+	print("%6.1f  PICTURE %s   (%d MB, of it %d for textures)" % [Time.get_ticks_msec()/1000.,file.get_file(),_megabytes(),
+		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)/1048576])
 	if g.in_game: print("        goal: %s | caption: %s | word: %s | answers: %s" % [g.host.goal(),g.hud.speech.text.left(80),g.player.target,str(g.shift.offered.keys())])
+## What the whole program holds.
+func _megabytes() -> int:
+	for line in FileAccess.get_file_as_string("/proc/self/status").split("\n"):
+		if line.begins_with("VmRSS"): return line.to_int()/1024
+	return 0
 func subject(step: Array) -> String:
 	if step.is_empty(): return "door" if not g.town.away() else ""
 	match step[0]:
@@ -37,14 +49,17 @@ func run():
 	g = load("res://main.tscn").instantiate(); root.add_child(g)
 	while not g.ui_ready: await process_frame
 	await seconds(1.)
-	var only := OS.get_environment("ONLY").split(",",false)
+	var only := Array(OS.get_environment("ONLY").split(",",false))
 	if only.is_empty() or "title" in only: await picture("title")
 	else: _shots += 1
 	for each in JSON.parse_string(FileAccess.get_file_as_string("user://steps.json")):
 		var here: String = each.name.get_slice("@",0)
-		if not NAMES.has(here): continue
-		var name_: String = NAMES[here]+("_"+each.at if here==":0" and each.at else "")
-		if not only.is_empty() and name_ not in only:
+		var name_: String = NAMES.get(here,"")
+		if here==":0" or name_=="":
+			# Under way, and every step of the later lists: called after what is to do.
+			if each.goal=="" or (here!=":0" and only.is_empty()): continue
+			name_ = "%s_%s" % [each.at if each.at else "station",each.goal.to_lower().trim_suffix(".").replace(" ","_").validate_filename()]
+		if not only.is_empty() and not only.any(func(part): return part in name_):
 			_shots += 1
 			continue
 		g._load_slot(each.slot,"town")

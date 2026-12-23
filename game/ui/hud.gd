@@ -62,6 +62,7 @@ var front_goal:Label
 var answer_box:Control
 var key_row:Control	# Small keys under the goal line, for as long as she does not know them.
 var _row_shows := "none"
+var _row_y := 0.
 var _answers := {}
 var _picked := -2
 var _pad_answers := false
@@ -318,10 +319,16 @@ func _key_hints(dt:float,ids:Array) -> void:
 			var long := BODY.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+6.
 			shadow(label(key_row,words,Rect2(x+wide+8.,0,long,22),15,CREAM,BODY))
 			x += wide+long+26.
-	var low := BODY.get_multiline_string_size(quiet_goal.text,HORIZONTAL_ALIGNMENT_LEFT,560,16).y
-	var high := BOLD.get_multiline_string_size(front_goal.text,HORIZONTAL_ALIGNMENT_LEFT,640,25).y
-	key_row.position = (CORNER+Vector2(1.,lerpf(low,high,smoothstep(0.,1.,near))+12.)).round()
+	# Below whichever of the two lines can still be seen. It goes down at once and
+	# comes up only when the large one is gone.
+	var under := lines_end(front_goal if front_goal.modulate.a>.02 else quiet_goal)+8.
+	_row_y = under if under>_row_y or key_row.modulate.a<=0. else move_toward(_row_y,under,dt*220.)
+	key_row.position = Vector2(CORNER.x+1.,roundf(_row_y))
 	key_row.modulate.a = 0. if ids.is_empty() else maxf(quiet_goal.modulate.a,front_goal.modulate.a)*.92
+
+## Where the last line of a goal ends. The lines stand in the middle of their box.
+static func lines_end(goal:Label) -> float:
+	return goal.position.y+(goal.size.y+goal.get_line_count()*goal.get_line_height())*.5
 
 ## A short list low on the picture. She can still look round while she thinks.
 func _answer_rows(list:Dictionary,picked:int) -> void:
