@@ -1,4 +1,6 @@
-expect goal Answer the call box
+# she has shut the door behind her
+state finale "out"
+state box "ringing"
 go 0,11.7
 go -2,11.4
 go -4.8,9.6
@@ -7,9 +9,13 @@ go -6.35,1.45
 use booth_door
 wait 1
 use receiver
-wait quiet
-say kit
-wait quiet
-say shut
-wait quiet
-expect flag yard_last_done
+expect told box_lift
+look -3.72,1.55,.24
+wait 1
+shot her_chair
+state box ""
+wait .5
+state finale "dawn"
+go -5.2,9.4
+look 0,1,30
+shot dawn

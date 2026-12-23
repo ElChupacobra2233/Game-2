@@ -4,13 +4,15 @@ extends "res://town/place.gd"
 ## The storm (storm/storm.gd) stays what is seen here. This adds the ground, the
 ## outside of the station, the inside of the shed, and what can be done.
 ##
-## Flags of the night that belong to the yard:
-##	yard_lift, yard_seen, truck_key, yard_done	the introduction, in this order
-##	pipe_fixed				the downspout is in its clip
-##	bottle					she carries the full oxygen bottle
-##	yard_return, dell_asked, dell_right	back from the poles, before the bolted door
-##	yard_last, yard_last_done		the call box rings for her, at the very end
-##	yard_dawn				it is getting light
+## The story runs the introduction and the end by itself. What it puts into
+## night.state is shown here, and what she does is told to it:
+##	box		"ringing", "lifted" or "" (on its hook)		box_lift, window_seen
+##	truck_key	she has the key					truck_key
+##	pipe_fixed	the downspout is in its clip			pipe
+##	barred		the south door is bolted from inside		south_door
+##	finale		"outside", "out", "dawn", "kit"
+## The shed counts between the flags motel_called and motel_done. bottle_full is
+## set here once she carries the right one.
 
 const Ground := preload("res://town/yard/ground.gd")
 const Shell := preload("res://town/yard/shell.gd")
@@ -28,13 +30,16 @@ var _door := 0.			# Call box, 0 shut to 1.
 var _door_to := 0.
 var _shed := 0.
 var _shed_to := 0.
-var _held := false		# The receiver of the call box.
+var _tone := false		# Lifted, and nobody there but the tone.
+var _off := false		# The receiver is not on its hook.
+var _hangs := false		# She has walked off, and it hangs on its cord.
 var _gaze := 0.
+var _seen := false		# Her own window, since the box was lifted.
 var _still := 0.
-var _told := {}
 var _knocked := 0		# Which bottle was knocked on last.
 var _bell := -1
 var _travel := 0.
+var _swing := 0.
 var _shown := {}
 
 func grounds() -> bool: return true
@@ -68,22 +73,20 @@ func enter(way: String) -> Dictionary:
 	if way.begins_with("ride"):
 		return {"at":Vector3(7.0,ASPHALT+.01,-3.6),"yaw":1.15,"pitch":-.03}
 	if way.begins_with("poles"):
-		night.flag("yard_return")
 		return {"at":Vector3(-11.8,ASPHALT+.01,-6.2),"yaw":-2.2,"pitch":0.}
 	return {"at":Vector3(0.,Ground.LANDING+.01,9.1),"yaw":PI,"pitch":-.05}
 
 # What she does. --------------------------------------------------------------
 
-## The introduction is going on: nobody has answered the call box yet.
-func _intro() -> bool: return not night.has("yard_done")
+func _state(what: String, or_else: Variant) -> Variant: return night.state.get(what,or_else)
 
-func _last() -> bool: return night.has("yard_last") and not night.has("yard_last_done")
+func _ringing() -> bool: return _state("box","")=="ringing"
 
-func _ringing() -> bool:
-	return not _held and (_last() and not night.has("yard_out") or _intro() and not night.has("yard_lift"))
+## Both arms are round the bottle until it is where it belongs.
+func _carries() -> bool: return night.has("bottle_full") and not night.has("motel_done")
 
-## The south door does not open for her when she comes home on foot.
-func _bolted() -> bool: return night.has("yard_return") and not night.has("dell_right") or _last()
+func _wanted() -> bool:
+	return night.has("motel_called") and not night.has("motel_done") and not night.has("bottle_full")
 
 func use(what: String) -> bool:
 	_still = 0.
@@ -100,124 +103,61 @@ func use(what: String) -> bool:
 			_leaves()
 			play("shed_door",Ground.SHED_DOOR)
 		"bottle_1","bottle_2","bottle_3": _bottle(what.right(1).to_int())
-		"say:take":
-			night.offer({})
-			if _knocked!=FULL: night.say("shed_empty")
-			else:
-				night.flag("bottle")
-				play("bottle_lift",shell.bottle_at(FULL))
-				night.tell("bottle")
-			_show()
-		"say:leave": night.offer({})
-		"yard>station": return _home()
-		"yard>ride": return _drive()
-		"say:shut","say:open","say:kit","say:first","say:who": _said(what.trim_prefix("say:"))
-		"say:right": _dell(true)
-		"say:wrong": _dell(false)
+		"yard>station":
+			if not _state("barred",false):
+				play("door_out",Vector3(0.,1.,8.2))
+				return false
+			play("door_bolted",Vector3(0.,1.,8.2))
+			night.tell("south_door")
+		"yard>ride":
+			var locked: bool = not _state("truck_key",false) or _state("finale","")!=""
+			play("truck_locked" if locked else "truck_door",Vector3(8.0,.4,-4.9))
+			return locked
 		_: return false
 	return true
 
 func _lift() -> void:
-	if _held:
-		_hang_up()
-		return
-	if _door<.5: return
-	var rang := _ringing()
-	_held = true
-	play("box_lift",_frame*HOOK)
-	if not rang: play("box_tone",_frame*HOOK)
-	elif _last():
-		night.flag("yard_out")
-		night.say("out_ring")
+	if _ringing():
+		night.state.box = "lifted"
+		_seen = false
+		_gaze = 0.
+		_hangs = false
+		night.tell("box_lift")
+	elif _hangs: _hangs = false
+	elif _state("box","")=="lifted": return	# He has not finished with her.
 	else:
-		night.flag("yard_lift")
-		night.say("yard_lift")
-		night.tell("yard_lift")
-
-func _hang_up() -> void:
-	_held = false
-	play("box_hang",_frame*HOOK)
+		_tone = not _tone
+		if _tone: play("box_tone",_frame*HOOK)
 
 func _coin() -> void:
 	play("coin_flap",_frame*Vector3(-.08,.73,.25))
-	if night.has("truck_key") or not night.has("yard_seen"): return
-	night.flag("truck_key")
+	# There is nothing in it until he has made her look round.
+	if _state("truck_key",false) or not _seen: return
+	night.state.truck_key = true
 	play("truck_key",_frame*Vector3(-.08,.73,.25))
 	night.tell("truck_key")
-	if _held: _hang_up()
-	night.flag("yard_done")
-	night.say("yard_keys")
 
 func _pipe() -> void:
-	if night.has("pipe_fixed"): return
-	night.flag("pipe_fixed")
+	if _state("pipe_fixed",false): return
 	night.state.pipe_fixed = true
 	play("pipe_clip",shell.CLIP)
-	night.say("yard_pipe")
 	night.tell("pipe")
 
+## A knock first, and whoever uses the same one again takes it.
 func _bottle(which: int) -> void:
-	if night.has("bottle"): return
-	_knocked = which
-	play("bottle_full" if which==FULL else "bottle_ring_%d" % which,shell.bottle_at(which)+Vector3.UP*.5)
-	shell.knock(which)
-	if _wanted(): night.offer({"take":"Take this one.","leave":"Leave it."})
-
-## Only whoever needs a bottle takes one.
-func _wanted() -> bool:
-	return (night.has("motel_called") or night.has("motel_alarm")) and not night.has("motel_done")
-
-func _drive() -> bool:
-	if night.has("truck_key") and not _intro() and not night.has("yard_return") and not _last():
-		play("truck_door",Vector3(8.0,.4,-4.9))
-		return false
-	play("truck_locked",Vector3(8.0,.4,-4.9))
-	return true
-
-func _home() -> bool:
-	if not _bolted():
-		play("door_out",Vector3(0.,1.,8.2))
-		return false
-	play("door_bolted",Vector3(0.,1.,8.2))
-	if night.has("yard_return") and not night.has("dell_asked"):
-		night.flag("dell_asked")
-		night.say("glass_dell")
-	elif night.has("dell_asked") and not night.busy(): _ask_dell()
-	return true
-
-## Dell asks what he was in for. The sheet on his gate said it.
-func _ask_dell() -> void:
-	night.offer({"right":"Cutting the county's cable.","wrong":"I don't know. Let me in."})
-
-func _dell(right: bool) -> void:
-	night.offer({})
-	if right: night.flag("dell_right")
-	night.say("glass_right" if right else "glass_wrong")
-	if right:
-		play("bolt",Vector3(0.,1.1,8.2))
-		night.tell("dell_right")
-
-## The last call. Whatever she means to say, his words come out.
-func _said(answer: String) -> void:
-	night.offer({})
-	match answer:
-		"kit","first","who": night.say("out_you")
-		"shut","open":
-			night.flag("yard_said_"+answer)
-			night.say("out_door_a" if answer=="shut" else "out_door_b")
-
-func heard(scene: String) -> void:
-	match scene:
-		"yard_seen","yard_keys": _still = 0.
-		"glass_dell","glass_wrong": _ask_dell()
-		"glass_right": _show()
-		"out_ring": night.offer({"kit":"No. This isn't Kit.","first":"It's only me.","who":"Who is this?"})
-		"out_you": night.say("out_you_2")
-		"out_you_2": night.say("out_door")
-		"out_door": night.offer({"shut":"Leave it shut.","open":"Open it."})
-		"out_door_a","out_door_b":
-			night.flag("yard_last_done")
-			night.tell("yard_last_done")
+	if _carries(): return
+	if _knocked!=which or not _wanted():
+		_knocked = which
+		play("bottle_full" if which==FULL else "bottle_ring_%d" % which,shell.bottle_at(which)+Vector3.UP*.5)
+		shell.knock(which)
+		return
+	_knocked = 0
+	play("bottle_lift",shell.bottle_at(which))
+	if which==FULL:
+		night.flag("bottle_full")
+		night.tell("bottle_full")
+	else: night.say("shed_empty")
+	_show()
 
 # What goes on by itself. ------------------------------------------------------
 
@@ -228,10 +168,10 @@ func frame(dt: float) -> void:
 	_door = move_toward(_door,_door_to,dt/.7)
 	_shed = move_toward(_shed,_shed_to,dt/.8)
 	_wade(dt)
-	_phone()
+	_phone(dt)
 	_look(dt)
-	if night.has("bottle") and player.torch.visible: player.torch.visible = false	# Both arms are full.
-	shell.frame(dt,night.has("pipe_fixed"),_shed)
+	if _carries() and player.torch.visible: player.torch.visible = false
+	shell.frame(dt,_state("pipe_fixed",false),_shed)
 	_still += dt
 	if _still>60.:
 		_still = 0.
@@ -255,17 +195,25 @@ func _wade(dt: float) -> void:
 		_travel = 0.
 		play("wade_%d" % randi_range(1,5),here(),-6.+8.*deep)
 
-func _phone() -> void:
+func _phone(dt: float) -> void:
+	_swing += dt
 	var ring := _ringing()
 	if ring!=(_bell>=0):
 		if ring: _bell = loop("box_ring",_frame*Vector3(0.,1.2,.4),34.)
 		else:
 			stop(_bell)
 			_bell = -1
-	var reach := eye().distance_to(_frame*HOOK)
-	if _held and reach>2.6: _hang_up()
+	var off: bool = _tone or _state("box","")=="lifted"
+	if off!=_off:
+		_off = off
+		play("box_lift" if off else "box_hang",_frame*HOOK)
+		if not off: _hangs = false
+	if off and eye().distance_to(_frame*HOOK)>2.6:
+		if _tone: _tone = false
+		else: _hangs = true
 	var with := {"ring":ring,"flood":clampf(night.water,0.,1.),"door":smoothstep(0.,1.,_door)*.96}
-	if _held:
+	if off and _hangs: with.receiver = Transform3D(Basis(Vector3.RIGHT,PI)*Basis(Vector3.UP,.3*sin(_swing*.6)),HOOK+Vector3(.03*sin(_swing*2.1),-.52,.06))
+	elif off:
 		# It lies at the ear, out of sight, and the cord runs there.
 		var ear: Vector3 = player.camera.global_transform*Vector3(.13,-.05,.06)
 		with.receiver = Transform3D(Basis(Vector3.RIGHT,-.2),_frame.affine_inverse()*to_local(ear))
@@ -273,20 +221,19 @@ func _phone() -> void:
 		_shown = with
 		weather.visit(with)
 
+## With his voice at her ear she turns and finds her own window.
 func _look(dt: float) -> void:
-	if not night.has("yard_lift") or night.has("yard_seen") or night.busy(): return
+	if _seen or _state("box","")!="lifted": return
 	var to := HATCH-eye()
 	var sees: bool = eye().x<-4.6 and (-player.camera.global_basis.z).dot(to.normalized())>.93
 	_gaze = _gaze+dt if sees else 0.
-	if _gaze>.6:
-		night.flag("yard_seen")
-		night.say("yard_seen")
-		night.tell("yard_seen")
+	if _gaze>.6 and not night.busy():
+		_seen = true
+		night.tell("window_seen")
 
 ## Whoever only stands there hears where to go.
 func _nudge() -> void:
 	if _ringing(): play("box_ring_near",_frame*Vector3(0.,1.2,.4))
-	elif night.has("yard_done") and not night.has("yard_return") and not _wanted(): play("desk_ring",Vector3(0.,1.,1.))
 
 func _leaves() -> void:
 	var shut := func(body: StaticBody3D, on: bool) -> void: body.get_child(0).set_deferred("disabled",not on)
@@ -295,39 +242,25 @@ func _leaves() -> void:
 
 func _show() -> void:
 	_leaves()
-	shell.show(night.has("bottle"),night.has("pipe_fixed"),night.has("yard_return") and not night.has("dell_right"))
+	shell.show(_carries(),_state("finale",""))
 
+## The story puts its own while it runs the introduction and the end.
 func goal() -> String:
-	if _last(): return "Hang on." if night.has("yard_out") else "Answer the call box."
-	if night.has("yard_return"):
-		return "Go in." if night.has("dell_right") else "Get back into the station."
-	if _intro():
-		if not night.has("yard_lift"): return "Answer the call box."
-		return "Try the coin return." if night.has("yard_seen") else "Look at your window."
-	if night.has("bottle"): return "Take the oxygen to the truck."
-	if _wanted(): return "Find the full oxygen bottle in the medics' shed."
-	return ""
+	return "Take a full bottle from the medics' shed." if _wanted() else ""
 
 func hints() -> Array:
-	if _intro() and not night.has("yard_lift"):
-		if not _told.has("ring"):
-			_told.ring = true
-			return ["yard_ring","yard_ring_1","yard_ring_2"]
-		return ["yard_ring_1","yard_ring_2","yard_ring_3"]
-	if _wanted() and not night.has("bottle"): return ["shed_1","shed_2","shed_3"]
-	if night.has("yard_done") and not night.has("yard_in"): return ["yard_keys_1","yard_keys_2","yard_keys_2"]
-	return []
+	return ["shed_1","shed_2","shed_3"] if _wanted() else []
 
-func dump() -> Dictionary: return {"door":_door_to,"shed":_shed_to,"told":_told.duplicate()}
+func dump() -> Dictionary: return {"door":_door_to,"seen":_seen,"shed":_shed_to}
 
 func restore(data: Dictionary) -> void:
 	_door_to = data.get("door",0.)
 	_door = _door_to
 	_shed_to = data.get("shed",0.)
 	_shed = _shed_to
-	_told = data.get("told",{})
+	_seen = data.get("seen",false)
+	_off = _state("box","")=="lifted"
 	_show()
 
 func leave() -> void:
-	if night.has("yard_done"): night.flag("yard_in")
 	if weather: weather.visit({})

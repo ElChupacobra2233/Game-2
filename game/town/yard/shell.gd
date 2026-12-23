@@ -54,7 +54,7 @@ func build(owner) -> void:
 func knock(which: int) -> void: _knock = float(which)
 func wade(_at: Vector3, _speed: Vector2, _deep: float, _dt: float) -> void: pass
 
-func show(bottle: bool, _fixed: bool, _visitor: bool) -> void:
+func show(bottle: bool, _finale: String) -> void:
 	_bottles[place.FULL].visible = not bottle
 
 func frame(dt: float, fixed: bool, _shed: float) -> void:

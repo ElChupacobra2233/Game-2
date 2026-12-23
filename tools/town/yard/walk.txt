@@ -1,6 +1,5 @@
 # the introduction
-expect goal Answer the call box
-expect at 0,9.1
+state box "ringing"
 go 0,11.7
 shot landing_south
 go -2.0,11.6
@@ -8,7 +7,8 @@ go -1.9,9.9
 look -1.78,1,8.2
 shot pipe
 use downspout
-expect flag pipe_fixed
+expect told pipe
+expect state pipe_fixed true
 go -4.6,9.4
 go -5.4,1.3
 look -8,.9,1.2
@@ -16,27 +16,26 @@ shot box
 go -6.35,1.45
 use booth_door
 wait 1
+use coin
+expect state truck_key null
 use receiver
-expect flag yard_lift
-wait quiet
-expect goal Look at your window
+expect told box_lift
+expect state box "lifted"
 save
 look -3.72,1.69,.24
 wait 1
 shot window
-expect flag yard_seen
+expect told window_seen
 load
-expect no flag yard_seen
 look -3.72,1.69,.24
 wait 1
-expect flag yard_seen
-wait quiet
-expect goal Try the coin return
+expect told window_seen
 look -7.9,.73,1.1
 shot coin
 use coin
-expect flag truck_key
-wait quiet
+expect told truck_key
+state box ""
+wait .5
 # the lot and the truck
 go -5.2,-3.6
 go 0,-4.2

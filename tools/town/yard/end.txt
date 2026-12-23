@@ -1,13 +1,22 @@
-expect goal Get back into the station
-shot from_poles
+# home along the poles, and the door is bolted
+state barred true
+state finale "outside"
 go -6,-5
+go -5.4,1.4
+look -3.72,1.55,.24
+wait 1
+shot sits
+look south
+wait 1
+look -3.72,1.55,.24
+wait 1
+shot turning
 go -5.2,9.2
 go 0,11.6
 go 0,9.0
+look 0,1.45,8
+shot barred
 wall 0,8.0
-wait quiet
-say wrong
-wait quiet
-say right
-wait quiet
-expect goal Go in
+expect told south_door
+state barred false
+expect place yard
