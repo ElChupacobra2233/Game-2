@@ -200,15 +200,20 @@ vec2 screen(vec2 at, vec2 here, float depth) {
 float within(float d, float s) { return smoothstep(-s,s,d); }
 
 // Metres to the outline of whoever sits at the desk, from where her eyes are: a
-// headset, a neck, the slope of the shoulders.
+// headset, a neck that runs out into round shoulders, arms that lie on the desk.
+// The head hangs a little to one side and one shoulder is lower.
 float outline(vec2 p) {
-	float a = abs(p.x);
-	float head = (length(p/vec2(.074,.116))-1.)*.082;
-	float cups = length(vec2(a-.082,(p.y+.014)*.74))-.027;
-	float band = max(abs(length(p/vec2(.087,.133))-1.)*.1-.006,-p.y);
-	float neck = max(a-.050,p.y+.05);
-	float body = max((p.y+.136+.30*a+.55*smoothstep(.155,.235,a))*.9,a-.236);
-	return min(min(min(head,cups),band),min(neck,body));
+	vec2 q = p+vec2(.055*p.y+.004,-.055*p.x);
+	float a = abs(q.x);
+	float head = (length(q/vec2(.074,.116))-1.)*.082;
+	float cups = length(vec2(a-.082,(q.y+.014)*.74))-.027;
+	float band = max(abs(length(q/vec2(.087,.133))-1.)*.1-.006,-q.y);
+	a = abs(p.x+.006);
+	float down = -p.y-.034*p.x;
+	float neck = max(a-.045-.55*max(0.,down-.112),.05-down);
+	vec2 arm = vec2((.150+.40*a-down)*.93,a-.226-.10*max(0.,down-.30))+.085;
+	float body = length(max(arm,vec2(0.)))+min(max(arm.x,arm.y),0.)-.085;
+	return min(min(min(head,cups),band),min(max(neck,down-.24),body));
 }
 
 // The room as the glass gives it back. What burns in there is far brighter than
@@ -227,6 +232,8 @@ vec3 behind(vec3 into, vec3 eye, vec3 n, vec3 side, vec3 middle, bool north, flo
 	vec3 back = room_soft(room_sample(into,n,side,middle,deep),wide,vec2(.0031,.0030));
 	float most = max(back.r,max(back.g,back.b));
 	back *= 1.+DIM/(1.+most*7.);
+	// In the dark it finds shapes and no colours.
+	back = mix(vec3(dot(back,vec3(.27,.60,.13))),back,.22+.78*smoothstep(.012,.11,most));
 	// The tubes overhead are only a trace.
 	vec2 over = (world+into*((2.72-world.y)/max(into.y,.001))).xz;
 	float over_wall = over.y;
@@ -429,6 +436,7 @@ void fragment() {
 		} else calm = night_deck(normalize(ray+side*e.x+vec3(0.,e.y,0.)));
 		drop += calm*.47;
 	}
+	vec3 mist = drop;	// Its beads are too small to have a side.
 	// Large enough, a drop is dark above and has the sky along its lower rim. A
 	// thread is only dark.
 	drop *= clamp(1.+4.5*m.y*(1.-past),.35,2.2);
@@ -450,7 +458,7 @@ void fragment() {
 	outside += lamps.arriving[0]*(max(0.,dot(lamps.way[0],-n))/NIGHT_PI)+night_dome(-n);
 	// The tubes hang far back. White paper beside the window returns .03 of them.
 	vec3 inside_ = vec3(.82,.90,.84)*((north ? .11 : .08)*electricity)+(task_light ? vec3(.010,.0058,.0022) : vec3(0.));
-	light = light*(1.-dust)*(1.-breath)+drop*breath*.9;
+	light = light*(1.-dust)*(1.-breath)+mist*breath*.9;
 	light += veil(lamps,ray)*(pale+.5*breath)+outside*(.42*pale+.40*breath)+inside_*(.55*pale+.20*breath);
 	float paint = 1.-smoothstep(0.,.001+.0018*grit.b+px*sqrt(smear)*.7,rim);
 	light = mix(light,inside_*.25,paint);

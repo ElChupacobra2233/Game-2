@@ -109,7 +109,7 @@ func invalidate() -> void:
 	_last_light = -1.
 	_lately = INF
 	_timer = .0
-	_still = .0
+	_at = Vector3.INF
 	eye = Vector3.INF
 	in_frame = false
 	if view:
@@ -178,8 +178,10 @@ func tick(cam: Camera3D, delta: float, mirrors: bool, room_light: float, busy: b
 	if quality!=detail:
 		_set_resolution(detail)
 	var p := cam.global_position
-	_still = _still+delta if _at.distance_squared_to(p)<.0001 else .0
-	if _still==.0: _at = p
+	# After a reset there is nothing on the glass yet. One picture will do, the finer.
+	var first := _at==Vector3.INF
+	_still = REST if first else _still+delta if _at.distance_squared_to(p)<.0001 else .0
+	if first or _still==.0: _at = p
 	var movement := eye.distance_squared_to(p)
 	var refresh := .142 if quality==1 else .218
 	var step2 := .0009 if quality==1 else .0036
