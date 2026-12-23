@@ -1,4 +1,93 @@
 {
+  "t_cal_ten_0": {
+    "frames": 152699,
+    "made": "ec2e3d63ffa21d27db0ed7554285caf8483ed53ab03d9824953f45e4486d7b2d",
+    "rests": [
+      [
+        0.828,
+        1.245
+      ],
+      [
+        3.003,
+        3.413
+      ],
+      [
+        4.177,
+        4.603
+      ]
+    ],
+    "said": 6.129,
+    "speaker": "Cal",
+    "text": "It's Cal. The Ridge came down behind us. We're fine. We're just not going anywhere."
+  },
+  "t_cal_ten_1": {
+    "frames": 108366,
+    "made": "92e8c819461c743082cb0cb2d49e0ec4cecdccf9edf6b512d79019465219661c",
+    "rests": [
+      [
+        1.689,
+        2.017
+      ],
+      [
+        2.893,
+        3.165
+      ]
+    ],
+    "said": 4.258,
+    "speaker": "Cal",
+    "text": "Only I've counted twice now. I've got nine. The sheet says ten."
+  },
+  "t_cal_ten_2": {
+    "frames": 108756,
+    "made": "ea43f3fa6224d398af622f02fab15d96e1ddfab5743b6ddc22d9e951deb8e6dc",
+    "rests": [
+      [
+        1.024,
+        1.489
+      ],
+      [
+        2.271,
+        2.681
+      ]
+    ],
+    "said": 4.3,
+    "speaker": "Cal",
+    "text": "It's Owen Marr. He's seven. I think I left him at the school."
+  },
+  "t_cal_ten_a_0": {
+    "frames": 76280,
+    "made": "bf3dfc9e494d9ca9b28b5a590574f91a5b8bf2643b8da9e5eca321ddae696042",
+    "rests": [
+      [
+        1.509,
+        1.908
+      ]
+    ],
+    "said": 2.905,
+    "speaker": "Cal",
+    "text": "He'll have found somewhere to sit. He's good at waiting."
+  },
+  "t_door_early_0": {
+    "frames": 77324,
+    "made": "22fde0885fb998c1fb74d574ab49d2527581f4f602ddd9ef6117959ca3b48bf2",
+    "rests": [
+      [
+        0.847,
+        1.56
+      ]
+    ],
+    "said": 2.984,
+    "speaker": "Voice",
+    "text": "Not yet. You only just got here."
+  },
+  "t_door_later_0": {
+    "frames": 41280,
+    "made": "6f755d455cbdd767a59fb227140b59e9376bb4f629438e1bfb5a8fd11a55b3a8",
+    "rests": [],
+    "said": 1.297,
+    "speaker": "Voice",
+    "text": "Get the phone first."
+  },
   "t_intro_bridge_0": {
     "frames": 149504,
     "made": "87b076d6e20eb7b09a203d566178d7fa1993c48fe21add3db7d0e7c195ff70b7",
@@ -275,6 +364,19 @@
     "said": 3.043,
     "speaker": "Voice",
     "text": "The door at the end. With the glass in it."
+  },
+  "t_intro_hall_3_0": {
+    "frames": 64680,
+    "made": "deaae093a46b16928d0624f1ad32f7a7454c4201f70a602756e4c26f24c9316b",
+    "rests": [
+      [
+        0.983,
+        1.676
+      ]
+    ],
+    "said": 2.473,
+    "speaker": "Voice",
+    "text": "Turn the bolt. Then pull."
   },
   "t_intro_job_0": {
     "frames": 149891,
@@ -624,5 +726,285 @@
     "said": 0.9,
     "speaker": "Voice",
     "text": "There you are."
+  },
+  "t_owen_go_0": {
+    "frames": 104707,
+    "made": "8452c681432321fbec0c8427525ffaf87f1bc7684b9317afc842a91575c87ec8",
+    "rests": [
+      [
+        0.626,
+        1.343
+      ],
+      [
+        2.225,
+        2.917
+      ]
+    ],
+    "said": 4.127,
+    "speaker": "Voice",
+    "text": "Well. You heard him. I'd go if I could."
+  },
+  "t_owen_go_1": {
+    "frames": 72349,
+    "made": "b32997a05fc43b31cd325fd2311e8201ef6be1aaa9af4d3e9a76227af95b5a5c",
+    "rests": [
+      [
+        0.921,
+        1.595
+      ]
+    ],
+    "said": 2.79,
+    "speaker": "Voice",
+    "text": "Pin first. Then take the truck."
+  },
+  "t_owen_pin_1_0": {
+    "frames": 53581,
+    "made": "4ea0d27833a548f0791655b5d9436b2239580acbbcc4db1bfac2b42ec0be12f7",
+    "rests": [],
+    "said": 1.962,
+    "speaker": "Voice",
+    "text": "Where would you leave a seven-year-old?"
+  },
+  "t_owen_pin_2_0": {
+    "frames": 89495,
+    "made": "d180d54effae57c5aa550244bffcba104ace47d3a7554b4a74a13a853c8d7b42",
+    "rests": [
+      [
+        1.592,
+        2.277
+      ]
+    ],
+    "said": 3.492,
+    "speaker": "Voice",
+    "text": "Up to the highway, then left. Left side of the map."
+  },
+  "t_owen_pin_3_0": {
+    "frames": 94762,
+    "made": "04d4b6a06c572ffc8149f06ddcb7b918d4a51626474a222c17d2484ab59e0106",
+    "rests": [
+      [
+        1.383,
+        2.099
+      ]
+    ],
+    "said": 3.683,
+    "speaker": "Voice",
+    "text": "Bellwether Elementary. Up past the sheriff's, and left."
+  },
+  "t_owen_red_0": {
+    "frames": 95110,
+    "made": "39e24b4e4b762e92fe9c5ee4743f3086246f6bb49314ba38d2a5aefb05fb2f0b",
+    "rests": [
+      [
+        1.714,
+        2.102
+      ]
+    ],
+    "said": 3.715,
+    "speaker": "Owen",
+    "text": "Hello? It's Owen. I'm waiting, like you said."
+  },
+  "t_owen_red_2": {
+    "frames": 118204,
+    "made": "e3348682c6acd1838a79caa1b60229706ee2fd18c94743a150d8cbf0d2cc2e59",
+    "rests": [
+      [
+        2.843,
+        3.435
+      ]
+    ],
+    "said": 4.66,
+    "speaker": "Owen",
+    "text": "You said past the fish and under the sun. I'm under the sun."
+  },
+  "t_owen_red_3": {
+    "frames": 57961,
+    "made": "4a3416815c3b96ce44c99da6dfad2aca52d59cf603a41d453a6b6c611eaf25e4",
+    "rests": [],
+    "said": 2.162,
+    "speaker": "Owen",
+    "text": "The water's making a noise."
+  },
+  "t_owen_red_4": {
+    "frames": 50273,
+    "made": "fbacdef59cd254c8a87f129ab2cd57f1e57f17425cdaa57e369c787c907377b1",
+    "rests": [],
+    "said": 1.836,
+    "speaker": "Owen",
+    "text": "When's somebody coming?"
+  },
+  "t_yard_ask_0": {
+    "frames": 144090,
+    "made": "18e062323b24902293f1af6123e672764d09eaf542fdc5683c0ac0b8bc42aeaa",
+    "rests": [
+      [
+        1.715,
+        2.401
+      ],
+      [
+        3.672,
+        4.417
+      ]
+    ],
+    "said": 5.783,
+    "speaker": "Voice",
+    "text": "Do me a favor on your way in. That pipe by the steps. Push it back in its clip."
+  },
+  "t_yard_ask_1_0": {
+    "frames": 100183,
+    "made": "900df6f140d8952168b26146d8ee5d41f8dd0da57036ecaad8d2d0b9a9a6f795",
+    "rests": [
+      [
+        1.137,
+        1.83
+      ]
+    ],
+    "said": 3.953,
+    "speaker": "Voice",
+    "text": "Listen for it. It's the only thing out there that knocks."
+  },
+  "t_yard_keys_0": {
+    "frames": 86486,
+    "made": "03e1ceb31817410e0976ebe7999171a0d14a82506cc41a84c53522f0e980871b",
+    "rests": [
+      [
+        1.198,
+        1.877
+      ]
+    ],
+    "said": 3.367,
+    "speaker": "Voice",
+    "text": "You'd better go in. Your phone's about to ring."
+  },
+  "t_yard_keys_1_0": {
+    "frames": 41280,
+    "made": "4542f8d618f832541bdc7b39b31758cd5d4e8b5d9b4f619200577c8d563bab32",
+    "rests": [],
+    "said": 1.212,
+    "speaker": "Voice",
+    "text": "Can you hear it yet?"
+  },
+  "t_yard_keys_2_0": {
+    "frames": 46105,
+    "made": "72c26478623c8400c81a64c917b115bda59c1011b0480c06a6e93a6d0e8a811c",
+    "rests": [],
+    "said": 1.647,
+    "speaker": "Voice",
+    "text": "Same door you came out of."
+  },
+  "t_yard_keys_3_0": {
+    "frames": 59894,
+    "made": "715edfa68080ae987c423080e6fc33a54d68a66a40595481780b534f3b1ae1ac",
+    "rests": [],
+    "said": 2.21,
+    "speaker": "Voice",
+    "text": "Up the steps, up the hall, and pick it up."
+  },
+  "t_yard_lift_0": {
+    "frames": 41280,
+    "made": "8a0e64065c733227fe7d9ed6b8170f001e90b81ca1a0439b3dc6036accbbb2fb",
+    "rests": [],
+    "said": 1.397,
+    "speaker": "Voice",
+    "text": "That's all there is to it."
+  },
+  "t_yard_lift_1": {
+    "frames": 91881,
+    "made": "88aa5d2d2b14fd49c962dbfd0af46136fd796ac5d2da5e60d50fa723d7db2792",
+    "rests": [
+      [
+        1.148,
+        1.872
+      ]
+    ],
+    "said": 3.577,
+    "speaker": "Voice",
+    "text": "Now turn around. That's what you look like from out here."
+  },
+  "t_yard_pipe_0": {
+    "frames": 83535,
+    "made": "da7f7200b8bce7a9da0234aaf957f24a91bbf8fce8117c35f70f203cb3a9707e",
+    "rests": [
+      [
+        0.824,
+        1.522
+      ]
+    ],
+    "said": 3.232,
+    "speaker": "Voice",
+    "text": "Thank you. That's been driving me up the wall."
+  },
+  "t_yard_ring_0": {
+    "frames": 116554,
+    "made": "8d17c37f44fd65a0b9ab1492683a271138d8030fd0629259e682c83536a2146b",
+    "rests": [
+      [
+        0.814,
+        1.53
+      ]
+    ],
+    "said": 4.621,
+    "speaker": "Voice",
+    "text": "Hear that? If you can get to a ringing phone, you can get to anybody."
+  },
+  "t_yard_ring_1_0": {
+    "frames": 44876,
+    "made": "fcb2e3cb53403fbf79c1345ef3c3a5812f7d2f586c45ac3322fa88f8411aaded",
+    "rests": [],
+    "said": 1.597,
+    "speaker": "Voice",
+    "text": "Which way is it coming from?"
+  },
+  "t_yard_ring_2_0": {
+    "frames": 87502,
+    "made": "642a6a2c97f1bf252957bd5aef01dc17cdd67fdc843f5067c29b4f6ec1de2cf3",
+    "rests": [
+      [
+        1.539,
+        2.27
+      ]
+    ],
+    "said": 3.387,
+    "speaker": "Voice",
+    "text": "Round the corner of the building. There's a light in it."
+  },
+  "t_yard_ring_3_0": {
+    "frames": 92654,
+    "made": "378e60a41ae62114f10ae7180b1deb7c99219780a3e1f1dbb0e95bfa677982fe",
+    "rests": [
+      [
+        1.032,
+        1.729
+      ]
+    ],
+    "said": 3.612,
+    "speaker": "Voice",
+    "text": "The call box. Right off the steps and along the wall."
+  },
+  "t_yard_seen_0": {
+    "frames": 87484,
+    "made": "a12d72df1317b3519268efd859f42b1f1599492fd062b1ea950372f0feaaf5d6",
+    "rests": [
+      [
+        1.273,
+        1.985
+      ]
+    ],
+    "said": 3.409,
+    "speaker": "Voice",
+    "text": "Leave that lamp on. They can see it for miles."
+  },
+  "t_yard_seen_1": {
+    "frames": 94395,
+    "made": "05e3196c9041d5da42306d6fb8046f1d17a3cfec477d268f6775b8ca47abba61",
+    "rests": [
+      [
+        1.393,
+        2.086
+      ]
+    ],
+    "said": 3.703,
+    "speaker": "Voice",
+    "text": "Try the coin return. That's where they leave the truck key."
   }
 }
