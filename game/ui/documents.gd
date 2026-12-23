@@ -28,11 +28,13 @@ const PEN_LINE := preload("res://ui/ink.gdshader")
 const WAX_LINE := preload("res://ui/ink_wax.gdshader")
 const LIT := preload("res://ui/lit.gdshader")
 const HAND_FACE := preload("res://desk/DeskPencil.ttf")
+static var _hands := {}
 const BOOK := Rect2(115,42,1050,552)
 const RULE := 70.
 const PITCH := 28.
 const LEFT := 43.	# Where the lines begin on each leaf.
 const RIGHT := 561.
+const COLUMN := 454.	# How wide they are beside the scroll bar.
 const SWELL := Vector2(22,16)	# As far as the leaves carry the writing from its place.
 const PEN := Color(.19,.24,.50)	# A ballpoint takes this much of the light.
 const RED_PEN := Color(.66,.13,.11)
@@ -51,17 +53,19 @@ const CREASES := {
 	"pairs":[[.5143],[.7555]],"routes":[[.34,.6603],[]],"inquest":[[.5337],[.3695,.697]],
 	"relief":[[],[.552]],"carbon":[[],[.522]],"carbon_named":[[],[.522]],
 }
-## No two are held alike: degrees in the hand, how much narrower the far edge
-## comes out, the corner that rolls up (0 left, 1 right) and for how many pixels.
+## No two are held alike: degrees in the hand and how much narrower the far edge
+## comes out. Then the corner that stands up (0 lower left, 1 lower right, 2 upper left,
+## 3 upper right), for how many pixels and degrees, and over which share of that
+## way it is bent. Next to nothing is a crease.
 const HELD := {
-	"directory":[-1.05,.046,1,84.],"archive":[.86,.052,1,96.],"roster":[-.62,.040,1,62.],
-	"routes":[.94,.048,1,58.],"gates":[-1.25,.050,1,104.],"pairs":[.55,.042,1,66.],
-	"inquest":[-.90,.054,1,78.],"relief":[1.12,.040,1,52.],"carbon":[-.72,.044,1,0.],
-	"booth":[.80,.046,1,0.],"sol":[-1.10,.042,1,0.],"photo":[1.30,.040,1,34.],
-	"wren":[-1.45,.044,1,30.],"map":[-.45,.034,1,60.],"crossings":[.70,.044,1,46.],
-	"duty":[-1.15,.040,1,56.],"timecard":[1.60,.036,1,0.],
+	"directory":[-1.05,.046,1,88.,46.,.85],"archive":[.86,.052,1,50.,56.,.06],"roster":[-.62,.040,1,54.,38.,.9],
+	"routes":[.94,.048,3,38.,50.,.06],"gates":[-1.25,.050,1,122.,54.,1.],"pairs":[.55,.042,3,60.,40.,.9],
+	"inquest":[-.90,.054,1,42.,62.,.05],"relief":[1.12,.040,1,46.,30.,1.],"carbon":[-.72,.044],
+	"booth":[.80,.046],"sol":[-1.10,.042],"photo":[1.30,.040,1,27.,38.,.05],
+	"wren":[-1.45,.044,3,24.,34.,.05],"map":[-.45,.034,1,46.,44.,.07],"crossings":[.70,.044,1,50.,36.,.9],
+	"duty":[-1.15,.040,1,62.,42.,.85],"timecard":[1.60,.036],
 }
-const NOT_HELD := [0.,0.,1,0.]
+const NOT_HELD := [0.,0.]
 const PHOTOGRAPHS := ["photo","photo_late","wren","wren_late"]
 const PRINTS := ["photo","photo_late"]
 const Glass := preload("res://art/exchange_glass.gd")
@@ -80,11 +84,17 @@ var lit:Array[ShaderMaterial] = []	# Whatever the lamps of the room fall on.
 var held:Array[ShaderMaterial] = []	# Whatever moves with the page in the hand.
 var on_print:ShaderMaterial	# Of the marks that lie on the page.
 var opening:Rect2	# What of a page is left free by the tabs and the controls.
+var plane:Node2D	# The page with everything on it.
+var flags := {}	# The tabs beside it. How each lies behind the page, and on it.
+var heading:Label
+var leaning := false	# Close to the page, which then runs under the tabs.
 const PIVOT := Vector2(640,344.5)
 const HALF := 469.	# Of the width of a page. The shaders have it, too.
 const MANILA := Color("cdbb92")
 const APART := 8	# Between two strips of tape on one tab.
 const OPEN := 2.15	# The room behind a page, out of focus and exposed for the dark.
+const VIEW := Rect2(0,32,1280,625)
+const ALL := Rect2(-960,-540,3200,1800)	# More than any window shows.
 ## High contrast keeps every page flat and evenly lit.
 var plain := false
 ## Grain, as much as the picture of the room has.
@@ -174,6 +184,10 @@ func close() -> void:
 	light = null
 	behind = null
 	on_print = null
+	plane = null
+	flags.clear()
+	heading = null
+	leaning = false
 	ink = null
 	entry_ink = null
 	entry_wax = null
@@ -202,7 +216,7 @@ func _lamp_over(parent:Node,frame:Rect2,page:Rect2) -> void:
 	if plain: return
 	light = fill(parent,frame,Color.WHITE)
 	light.material = _made_of(LIGHT)
-	light.material.set_shader_parameter("field",_corners(frame))
+	for part in ["field","opening"]: light.material.set_shader_parameter(part,_corners(frame))
 	lit.append(light.material)
 	held.append(light.material)
 	_laid(page)
@@ -250,9 +264,11 @@ func pointed(at:Vector2) -> Vector2:
 	var s := q.x/HALF
 	return PIVOT+Vector2(q.x,q.y-grip.w*(1.-s*s))
 
-static func _curl(id:String) -> Vector3:
+func _stand_up(mat:ShaderMaterial,id:String,near:=1.) -> void:
 	var way := _way(id)
-	return Vector3(way[2],1.,way[3])
+	if way.size()<6: return
+	mat.set_shader_parameter("curl",Vector3(way[2]%2,float(way[2]<2),way[3]*near))
+	mat.set_shader_parameter("bend",Vector2(deg_to_rad(way[4]),way[5]))
 
 func _give_hold(mat:ShaderMaterial,now:Array) -> void:
 	mat.set_shader_parameter("turn",now[0])
@@ -282,8 +298,8 @@ func _hold_light(dt:float) -> void:
 	aim = aim.lerp(to,1.-exp(-9.*dt))
 	_breath += dt
 	var come := smoothstep(0.,1.,company)
-	var other := Vector3(lerpf(.20,.53,come)+.004*sin(_breath*.83),
-		lerpf(.80,.43,come)+.006*sin(_breath*1.37),smoothstep(0.,.45,company))
+	var other := Vector3(lerpf(.16,.475,come)+.004*sin(_breath*.83),
+		lerpf(.92,.415,come)+.005*sin(_breath*1.37),smoothstep(0.,.45,company))
 	var own := Vector2(.0030*sin(_breath*.61),.0042*sin(_breath*1.19))
 	for mat in lit:
 		mat.set_shader_parameter("aim",aim)
@@ -300,6 +316,7 @@ func _hold_light(dt:float) -> void:
 		mat.set_shader_parameter("size",scale.x)
 		mat.set_shader_parameter("frame",get_viewport_rect().size)
 		mat.set_shader_parameter("film",film)
+		behind.visible = not _covered()
 
 ## The lamp stays where it is. The page moves under it.
 func _laid(page:Rect2) -> void:
@@ -313,20 +330,40 @@ func _laid(page:Rect2) -> void:
 	if aperture: _frame()
 
 ## Held at arm's length the whole sheet is in view with its corners. Close up it
-## stays clear of the controls and the tabs, and fades out towards them.
+## goes on past the edges of the view and lies under the tabs. The controls stand
+## where the lamp no longer reaches it.
 func _frame() -> void:
-	var ease := 0. if plain else pow(zoom_factor,-2.4)
-	var frame := opening.grow_individual(0.,20.*ease,0.,8.*ease)
+	var ease := pow(zoom_factor,-2.4)
+	var away := smoothstep(.35,1.,ease)
+	var frame := opening.grow_individual(0.,20.*away,0.,8.*away)
 	aperture.position = frame.position
 	aperture.size = frame.size
-	aperture.get_child(0).position = -frame.position
-	light.position = frame.position
-	light.size = frame.size
-	light.material.set_shader_parameter("field",_corners(frame))
-	var away := smoothstep(.35,1.,ease)
 	light.material.set_shader_parameter("close",1.-away)
+	_lean(zoom_factor>1.)
 	if behind: behind.material.set_shader_parameter("open",lerpf(.8,OPEN,away))	# Then the eyes are on the paper alone.
-	light.material.set_shader_parameter("curl",_curl(active)*Vector3(1.,1.,zoom_factor))
+	_stand_up(light.material,active,zoom_factor)
+
+func _lean(near:bool) -> void:
+	if near==leaning: return
+	leaning = near
+	if heading: heading.visible = not near	# It stood in the air beside the map.
+	var order := flags.keys()
+	if near: order.reverse()
+	for piece:ColorRect in order:
+		move_child(piece,plane.get_index())
+		var box:Rect2 = flags[piece][int(near)]
+		piece.position = box.position
+		piece.size = box.size
+		piece.pivot_offset = box.size*.5
+		piece.mouse_filter = Control.MOUSE_FILTER_STOP if near else Control.MOUSE_FILTER_IGNORE
+		for pair in [["corner",box.position],["size",box.size],["lies",float(near)]]:
+			piece.material.set_shader_parameter(pair[0],pair[1])
+
+## Nothing of the room is left to see once the page is all round.
+func _covered() -> bool:
+	if reading or not plane or not leaning: return false
+	var window := Rect2(-position/scale,get_viewport_rect().size/scale)
+	return sheet.get_rect().grow(-8.).encloses(window)
 
 func _stock(id:String) -> ShaderMaterial:
 	if plain: return null
@@ -338,7 +375,7 @@ func _stock(id:String) -> ShaderMaterial:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = hash(original(id).trim_suffix("_late"))
 	mat.set_shader_parameter("laid",Vector4(dice.randf(),dice.randf(),-1. if dice.randf()<.5 else 1.,-1. if dice.randf()<.5 else 1.))
-	mat.set_shader_parameter("curl",_curl(id))
+	_stand_up(mat,id)
 	mat.set_shader_parameter("sag",1. if id not in CARDS else .4)
 	mat.set_shader_parameter("rest",rest.size)
 	var creases:Array = CREASES.get(id,[[],[]])
@@ -363,6 +400,11 @@ func _card(place_at:Rect2,tone:Color,angle:=0.,round_off:=Vector4(5.,5.,5.,5.)) 
 	held.append(piece.material)
 	return piece
 
+## A tab goes on under the page as far as the divider does. On top of the page
+## it is no longer than its name.
+func _flag(place_at:Rect2,on_top:Rect2,tone:Color,angle:float,round_off:Vector4) -> void:
+	flags[_card(place_at,tone,angle,round_off)] = [place_at,on_top]
+
 ## Its name stands on a strip of black tape, pressed letter by letter.
 func _tape(place_at:Rect2,angle:=0.) -> void:
 	_card(place_at,Color(.105,.10,.10),angle,Vector4(1.4,1.4,1.4,1.4)).material.set_shader_parameter("worn_by",0.)
@@ -380,13 +422,18 @@ func _dividers() -> void:
 		here = INDEX.find(original(active))
 		for i in INDEX.size(): tabs.append(Rect2(2,144+58*i,103,51))
 	elif active=="map":
-		for i in TRACES.size(): _card(Rect2(1092,157+56*i,164+(i*3)%5,52),Color("c9bfa4").darkened(.05*((i*2)%3)),.25*sin(i*2.7),Vector4(2.,6.,6.,2.))
-	if active in COUNTY: _card(Rect2(6,197,190,89),Color("cbb98f"),-1.1,Vector4(2.,2.,2.,2.))
+		for i in TRACES.size():
+			var end := Rect2(1156,157+56*i,100+(i*3)%5,52)
+			_flag(end.grow_individual(64.,0.,0.,0.),end,Color("c9bfa4").darkened(.05*((i*2)%3)),.25*sin(i*2.7),Vector4(2.,6.,6.,2.))
+	if active in COUNTY: _flag(Rect2(6,197,190,89),Rect2(6,197,128,89),Color("cbb98f"),-1.1,Vector4(2.,2.,2.,2.))
 	if tabs.is_empty(): return
 	_card(Rect2(rest.position+Vector2(-15,15),rest.size-Vector2(0,20)),Color("a99b7c"),-.5,Vector4(2.,2.,2.,9.))
 	for i in tabs.size():
-		if i!=here: _card(Rect2(tabs[i].position+Vector2((i*5)%4,-2),Vector2(212,tabs[i].size.y+4)),MANILA.darkened(.10+.045*((i*3)%4)),.35*sin(i*1.9),Vector4(8.,2.,2.,8.))
-	_card(Rect2(tabs[here].position+Vector2(3,-3),Vector2(214,tabs[here].size.y+6)),MANILA.lightened(.16),.2,Vector4(8.,2.,2.,8.))
+		if i!=here: _divider(Rect2(tabs[i].position+Vector2((i*5)%4,-2),Vector2(104,tabs[i].size.y+4)),MANILA.darkened(.10+.045*((i*3)%4)),.35*sin(i*1.9))
+	_divider(Rect2(tabs[here].position+Vector2(3,-3),Vector2(105,tabs[here].size.y+6)),MANILA.lightened(.16),.2)
+
+func _divider(end:Rect2,tone:Color,angle:float) -> void:
+	_flag(end.grow_individual(0.,0.,108.,0.),end,tone,angle,Vector4(8.,2.,2.,8.))
 
 func _tab(id:String,caption:String,box:Rect2,here:bool,points:=16) -> Button:
 	if not plain:
@@ -396,30 +443,37 @@ func _tab(id:String,caption:String,box:Rect2,here:bool,points:=16) -> Button:
 			var wide := BOLD.get_string_size(lines[i],HORIZONTAL_ALIGNMENT_LEFT,-1,points).x+15.
 			_tape(Rect2(box.get_center()+Vector2(-wide*.5,(i-(lines.size()-1)*.5)*(high+APART)-high*.5-1.),Vector2(wide,high+2.)),.5*sin(box.position.y*.7+i))
 	var tab := button(self,id,caption,box,("primary" if here else "paper") if plain else "tab",points,true)
-	if not plain: tab.add_theme_constant_override("line_spacing",APART)
-	if here and not plain: tab.add_theme_color_override("font_color",Color("fff6e0"))
+	if plain: return tab
+	tab.add_theme_constant_override("line_spacing",APART)
+	if here: tab.add_theme_color_override("font_color",Color("fff6e0"))
+	tab.material = _made_of(LIT)
+	tab.material.set_shader_parameter("least",.17)
+	lit.append(tab.material)
+	on_leaf.append(tab.material)
 	return tab
 
 func _mount_print(texture:Texture2D) -> void:
 	# Leave the notices above the print and prevent the zoomed sheet from
 	# taking clicks through the command strip or a page tab.
-	var frame := Rect2(0,32,1280,625)
-	if active in COUNTY:
-		frame = BOUNDS
-	elif active in BINDER or active in EVIDENCE or active in CARDS:
-		frame = Rect2(112,32,1168,625)
-	opening = frame
+	opening = VIEW
+	if plain and active in COUNTY:
+		opening = BOUNDS
+	elif plain and (active in BINDER or active in EVIDENCE or active in CARDS):
+		opening = Rect2(112,32,1168,625)
 	aperture = Control.new()
 	aperture.clip_contents = true
 	aperture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	place(aperture,self,frame)
+	place(aperture,self,opening)
 	# Keep all pan, save and aiming coordinates in the original page space.
-	var plane := Node2D.new()
-	plane.position = -frame.position
-	aperture.add_child(plane)
+	# Only a page with high contrast ends with the opening. Any other goes on
+	# into the dark.
+	plane = Node2D.new()
+	if plain: plane.position = -opening.position
+	(aperture if plain else self).add_child(plane)
 	sheet = picture(plane,texture,rest)
 	sheet.material = _stock(active)
-	_lamp_over(plane,frame,rest)
+	_lamp_over(plane,ALL,rest)
+	if light: light.material.set_shader_parameter("opening",_corners(opening))
 	sheet.gui_input.connect(paper_input)
 	if active == "map" or active in PRINTS:
 		# A drawing on the parent is hidden under the opaque sheet. This
@@ -496,7 +550,7 @@ func _county_tabs()->void:
 	# Turning the small inspection card over preserves the previous zoom.
 	road_flap=_tab("road_card","Road card\nD-pad ↑",Rect2(9,201,122,81),false,17)
 	if active!="map": return
-	label(self,"TRACE",Rect2(1157,119,102,34),15,AMBER,MONO,HORIZONTAL_ALIGNMENT_CENTER)
+	heading = label(self,"TRACE",Rect2(1157,119,102,34),15,AMBER,MONO,HORIZONTAL_ALIGNMENT_CENTER)
 	trace_controls={}
 	for i in TRACES.size():
 		var key:String=TRACES[i]
@@ -689,6 +743,7 @@ func map_pin(point:Vector2) -> void:
 
 func paper_input(event:InputEvent) -> void:
 	if not event is InputEventMouse: return
+	if event is InputEventMouseButton and event.pressed and not aperture.get_rect().has_point(event.position+sheet.position): return
 	# Click positions belong to the sheet at event time. Querying the
 	# current OS cursor here can pick up a later queued motion.
 	var at := pointed(event.position+sheet.position)
@@ -773,7 +828,7 @@ func _process(dt:float) -> void:
 func _move_aim() -> void:
 	if not reticle: return
 	reticle.visible = use_pad and (active=="map" or routing) and not reading
-	var visible_paper := sheet.get_rect().intersection(aperture.get_rect())
+	var visible_paper := sheet.get_rect().intersection(BOUNDS if active in COUNTY else aperture.get_rect())
 	cursor = cursor.clamp(visible_paper.position+Vector2.ONE,visible_paper.end-Vector2.ONE)
 	reticle.position = cursor
 
@@ -815,7 +870,7 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 	editor.add_theme_color_override("font_placeholder_color",Color(.52,.52,.53) if not plain else Color("515955"))
 	editor.add_theme_color_override("caret_color",INK)
 	editor.add_theme_color_override("selection_color",Color(.70,.78,.84) if not plain else Color("9fbaaf"))
-	place(editor,journal_book,Rect2(LEFT-SWELL.x,RULE+6.*PITCH,454.+SWELL.x,280))
+	place(editor,journal_book,Rect2(LEFT-SWELL.x,RULE+6.*PITCH,COLUMN+SWELL.x,280))
 	if ink:
 		editor.gui_input.connect(_to_leaf)
 		for part in [editor,editor.get_v_scroll_bar(),editor.get_h_scroll_bar()]: part.material = ink
@@ -931,6 +986,25 @@ func _to_leaf(event:InputEvent) -> void:
 
 func _pen() -> Font:
 	return MONO if plain else HAND_FACE
+
+## Every entry begins with its own form of the first letter, and the rest of it
+## goes on from there. See tools/desk/typeface.py.
+static func hand_of(entry:String,alone:=false,close:=false) -> Font:
+	var form := posmod(hash(entry),5)
+	if form==0 and not alone and not close: return HAND_FACE
+	var key := form+(5 if alone else 0)+(10 if close else 0)
+	if not _hands.has(key):
+		var hand := FontVariation.new()
+		hand.base_font = HAND_FACE
+		if alone:
+			# Without the type that stands in for the marks it has not got. That
+			# is taller, and so would every line be.
+			hand.base_font = HAND_FACE.duplicate()
+			hand.base_font.fallbacks = []
+		if form>0: hand.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("ss0%d"%form):1}
+		if close: hand.spacing_glyph = -1
+		_hands[key] = hand
+	return _hands[key]
 
 ## The size of the writing for a size of type. Small letters of the hand are as
 ## high as capitals of the type.
@@ -1186,7 +1260,18 @@ func refresh_log(bookmark:Dictionary={}) -> void:
 
 func _entry(list:Control,words:String,who:=false) -> void:
 	var points := penned(journal_size)
-	var l := label(list,words,Rect2(0,0,430,PITCH),points,PEN,_pen(),HORIZONTAL_ALIGNMENT_LEFT,true)
+	# A line that knows how wide the column is knows its height at once. If it
+	# did not, a new one would take the place away from whoever reads older ones.
+	var wide := journal_rows.size.x if journal_rows.size.x>0. else COLUMN
+	var face:Font = MONO
+	if ink:
+		# Only type leaves that much room round a stroke, and nobody begins a new
+		# line for the last word if it will go in when written closer.
+		words = words.replace("  /  "," / ")
+		face = hand_of(words)
+		var over := face.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x-wide
+		if over>0. and over<words.length()-4: face = hand_of(words,false,true)
+	var l := label(list,words,Rect2(0,0,wide,PITCH),points,PEN,face,HORIZONTAL_ALIGNMENT_LEFT,true)
 	l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	l.add_theme_constant_override("line_spacing",_spacing(points,HAND_FACE))
 	l.material = entry_ink

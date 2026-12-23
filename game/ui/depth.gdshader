@@ -1,7 +1,8 @@
 shader_type canvas_item;
 render_mode unshaded;
 // The room behind something held close to the eyes. The eyes are used to the
-// page, so the room is out of focus, but it is lit by the same lamps.
+// page, so the room is out of focus, but it is lit by the same lamps. A lens
+// that is wide open makes a round disc of every lamp.
 #include "res://ui/film.gdshaderinc"
 uniform sampler2D source : hint_screen_texture, repeat_disable, filter_linear_mipmap;
 uniform float level = .82;
@@ -11,16 +12,29 @@ uniform vec2 frame = vec2(1280.,720.);	// The window, and the layout in it.
 uniform vec2 origin = vec2(0.);
 uniform float size = 1.;
 
+// The film has no more than white for a lamp. In the room it was far brighter
+// than the paper next to it, and spread over a disc it still is.
+vec3 brought(vec2 at,float lod) {
+	vec3 c = textureLod(source,at,lod).rgb;
+	c *= c;
+	return c/(1.07-.96*c);
+}
+
 void fragment() {
 	vec2 texel = SCREEN_PIXEL_SIZE;
-	float reach = .023/texel.y;
-	vec3 sum = vec3(0.);
-	float turn = 6.2832*fract(sin(dot(FRAGCOORD.xy,vec2(12.9898,78.233)))*43758.547);
-	for (int i=0;i<11;i++) {
-		float r = sqrt((float(i)+.5)/11.);
-		float a = turn+2.39996*float(i);
-		vec3 c = textureLod(source,SCREEN_UV+vec2(cos(a),sin(a))*r*reach*texel,3.4).rgb;
-		sum += c*c;
+	vec2 reach = .036/texel.y*texel;
+	// One in the middle, three and seven around it. No two neighbours ask quite
+	// the same places, so the seven close up into a ring.
+	vec2 pixel = FRAGCOORD.xy+5.588*mod(floor(TIME*24.),64.)*step(.0001,film);
+	float turn = fract(52.9829189*fract(dot(pixel,vec2(.06711056,.00583715))));
+	vec3 sum = brought(SCREEN_UV,3.7);
+	for (int i=0;i<3;i++) {
+		float a = 2.0944*(float(i)+turn);
+		sum += brought(SCREEN_UV+vec2(cos(a),sin(a))*.45*reach,3.7);
+	}
+	for (int i=0;i<7;i++) {
+		float a = .8976*(float(i)+turn);
+		sum += brought(SCREEN_UV+vec2(cos(a),sin(a))*.87*reach,3.2);
 	}
 	// Averaged as light. What is dark comes up with the longer exposure, what is
 	// bright runs into the shoulder of the film.

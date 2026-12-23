@@ -4,7 +4,7 @@ The imported meshes, textures and shader sources live in `game/desk`. Normal pla
 
 ## Rebuild the art
 
-Run these commands from the repository root. The authoring environment used Python 3.12 with NumPy, SciPy, Pillow, ContourPy and fontTools, Blender 4.3.2 on PATH, and the DejaVu and Liberation fonts under `/usr/share/fonts/truetype`. See `printshop.py` for the individual font paths.
+Run these commands from the repository root. The authoring environment used Python 3.12 with NumPy, SciPy and Pillow, Blender 4.3.2 on PATH, and the DejaVu and Liberation fonts under `/usr/share/fonts/truetype`. See `printshop.py` for the individual font paths.
 
 ```sh
 python tools/desk/printshop.py
@@ -33,7 +33,8 @@ godot --headless --path game --editor --import
 
 | Script | Output |
 | --- | --- |
-| `pencil.py` | Original pencil strokes and TrueType outlines for recent notes |
+| `pencil.py` | Original pencil strokes of the dispatcher's hand, five forms of every letter, for the notes, the log and the personnel file |
+| `typeface.py` | Writes them as a TrueType file in which the forms take turns |
 | `printshop.py` | Paper, legends, keycaps, terminal glyphs and walnut grain |
 | `aging.py` | Bakelite tint and wear |
 | `telephone.py` | Scuffed enamel and the packed centreline and winding direction for both telephone leads |

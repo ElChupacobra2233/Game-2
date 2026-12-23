@@ -1,18 +1,19 @@
 """Draw the dispatcher's quick pencil script from original centre-line strokes.
 
 The stroke sheet uses a ten-unit cap height. Numbers go from top to bottom.
-Rising marks are lighter, narrow downstrokes darker. The finished font is
-baked into the game so typed dispatch notes can use the same handwriting.
+Rising marks are lighter, narrow downstrokes darker. Nobody writes a letter
+twice the same, so each has five forms, and typeface.py lets them take turns.
+The finished font is baked into the game so typed dispatch notes can use the
+same handwriting.
 """
 from pathlib import Path
 import math
 
-import contourpy
-from fontTools.fontBuilder import FontBuilder
-from fontTools.pens.ttGlyphPen import TTGlyphPen
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter
+
+import typeface
 
 TARGET=Path(__file__).resolve().parents[2]/"game"/"desk"/"DeskPencil.ttf"
 # Points are written as xy pairs. A..E means 10..14. Multiple pen lifts
@@ -70,8 +71,8 @@ STROKES={
     'x':'1325465A 5354250A',
     'y':'031829495863 635B4D2D0C',
     'z':'03234363 6354260A 0A2A5969',
-    '0':'514021120317192A49597773615040 1853',
-    '1':'03122031361A 0A2959',
+    '0':'514021120317192A49597773615040',
+    '1':'032030361A',
     '2':'021130516264564728190A 0A3A5969',
     '3':'01103052634425 245467573A1909',
     '4':'4006 06265584 6265685A',
@@ -82,8 +83,8 @@ STROKES={
     '9':'6351301113042546656450 616457290A',
     '.':'1A',
     ',':'291A0C',
-    ';':'24 291A0C',
-    ':':'24 19',
+    ';':'14 191A0C',
+    ':':'14 19',
     '-':'062654',
     '_':'0B3A6A',
     '+':'062554 3219',
@@ -137,6 +138,38 @@ ALIASES={0x2019:"'",0x2018:"'",0x201c:'"',0x201d:'"',0x00a0:' '}
 SCALE=16
 LEFT=43.
 UNIT=68.
+FORMS=5
+# What gets all of them. The rest is written too seldom to notice.
+OFTEN=''.join(map(chr,range(32,127)))
+# Where the pencil stays down on its way to the next letter, in some of them.
+JOINED='acdehiklmntu'
+JOINS=(1,3,4)
+
+def another(char,form):
+    """The strokes of a letter as they come out this time."""
+    parts=[[(int(part[i],16),int(part[i+1],16)) for i in range(0,len(part),2)] for part in STROKES.get(char,'').split()]
+    if form==0: return parts
+    dice=np.random.default_rng([ord(char),form])
+    tall=1+dice.normal(0,.05)
+    wide=1+dice.normal(0,.07)
+    lean=dice.normal(0,.05)
+    foot=dice.normal(0,.27)
+    turn=dice.normal(0,.022)
+    out=[]
+    for part in parts:
+        # The hand drifts within a stroke and lands a little beside the last one.
+        drift=np.cumsum(dice.normal(0,.15,(len(part),2)),0)+dice.normal(0,.20,2)
+        points=[]
+        for (a,b),(x,y) in zip(part,drift):
+            up=10.-b
+            points.append((a*wide+lean*up+turn*up+x,10.-up*tall+foot-turn*a+y))
+        if len(points)>1:
+            # It lets go early or late.
+            (a,b),(c,d)=points[-2:]
+            late=dice.uniform(-.16,.20)
+            points[-1]=(c+(c-a)*late,d+(d-b)*late*.6)
+        out.append(points)
+    return out
 
 def trace(poly,channel):
     # Small width changes follow the direction of the pencil.
@@ -151,42 +184,30 @@ def trace(poly,channel):
             amount=i/steps
             x=first[0]+amount*(second[0]-first[0])
             y=first[1]+amount*(second[1]-first[1])
-            pulse=.066*math.sin(.031*count+1.48)+.045*math.sin(.067*count)
-            r=SCALE*(.434+.055*slope+pulse)
+            pulse=.040*math.sin(.031*count+1.48)+.026*math.sin(.067*count)
+            r=SCALE*(.405+.040*slope+pulse)
             if len(poly)==1:
                 r=SCALE*.68
             draw.ellipse((x-r,y-r,x+r,y+r),fill=255)
             count+=1
 
-def simplify(points,tolerance=1.11):
-    if len(points)<3:
-        return points
-    dx,dy=points[-1]-points[0]
-    if dx==0 and dy==0:
-        mid=len(points)//2
-        return np.vstack([simplify(points[:mid+1],tolerance)[:-1],simplify(points[mid:],tolerance)])
-    vectors=points-points[0]
-    denominator=max(.00001,math.hypot(dx,dy))
-    errors=np.abs((vectors[:,0]*dy-vectors[:,1]*dx)/denominator)
-    n=errors.argmax()
-    if errors[n]<tolerance:
-        return points[[0,-1]]
-    return np.vstack([simplify(points[:n+1],tolerance)[:-1],simplify(points[n:],tolerance)])
-
-def glyph(char):
-    pen=TTGlyphPen(None)
-    if char==' ': return pen.glyph(),304
+def glyph(char,form=0):
+    """How far the hand moves on, and the outlines."""
+    dice=np.random.default_rng([ord(char),form,1])
+    loose=dice.normal(0,11.) if form else 0.
+    if char==' ': return 366+2.*loose,[]
     mask=Image.new('L',(SCALE*19,SCALE*20))
     width=0.
-    for part in STROKES[char].split():
-        assert len(part)%2==0,char
-        path=[]
-        for i in range(0,len(part),2):
-            a,b=int(part[i],16),int(part[i+1],16)
-            width=max(width,a-.13*(10-b))
-            x=3.+a+.16*(10.-b)
-            y=3.+b
-            path.append((x*SCALE,y*SCALE))
+    parts=another(char,form)
+    for part in parts:
+        for a,b in part: width=max(width,a-.13*(10-b))
+    if form in JOINS and char in JOINED:
+        # The last stroke of an i or a t is its dot or its bar.
+        stem=parts[0 if char in 'it' else -1]
+        a,b=stem[-1]
+        stem+=[(a+.75,b-.25),(width+1.45+dice.uniform(-.2,.5),b-1.5-dice.uniform(0,.9))]
+    for part in parts:
+        path=[((3.+a+.16*(10.-b))*SCALE,(3.+b)*SCALE) for a,b in part]
         if len(path)>2:
             rounding=.125 if char in "AEFHIKLMNTVWXYZkltvwxz147@$#&+<>![]/_" else .254
             for _ in range(2):
@@ -197,45 +218,28 @@ def glyph(char):
                 path=smooth+[path[-1]]
         trace(path,mask)
     density=gaussian_filter(np.array(mask,dtype=float),SCALE*.19)
-    outlines=contourpy.contour_generator(z=density).lines(112.)
-    for path in outlines:
+    lines=[]
+    for path in typeface.outlines(density,112.):
         path=np.column_stack([LEFT+(path[:,0]/SCALE-3.)*UNIT,(13.-path[:,1]/SCALE)*UNIT])
-        path=simplify(path)
-        if len(path)<4: continue
-        pen.moveTo(tuple(np.rint(path[0]).astype(int)))
-        for pt in path[1:-1]:
-            pen.lineTo(tuple(np.rint(pt).astype(int)))
-        pen.closePath()
-    return pen.glyph(),max(211,int(LEFT+(width+1.73)*UNIT))
+        path=typeface.simplify(path,1.11)[:-1]
+        if len(path)>2: lines.append(path[::-1])
+    return max(211,int(LEFT+(width+1.73)*UNIT+loose)),lines
 
 def build():
-    chars=' '+''.join(STROKES)
-    names={c:'u%04X'%ord(c) for c in chars}
-    font=FontBuilder(1000,isTTF=True)
-    font.setupGlyphOrder(['.notdef']+list(names.values()))
-    mapping={ord(c):names[c] for c in chars}
-    mapping.update({key:names[value] for key,value in ALIASES.items()})
-    font.setupCharacterMap(mapping)
-    glyphs={'.notdef':TTGlyphPen(None).glyph()}
-    advances={'.notdef':(560,0)}
-    for c,name in names.items():
-        g,width=glyph(c)
-        glyphs[name]=g
-        advances[name]=(width,0)
-    font.setupGlyf(glyphs)
-    advances={name:(width,getattr(glyphs[name],'xMin',0)) for name,(width,_) in advances.items()}
-    font.setupHorizontalMetrics(advances)
-    font.setupHorizontalHeader(ascent=782,descent=-318)
-    font.setupNameTable({'familyName':'Bellwether Pencil','styleName':'Regular',
-        'uniqueFontIdentifier':'BellwetherPencil-Regular-1.0',
-        'fullName':'Bellwether Pencil Regular','psName':'BellwetherPencil-Regular',
-        'version':'Version 1.0'})
-    font.setupOS2(sTypoAscender=782,sTypoDescender=-318,usWinAscent=782,usWinDescent=318)
-    font.setupPost()
-    font.setupMaxp()
-    font.font.recalcTimestamp=False
-    font.font['head'].created=font.font['head'].modified=2962000020
-    font.save(str(TARGET))
+    glyphs=[(560,[])]
+    mapping={}
+    forms=[]
+    for form in range(FORMS):
+        forms.append([len(glyphs)+i for i in range(len(OFTEN))])
+        glyphs+=[glyph(char,form) for char in OFTEN]
+    for i,char in enumerate(OFTEN): mapping[ord(char)]=forms[0][i]
+    for char in STROKES:
+        if ord(char) in mapping: continue
+        mapping[ord(char)]=len(glyphs)
+        glyphs.append(glyph(char))
+    for key,value in ALIASES.items(): mapping[key]=mapping[ord(value)]
+    kinds=[(ord(char)*7+ord(char)//9)%3 for char in OFTEN]
+    typeface.write(TARGET,glyphs,mapping,forms,kinds,family='Bellwether Pencil',version=1.1,ascent=782,descent=318,made=2962000020)
 
 if __name__=='__main__':
     build()

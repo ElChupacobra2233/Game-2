@@ -197,6 +197,12 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 			fg = INK
 			hot = Color.TRANSPARENT
 			text_hot = Color("82201a")
+		"leaf":
+			# The same in ink, in a book that is ruled already.
+			bg = Color.TRANSPARENT
+			fg = INK
+			hot = Color.TRANSPARENT
+			text_hot = Color("7c1d17")
 		"bare":
 			# Lettering on the dark below a page. What is chosen is lit and ruled.
 			bg = Color.TRANSPARENT
@@ -222,7 +228,10 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 	b.add_theme_font_override("font",font)
 	for state in ["normal","hover","pressed","focus","hover_pressed","disabled"]:
 		var is_hot:bool = state not in ["normal","disabled"]
-		var style := flat(hot if is_hot else bg,1 if theme_id in ["green","glass","menu"] else 3,4 if centered else 13)
+		var style := flat(hot if is_hot else bg,1 if theme_id in ["green","glass","menu"] else 3,4 if centered or theme_id=="leaf" else 13)
+		if theme_id=="leaf":
+			style.content_margin_top = 0.
+			style.content_margin_bottom = 0.
 		if theme_id == "key":
 			style.border_width_bottom = 4
 			style.border_color = Color("877e68")
@@ -232,13 +241,13 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 				style.border_color = text_hot
 				style.expand_margin_bottom = -3.
 				style.set_corner_radius_all(0)
-		elif state=="focus" and theme_id!="pencil":
+		elif state=="focus" and theme_id not in ["pencil","leaf"]:
 			style.border_width_left=3
 			style.border_color=text_hot
 		b.add_theme_stylebox_override(state,style)
 		b.add_theme_color_override("font_"+("" if state=="normal" else state+"_")+"color",text_hot if is_hot else fg)
 	if theme_id=="bare": shadow(b)
-	if theme_id=="pencil": b.draw.connect(_ruled.bind(b))
+	if theme_id in ["pencil","leaf"]: b.draw.connect(_ruled.bind(b,theme_id=="pencil"))
 	b.pressed.connect(send.bind(id))
 	b.mouse_entered.connect(func():
 		if b.is_visible_in_tree() and not b.disabled:
@@ -255,17 +264,19 @@ func button(parent:Node,id:String,caption:String,rect:Rect2,theme_id:String="dar
 
 ## Whatever can be pressed on a written page has a thin pencil line under it, and
 ## a red one drawn twice when it is chosen.
-func _ruled(b:Button) -> void:
+func _ruled(b:Button,always:=true) -> void:
 	var chosen := b.has_focus() or b.is_hovered()
+	if not chosen and not always: return
 	var points := b.get_theme_font_size("font_size")
-	var wide := minf(BOLD.get_string_size(b.text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x,b.size.x-8.)
+	var font := b.get_theme_font("font")
+	var wide := minf(font.get_string_size(b.text,HORIZONTAL_ALIGNMENT_LEFT,-1,points).x,b.size.x-8.)
 	var left := (b.size.x-wide)*.5 if b.alignment==HORIZONTAL_ALIGNMENT_CENTER else b.get_theme_stylebox("normal").content_margin_left
 	var hand := RandomNumberGenerator.new()
 	hand.seed = hash(b.text)
 	for pass_ in 2 if chosen else 1:
 		var line := PackedVector2Array()
 		var lead := PackedColorArray()
-		var low := b.size.y*.5+BOLD.get_height(points)*.5+hand.randf_range(-.5,1.)+pass_*1.6
+		var low := b.size.y*.5+font.get_height(points)*.5+hand.randf_range(-.5,1.)+pass_*1.6
 		var lean := hand.randf_range(-1.2,1.2)
 		var steps := maxi(6,roundi(wide/7.))
 		for i in steps+1:
