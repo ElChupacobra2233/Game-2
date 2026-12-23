@@ -1,0 +1,21 @@
+# The way back, and the office from behind the counter
+flag cells_called
+look 1.45,1.2,0
+shot e01
+go 1.45,2.6
+look 1.6,1.,9
+shot e02
+go 1.45,.3
+look 1.6,1.,9
+torch on
+shot e03
+go 1.45,-1
+cost
+go 2.2,-2.
+look 2.9,1.35,-3.3
+shot e04
+look 3,1.5,-1.4
+shot e05
+go -1.4,-4.3
+look -.4,.8,-3.5
+shot e06

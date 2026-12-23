@@ -40,7 +40,16 @@ later = []						# Mortar: wide sheets behind the bricks, which shelter would onl
 
 
 def box(x, y, z, r=.0015, seg=1, cut=(0, 0, 0), inner=None, skip=""):
-    """As in hall_shapes. A small part has no lines of its own for worn arrises."""
+    """As in hall_shapes. A small part has no lines of its own for worn arrises,
+    and an arris of three millimetres or less is not seen from where anybody stands."""
+    if inner is None and r <= .003 and seg == 1 and not any(cut) and not skip and sorted((x, y, z))[1] < .12:
+        faces = []
+        for n, a, b in ((k, (k+1) % 3, (k+2) % 3) for k in range(3)):
+            for way in (-1, 1):
+                q = np.zeros((4, 3)); q[:, n] = way
+                q[:, a], q[:, b] = (-1, 1, 1, -1), np.array((-1, -1, 1, 1))*way
+                faces.append(Mesh(q*np.array([x, y, z])/2, np.tile(np.eye(3)[n]*way, (4, 1)), [(0, 1, 2), (0, 2, 3)], .5))
+        return join(faces)
     if inner is None and sorted((x, y, z))[1] < .12: return shapes.box(x, y, z, r, seg, cut, 9., skip).kept(.5)
     return shapes.box(x, y, z, r, seg, cut, inner or .007, skip)
 
@@ -190,10 +199,10 @@ def capping(name, frame, u0, u1, top, wide, seed, drip=.075):
     """Sheet-metal cap: a fold down the face, a drip, a standing seam every two metres."""
     wave = lumps(seed, .8)
     line = [(-wide, top-.03), (-wide, top+.012), (.026, top+.004, .004), (.028, top-drip, .002), (.040, top-drip-.012, .001), (.036, top-drip-.016)]
-    m = run(line, u0, u1, .002, ticks=np.arange(u0+.5, u1, 1.02), caps="both")
+    m = run(line, u0, u1, .002, ticks=np.arange(u0+1., u1, 2.2), caps="both")
     m = m.warp(lambda p: p+np.stack([0*p[:, 0], .0045*wave(p*[1, .1, .1]), .0055*wave(p*[1, .1, .1]+4)*(p[:, 2] > 0)], 1))
     fx(name).add("zinc", upon(m.shade(dirt(seed+1, .7, .32)), frame))
-    for x in np.arange(u0+1.1, u1-.3, 2.7):
+    for x in np.arange(u0+1.1, u1-.3, 2.75):
         s = box(.012, drip+.02, .012, .003).move(x, top-drip/2+.002, .030)
         fx(name).add("zinc", upon(s.shade(.8), frame), upon(box(.012, .012, wide, .003).move(x, top+.014, -wide/2+.02).shade(.8), frame))
 
@@ -214,12 +223,12 @@ def front():
     holes = [(DOOR[0], DOOR[1], DOOR[2], DOOR[3]), (PANE[0], PANE[1], PANE[2]-.075, PANE[3])]
     clear = [holes[0][:3]+(DOOR[3]+.012+over,), holes[1][:3]+(PANE[3]+.012+over,)]
     clear = [(a-(0 if i else 0), b, c, d) for i, (a, b, c, d) in enumerate(clear)]
-    rects = layout(-SIDE, SIDE, -.200, 3.34, clear, False, None)
+    rects = layout(-SIDE, SIDE, -.200, 3.27, clear, False, None)
     rects = np.concatenate([rects, soldiers(DOOR[0], DOOR[1], DOOR[3]+.012), soldiers(PANE[0], PANE[1], PANE[3]+.012)])
-    bricks("front", F, rects, 11, lambda u, v: np.where((v > .85) & (v < 1.90) & (u > -.10) & (u < 2.75), 1, 0))
+    bricks("front", F, rects, 11, lambda u, v: np.where((v > 1.05) & (v < 1.80) & (u > .10) & (u < .90), 1, 0))
     mortar("front", F, -SIDE, SIDE, -.35, 3.35, holes)
     for a, b, y in ((DOOR[0], DOOR[1], DOOR[3]), (PANE[0], PANE[1], PANE[3])):
-        f.add("iron", box(b-a, .012, .13, .002).move((a+b)/2, y+.006, FRONT-.063).shade((.75, .55, .45)))
+        f.add("iron", box(b-a, .012, .13, .002, inner=9.).move((a+b)/2, y+.006, FRONT-.063).shade((.75, .55, .45)))
     capping("front", F, -SIDE-.03, SIDE+.03, 3.35, .30, 12)
     # Letters of cast metal on pins, one of them a little off its line.
     size, gap, weight = .165, .30, .027
@@ -278,7 +287,7 @@ def window(f):
         way = ((u, 0, FRONT-(.125 if s > 0 else 0)), (0, 0, s), (s, 0, 0))
         rects = layout(0, .125, c, d, (), False, None)
         rects[:, 0], rects[:, 1] = .004, .117
-        bricks("front", way, rects, 23+s, foot=False, tone=.86); mortar("front", way, 0, .125, c, d, ())
+        bricks("front", way, rects, 23+s, lambda u, v: 0*u, foot=False, tone=.86); mortar("front", way, 0, .125, c, d, ())
     # Two sashes, painted often and long ago.
     z = FRONT-.125
     old = lambda m, k: m.shade(dirt(40+k, .2, .35)).shade((.80, .80, .74))
@@ -355,22 +364,22 @@ def lamp(f):
     x, y, z = 1.45, 2.62, .50
     b = fx("bluelamp")
     pivot = 2.855
-    b.add("iron", lathe([(0, .016), (.030, .016), (.036, .010, .003), (.062, .006, .003), (.062, -.002)], 12, .001, axis="z").move(x, pivot, FRONT+.001))
+    b.add("iron", lathe([(0, .016), (.030, .016), (.036, .010, .003), (.062, .006, .003), (.062, -.002)], 8, .001, axis="z").move(x, pivot, FRONT+.001))
     for k in range(3): b.add("steel", rivet(.006, .004, 6).move(x+.048*sin(k*2.09+.4), pivot+.048*cos(k*2.09+.4), FRONT+.006))
     b.add("iron", bend_tube([(x, pivot, FRONT+.01), (x, pivot+.004, FRONT+.07), (x, pivot+.035, FRONT+.14), (x, pivot+.020, z-.02), (x, 2.80, z), (x, 2.765, z)], .0105, 7, 2).shade(dirt(120, .1, .35)))
     hood = [(.020, 2.775), (.026, 2.758, .004), (.050, 2.742, .006), (.118, 2.712, .004), (.126, 2.700, .001), (.122, 2.699), (.112, 2.709), (.046, 2.728)]
-    b.add("enamel", lathe(hood, 16, .002).move(x, 0, z).shade((.42, .47, .55)).shade(dirt(121, .08, .35)))
+    b.add("enamel", lathe(hood, 12, .002).move(x, 0, z).shade((.42, .47, .55)).shade(dirt(121, .08, .35)))
     b.add("iron", lathe([(.046, 2.735), (.046, 2.700, .002), (.040, 2.698)], 12).move(x, 0, z))
-    b.add("glow", lathe([(.040, 2.702), (.066, 2.690, .010), (.074, 2.655, .010), (.074, 2.575, .014), (.062, 2.540, .014), (.030, 2.522, .010), (0, 2.519)], 16, .004).move(x, 0, z))
+    b.add("glow", lathe([(.040, 2.702), (.066, 2.690, .010), (.074, 2.655, .010), (.074, 2.575, .014), (.062, 2.540, .014), (.030, 2.522, .010), (0, 2.519)], 12, .004).move(x, 0, z))
     for k in range(6):
         a = k*pi/3+.3
         ring = lambda r, h: (x+r*sin(a), h, z+r*cos(a))
         b.add("iron", bend_tube([ring(.052, 2.706), ring(.084, 2.680), ring(.086, 2.57), ring(.066, 2.515), ring(.012, 2.497)], .0024, 3, 1))
-    for r, h in ((.087, 2.655), (.087, 2.585)): b.add("iron", tube([(x+r*sin(t), h, z+r*cos(t)) for t in np.arange(12)*pi/6], .0024, n=3, closed=True))
+    for r, h in ((.087, 2.655), (.087, 2.585)): b.add("iron", tube([(x+r*sin(t), h, z+r*cos(t)) for t in np.arange(9)*2*pi/9], .0024, n=3, closed=True))
     # Box: folded sheet, lid with a hasp, a cable that somebody clipped up in a hurry.
     bx, by, d = 2.42, 2.13, .150
     grey = lambda k: dirt(130+k, .15, .35)
-    b.add("enamel", box(.25, .29, d, .006).move(bx, by, FRONT+d/2+.004).shade(grey(0)))
+    b.add("enamel", box(.25, .29, d, .006, inner=9.).move(bx, by, FRONT+d/2+.004).shade(grey(0)))
     b.add("enamel", box(.262, .070, d+.012, .006, inner=9.).move(bx, by+.125, FRONT+d/2+.008).shade(grey(1)))
     b.add("zinc", box(.026, .060, .006, .001).move(bx, by+.075, FRONT+d+.016), lathe([(.010, 0), (.012, .010, .002), (0, .012)], 10, axis="z").move(bx, by+.062, FRONT+d+.018))
     b.add("brass", box(.030, .032, .012, .003).move(bx, by+.036, FRONT+d+.018), tube(curve([(bx-.009, by+.050, FRONT+d+.018), (bx-.009, by+.068, FRONT+d+.018), (bx+.009, by+.068, FRONT+d+.018), (bx+.009, by+.050, FRONT+d+.018)], 3), .0026, n=5))
@@ -386,7 +395,7 @@ def plates(f):
     x, z = .42, FRONT+.004
     for cell, w, h, y, tilt in (("hours", .32, .32, 1.70, -.5), ("bell", .125, .0625, 1.415, .9)):
         put = lambda m: m.turn("z", tilt).move(x, y, z)
-        f.add("iron", put(plate(rounded(w, h, .008, 3), .0022, .0008)))
+        f.add("iron", put(plate(rounded(w, h, .008, 1), .0022, .0008)))
         f.add("prints", put(card(cell, w-.002, h-.002, 3, .0012).move(0, 0, .0027)))
         for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)) if cell == "hours" else ((-1, 0), (1, 0)):
             head, cut = screw(.0050, 37*sx+11*sy)
@@ -395,7 +404,7 @@ def plates(f):
     # Night bell: brass rose, worn button, a pipe for its wire.
     f.add("brass", lathe([(0, .014), (.012, .014), (.014, .010, .001), (.030, .010, .004), (.036, 0)], 14, .001, axis="z").move(x, 1.325, FRONT+.001).shade(dirt(140, .03, .4)))
     f.add("porcelain", lathe([(.0108, .008), (.0108, .015, .002), (.006, .0185), (0, .019)], 10, axis="z").move(x, 1.325, FRONT+.001).shade((.82, .77, .62)))
-    f.add("zinc", bend_tube([(x+.034, 1.325, FRONT+.008), (x+.055, 1.325, FRONT+.009), (x+.215, 1.332, FRONT+.009), (x+.232, 1.36, FRONT+.009), (x+.232, 2.44, FRONT+.009), (x+.232, 2.47, FRONT-.01)], .0080, 7, 3).shade(dirt(141, .3, .35)))
+    f.add("zinc", bend_tube([(x+.034, 1.325, FRONT+.008), (x+.055, 1.325, FRONT+.009), (x+.215, 1.332, FRONT+.009), (x+.232, 1.36, FRONT+.009), (x+.232, 2.44, FRONT+.009), (x+.232, 2.47, FRONT-.01)], .0080, 5, 2).shade(dirt(141, .3, .35)))
     for y in (1.6, 2.1): f.add("zinc", box(.045, .016, .005, .001).move(x+.232, y, FRONT+.015))
     # Mail slot: cast frame, hung flap, bright where the fingers push.
     y = .98
@@ -416,7 +425,7 @@ def spout(f):
     f.add("zinc", lathe([(.115, 3.12), (.118, 3.10), (.105, 3.09, .002), (.100, 2.98, .01), (.046, 2.90, .01), (.043, 2.86)], 4, .001).turn("y", 45).move(x, 0, z+.075).shade(dull(1)))
     pipe = [(x, y, z+.062+.004*sin(y*5)-.012*np.exp(-((y-.55)/.12)**2)) for y in (2.90, 2.3, 1.95, 1.4, 1.0, .72, .55, .4, .22)]+[(x, .12, z+.085), (x, .04, z+.16), (x+.01, -.01, z+.215)]
     wide = np.array([.038]*9+[.038, .040, .042]); wide[6] = .047
-    f.add("zinc", tube(pipe, wide, wide*np.array([1.]*6+[.55]+[1.]*5), 10, up=(1, 0, 0)).shade(dull(2)))
+    f.add("zinc", tube(pipe, wide, wide*np.array([1.]*6+[.55]+[1.]*5), 7, up=(1, 0, 0)).shade(dull(2)))
     f.add("rubber", lathe([(0, 0), (.036, 0)], 10, axis="z").turn("x", 40).move(x+.01, -.008, z+.212).shade(.15))
     for y in (2.45, 1.40, .30):
         f.add("zinc", tube([(x+.046*sin(t), y, z+.062+.046*cos(t)) for t in np.linspace(-2.3, 2.3, 6)], .0015, .014, 4, up=(0, 1, 0)).shade(.7))
@@ -430,12 +439,11 @@ def side():
     """What of the flanks can be seen from the lot: a corner beside the boards, the rest above them."""
     e, east = fx("side"), NORTHWARD(SIDE, 0)
     wall("side", east, -FRONT, -SCREEN, -.200, 1.9, (), True, 31)
-    wall("side", east, -FRONT, -BACK, 1.9, 2.703, (), True, 32)
+    # Beyond the corner only courses, no bricks: it is seen along its length, over the boards.
     courses = lambda foot, long: np.array([(0, long, k*COURSE-.2, (k+1)*COURSE-.2-JOINT) for k in range(foot, 52)])
-    bricks("side", east, courses(43, FRONT-BACK)+[-FRONT, -FRONT, 0, 0], 35, lambda u, v: 0*u); mortar("side", east, -FRONT, -BACK, 2.703, 3.34, ())
+    bricks("side", east, courses(31, FRONT-BACK)+[-FRONT, -FRONT, 0, 0], 35, lambda u, v: 0*u); mortar("side", east, -FRONT, -BACK, 1.9, 3.34, ())
     capping("side", east, -FRONT-.03, -BACK+.03, 3.35, .30, 32)
     west = ((-SIDE, 0, BACK), (0, 0, 1), (-1, 0, 0))
-    # Nobody gets nearer to this one than four metres, and then along it: courses, no bricks.
     rects = courses(33, FRONT-BACK)
     bricks("side", west, rects, 33, lambda u, v: 0*u); mortar("side", west, 0, FRONT-BACK, 2.0, 3.34, ())
     capping("side", west, -.03, FRONT-BACK+.03, 3.35, .30, 34)
@@ -455,7 +463,7 @@ def leaf():
     side, top, lock, foot = .118, .120, (.865, 1.070), .262
     a, b = x0+side, x1-side
     for k, (u0, u1, v0, v1) in enumerate(((x0, a, y0, y1), (b, x1, y0, y1), (a, b, y1-top, y1), (a, b, *lock), (a, b, y0, foot))):
-        f.add("oak", bow(box(u1-u0, v1-v0, 2*t-(.0006 if k > 1 else 0), .0024, cut=(0, 2 if k < 2 else 0, 0)).move((u0+u1)/2, (v0+v1)/2, 0).shade(wood(k))))
+        f.add("oak", bow(box(u1-u0, v1-v0, 2*t-(.0006 if k > 1 else 0), .0024, cut=(0, 2 if k < 2 else 0, 0), inner=9.).move((u0+u1)/2, (v0+v1)/2, 0).shade(wood(k))))
     mid = (a+b)/2
     f.add("oak", bow(box(.085, lock[0]-foot, 2*t-.001, .002).move(mid, (lock[0]+foot)/2, 0).shade(wood(5))))
     for s in (1, -1):
@@ -472,7 +480,7 @@ def leaf():
         w, h = b-a, y1-top-lock[1]
         for i in range(2):
             for j in range(3): f.add("prints", turn(card("wire", w/2, h/3).move(a+w*(i+.5)/2, lock[1]+h*(j+.5)/3, .0048)))
-        kick = box(.86, .200, .0016, .0006, inner=.04).move(mid, .135, t+.0012)
+        kick = box(.86, .200, .0016, .0006, inner=9.).handled(.5).move(mid, .135, t+.0012)
         f.add("steel", turn(kick.shade(dirt(212+s, .10, .55, .22, .03))))
         spots = [(mid+p*.415, .135+q*.085) for p in (-1, 0, 1) for q in (-1, 1)]
         for p, q in spots: f.add("steel", turn(rivet(.0040, .0014, 6).move(p, q, t+.0020).shade(.8)))
@@ -483,7 +491,7 @@ def leaf():
     m.e = .15+.6*smooth(.05, .12, abs(m.p[:, 1]-1.07))
     f.add("brass", box(.070, .345, .003, .0012).move(x, 1.07, t+.0015).shade(dirt(220, .05, .5)), m)
     f.add("prints", card("pull", .058, .027).move(x+.0005, 1.215, t+.0034))
-    f.add("brass", lathe([(.0165, 0), (.0165, .006, .002), (.011, .009), (0, .009)], 16, axis="z").move(x, 1.335, t+.0005))
+    f.add("brass", lathe([(.0165, 0), (.0165, .006, .002), (.011, .009), (0, .009)], 11, axis="z").move(x, 1.335, t+.0005))
     f.add("rubber", box(.0022, .0085, .001, .0003).move(x, 1.334, t+.0098).shade(.2))
     for s in (-1, 1): fix(f, "brass", [(x+.022*s, .915), (x+.022*s, 1.225+.008)], t+.003, .0036, 220+s, "rubber")
     # Inside: the bar everybody has leant on since 1961.
@@ -498,7 +506,7 @@ def leaf():
     f.add("steel", box(.010, .06, .026, .002).move(x0-.002, y, 0))
     # Three butts on the outside edge, and a felt strip that has come loose at the foot.
     for y in (.24, 1.06, 1.88):
-        f.add("steel", lathe([(0, -.05), (.0085, -.05, 0), (.0085, -.018, 0), (.0078, -.017, 0), (.0085, -.016, 0), (.0085, .05, 0), (0, .05)], 8).move(.004, y, t+.0050).shade(dirt(224, .05, .4)), box(.0035, .098, .042, .0008).move(-.0035, y, .001).shade(.7))
+        f.add("steel", lathe([(0, -.05), (.0085, -.05, 0), (.0085, -.018, 0), (.0078, -.017, 0), (.0085, -.016, 0), (.0085, .05, 0), (0, .05)], 6).move(.004, y, t+.0050).shade(dirt(224, .05, .4)), box(.0035, .098, .042, .0008).move(-.0035, y, .001).shade(.7))
     f.add("rubber", tube([(x0+.01, y0-.002, -t+.004), (-.5, y0-.003, -t+.004), (-.12, y0-.004, -t+.002), (-.02, y0-.010, -t-.012)], .0035, .006, 5).shade(.4))
     f.add("prints", card("run_b", .6, .22, v=(0, .6)).move(-.5, .74, t+.0008))
 
@@ -543,7 +551,7 @@ def iron():
     f = fx("iron")
     r, sq = .011, .009
     path = curve([(0, 0, .098), (0, .0006, .02), (0, 0, -.118), (0, .006, -.140), (0, .026, -.150), (0, .094, -.152), (0, .113, -.158), (0, .120, -.176)], 3)
-    shaft = tube(path, r*(1+.02*np.sin(np.arange(len(path))*1.7)), n=10)
+    shaft = tube(path, r*(1+.02*np.sin(np.arange(len(path))*1.7)), n=8)
     black = dirt(240, .05, .40)
     shaft.e = np.clip(.75-.55*np.exp(-((shaft.p[:, 2]+.02)/.05)**2)-.4*(shaft.p[:, 1] > .10), .05, 1)
     f.add("iron", shaft.shade(black))
@@ -570,7 +578,7 @@ def iron():
     z = -.178
     f.add("steel", lathe([(.013, 0), (.013, .0025, .0008), (0, .0025)], 12, axis="z").turn("y", 180).move(0, .12, z), tube([(0, .12, z+.004), (0, .12, z-.098)], .0062, n=8),
           lathe([(.012, 0), (.012, .0025, .0008), (.0085, .004), (.007, .0065, .002), (0, .0075)], 12, axis="z").turn("y", 180).move(0, .12, z-.092))
-    grip = lathe([(.0070, .003), (.0118, .003, .003), (.0138, .016, .004), (.0126, .030, .01), (.0146, .055, .02), (.0140, .074, .008), (.0115, .0905, .004), (.0068, .0905)], 16, .002, 2, axis="z").turn("y", 180).move(0, .12, z)
+    grip = lathe([(.0070, .003), (.0118, .003, .003), (.0138, .016, .004), (.0126, .030, .01), (.0146, .055, .02), (.0140, .074, .008), (.0115, .0905, .004), (.0068, .0905)], 10, .002, 1, axis="z").turn("y", 180).move(0, .12, z)
     grip.e = np.full(len(grip.p), .8)
     crack = lumps(243, .012)
     f.add("oak", grip.shade(lambda p: np.outer(.62-.10*smooth(0, .9, crack(p*[1, 1, .12])), [1., .82, .62])))
@@ -604,7 +612,7 @@ def fence():
             return m.warp(lambda p: p+np.stack([0*p[:, 0], .012*lean(p*[1, 0, 0]+k*7), (p[:, 1]+.2)*.022*lean(p*[1, 0, 0]+k*11)], 1))
         x, parts = 0., []
         while x < long-.02:
-            w = min(rng.uniform(.150, .205), long-x)
+            w = min(rng.uniform(.225, .310), long-x)
             top = 2.06+rng.normal(0, .012)-(rng.uniform(.10, .5) if rng.random() < .035 else 0)
             z = rng.normal(0, .0025)
             grey = rng.uniform(.62, 1.05)*np.array([.52, .50, .46])*(1+rng.normal(0, .02, 3))
@@ -626,7 +634,7 @@ def fence():
             for u in np.arange(.5, long, 2.4): f.add("pine", upon(tip(box(.090, 2.35, .088, .004, cut=(0, 1, 0), inner=9.).move(u, .90, .082).shade((.38, .36, .33)).shade(dirt(263+k, .4, .4, .3, -.1))), way))
         else:
             nails = [quad((-.004, -.004, 0), (.008, 0, 0), (0, .008, 0)).move(u+rng.normal(0, .02), y+rng.normal(0, .010), .0045).shade((.5, .36, .28)) for u in np.arange(.07, long, .148) for y in (.28, 1.72)]
-            f.add("iron", upon(tip(join(nails[::4])), way))
+            f.add("iron", upon(tip(join(nails[::5])), way))
     for x in (-1.25, 3.95):
         f.add("pine", box(.15, 2.4, .15, .008, cut=(0, 2, 0), inner=9.).turn("z", .9 if x < 0 else -1.4).move(x, .92, 9.2).shade((.42, .40, .36)).shade(dirt(270, .4, .4, .3, -.1)))
         for y in (.35, 1.75): f.add("iron", tube([(x+(.05 if x < 0 else -.05), y, 9.10), (x+(.05 if x < 0 else -.05), y, 9.06), (x+(.05 if x < 0 else -.05), y+.07, 9.06)], .011, n=7, caps=True))
@@ -667,7 +675,7 @@ def things():
     prof = [(.0, .012), (r-.02, .012), (r-.012, .012), (r+.004, 0), (r+.004, .014), (r, .03), (r, .27), (r+.009, .285), (r, .30), (r, .575), (r+.009, .59), (r, .605), (r, h-.03), (r+.004, h-.014), (r+.004, h), (r-.012, h-.002), (r-.016, h-.020), (0, h-.018)]
     rust = lumps(295, .22)
     skin = lambda p: np.where((rust(p)+.5*rust(p*3.1)+.5*smooth(.18, .0, p[:, 1]) > .42)[:, None], [[.36, .19, .11]], [[.20, .25, .29]])*np.where(smooth(.6, .7, rust(p*.6+4)) > .5, .8, 1.)[:, None]
-    m = lathe(prof, 14, .002).warp(lambda p: p-p*[1, 0, 1]*(.10*bump(p, (.10, .42, .27), .11))[:, None])
+    m = lathe(prof, 10, .002).warp(lambda p: p-p*[1, 0, 1]*(.10*bump(p, (.10, .42, .27), .11))[:, None])
     f.add("enamel", m.shade(skin).turn("y", 200).move(8.24, YARD, .55))
     f.add("glass", lathe([(r-.018, h-.012), (0, h-.012)], 20).move(8.24, YARD, .55))
     f.add("iron", lathe([(.03, 0), (.03, .012, .003), (0, .012)], 8).move(8.10, h+YARD-.018, .63))
@@ -694,7 +702,7 @@ def weeds():
     out = []
     for (x, z), size in spots:
         y = YARD-.008
-        for _ in range(int(rng.integers(3, 5))):
+        for _ in range(int(rng.integers(2, 4))):
             a, tall, wide = rng.uniform(0, 2*pi), size*rng.uniform(.08, .27), rng.uniform(.0022, .0045)
             way, out_ = np.array([sin(a), 0, cos(a)]), rng.uniform(.15, .95)
             side = np.array([cos(a), 0, -sin(a)])
@@ -707,10 +715,10 @@ def weeds():
             c = face(("blade_a", "blade_b", "blade_b", "blade_c")[rng.integers(4)])
             uv = [[c[0], c[1]+c[3]], [c[0]+c[2], c[1]+c[3]], [c[0]+c[2]*.9, c[1]+c[3]*.4], [c[0]+c[2]*.1, c[1]+c[3]*.4], [c[0]+c[2]*.5, c[1]]]
             out.append(Mesh(P, np.tile(n, (5, 1)), [(0, 1, 2), (0, 2, 3), (3, 2, 4)], 1., uv).shade(np.array([.45, .45, .75, .75, 1.])*rng.uniform(.55, 1.)))
-        if rng.random() < .22:
+        if rng.random() < .15:
             for _ in range(4):
                 a, long = rng.uniform(0, 360), size*rng.uniform(.10, .17)
-                leaf = sheet(lambda u, v: ((u-.5)*long*.34*np.sin(pi*np.clip(v*.92+.08, 0, 1))**.7, .012+long*.55*np.sin(v*1.9), v*long*.95), 2, 2, face("leaf"), back=False)
+                leaf = sheet(lambda u, v: ((u-.5)*long*.34*np.sin(pi*np.clip(v*.92+.08, 0, 1))**.7, .012+long*.55*np.sin(v*1.9), v*long*.95), 1, 2, face("leaf"), back=False)
                 out.append(leaf.turn("y", a).move(x, y, z).shade(rng.uniform(.5, .9)))
     f.add("prints", *out)
 
@@ -726,7 +734,7 @@ def reel():
         edge = np.linspace(-R, R, 5)
         for i in range(4):
             a, b = edge[i]+.0006, edge[i+1]-.0006
-            c1 = np.linspace(a, b, 6)
+            c1 = np.linspace(a, b, 5)
             c0 = np.sqrt(np.maximum(0, R*R-c1**2))
             pts = [(-c, u) for c, u in zip(c0, c1)][::-1]+[(c, u) for c, u in zip(c0, c1)]
             pts = [q for k, q in enumerate(pts) if hypot(q[0]-pts[k-1][0], q[1]-pts[k-1][1]) > .003]
@@ -748,7 +756,7 @@ def reel():
         c = thick+.0015+r+k*(tall-2*thick-.003-2*r)/(n-1)
         out = .112+rng.normal(0, .0010)-(.007 if k in (8, 9) else 0)
         line += [(out+r*cos(t), c+r*sin(t)) for t in pts[:3]]
-    q, ang, wob = np.array(line), np.arange(20)*2*pi/19, lumps(507, .16)
+    q, ang, wob = np.array(line), np.arange(14)*2*pi/13, lumps(507, .16)
     rows = np.stack([np.stack([q[:, 0]*sin(a), q[:, 1]+.0010*wob(np.stack([q[:, 1], 0*q[:, 0]+cos(a)*.1, 0*q[:, 0]+sin(a)*.1], 1)), q[:, 0]*cos(a)], 1) for a in ang])
     rows[-1] = rows[0]
     normal = np.stack([np.stack([np.cos(pts)*sin(a), np.sin(pts), np.cos(pts)*cos(a)], 1) for a in ang])
@@ -760,7 +768,7 @@ def cable():
     f = fx("cable")
     r = .009
     path = curve([(-.111, .118, -.035), (-.119, .108, .035), (-.127, .068, .105), (-.112, .024, .172), (-.066, .0098, .212), (0, .0092, .226), (.075, .0092, .236), (.150, .0100, .272)], 3)
-    f.add("rubber", tube(path, r, n=9).shade(dirt(510, .06, .35)))
+    f.add("rubber", tube(path, r, n=7).shade(dirt(510, .06, .35)))
     end, way = path[-1], path[-1]-path[-2]
     way = way/np.linalg.norm(way)
     side_ = np.cross([0, 1., 0], way); side_ /= np.linalg.norm(side_)
@@ -771,7 +779,7 @@ def cable():
     f.add("canvas", at(lathe([(.0067, .0012), (0, .0012)], 12, axis="z")).shade((.42, .33, .2)))
     rng = np.random.default_rng(511)
     for u, v in [(0, 0)]+[(.0026*cos(a), .0026*sin(a)) for a in np.arange(6)*pi/3]+[(.0051*cos(a), .0051*sin(a)) for a in np.arange(12)*pi/6+.2]:
-        wire = lathe([(.0012, 0, 0), (.0012, .0036, 0), (0, .0039, 0)], 5, .0003, axis="z")
+        wire = lathe([(.0013, 0, 0), (.0012, .0036, 0), (0, .0039, 0)], 4, .0003, axis="z")
         wire.e = np.full(len(wire.p), .1)
         f.add("copper", at(wire.turn("x", rng.normal(0, 7)).turn("y", rng.normal(0, 7)).move(u, v, 0)).shade(rng.uniform(.85, 1.)))
     # The tag leans on the cable, wired to it the way linemen do it: two turns and a twist.
@@ -785,13 +793,14 @@ def cable():
     f.add("prints", pose(figures))
     hole = pose(Mesh([[0, .0118, .003], [0, .0118, -.002], [0, .0165, .001]], np.tile([0, 0, 1.], (3, 1)), [(0, 1, 2)])).p
     c = path[np.abs(path[:, 0]-hole[0, 0]).argmin()]
-    for k in range(2): f.add("copper", tube([(hole[0, 0]+.0030*(k-.5)+.001*sin(t), c[1]+.0098*sin(t), c[2]+.0098*cos(t)) for t in np.arange(10)*pi/5], .0007, n=4, closed=True).shade((.55, .42, .33)))
+    for k in range(2): f.add("copper", tube([(hole[0, 0]+.0030*(k-.5)+.001*sin(t), c[1]+.0098*sin(t), c[2]+.0098*cos(t)) for t in np.arange(8)*2*pi/8], .0007, n=3, closed=True).shade((.55, .42, .33)))
     f.add("copper", tube(curve([c+[0, .0098, .001], hole[2]+[0, .0014, 0], hole[0], hole[1], hole[2]+[.001, .0004, -.001], c+[.003, .0105, .002], c+[.010, .0125, .004]], 3), .0007, n=4).shade((.55, .42, .33)))
 
 
 # --- Shelter, sight, export ----------------------------------------------
 
-EYES = ((-5.7, 8.4), (1.00, 1.75), (.62, 9.0)), ((1.00, 1.90), (1.10, 1.70), (-3.0, -.05))
+# Between the truck and the slab, and in the doorway. Nobody stands anywhere else.
+EYES = ((.20, 2.70), (1.00, 1.75), (1.6, 8.6)), ((1.00, 1.90), (1.10, 1.70), (-1.6, 1.6))
 
 
 def finish(names, thin=True):
@@ -807,7 +816,7 @@ def finish(names, thin=True):
     wing_set.sheltered(solid)
     for n, parts in flat.items(): shop.fixtures[n].parts.update(parts)
     if thin:
-        wing_set.STANDS, wing_set.FREE, wing_set.WHOLE, wing_set.SHEER = EYES, ((-6, 8.7), (-14, 9.2)), set(), {"prints", "glass"}
+        wing_set.STANDS, wing_set.FREE, wing_set.WHOLE, wing_set.SHEER = EYES, ((-6, 8.7), (-14, 9.2)), {"side"}, {"prints", "glass"}
         wing_set.in_sight(solid, 1600)
     shift(-1)
     done = dict(shop.fixtures)

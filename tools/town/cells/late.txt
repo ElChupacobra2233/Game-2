@@ -1,0 +1,26 @@
+# Water, both prisoners' cells, and the way back out
+flag cells_called
+go 1.6,2
+go 1.1,-4.3
+use key_blank
+go -1.2,-4.3
+use gate
+wait 7
+torch on
+go -1.4,-7.4
+look .4,.3,-8.2
+shot d01
+go -1.4,-10.4
+look -.4,.5,-14.6
+shot d02
+torch off
+look .3,.4,-10.8
+shot d03
+torch on
+go -1.4,-13.2
+look .6,.4,-13.4
+shot d04
+look -1.1,.5,-14.6
+shot d05
+look -1.4,.5,-6
+shot d06

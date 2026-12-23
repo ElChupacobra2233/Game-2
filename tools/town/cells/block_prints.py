@@ -97,16 +97,18 @@ def grain():
 
 
 def lot():
-    """Sheets of the ground before the door, 17 by 9.4 m: gravel, two wheel tracks,
+    """Sheets of the ground before the door, 32 by 26 m, with the street before it: gravel, two wheel tracks,
     mud and grass along the fence, water in the low places. See tools/town/air/README.md."""
-    w, h = 170, 94
-    y, x = np.mgrid[0:h, 0:w]/10.+.05; x = x-7.5
+    w, h = 320, 260
+    y, x = np.mgrid[0:h, 0:w]/10.+.05; x = x-15.; y = y-1.8
     big, mid = noise(w, h, 34, 61), noise(w, h, 9, 62, 3)
     track = sum(np.exp(-((x-c-.12*np.sin(y*.7))/.22)**2) for c in (.55, 2.15, 4.9, 6.5))*smooth(1.6, 2.8, y)
-    rim = np.minimum(np.minimum(x+6.1, 8.8-x), y+.4)
+    street = smooth(12.6, 13., y+.25*(mid-.5))*smooth(19.6, 19.2, y+.25*(mid-.5))
+    rim = np.where(y > 9.5, np.minimum(np.abs(y-9.5)+np.maximum(0, 1.6-np.maximum(np.abs(x-1.6)-2, 0)), 30), np.minimum(np.minimum(x+6.1, 8.8-x), y+.4))
+    rim = np.where(y > 19.6, 20.6-y, rim)
     grass = smooth(1.1, .2, rim+1.4*(mid-.5)); mud = np.clip(smooth(.52, .74, big)*.8+track*.35, 0, 1)*(1-grass)
     gravel = np.clip(1-grass-mud*.7, 0, 1)
-    Image.fromarray((np.dstack([0*x, gravel, mud*.7, grass])*255).astype("u1"), "RGBA").save(OUT/"lot_stuff.png")
+    Image.fromarray((np.dstack([street, gravel*(1-street), mud*.7*(1-street), grass*(1-street)])*255).astype("u1"), "RGBA").save(OUT/"lot_stuff.png")
     level = np.clip(.40+.26*(big-.5)*2*.5+track*.13+.12*np.exp(-((x-2.7)/1.5)**2-((y-4.6)/.8)**2)-.2*smooth(1.8, .6, y), 0, 1)
     leaves = smooth(.60, .8, noise(w, h, 5, 63, 2))*.35*smooth(2.5, .4, rim)
     Image.fromarray((np.dstack([level, np.clip(track, 0, 1), leaves, 0*x+0])*255).astype("u1"), "RGBA").save(OUT/"lot_lie.png")

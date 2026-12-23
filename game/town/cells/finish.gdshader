@@ -61,7 +61,7 @@ void fragment() {
 	} else if (kind==2) {
 		soil = .55*broad.r+.25*near.b;
 		base = mix(tint,tint*.62,smoothstep(.45,.68,broad.r));
-		rise = (near.g-.5)*.0015-near.b*.0015;
+		rise = (near.g-.5)*.0005-near.b*.0008;
 	} else if (kind==3) {
 		// The boards it was poured on.
 		float board = abs(fract(at.x/.145)-.5)*.145;
@@ -91,7 +91,10 @@ void fragment() {
 		rise = (wool.g-.5)*.0011;
 		// Two woven stripes near the hem and the cotton shows where it is thin.
 		base = mix(base,vec3(.055,.056,.062),smoothstep(.012,.008,abs(abs(at.y+.36)-.035)));
-		base *= .72+.55*wool.g*mix(1.,.8,near.r);
+		base *= .62+.60*wool.g;
+		// Years of hands and damp: lighter where it is worn, a brown tide line above the wet.
+		base *= mix(1.,1.18,smoothstep(.45,.9,broad.g)*.6);
+		base = mix(base,base*vec3(.72,.62,.50),.6*smoothstep(.35,.85,broad.r)+.5*smoothstep(.05,.0,abs(at.y-cells_river-.26-.14*(near.r-.5))));
 		base = mix(base,base*.42,smoothstep(.10,-.10,at.y-cells_river-.10*(near.r-.2)));	// It drinks.
 		soil = .3*broad.r;
 	} else if (kind==7) {
@@ -132,7 +135,7 @@ void fragment() {
 		// The bricks themselves are modelled. These are the colours of their fires.
 		float odd = fract(sin(dot(floor(vec3(at.x*4.7,at.y*14.3,at.z*4.7)),vec3(12.99,78.23,37.7)))*43758.5);
 		base = tint*(.62+.62*odd);
-		rise = (near.g-.5)*.0018;
+		rise = (near.g-.5)*.0007;
 		r = .55;		// In the rain.
 		soil = .35*broad.r;
 	} else if (kind==11) {

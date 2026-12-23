@@ -436,7 +436,8 @@ def blanket():
             x = deep*loose*(1-np.abs(np.sin(wander*.5))**.8)+.010*fold(np.stack([z, down, 0*z], -1))+.003*fine(np.stack([z, down*1.4, 0*z], -1))
             sag = .050*np.sin(u*pi*3.)**2*(1-squeeze*.35)
             y = 1.03-sag*np.exp(-down*3.)-down*(1.62+.03*np.sin(u*12))
-            return B+.040+x, y, z+.012*np.sin(wander*1.02)*loose
+            # Behind the door, which rolls between the bars and the wool.
+            return B+.040+.092*smooth(.0, .05, down)+x, y, z+.012*np.sin(wander*1.02)*loose
         fx.add("wool", sheet(hang, 96, 13, back=False, rim=.5))
         # The part that goes over the bar and hangs down in front.
         def over(u, v):

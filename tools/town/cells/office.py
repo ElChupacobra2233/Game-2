@@ -46,7 +46,8 @@ def ticks(half, r, inner, cut):
 
 def box(x, y, z, r=.0015, seg=1, cut=(0, 0, 0), skip=""):
     if r < .010: seg = 1
-    if max(x, y, z) < .036 and seg == 1: return chip(x, y, z, skip)
+    # Two or three millimetres of eased edge are nothing from a metre and a half.
+    if seg == 1 and (max(x, y, z) < .036 or (r <= .0032 and max(x, y, z) < .33 or r <= .0011) and not np.any(cut)): return chip(x, y, z, skip)
     was, shapes._ticks = shapes._ticks, ticks
     m = shapes.box(x, y, z, r, seg, cut, 9., skip)
     shapes._ticks = was
@@ -73,21 +74,24 @@ def softened(points):
 
 
 def lathe(points, n=20, r=.0008, seg=1, axis="y", inner=.05, keep=0., fine=False):
-    return shapes.lathe(softened(points), max(6, round(n*.62)), r, seg if fine else 1, axis, inner, keep)
+    if r <= .0010: points = [tuple(p)[:2]+(0,) if len(p) < 3 else p for p in points]
+    return shapes.lathe(softened(points), max(6, round(n*.58)), r, seg if fine else 1, axis, inner, keep)
 
 
 def run(points, x0, x1, r=.0015, seg=1, closed=False, ticks=(), caps="both", inner=.05):
+    if r <= .0010: points = [tuple(p)[:2]+(0,) if len(p) < 3 else p for p in points]
     return shapes.run(softened(points), x0, x1, r, 1, closed, ticks, caps, inner)
 
 
 def mitred(points, corners, closed=True, r=.0008, seg=1, inner=.05, joint=0., cuts=1):
+    if r <= .0010: points = [tuple(p)[:2]+(0,) if len(p) < 3 else p for p in points]
     return shapes.mitred(softened(points), corners, closed, r, seg, inner, joint, cuts)
 
 
 def plate(outline, thick, r=.001, inner=9., base=0.):
     """hall_shapes.plate, but thin sheet is cut square: nobody sees half a millimetre of bevel."""
     n = len(outline)
-    square = r < .0009
+    square = r < .0016
     m = shapes.plate(outline, thick, 1e-6 if square else r, inner, base)
     m.e[:n] = .8
     if square:
@@ -309,10 +313,10 @@ def mug(fx, x, z, y, turn, tint, name=None, r=.041, h=.094, fill=None, upside=Fa
     """Heavy canteen mug. Glazed, with a bare foot, and a brown line where the coffee stood."""
     t = .0042
     line = [(r*.70, 0), (r*.80, 0), (r, .022, 0), (r, h, .0021), (r-t, h, .0021), (r-t, .013, 0), (0, .0070)]
-    body = lathe(line, 23, .0012).kept(.8)
+    body = lathe(line, 23 if name or not upside and z > .1 else 18, .0012).kept(.8)
     inside = (np.hypot(body.p[:, 0], body.p[:, 2]) < r-t*.6) & (body.p[:, 1] > .005)
     stain = np.where(inside & (body.p[:, 1] < h*.75), .62, 1.)[:, None]*np.array([1., .97, .90])
-    handle = bent([(0, h*.80, r-.003), (0, h*.86, r+.017), (0, h*.66, r+.033), (0, h*.36, r+.027), (0, h*.24, r-.002)], .0046, 6, 3, .8)
+    handle = bent([(0, h*.80, r-.003), (0, h*.86, r+.017), (0, h*.66, r+.033), (0, h*.36, r+.027), (0, h*.24, r-.002)], .0046, 6, 2, .8)
     place = lambda m: (m.turn("x", 180).move(0, h, 0) if upside else m).turn("y", turn).move(x, y, z)
     fx.add("porcelain", place(Mesh(body.p, body.n, body.t, body.e, None, stain*np.asarray(tint))), place(handle.shade(tint)))
     if name:
@@ -335,9 +339,8 @@ def counter():
     front, back, west, split, east = -1.505, -1.995, -2.985, .285, .885
     grain = dirt(701, .7, .16, .30, .02)
     oak = lambda *m: fx.add("oak", *[p.shade(grain) for p in m])
-    fine = {"cut": (3, 0, 0)}
     # Kick board and floor of the carcass.
-    oak(between((west, .005, front-.055), (split, .100, front-.040), .001, "Y", **fine), between((west, .005, back+.040), (split, .100, back+.055), .001, "Y", **fine))
+    oak(between((west, .005, front-.055), (split, .100, front-.040), .001, "Y"), between((west, .005, back+.040), (split, .100, back+.055), .001, "Y"))
     fx.add("oak", between((west, .100, back+.012), (split, .118, front-.012), .001).shade(.75))
     lines = [west, west+.818, west+1.635, west+2.453, split]
     for z, s in ((front, 1), (back, -1)):
@@ -347,7 +350,7 @@ def counter():
         for k, x in enumerate(bays):
             w = .074
             x0 = min(max(x-w/2, west), split-w)
-            oak(between((x0, .100, a), (x0+w, 1.024, b), .0022, "zZ"[s > 0]))
+            oak(bar((x0, .100, a), (x0+w, 1.024, b), "zZ"[s > 0]+"yY"))
         for x0, x1 in zip(bays[:-1], bays[1:]):
             x0, x1 = x0+(.074 if x0 == west else .037), x1-(.074 if x1 == split else .037)
             oak(bar((x0, .100, a), (x1, .196, b-.0004*(s > 0)), "xXY"), bar((x0, .936, a), (x1, 1.024, b-.0004*(s > 0)), "xXy"))
@@ -358,7 +361,7 @@ def counter():
             bead = mitred([(-.008, 0), (-.006, .005), (0, .007)], [(-(x1-x0)/2, .196), ((x1-x0)/2, .196), ((x1-x0)/2, .936), (-(x1-x0)/2, .936)], r=.001)
             oak((bead if s > 0 else bead.turn("y", 180)).move((x0+x1)/2, 0, z-s*.0135))
     # Boots have been at the rail in front, and a screwed brass strip has been added.
-    fx.add("brass", between((west+.4, .112, front), (split-.02, .158, front+.0014), .0006, "Z", cut=(8, 0, 0)).shade(dirt(702, .25, .5)))
+    fx.add("brass", between((west+.4, .112, front), (split-.02, .158, front+.0014), .0006, "Z", cut=(3, 0, 0)).shade(dirt(702, .25, .5)))
     fix(fx, "brass", [(x, .135) for x in np.linspace(west+.43, split-.05, 6)], front+.0014, .0038, 703, "iron")
     # The open bay on the deputies' side, with what they need every day.
     x0, x1 = west+1.09+.037, -.780-.037
@@ -386,8 +389,8 @@ def counter():
     # Wicket under the flap: one framed leaf that has dropped on its hinges.
     wicket = lambda m: m.turn("z", -.45, (split, .9, 0))
     a, b = split+.005, east-.056
-    for z0, z1, y0, y1, c in ((a, a+.070, .110, 1.010, (0, 0, 0)), (b-.070, b, .110, 1.010, (0, 0, 0)), (a+.070, b-.070, .110, .206, (0, 0, 0)), (a+.070, b-.070, .922, 1.010, (0, 0, 0))):
-        oak(wicket(between((z0, y0, front-.026), (z1, y1, front-.004), .0024, cut=c)))
+    for z0, z1, y0, y1, c in ((a, a+.070, .110, 1.010, 0), (b-.070, b, .110, 1.010, 0), (a+.070, b-.070, .110, .206, 1), (a+.070, b-.070, .922, 1.010, 1)):
+        oak(wicket(bar((z0, y0, front-.026), (z1, y1, front-.004-.0006*(c == 1)))))
     oak(wicket(between((a+.070, .206, front-.020), (b-.070, .922, front-.012), .0006, "xXyY")))
     for y in (.260, .860):
         fx.add("brass", wicket(lathe([(0, -.030), (.0052, -.030), (.0052, .030), (0, .030)], 10, .0008).move(split+.0010, y, front+.0010)), wicket(plate(rounded(.030, .062, .002, 2), .0018, .0005).move(split+.0180, y, front-.0042)))
@@ -433,9 +436,9 @@ def bell():
     fx = Fixture("bell", (-.440, TOP+.0006, -1.640), 12)
     fx.add("iron", lathe([(.0400, 0), (.0420, .0040), (.0390, .0080), (.0060, .0110)], 26, .001).kept(.6))
     dome = [(.0425, .0148), (.0420, .0180), (.0375, .0270), (.0270, .0415), (.0050, .0485)]
-    m = lathe([(r, h, 0) for r, h in dome], 30, .004)
+    m = lathe([(r, h, 0) for r, h in dome], 26, .004)
     m.e = np.clip(1-.7*smooth(.020, .046, m.p[:, 1]), 0, 1)
-    fx.add("brass", m.shade(dirt(720, .03, .22)), lathe([(.0050, .0480), (.0050, .0560), (.0090, .0590), (.0070, .0630), (0, .0636)], 13, .0008).handled(.2))
+    fx.add("brass", m.shade(dirt(720, .03, .22)), lathe([(.0050, .0480), (.0050, .0560), (.0090, .0590), (.0070, .0630), (0, .0636)], 11, .0008).handled(.2))
     # A tent card, typed and taped down.
     for s in (-1, 1):
         side = card("bell", .105, .061) if s > 0 else card("sheet", .105, .061)
@@ -531,7 +534,7 @@ def desk():
         out = Mesh(m.p+n*.0010*wave(m.p)[:, None], m.n, m.t, m.e, None, m.tone)
         if hits: out = out.warp(lambda p: p+sum(np.outer(bump(p, at, r), way) for at, r, way in hits))
         fx.add("enamel", out.shade(tone))
-    top = box(1.500, .036, .750, .0130, seg=3, cut=(3, 0, 0)).move(0, D-.018, 0)
+    top = box(1.500, .036, .750, .0130, seg=2, cut=(0, 0, 0)).move(0, D-.018, 0)
     fx.add("steel", top.shade(dirt(803, .3, .20)))
     f = sheet(lambda u, v: ((u-.5)*1.472, 0*u+D+.0004, (.5-v)*.722), 7, 4, back=False, rim=.3)
     f.e = np.clip(f.e-.5*np.exp(-((f.p[:, 0]+.05)/.35)**2-((f.p[:, 2]-.36)/.13)**2), 0, 1)
@@ -539,7 +542,7 @@ def desk():
     for s in (-1, 1):
         x = s*.535
         hits = [((s*.745, .30, -.05), .06, (-s*.006, 0, 0)), ((s*.745, .20, .22), .035, (-s*.005, 0, 0))]
-        steel(box(.420, .640, .680, .0080, seg=2, cut=(0, 3, 3), skip="y").move(x, .404, -.005), hits)
+        steel(box(.420, .640, .680, .0080, seg=2, cut=(0, 2, 2), skip="y").move(x, .404, -.005), hits)
         fx.add("iron", bx(.380, .084, .620, .002, "Yy").move(x, .042, -.010))
         rows = ((.125, .398), (.412, .556), (.570, .714)) if s < 0 else ((.125, .420), (.434, .714))
         for k, (y0, y1) in enumerate(rows):
@@ -614,7 +617,7 @@ def radio():
     x, y = at(254, 48)
     fx.add("glass", bx(.096, .056, .0030, .0010, "Z").move(x, y, z+.0030))
     for s in (-1, 1):
-        fx.add("steel", bent([(s*(w/2-.004), y0+.030, z+.002), (s*(w/2-.004), y0+.034, z+.026), (s*(w/2-.004), y0+.055, z+.032), (s*(w/2-.004), y0+h-.055, z+.032), (s*(w/2-.004), y0+h-.034, z+.026), (s*(w/2-.004), y0+h-.030, z+.002)], .0042, 6, 2).kept(.4))
+        fx.add("steel", bent([(s*(w/2-.004), y0+.030, z+.002), (s*(w/2-.004), y0+.034, z+.026), (s*(w/2-.004), y0+.055, z+.032), (s*(w/2-.004), y0+h-.055, z+.032), (s*(w/2-.004), y0+h-.034, z+.026), (s*(w/2-.004), y0+h-.030, z+.002)], .0042, 6, 1).kept(.4))
         for k in range(8): fx.add("iron", slot(.120, .0034).turn("y", 90*s).move(s*(w/2+.0003), y0+.05+.010*k, -.02).shade(.35))
     for k in range(11): fx.add("iron", slot(.0050, .110).turn("x", -90).move(-.10+.020*k, y0+h+.0003, -.040).shade(.35))
     # Fins, aerial and supply at the back, which the gate looks at.
@@ -622,7 +625,7 @@ def radio():
     for k in range(12): fx.add("iron", chip(.0028, .124, .026, "zyY").move(-.170+.0173*k, y0+h/2, -d/2-.021).kept(.35))
     fx.add("steel", lathe([(.0125, 0), (.0125, .003), (.0080, .0035), (.0095, .014, 0), (.0095, .030), (.0060, .033), (.0060, .040)], 11, .0006, axis="z").turn("y", 180).move(.120, y0+.115, -d/2))
     ground = -D-.0030		# The floor, from here.
-    fx.add("rubber", bent([(.120, y0+.115, -d/2-.038), (.122, y0+.110, -d/2-.085), (.115, y0+.02, -d/2-.150), (.112, -.04, -d/2-.185), (.105, -.30, -d/2-.192), (.12, -.60, -d/2-.18), (.16, ground+.006, -d/2-.20), (.40, ground+.006, -d/2-.23), (.66, ground+.006, -d/2-.16)], .0052, 5, 3, low=ground+.0055),
+    fx.add("rubber", bent([(.120, y0+.115, -d/2-.038), (.122, y0+.110, -d/2-.085), (.115, y0+.02, -d/2-.150), (.112, -.04, -d/2-.185), (.105, -.30, -d/2-.192), (.12, -.60, -d/2-.18), (.16, ground+.006, -d/2-.20), (.40, ground+.006, -d/2-.23), (.66, ground+.006, -d/2-.16)], .0052, 4, 3, low=ground+.0055),
            bent([(.075, y0+.040, -d/2), (.080, y0+.025, -d/2-.050), (.060, .000, -d/2-.120), (.050, -.05, -d/2-.180), (.060, -.35, -d/2-.187), (.03, ground+.005, -d/2-.19), (-.2, ground+.005, -d/2-.21), (-.42, ground+.005, -d/2-.13)], .0034, 4, 3, low=ground+.0038))
     fx.add("prints", card("badge", .055, .018).turn("y", 180).move(.115, y0+.060, -d/2-.0006))
     # Desk microphone: cast foot, talk bar, stem and a grille with a dent.
@@ -636,7 +639,7 @@ def radio():
     fx.add("chrome", k(head.kept(.4)))
     for t in range(5): fx.add("iron", k(bx(.034-.004*abs(t-2), .0022, .003, .0004).move(0, -.012+.006*t, .0485).shade(.35)))
     fx.add("enamel", k(tube([(0, -.030, .018), (0, -.016, .018)], .009, n=8).shade((.42, .44, .43))))
-    fx.add("rubber", coil([(.222, .012, .160), (.226, .012, .135), (.200, .012, .128), (.12, .014, .165), (.05, .012, .170), (-.02, .012, .160), (-.030, .030, .150)], .0052, .0014, 9))
+    fx.add("rubber", coil([(.222, .012, .160), (.226, .012, .135), (.200, .012, .128), (.12, .014, .165), (.05, .012, .170), (-.02, .012, .160), (-.030, .030, .150)], .0052, .0014, 7))
     return fx
 
 
@@ -668,7 +671,7 @@ def phone():
     bow = curve([(-.088, -.006, 0), (-.066, .010, 0), (0, .016, 0), (.066, .010, 0), (.088, -.006, 0)], 4)
     p(*[grip(q) for q in (tube(bow, .0125, .0100, 10, up=(0, 0, 1), power=.75, e=.8),
         *[lathe([(0, -.030), (.0225, -.029), (.0245, -.012), (.0190, .007), (0, .014)], 18, .003).kept(.6).turn("z", -8*sx).move(sx*.091, -.002, 0) for sx in (-1, 1)])])
-    fx.add("rubber", coil([(-.094, .108, -.060), (-.118, .080, -.050), (-.135, .030, -.020), (-.150, .009, .040), (-.120, .008, .105), (-.05, .008, .140), (.03, .008, .132), (.075, .012, .118)], .0062, .0015, 16),
+    fx.add("rubber", coil([(-.094, .108, -.060), (-.118, .080, -.050), (-.135, .030, -.020), (-.150, .009, .040), (-.120, .008, .105), (-.05, .008, .140), (.03, .008, .132), (.075, .012, .118)], .0066, .0017, 9),
            bent([(.03, .020, -.112), (.05, .008, -.150), (.13, .0045, -.19), (.10, .0045, -.30), (.13, .0045, -.43), (.135, -.012, -.545), (.135, -.20, -.560), (.13, -.60, -.555), (.14, -.754, -.58)], .0026, 5, 4))
     return fx
 
@@ -703,12 +706,12 @@ def desk_lamp():
     green = (.42, .56, .47)
     fx.add("enamel", lathe([(0, 0), (.074, 0), (.078, .006), (.072, .017), (.018, .030), (.010, .036), (0, .036)], 26, .003, seg=2).shade(green).shade(dirt(861, .1, .25)))
     fx.add("rubber", bx(.013, .006, .022, .002).move(.030, .031, .032))
-    neck = curve([(0, .034, 0), (0, .16, -.006), (-.020, .285, .004), (-.095, .365, .050), (-.185, .352, .110), (-.222, .318, .135)], 5)
+    neck = curve([(0, .034, 0), (0, .16, -.006), (-.020, .285, .004), (-.095, .365, .050), (-.185, .352, .110), (-.222, .318, .135)], 3)
     fx.add("steel", tube(neck, .0056, n=7, e=.45))
     way = np.array([-.42, -.80, .30]); way /= np.linalg.norm(way)
     line = [(.0100, -.012), (.0170, -.006, 0), (.0215, .040, 0), (.0360, .062, 0), (.0660, .100, 0), (.0725, .122)]
     inner = [(.0708, .122), (.0645, .101, 0), (.0345, .064, 0), (0, .040)]
-    shade = lathe(line+inner, 27, .002)
+    shade = lathe(line+inner, 25, .002)
     far = np.hypot(shade.p[:, 0], shade.p[:, 2])
     lining = shade.n[:, 0]*shade.p[:, 0]+shade.n[:, 2]*shade.p[:, 2] < -.2*far
     head = lambda q: wing.point(q, way).move(*neck[-1])
@@ -742,7 +745,7 @@ def typewriter():
     slope = lambda q: q.turn("x", 21.7).move(0, .0700, .1010)
     for r, row in enumerate((12, 11, 11, 10)):
         for c in range(row):
-            k = chip(.0142, .0075, .0142, "Y").kept(.75).warp(lambda p: np.stack([p[:, 0]*(1-.16*(p[:, 1] > 0)), p[:, 1]-.0010*(p[:, 1] > .003), p[:, 2]*(1-.16*(p[:, 1] > 0))], 1))
+            k = chip(.0142, .0075, .0142, "YZ").kept(.75).warp(lambda p: np.stack([p[:, 0]*(1-.16*(p[:, 1] > 0)), p[:, 1]-.0010*(p[:, 1] > .003), p[:, 2]*(1-.16*(p[:, 1] > 0))], 1))
             k.uv = np.stack([x+w*(c+.5+k.p[:, 0]/.0178)/12, y+h*(r+.5+k.p[:, 2]/.0168)/4], 1)
             sink = .0008*((r*7+c*3) % 3)
             fx.add("prints", slope(k.move(-.0985+.0178*c+(0, .0085, .0125, .0215)[r]-.004, .0045-sink, -.0400+.0182*r)))
@@ -763,7 +766,7 @@ def typewriter():
         yy = .137+.0195*np.sin(a)+np.where(rest > 0, rest*np.cos(.5*(.42+lean)), 0)
         zz = -.050+.0195*np.cos(a)-np.where(rest > 0, rest*np.sin(.5*(.42+lean)), 0)
         return (u-.5)*.216-.006, yy+.002*np.sin(3*u)*v, zz
-    fx.add("prints", sheet(paper, 4, [0, .06, .12, .18, .26, .4, .55, .7, .85, 1], face("typed", (0, 1), (0, .92)), thick=.0003, rim=1.))
+    fx.add("prints", sheet(paper, 3, [0, .06, .12, .18, .30, .5, .75, 1], face("typed", (0, 1), (0, .92)), thick=.0003, rim=1.))
     fx.add("prints", card("maker", .046, .0155).turn("x", -52).move(.135, .1125, .0428))
     fx.add("rubber", bent([(.10, .030, -.175), (.10, .012, -.20), (.09, -.004, -.262), (.095, -.05, -.285), (.10, -.5, -.28), (.09, -.755, -.27)], .0034, 5, 4))
     return fx
@@ -779,23 +782,23 @@ def chair():
         leg = tube([(0, .150, .030), (0, .100, .240), (0, .090, .275)], [.017, .012, .011], [.020, .011, .010], 7, up=(1, 0, 0), power=.6, e=.6, caps=True)
         fx.add("steel", q(leg).shade(dirt(890+k, .1, .3)))
         c = lambda m: q(m.turn("y", (40, -70, 130, 15)[k], (0, 0, .268)))
-        fx.add("rubber", *[c(lathe([(0, -.009), (.024, -.006, 0), (.024, .006, 0), (0, .009)], 16, .001, axis="x").move(s*.0125, .0245, .282)) for s in (-1, 1)])
+        fx.add("rubber", *[c(lathe([(0, -.009), (.024, -.006, 0), (.024, .006, 0), (0, .009)], 12, .001, axis="x").move(s*.0125, .0245, .282)) for s in (-1, 1)])
         fx.add("steel", c(bx(.012, .034, .034, .003).move(0, .040, .274)), c(chip(.012, .044, .012, "yY").move(0, .071, .268)))
     fx.add("steel", lathe([(.034, .125), (.034, .180), (.020, .188), (.020, .330), (.0165, .333), (.0165, .400)], 14, .002)); fx.add("iron", bx(.180, .034, .220, .006).move(0, .402, 0), tube([(.09, .404, .03), (.20, .398, .05)], .004, n=6), lathe([(0, 0), (.008, .002), (.008, .022), (0, .024)], 8, .002, axis="x").move(.195, .398, .05))
     seat = lambda m: m.turn("x", -4).turn("z", 1.5).move(0, .452, .010)
-    fx.add("rubber", seat(soft(.480, .078, .460, .034, .012, 2, 895, (3, 0, 3))).shade(vinyl).shade(dirt(896, .16, .22)))
+    fx.add("rubber", seat(soft(.480, .078, .460, .034, .012, 1, 895, (3, 0, 3))).shade(vinyl).shade(dirt(896, .16, .22)))
     fx.add("steel", seat(box(.450, .020, .430, .006).move(0, -.046, 0)).shade(.75))
     # Welt round the cushion, and the split that somebody has taped.
     o = np.array(rounded(.484, .464, .040, 2))
     fx.add("rubber", seat(tube(np.stack([o[:, 0], 0*o[:, 0]+.021, o[:, 1]], 1), .0032, n=5, closed=True, e=.8)).shade(np.array(vinyl)*.8))
     fx.add("zinc", seat(sheet(lambda u, v: (.075+(u-.5)*.050+.004*np.sin(9*v), .0398+.0125*np.cos((.075/.24)*pi/2)*np.cos(np.clip((.115+.09*v)/.23, 0, 1)*pi/2)+.0006+0*u, .115+.09*(1-v)), 2, 4, back=False, rim=.7)).shade(.9))
     back = lambda m: m.turn("x", 90).turn("x", -12).move(0, .770, -.235)
-    fx.add("rubber", back(soft(.440, .062, .300, .028, .010, 2, 899, (3, 0, 2))).shade(vinyl).shade(dirt(897, .16, .22)))
+    fx.add("rubber", back(soft(.440, .062, .300, .028, .010, 1, 899, (3, 0, 2))).shade(vinyl).shade(dirt(897, .16, .22)))
     fx.add("steel", back(soft(.446, .024, .306, .010, .006, 1, 898, (2, 0, 2)).move(0, -.036, 0)).shade(.8))
-    fx.add("steel", tube(curve([(0, .400, -.08), (0, .398, -.215), (0, .430, -.268), (0, .56, -.262), (0, .74, -.292)], 5), .022, .005, 8, up=(1, 0, 0), power=.5))
+    fx.add("steel", tube(curve([(0, .400, -.08), (0, .398, -.215), (0, .430, -.268), (0, .56, -.262), (0, .74, -.292)], 3), .022, .005, 8, up=(1, 0, 0), power=.5))
     for s in (-1, 1):
         fx.add("chrome", bent([(s*.215, .415, .130), (s*.262, .430, .140), (s*.272, .50, .142), (s*.270, .610, .125), (s*.268, .640, .070), (s*.266, .645, -.060), (s*.262, .620, -.150), (s*.240, .585, -.225), (s*.18, .60, -.262)], .0105, 7, 2, .5))
-        pad = box(.044, .026, .240, .011, seg=2, cut=(0, 0, 2)).turn("x", 1.5).move(s*.267, .660, .005)
+        pad = box(.044, .026, .240, .011, cut=(0, 0, 0)).turn("x", 1.5).move(s*.267, .660, .005)
         fx.add("rubber", pad.shade(vinyl).kept(.6))
     return fx
 
@@ -807,7 +810,7 @@ def wastebasket():
     m = m.warp(lambda p: p+np.outer(bump(p, (.10, .23, .10), .05), [-.012, 0, -.012])+np.outer(bump(p, (-.12, .12, .05), .05), [.010, 0, -.004]))
     fx.add("enamel", m.shade((.62, .70, .60)).shade(dirt(901, .2, .25, .10, .0)))
     r = np.random.default_rng(902)
-    for k in range(5): fx.add("prints", wad(r.uniform(.030, .046), 903+k).move(.062*cos(k*2.4)*(k > 0), .150+.017*k, .062*sin(k*2.4)*(k > 0)))
+    for k in range(4): fx.add("prints", wad(r.uniform(.030, .046), 903+k).move(.062*cos(k*2.4)*(k > 0), .150+.017*k, .062*sin(k*2.4)*(k > 0)))
     fx.add("prints", wad(.034, 921).move(.245, .030, .170))
     cup = lathe([(0, .001), (.028, 0), (.038, .093), (.0395, .095), (.0365, .094), (.027, .005), (0, .005)], 16, .0006)
     fx.add("prints", paint(cup, "sheet").turn("z", 62).turn("y", 40).move(-.030, .292, .055))
@@ -834,7 +837,7 @@ def side_table():
     for k, x in enumerate((-.30, -.02)):
         fx.add("prints", shop.wrap(between((x-.13, .2185, -.17), (x+.13, .365+.05*k, .13), .002, "Y").turn("y", 6-9*k, (x, 0, 0)), "folder", (17*k, 0), 900, .2185))
     fx.add("prints", card("creamer", .10, .08).turn("y", 6).move(-.30, .30, .1365))
-    fx.add("canvas", soft(.26, .05, .20, .020, .012, 2, 935).move(.30, .245, .06).shade((.8, .8, .75)))
+    fx.add("canvas", soft(.26, .05, .20, .020, .012, 1, 935).move(.30, .245, .06).shade((.8, .8, .75)))
     y = .9006
     flat = lambda name, w, d, x, z, turn=0.: fx.add("prints", sheet(lambda u, v: ((u-.5)*w, 0*u+y+.0004, (.5-v)*d), 1, 1, face(name), back=False).turn("y", turn, (0, 0, 0)).move(x, 0, z))
     flat("ring_a", .088, .088, .145, .215); flat("ring_b", .086, .086, .205, .180, 40); flat("scratch", .5, .35, -.1, .05); flat("grime", .30, .22, -.05, .19, 90)
@@ -861,7 +864,7 @@ def coffee():
     # The coffee fills the glass to the wall and hangs a little at its edge.
     lvl = .036
     fx.add("porcelain", c(lathe([(.064, .0025), (.0725, .009, 0), (.0762, lvl, 0), (.0740, lvl-.0014, 0), (0, lvl-.0014)], 30, .001).kept(1.).shade(COFFEE)))
-    fx.add("prints", c(sheet(lambda u, v: (.0764*np.cos(2*pi*u)*(1-.03*v), lvl+.022*v, .0764*np.sin(2*pi*u)*(1-.03*v)), 20, 1, face("drip", (0, 1), (.0, .25)), back=False)))
+    fx.add("prints", c(sheet(lambda u, v: (.0764*np.cos(2*pi*u)*(1-.03*v), lvl+.022*v, .0764*np.sin(2*pi*u)*(1-.03*v)), 12, 1, face("drip", (0, 1), (.0, .25)), back=False)))
     fx.add("steel", c(lathe([(.0480, .112), (.0500, .112), (.0500, .126), (.0480, .126)], 24, .0006).kept(.35)))
     fx.add("rubber", c(lathe([(.052, .139), (.053, .147), (.042, .155, 0), (0, .158)], 26, .002)), c(bx(.026, .010, .022, .003).move(.044, .150, 0)))
     fx.add("rubber", c(tube(curve([(.048, .119, 0), (.075, .125, 0), (.104, .118, 0), (.112, .090, 0), (.106, .050, 0), (.098, .034, 0)], 2), .0060, .0105, 9, up=(0, 0, 1), power=.7, caps=True).turn("y", -58)))
@@ -884,7 +887,7 @@ def coffee():
     x, y, w, h = face("creamer")
     body.uv = np.stack([x+w*np.clip(.5+a/2.4, .02, .98), y+h*np.clip(1-body.p[:, 1]/.092, .02, .98)], 1)
     fx.add("prints", j(body)); fx.add("rubber", j(lathe([(.037, .086), (.037, .104), (.034, .107), (0, .107)], 20, .001)).shade((.75, .5, .35)))
-    fx.add("steel", tube(curve([(-.03, .0022, .200), (.02, .0050, .205), (.07, .0030, .208), (.085, .0025, .209)], 4), [.0030]*4+[.0022]*4+[.0022]*4+[.0030], .0012, 5, up=(0, 1, 0)), lathe([(0, .0008), (.0145, .0062), (.0130, .0060), (0, .0020)], 13, .0008).warp(lambda q: q*[1.45, 1, 1]).move(.100, 0, .210))
+    fx.add("steel", tube(curve([(-.03, .0022, .200), (.02, .0050, .205), (.07, .0030, .208), (.085, .0025, .209)], 2), [.0030]*2+[.0022]*4+[.0030], .0012, 5, up=(0, 1, 0)), lathe([(0, .0008), (.0145, .0062), (.0130, .0060), (0, .0020)], 13, .0008).warp(lambda q: q*[1.45, 1, 1]).move(.100, 0, .210))
     fx.add("prints", sheet(lambda u, v: (.10+(u-.5)*.07, 0*u+.0003, .205+(.5-v)*.07), 1, 1, face("ring_b"), back=False))
     return fx
 
@@ -916,7 +919,7 @@ def gun_rack():
     cheek = plate([(0, .700), (.235, .700), (.235, .800), (.215, .850), (.110, .940), (.090, 1.000), (.090, 1.560), (.130, 1.610), (.140, 1.700), (.060, 1.900), (.040, 2.000), (0, 2.000)], .011, .003)
     back = Mesh(cheek.p*[1, 1, -1], cheek.n*[1, 1, -1], cheek.t, cheek.e)
     for s in (-1, 1): oak(*[m.turn("y", -90).move(s*.600, 0, 0) for m in (cheek, back)])
-    oak(between((-.590, 1.930, .024), (.590, 1.985, .044), .003, cut=(4, 0, 0)))
+    oak(between((-.590, 1.930, .024), (.590, 1.985, .044), .003))
     pitch = .176
     xs = [(i-2.5)*pitch for i in range(6)]
     # Cross piece with a notch for every barrel, seen from above, and one for the butts.
@@ -932,14 +935,14 @@ def gun_rack():
         rows = np.stack([np.column_stack([U[:, 0], np.full(6, y), U[:, 1]]) for y in (1.6185, 1.6515)])
         n = np.column_stack([(x-U[:, 0])/.024, 0*U[:, 0], np.array([.2, .4, 1, 1, .4, .2])]); n /= np.linalg.norm(n, axis=1, keepdims=True)
         fx.add("wool", strip(rows, np.broadcast_to(n, rows.shape), .7).shade((.42, .60, .40)))
-    oak(between((-.588, .715, .024), (.588, .742, .225), .003, cut=(3, 0, 0)), between((-.588, .742, .205), (.588, .778, .228), .004, cut=(3, 0, 0)))
+    oak(between((-.588, .715, .024), (.588, .742, .225), .003), between((-.588, .742, .205), (.588, .778, .228), .004))
     for k in range(7): oak(between(((k-3)*pitch-.011, .742, .024), ((k-3)*pitch+.011, .770, .205), .003))
     rng = np.random.default_rng(965)
     for k, x in enumerate(xs):
         # Felt under the butts, worn through at the toe.
         f = sheet(lambda u, v: (x+(u-.5)*(pitch-.024), 0*u+.7432, .115+(.5-v)*.178), 2, 3, back=False, rim=.8)
         fx.add("wool", f.shade(np.array([.42, .60, .40])).shade(lambda p: 1-.45*bump(p*[1, 0, .55], (x+rng.uniform(-.01, .01), 0, .13*.55), .036)))
-        d = plate(rounded(.030, .022, .002, 2), .0012, .0003).move(x, 1.6345, .1185)
+        d = chip(.030, .022, .0012, "Z").move(x, 1.6345, .1191)
         fx.add("brass", d.kept(.4))
         px, py, pw, ph = CELLS["duty"]
         fx.add("prints", sheet(lambda u, v: (x+(u-.5)*.020, 1.6345+(v-.5)*.018, 0*u+.1200), 1, 1, ((px+29)/SIZE, (py+156+28*k)/SIZE, 20/SIZE, 21/SIZE), back=False))
@@ -948,7 +951,7 @@ def gun_rack():
     for s, x in ((-1, -.555), (1, .555)):
         fx.add("steel", plate(rounded(.030, .044, .004, 2), .0025, .0006).move(x, 1.450, .0242), ring(.0105, .0024, 10, 4).turn("y", 90).turn("z", 0).move(x, 1.446, .0350)); fix(fx, "steel", [(x, 1.4645), (x, 1.4355)], .0268, .0028, 966+s, "iron")
     # The chain that should run through six trigger guards.
-    g, l, w = .0030, .0470, .0215
+    g, l, w = .0034, .0600, .0245
     way = curve([(-.555, 1.436, .036), (-.550, 1.20, .040), (-.545, .95, .046), (-.538, .800, .060), (-.515, .7480, .090), (-.450, .7475, .135), (-.405, .7475, .175)], 16)
     far = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(way, axis=0), axis=1))])
     many = int(far[-1]/(l-2*g*1.05))
@@ -958,11 +961,10 @@ def gun_rack():
         flat = at[1] < .76
         fx.add("zinc", wing.point(link(l, w, g).turn("y", (90 if k % 2 else 0)+(38 if flat else 12)), d).move(*at))
     body, bow = padlock(False)
-    hang = lambda m: m.turn("z", 180-14).turn("x", 0).move(.553, 1.4110, .0360) if False else m.turn("z", -9).move(.5555, 1.3970, .0385)
+    hang = lambda m: m.turn("z", -9).move(.5555, 1.3970, .0385)
     fx.add("brass", hang(body.shade(dirt(967, .03, .3)))); fx.add("steel", hang(bow))
     c = lambda m: m.turn("z", -1.6, (0, .2, 0)).move(.790, 1.420, .0)
     clip(fx, c, "signout", .216, .280, 970)
-    fx.add("prints", *[c(m) for m in ()])
     fx.add("steel", bent([(.790+.075, 1.572, .016), (.790+.100, 1.50, .022), (.790+.112, 1.36, .018), (.790+.110, 1.262, .016)], .0010, 4, 4)); fx.add("rubber", lathe([(0, 0), (.0008, .001), (.0036, .012), (.0036, .120), (0, .121)], 8, .0005).turn("x", 2).move(.900, 1.142, .010).shade((.5, .8, 1.9)))
     return fx
 
@@ -973,7 +975,7 @@ def clip(fx, place, name, w, h, seed, more=0):
     fx.add("pine", place(plate(rounded(bw, bh, .010, 3), .0036, .001).shade((.55, .42, .32)).move(0, 0, .0045)))
     for k in range(more): fx.add("prints", place(hung("sheet", w, h, seed+20+k, .006, .02).turn("z", .8*(-1)**k).move(.001*k, -.012, .0078+.0004*k)))
     fx.add("prints", place(hung(name, w, h, seed, .009, .03).move(0, -.012, .0088)))
-    jaw = run([(.0090, -.0160), (.0150, -.0165), (.0185, -.0080), (.0175, .0060), (.0120, .0165), (.0100, .0160), (.0150, .0050), (.0165, -.0080), (.0140, -.0145)], -.050, .050, .0006, closed=True, ticks=(0,))
+    jaw = run([(.0090, -.0160), (.0150, -.0165), (.0185, -.0080), (.0175, .0060), (.0120, .0165), (.0100, .0160), (.0160, -.0060)], -.050, .050, .0006, closed=True)
     y = bh/2-.022
     fx.add("steel", place(jaw.warp(lambda p: np.stack([p[:, 0]*(1-.35*smooth(-.01, .016, p[:, 1])), p[:, 1], p[:, 2]], 1)).kept(.4).move(0, y, 0)), place(bent([(-.014, .010, .013), (-.015, .024, .012), (0, .036, .009), (.015, .024, .012), (.014, .010, .013)], .0013, 5, 3).move(0, y, 0)))
     nail = lathe([(.0017, -.004), (.0017, .0135), (.0040, .0140), (.0040, .0150), (0, .0155)], 8, .0002, axis="z").kept(.4)
@@ -995,7 +997,7 @@ def bulletin():
              ("notice_burn", .180, .238, -.515, -.115, -2.6), ("notice_dog", .150, .200, -.295, -.155, 1.6), ("form_b", .200, .258, -.045, -.130, -1.), ("phones", .150, .212, .215, -.110, 2.4), ("slip_1", .085, .062, .385, -.020, -6.), ("slip_3", .085, .062, .475, -.115, 5.), ("leaflet_1", .095, .200, .375, -.240, -3.)]
     for k, (name, a, b, u, v, t) in enumerate(items):
         place = lambda m: m.turn("z", t).move(u, v, .0128+.0010*(k % 3))
-        fx.add("prints", place(hung(name, a, b, 985+k, .020 if b > .1 else .010, .05, (3, 4))))
+        fx.add("prints", place(hung(name, a, b, 985+k, .020 if b > .1 else .010, .05, (2, 3))))
         tack(fx, *(np.array([sin(np.radians(-t))*b*.45, b*.455, 0])+[u, v, .0134+.0010*(k % 3)]), 1000+k)
     for k, (u, v) in enumerate(((.55, -.30), (.52, -.33), (-.12, .02), (.30, -.36))): tack(fx, u, v, .0125, 1020+k)
     fx.add("prints", card("nails", .20, .10).move(.52, -.22, .0128))
@@ -1008,7 +1010,7 @@ def bulletin():
 def clock():
     fx = Fixture("clock", (-1.420, 2.440, -5.))
     r = .172
-    fx.add("enamel", lathe([(r-.010, 0), (r, .006), (r+.003, .030), (r-.002, .044), (r-.013, .046), (r-.017, .020)], 40, .002, seg=2, axis="z").shade((.30, .29, .27)).kept(.5))
+    fx.add("enamel", lathe([(r-.010, 0), (r, .006), (r+.002, .034), (r-.013, .046), (r-.017, .020)], 36, .002, seg=2, axis="z").shade((.30, .29, .27)).kept(.5))
     fx.add("prints", round_print("clock", r-.016, 36).move(0, 0, .0205))
     fx.add("glass", lathe([(r-.0165, .0400), (r*.55, .0440), (0, .0465)], 32, 0., axis="z").kept(1.))
     fx.add("zinc", bent([(.060, r-.002, .012), (.062, r+.10, .010), (.062, .358, .010)], .0078, 8, 2))
@@ -1051,7 +1053,7 @@ def key_board():
         fx.add("brass", q(lathe([(.0095, 0), (.0095, .0012), (.0026, .0042)], 14, .0005, axis="z").move(0, -.0036, base)), q(bent([(0, -.0036, base+.002), (0, -.0042, .000), (0, .0010, .0105), (0, .0095, .0120), (0, .0150, .0090)], .0021, 6, 2, .35, caps=True)))
         label = lambda m: m.turn("z", (.4, -.7, .3, .9, -1.6, -.3)[k]).move(x-.750, .1270, front)
         a, b = .0500, .0152
-        fx.add("brass", label(mitred([(-.0014, .0008), (-.0014, .0022), (.0036, .0026), (.0040, 0)], [(-a, -b), (a, -b), (a, b), (-a, b)], r=.0005).kept(.3).shade(dirt(1050+k, .05, .3))), *[label(chip(.012, .010, .0010, "Z").move(s*.0585, 0, .0005)) for s in (-1, 1)], *[label(slot(.0030, .0030).move(s*.0605, 0, .0011)).shade(.35) for s in (-1, 1)])
+        fx.add("brass", label(mitred([(-.0014, .0014), (.0010, .0028), (.0040, 0)], [(-a, -b), (a, -b), (a, b), (-a, b)], r=.0005).kept(.3).shade(dirt(1050+k, .05, .3))), *[label(chip(.012, .010, .0010, "Z").move(s*.0585, 0, .0005)) for s in (-1, 1)], *[label(slot(.0030, .0030).move(s*.0605, 0, .0011)).shade(.35) for s in (-1, 1)])
         fx.add("prints", label(card(f"key_{k}", .1000, .0284, .0010, fine=3).move((.0, .0, .0, .0, .0035, 0)[k], (0, 0, 0, 0, -.0022, 0)[k], .0008)))
         # Every key has swung against the board for years.
         fx.add("prints", card("grime", .085, .150).move(x-.750, -.035, front+.0004), card("scratch", .055, .034).turn("z", 90).move(x-.750, -.050, front+.0005))
@@ -1071,7 +1073,7 @@ def tag(name, w=.030, h=.0465):
         m.uv = np.stack([x+cw*(.5+m.p[:, 0]/w), y+ch*(.0085-m.p[:, 1])/h], 1)
         out.append(m if s > 0 else m.turn("y", 180))
     body.uv = np.tile([x+cw*.1, y+ch*.9], (len(body.p), 1))
-    return join([body, *out]), lathe([(.0022, .0006), (.0022, .0016), (.0042, .0012), (.0046, .0006)], 9, .0002, axis="z")
+    return join([body, *out]), lathe([(.0022, .0008), (.0034, .0016, 0), (.0046, .0006)], 9, .0002, axis="z")
 
 
 def flat_key(bow, blade, length, thick, cuts, hole=.32, wide=.0085):
@@ -1095,11 +1097,11 @@ def flat_key(bow, blade, length, thick, cuts, hole=.32, wide=.0085):
 
 def lever_key(length, r, bow, bit, notch, tip=True):
     """Solid key for a lever lock: ring bow, collar, round shank with a pin, and its bit."""
-    b = oval(*bow, 12)
+    b = oval(*bow, 10)
     parts = [tube(np.column_stack([b, 0*b[:, 0]])-[0, bow[1], 0], .0023, n=5, closed=True, e=.4)]
     y0 = -2*bow[1]
     end = [(0, -length-.004), (r*.62, -length-.0035), (r*.70, -length), (r, -length)] if tip else [(0, -length), (r, -length)]
-    parts.append(lathe(end+[(r, -.016, 0), (r*1.7, -.0145, 0), (r*1.7, -.0095, 0), (r*1.05, -.008, 0), (r*1.35, 0, 0), (0, .0015)], 10, .0003).move(0, y0, 0))
+    parts.append(lathe(end+[(r, -.016, 0), (r*1.7, -.0145, 0), (r*1.7, -.0095, 0), (r*1.05, -.007, 0), (r*1.2, .001, 0)], 10, .0003).move(0, y0, 0))
     w, h = bit
     a, b2 = -length+.003, -length+.003+h
     o = [(r*.6, a), (r+w, a), (r+w, a+h*.22), (r+w-notch[0], a+h*.22), (r+w-notch[0], a+h*.40), (r+w, a+h*.40), (r+w, a+h*.62), (r+w-notch[1], a+h*.62), (r+w-notch[1], a+h*.80), (r+w, a+h*.80), (r+w, b2), (r*.6, b2)]
@@ -1134,7 +1136,7 @@ def keys():
     """Each round its own hook. The ring sits in the bend, four millimetres below the point."""
     low = -.0020
     r = .0125
-    split = lambda: ring(r, .0013, 12, 4).move(0, low-r, 0)
+    split = lambda: ring(r, .0013, 10, 4).move(0, low-r, 0)
     under = low-2*r+.0010
 
     def tagged(fx, i, x, tilt, z=.0050):
@@ -1209,7 +1211,7 @@ def files(number, z, seed, tint, ajar):
 
         def press(p):
             q = p.copy(); f = p[:, 2] > .006
-            q[:, 2] += f*.0022*smooth(.016, .022, w/2-abs(p[:, 0]))*smooth(.016, .022, h/2-abs(p[:, 1]))
+            q[:, 2] += f*.0022*smooth(.012, .0189, w/2-abs(p[:, 0]))*smooth(.012, .0189, h/2-abs(p[:, 1]))
             for a, b, c, d in spots: q[:, 2] -= f*d*bump(p*[1, 1, 0], (a, b, 0), c)
             return q
         front = front.warp(press).turn("z", r.normal(0, .15)).move(0, y, F-.012+out)
@@ -1249,13 +1251,13 @@ def coat_hooks():
     fix(fx, "brass", [(-.395, 0), (.395, .002)], .0202, .0050, 1212, "iron")
     for k, x in enumerate((-.300, -.100, .100, .300)):
         q = lambda m: m.turn("z", (0, 1, -3, .5)[k]).move(x, 0, .020)
-        fx.add("iron", q(plate(rounded(.026, .078, .010, 3), .004, .0012)), q(bent([(0, -.012, .003), (0, -.032, .022), (0, -.026, .046), (0, .000, .056)], .0044, 6, 3)), q(bent([(0, .020, .003), (0, .036, .034), (0, .072, .076)], .0044, 6, 3)),
+        fx.add("iron", q(plate(rounded(.026, .078, .010, 3), .004, .0012)), q(bent([(0, -.012, .003), (0, -.032, .022), (0, -.026, .046), (0, .000, .056)], .0046, 5, 2)), q(bent([(0, .020, .003), (0, .036, .034), (0, .072, .076)], .0046, 5, 2)),
                q(lathe([(0, -.007), (.0068, -.0026, 0), (.0068, .0026, 0), (0, .007)], 10, .002).move(0, .002, .056)), q(lathe([(0, -.007), (.0068, -.0026, 0), (.0068, .0026, 0), (0, .007)], 10, .002).move(0, .074, .077)))
         fx.add("steel", *[q(screw(.0036, 50)[0].move(0, t, .004)) for t in (-.031, .031)])
     fx.add("prints", card("grime", .62, .42).move(0, -.24, .0004))
     # Campaign hat: stiff brim, four dents in the crown, band and strap.
-    n = 44
-    line = [(.086, .001), (.150, .0010), (.186, .0014), (.190, .0032, .0012), (.186, .0050), (.150, .0046), (.100, .0050, .010), (.0915, .016), (.0890, .050), (.0820, .088), (.0700, .112, .012), (.040, .1190), (0, .1200)]
+    n = 37
+    line = [(.086, .001), (.186, .0014), (.190, .0032, .0012), (.186, .0050), (.150, .0046), (.100, .0050, .010), (.0915, .016), (.0890, .050), (.0820, .088), (.0700, .112, .012), (.040, .1190), (0, .1200)]
 
     def shape(p):
         q = p.copy()
@@ -1272,7 +1274,7 @@ def coat_hooks():
     # Finer rings on the crown, so that the dents have something to bend.
     place = lambda m: m.turn("y", 187).turn("x", 82).turn("z", 9).move(-.300, -.070, .030)
     fx.add("wool", place(hat.warp(shape).kept(.8)).shade(np.array([1.05, .86, .62])).shade(lambda p: 1-.12*smooth(-.2, .8, lumps(1215, .09)(p))))
-    band = lathe([(.0905, .006), (.0935, .007), (.0925, .030), (.0900, .031)], n, .001)
+    band = lathe([(.0915, .006), (.0935, .008, 0), (.0915, .031, 0)], n, .001)
     fx.add("rubber", place(band.warp(shape)).shade((1.5, 1.05, .75)))
     star = [(.0165*(1 if k % 2 == 0 else .46)*sin(k*pi/6), .0165*(1 if k % 2 == 0 else .46)*cos(k*pi/6)) for k in range(12)]
     fx.add("brass", place(plate(star, .002, .0005).kept(.4).turn("x", -4).move(0, .034, .0975)), place(rivet(.0045, .002, 10).move(0, .034, .0995)))
@@ -1290,7 +1292,7 @@ def switch():
     top = 2.8-1.220
     lamp = (2.245-.02, 0, 2.55)		# The lamp, from here: to the left of whoever faces the door from inside.
     path = [(0, .059, .016), (0, top-.014, .016), (0, top-.014, 2.55), (1.60, top-.014, 2.55)]
-    wing.conduit(fx, path, .0092, "zinc", (((0, .085, .016), (0, 1, 0)), ((0, top-.014, 1.45), (0, 0, 1)), ((.8, top-.014, 2.55), (1, 0, 0))), 1224, 5)
+    wing.conduit(fx, path, .0092, "zinc", (((0, .085, .016), (0, 1, 0)), ((0, top-.014, 1.45), (0, 0, 1)), ((.8, top-.014, 2.55), (1, 0, 0))), 1224, 4)
     fx.add("zinc", lathe([(.0095, 0), (.0150, 0), (.0150, .006), (.0095, .006)], 8, .0008).move(0, .059, .016))
     turn = lambda m: m
     for y in (.42, .95, 1.42):
@@ -1320,7 +1322,7 @@ def striplight():
 def skirting():
     """Oak board and quarter round. It keeps clear of the openings."""
     fx = Fixture("skirting")
-    line = [(.0, .118), (.0, .0)][::-1] and [(.0145, .0), (.0145, .100, .003), (.0095, .112, .003), (.0, .116)]
+    line = [(.0145, .0), (.0145, .100, .003), (.0095, .112, .003), (.0, .116)]
     shoe = [(.0285, .0), (.0265, .0085, .004), (.0145, .0165)]
     spans = [((-1.965, -3.), (0, 0), 0), ((3., -.880), (0, 0), 0)]
     walls = [(0, (0, 0, -5.), [(-3., -1.970), (-.880, 3.)]), (180, (0, 0, 0), [(-3., -2.060), (-.850, 3.)]), (90, (-3., 0, 0), [(0., 5.)]), (-90, (3., 0, 0), [(-5., 0.)])]
@@ -1339,15 +1341,15 @@ def mat():
     """Ribbed rubber inside the door. One corner has turned up and stayed so."""
     fx = Fixture("mat", (1.440, 0, -.530), 2.5)
     w, d = .920, .600
-    many = 14
+    many = 10
     z = [-d/2+.030+(d-.060)*k/many for k in range(many+1)]
     line = [(-d/2, .0), (-d/2, .0042)]
     for a, b in zip(z[:-1], z[1:]): line += [(a, .0050, 0), (a+(b-a)*.30, .0088, 0), (a+(b-a)*.62, .0088, 0), (a+(b-a)*.92, .0050, 0)]
     line += [(d/2, .0042), (d/2, .0)]
-    m = run(line[::-1], -w/2, w/2, .001, ticks=(.2, .38), caps="none")
+    m = run(line[::-1], -w/2, w/2, .001, ticks=(.3,), caps="none")
     lift = lambda p: p+np.outer(.030*np.maximum(0, (p[:, 0]-.22+p[:, 2]-.10)/.38)**2, [0, 1., 0])+np.outer(.0015*lumps(1251, .4)(p*[1, 0, 1]), [0, 1., 0])
     fx.add("rubber", m.warp(lift).shade(dirt(1252, .25, .30)))
-    for s in (-1, 1): fx.add("rubber", box(.030, .0050, d, .002, cut=(0, 0, 4), skip="Y").move(s*(w/2-.004), .0028, 0).warp(lift).shade(.9))
+    for s in (-1, 1): fx.add("rubber", box(.030, .0050, d, .0015, cut=(0, 0, 2), skip="Y").move(s*(w/2-.004), .0028, 0).warp(lift).shade(.9))
     return fx
 
 

@@ -52,6 +52,7 @@ const People := preload("res://town/people/people.gd")
 var s := {"key":"","seen":"","gate":false,"iron":0,"turned":false,"out":false,"cable":false,
 	"clacks":0,"said":[],"dell":0.,"three":false}
 var air := OpenAir.new()
+var _falling := false
 var _parts := {}		# Everything that moves, by name.
 var _doors: Array[Node3D] = []
 var _keys := {}
@@ -115,7 +116,7 @@ const STOCKS := {	# Colour, what is under it, roughness, metal, kind and wear of
 	"block":["a9aa94","5f7263",.66,0.,1,.5],"concrete":["77746d","77746d",.80,0.,2,.5],"slab":["9a978c","9a978c",.92,0.,3,.5],
 	"bars":["62706a","6e3a28",.40,0.,0,.40],"iron":["2a2725","2a2725",.55,.6,4,1.],"zinc":["8f9290","8f9290",.42,.8,4,.7],
 	"steel":["a19d95","a19d95",.30,.9,4,.6],"brass":["a5803f","a5803f",.34,.9,4,.0],"enamel":["6d736e","8a8478",.40,0.,0,.25],
-	"ticking":["a39c8c","a39c8c",.95,0.,6,.5],"wool":["5a5955","5a5955",.98,0.,5,.5],
+	"ticking":["a39c8c","a39c8c",.95,0.,6,.5],"wool":["4b4d4e","4b4d4e",.98,0.,5,.5],
 	"plaster":["aaa58f","66705f",.78,0.,7,.5],"lino":["6f6a59","4d5147",.38,0.,8,.5],"oak":["6e4a2a","6e4a2a",.48,0.,9,.5],
 	"pine":["94754c","94754c",.62,0.,9,.4],"brick":["6d3b2c","6d3b2c",.55,0.,10,.5],"canvas":["6f6750","6f6750",.93,0.,11,.5],
 	"cloth":["3b3d40","3b3d40",.95,0.,11,.5],"rubber":["1b1b1b","1b1b1b",.55,0.,13,.5],"porcelain":["c9c4b4","c9c4b4",.16,0.,13,.5],
@@ -164,6 +165,17 @@ func _goods() -> void:
 			_models[label[0]].append(["prints_"+title if label[1]=="prints" else "blue" if label[0]=="bluelamp" and label[1]=="glow" else label[1],part.mesh])
 		kit.free()
 
+## Things that never move, as one mesh for each stock: fewer draws in every shadow.
+func _stay(titles: Array) -> void:
+	var by := {}
+	for title: String in titles:
+		for part: Array in _modelled(title):
+			if not by.has(part[0]): by[part[0]] = SurfaceTool.new()
+			by[part[0]].append_from(part[1],0,Transform3D.IDENTITY)
+	for stock: String in by:
+		var it := _piece(self,by[stock].commit(),Vector3.ZERO,stock)
+		if stock.begins_with("prints_"): it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 ## Cloth is one sheet that is seen from both sides.
 func _both_sides() -> Shader:
 	var both := Shader.new()
@@ -188,13 +200,19 @@ func _lot() -> void:
 	air.roof(Vector3(0.,3.2,-2.4),Vector2(6.7,5.4))
 	air.clearing(Vector3(1.3,0.,8.),Vector2(20.,18.))
 	var lot := PlaneMesh.new()
-	lot.size = Vector2(17.,9.4)
+	lot.size = Vector2(32.,26.)
 	lot.subdivide_width = 24
 	lot.subdivide_depth = 12
-	air.ground(lot,"res://town/cells/lot",{},"",Transform3D(Basis(),Vector3(1.,YARD,4.9)))
+	air.ground(lot,"res://town/cells/lot",{},"",Transform3D(Basis(),Vector3(1.,YARD,11.2)))
 	surface(_hit(self,Vector3(1.,YARD-.25,4.65),Vector3(17.,.5,9.3)),"gravel")
 	surface(_hit(self,Vector3(1.45,-.08,.95),Vector3(1.9,.16,1.3)),"tile")
-	for title in ["front","bluelamp","side","slab","fence","lot","weeds"]: _fixture(self,title)
+	_stay(["front","bluelamp","side","slab","fence","lot","weeds"])
+	# The street, the wood on its far side and behind the building.
+	air.timber([Vector3(22.,YARD,21.),Vector3(-20.,YARD,21.)],14.,.11,.35)
+	air.timber([Vector3(-20.,YARD,-9.),Vector3(22.,YARD,-9.)],14.,.10,.35)
+	air.timber([Vector3(11.,YARD,-9.),Vector3(11.,YARD,11.)],10.,.10,.35)
+	air.timber([Vector3(-8.5,YARD,11.),Vector3(-8.5,YARD,-9.)],10.,.10,.35)
+	People.truck(self,Vector3(1.6,YARD,12.4),PI,{"lamps":1,"level":.3})
 	# Nobody goes round the building, and the fence closes the lot.
 	_hull(Vector3(3.3,-.2,.1),Vector3(8.7,2.2,.3))
 	_hull(Vector3(-6.2,-.2,.2),Vector3(-6.,2.2,9.))
@@ -209,7 +227,7 @@ const FURNITURE := ["office","counter","bell","book","tray","leaflets","desk","b
 	"switch","striplight","skirting","mat","files_1","files_2"]
 
 func _office() -> void:
-	for title: String in FURNITURE: _fixture(self,title)
+	_stay(FURNITURE)
 	surface(_hit(self,Vector3(0.,-.1,-2.4),Vector3(6.,.2,5.4)),"lino")
 	_hull(Vector3(-3.3,-.2,0.),Vector3(.95,3.,.3))
 	_hull(Vector3(1.95,-.2,0.),Vector3(3.3,3.,.3))
@@ -229,6 +247,7 @@ func _office() -> void:
 	_hull(Vector3(2.77,.7,-4.),Vector3(3.,2.,-2.5))
 	_hull(Vector3(-3.,0.,-4.8),Vector3(-2.3,1.45,-3.98))
 	_hull(Vector3(-1.05,0.,-3.),Vector3(-.45,.9,-2.35))
+	_hull(Vector3(-1.4,0.,-3.45),Vector3(-1.05,.39,-3.09))
 	_hit(self,Vector3(-.35,.86,-3.62),Vector3(.5,.24,.34),"radio")
 	named("radio","Sheriff's radio")
 
@@ -236,10 +255,11 @@ func _office() -> void:
 func _hull(a: Vector3, b: Vector3) -> void: _hit(self,(a+b)*.5,(b-a).abs())
 
 func _stairs() -> void:
-	for title in ["shell","stair","track","wires","lamp","dead_0","dead_1","valve","drain","tray","gateframe","pipe","box","release"]: _fixture(self,title)
+	var still := ["rolled","damp"]
+	for title in ["shell","stair","track","wires","lamp","dead_0","dead_1","valve","drain","tray","gateframe","pipe","box","release"]: still.append(title)
 	for i in 3:
-		for title in ["front_","bunk_","basin_","window_"]: _fixture(self,title+str(i+1))
-	for title in ["rolled","damp"]: _fixture(self,title)
+		for title in ["front_","bunk_","basin_","window_"]: still.append(title+str(i+1))
+	_stay(still)
 	surface(_hit(self,Vector3(-1.4,-.25,-5.42),Vector3(1.4,.5,.5)),"tile")
 	for i in 5:
 		var top := -.16*(i+1)
@@ -340,8 +360,8 @@ func _things() -> void:
 	# Lamps.
 	_parts.bulb = _bulb(self,LAMP,"ffc47a",1.5,8.5,true)
 	# What falls in through door and window, and the plate under the coffee.
-	_parts.spill = _bulb(self,Vector3(1.3,1.5,-.9),"7f98e8",.42,5.5,false)
-	_bulb(self,Vector3(-2.6,1.12,-2.85),"ff8a4a",.22,2.2,false)
+	_parts.spill = _bulb(self,Vector3(1.3,1.5,-.9),"7f98e8",1.1,6.,false)
+	_bulb(self,Vector3(-2.6,1.12,-2.85),"ff8a4a",.07,1.8,false)
 	_parts.blue = _bulb(self,Vector3(1.45,2.62,.85),"6f8dff",2.2,9.,true)
 	_ball(self,Vector3(1.45,2.62,.45),Vector3.ONE*.16,"outside")
 	# Dell, who is never more than a shape.
@@ -396,7 +416,6 @@ func _take_iron() -> void:
 	if s.iron!=0 or _shut_up(): return
 	s.iron = 1
 	play("iron_scrape",WEDGE+Vector3.UP*.07)
-	_after(.5,func() -> void: play("door_shut",FRONT+Vector3(-.5,1.,0.)))
 	_right("iron")
 	_show()
 
@@ -616,8 +635,11 @@ func _move_doors(feet: Vector3, dt: float) -> void:
 	if near and _pushed>0.: _pushed = maxf(_pushed,.3)
 	var held: bool = s.iron==0 and not _shut_up() or _pushed>0.
 	var before := _door
-	_door = move_toward(_door,1. if held else 0.,dt*(1.1 if held else 1.6))
-	if before>0. and _door==0. and s.iron!=0 and not _shut_up() and before!=_door:
+	_door = move_toward(_door,1. if held else 0.,dt*(1.1 if held else 1.05))
+	# The sound begins with the air of the falling door. It slams .95 s later.
+	if held: _falling = false
+	elif before>.8 and not _falling and s.iron!=0:
+		_falling = true
 		play("door_shut",FRONT+Vector3(-.5,1.,0.),-3.)
 	_parts.front.rotation.y = _door*1.6
 	# A leaf that moves goes past people. One that stands is a wall.
@@ -628,13 +650,14 @@ func _move_doors(feet: Vector3, dt: float) -> void:
 	# Whoever pulls it open takes a step back.
 	if _door>before and feet.z>.2 and feet.z<1.7 and absf(feet.x-1.3)<1.:
 		player.global_position.z += dt*1.5
-	_swing = move_toward(_swing,1. if _loose else 0.,dt*.55)
-	_parts.gate.rotation.y = smoothstep(0.,1.,_swing)*1.6
+	_swing = move_toward(_swing,1. if _loose else 0.,dt/2.3)
+	# It meets the stone with all its speed, like the cell doors their stops.
+	_parts.gate.rotation.y = pow(_swing,1.6)*1.6
 	for i in 3:
-		var pace: float = [.62,.7,.34][i]
+		var pace: float = 1./[1.45,1.85,3.1][i]
 		_rolled[i] = move_toward(_rolled[i],1. if _rolling[i] else 0.,dt*pace)
-		_doors[i].position.z = CELLS[i]-.75+smoothstep(0.,1.,_rolled[i])*ROLL
-	_iron = move_toward(_iron,1. if s.turned else 0.,dt*.45)
+		_doors[i].position.z = CELLS[i]-.75+pow(_rolled[i],1.5)*ROLL
+	_iron = move_toward(_iron,1. if s.turned else 0.,dt/2.44)
 	if s.iron==2: _parts.iron.basis = Basis(Vector3.BACK,-_iron*TAU*.75)*Basis(Vector3.UP,PI)
 	_aside = move_toward(_aside,1. if s.three else 0.,dt*.9)
 	var pulled := smoothstep(0.,1.,_aside)
@@ -655,7 +678,7 @@ func _burn_lamps(dt: float) -> void:
 	_burns = 0. if over() else 1.
 	_parts.bulb.light_energy = 1.5*_burns*(1. if s.clacks<4 else dip)
 	_parts.blue.light_energy = (0. if over() else 2.2)*dip
-	_parts.spill.light_energy = .42*_parts.blue.light_energy/2.2*(.35+.65*_door)
+	_parts.spill.light_energy = 1.1*_parts.blue.light_energy/2.2*(.35+.65*_door)
 	var lit: float = _parts.bulb.light_energy/1.5+_parts.blue.light_energy*10.
 	if absf(lit-_glare)>.004:
 		_glare = lit
