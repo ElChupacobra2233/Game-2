@@ -22,7 +22,7 @@ Voice: Everybody gets one. You'll do fine.
 Voice: I know you have. You'll do fine.
 
 == intro_first_c | phone
-Voice: That's all right. Hardly anybody knows what to say to me.
+Voice: That's all right. Nobody knows what to say the first night.
 
 == intro_speaker | phone
 Voice: You'll want both hands tonight. There's a key marked SPEAKER. Press it.
@@ -34,7 +34,7 @@ Voice: Look at the phone. Bottom corner.
 Voice: The key marked SPEAKER. Under the numbers.
 
 == intro_room | speaker
-Voice: There. Now I'm in the room with you.
+Voice: There. That's better. Now you can put me down.
 Voice: What's on the wall to your right?
 
 == intro_map | speaker
@@ -53,9 +53,6 @@ Voice: So take your time. It's not going to get any later.
 
 == intro_red | speaker
 Voice: That's the red one. Pick it up and just listen. He can't hear you.
-
-== after_red | red
-Voice: There you are.
 
 == intro_notyet | speaker
 Voice: Put it down. Breathe.
@@ -96,6 +93,10 @@ Voice: Two one seven four. Dial it.
 == intro_job | speaker
 Voice: There. That's the job. Somebody's headed for the wrong place, and you get there first.
 
+== bus_seen | radio
+= bus_saved_0
+= bus_saved_1
+
 == intro_nobody | speaker
 Voice: Nobody's ever going to know you did that. You get used to it.
 Voice: Everybody with a siren was on the far side when it went. This side's only got you.
@@ -122,7 +123,7 @@ Voice: Take the radio, too. You want me out there, press T and talk.
 Voice: Loud and clear.
 
 == intro_coat | radio
-Voice: Leave that one. Somebody's coming back for it.
+Voice: Leave that one. It's spoken for.
 
 == intro_hall | radio
 Voice: Down the hall, straight on. There's a bolt. Turn it and pull.
@@ -135,6 +136,10 @@ Voice: The door at the end. With the glass in it.
 
 == intro_hall_3 | radio
 Voice: Turn the bolt. Then pull.
+
+# Whoever tries the south door before he has asked for it.
+== door_early | speaker
+Voice: Not yet. You only just got here.
 
 == yard_ring | radio
 Voice: Hear that? If you can get to a ringing phone, you can get to anybody.
@@ -149,12 +154,18 @@ Voice: Round the corner of the building. There's a light in it.
 Voice: The call box. Right off the steps and along the wall.
 
 == yard_lift | phone
-Voice: That's the whole job. Somebody calls, and you go.
+Voice: That's all there is to it.
 Voice: Now turn around. That's what you look like from out here.
 
 == yard_seen | phone
 Voice: Yours is the only light on this bank. They can see it for miles.
 Voice: Try the coin return. That's where they leave the truck key.
+
+== yard_ask | radio
+Voice: Do me a favor on your way in. That pipe by the steps. Push it back in its clip.
+
+== yard_ask_1 | radio
+Voice: Listen for it. It's the only thing out there that knocks.
 
 == yard_pipe | radio
 Voice: Thank you. That's been driving me up the wall.
@@ -187,7 +198,7 @@ Owen (whisper): When's somebody coming?
 [The hum climbs. Something cracks. Then only water.] | spark
 
 == owen_go | speaker
-Voice: Well. You heard him. He needs somebody, and that's you.
+Voice: Well. You heard him. I'd go if I could.
 Voice: Pin first. Then take the truck.
 
 == owen_pin_1 | speaker
@@ -236,15 +247,15 @@ Voice: There's a pipe on the wall. It goes where the noise goes.
 Voice: Gray switch, in the closet behind you. Pull it down.
 
 == school_roll | loudspeaker
-Voice: Good evening, boys and girls. Answer when you hear your name.
+Voice: Good evening, boys and girls. Stand up when you hear your name.
 Voice: Becky Downs.
-[A child, a long way off.] “Here.” | here_far
+[A small chair is pushed back, a long way off.] | chair_far
 Voice: Tommy Loomis.
-[Another, somewhere else.] “Here.” | here_right
+[Another, somewhere else.] | chair_right
 Voice: Carol Fitch.
-[Close to the ceiling.] “Here.” | here_up
+[Another. Overhead.] | chair_up
 Voice: Owen Marr.
-[To the left.] “Here.” | here_left
+[A child, to the left.] “Here.” | here_left
 
 == school_find_1 | radio
 Voice: Which side did he answer from?
@@ -286,9 +297,6 @@ Voice: Is that everybody?
 Owen (whisper): That's not anybody.
 
 == ride_owen | local
-Owen (whisper): He knew about Biscuit. I never told him about Biscuit.
-
-== ride_owen_2 | local
 Owen (whisper): He said if I was quiet, I'd be first.
 
 == desk_owen | speaker
@@ -296,6 +304,16 @@ Voice: That's one. Put him down on the sheet.
 
 == desk_sit | speaker
 Voice: When you're ready, sit down. It rings when you sit down. Don't ask me why.
+
+# Asked for help at the desk.
+== desk_red_1 | speaker
+Voice: That one's for you.
+
+== desk_sheet_1 | speaker
+Voice: It isn't so until it's written down.
+
+== desk_truck_1 | speaker
+Voice: The truck's where you left it.
 
 == desk_owen_2 | speaker
 Voice: That was me on the loudspeaker. Did it help?
@@ -412,19 +430,25 @@ Alice: He says that's you. He says I can come out now.
 == house_extension | phone
 [An old woman breathing, close to the mouthpiece.] | breath_old
 Voice: You're doing fine, Alice. Don't open to anybody. Somebody's coming.
+Alice (whisper): Are you still there?
 
-== house_both | radio
+# Out of the receiver and out of the player's own radio in the same instant.
+== house_both | phone
 Voice: I'm right here.
 
 == house_down | local
 Alice: Mind the fifth one.
 
 == house_parlor | local
-Alice: Oh. Did you take the boots?
+Alice: Oh. That's where he always left them.
 
 == ride_alice | local
 Alice: I heard you come up. And go down. And come up again.
 Alice: Who was the other one?
+
+# With somebody in the truck every other place stays shut.
+== ride_home_first | radio
+Voice: One at a time. Let's get that one on the sheet.
 
 # The number comes first, whichever it is, then the person.
 == count_two | speaker
@@ -524,7 +548,7 @@ Voice: Old valve shut. Wrench on the collar, across to the new one. Then open it
 Ora: I can hear him. Oh, God bless you, I can hear him breathing.
 
 == six_phone_a | phone
-Ora: What lady?
+Ora: Oh, good. So somebody did come.
 
 == six_phone_b | phone
 Ora: Is he all by himself down there?
@@ -548,7 +572,6 @@ Ora: When they lost those telephone girls, my daddy set out cups for a week. Ups
 Ora: He never would say who they were for.
 
 == sol_lamp | local
-Sol: You the somebody?
 Sol: Fella on the phone told me right where to stand.
 
 == tape_motel | red
@@ -558,7 +581,7 @@ Sol: Fella on the phone told me right where to stand.
 
 == kit_first | phone
 Kit: Hello? Is this... Oh, thank God. It's Kit.
-Kit: I've been trying since ten. The road went. I never made it in to train you.
+Kit: I've been trying since eleven. The road went. I never made it in to train you.
 Kit: Who's been helping you?
 
 == kit_first_a | phone
@@ -568,7 +591,7 @@ Kit: No. I haven't. This is the first I've got through.
 Kit: What speaker? There's no speaker on that phone.
 
 == kit_first_c | phone
-Kit: Listen. If somebody comes to that door...
+Kit: Listen. If somebody knocks, that'll be me. I'm not far.
 [Water on the line. Then nothing.] | drown
 
 == voice_who | speaker
@@ -608,7 +631,7 @@ Voice: SO. Just north of us, on the right.
 Voice: The sheriff's office. Put the pin on it.
 
 == ride_dell_out | radio
-Voice: You've been driving past it all night. Blue lamp.
+Voice: He's heard you go by. Blue lamp.
 
 == cells_there | door
 Dell: Is that a person? Say something a person would say.
@@ -636,7 +659,7 @@ Voice: The iron that's holding the front door open. It's got a square end.
 
 == cells_three | local
 Dell: You turn that and you open mine. You open that one, too.
-Dell: There's been somebody in there since ten. He doesn't snore. He doesn't do anything.
+Dell: There's been somebody in there since about eleven. He doesn't snore. He doesn't do anything.
 
 == vega_three | radio
 Vega: Three? Three's been empty since August.
@@ -646,7 +669,7 @@ Dell: He told me to lie down. I've got a thing about lying down when there's wat
 
 == cells_cable | local
 Dell: That's what I'm in for. Two hundred feet of copper. I cut it Tuesday.
-Dell: Read the tag. That's his number. So you tell me how he's calling you.
+Dell: Take the end with the tag. That line's been dead since Tuesday. I made sure.
 
 == ride_dell | local
 Dell: Did he tell you to come and get me?
@@ -654,7 +677,7 @@ Dell: Did he tell you to come and get me?
 == ride_dell_2 | local
 Dell: That's what I was afraid of.
 
-== desk_cable | speaker
+== desk_cable | phone
 Voice: That's only the wire. Did you think I was in the wire?
 
 == tape_cells | red
@@ -662,8 +685,12 @@ Voice: That's only the wire. Did you think I was in the wire?
 
 ######## 7. The caller is you. Kit's kitchen
 
+# Whoever dials the number of the old exchange from the desk, once the SPEAKER key is gone.
+== dial_0009 | phone
+Voice: You don't have to call. I'm right here.
+
 == kit_second | phone
-Kit: He's on oh oh oh nine. That's the old exchange. It's got one cord left in it. Pull that, and he's gone.
+Kit: Whoever he is, he's on oh oh oh nine. That's the old exchange. There's one cord left in it. Somebody ought to pull it.
 Kit: The key's in my kitchen. In the cup. The house key's under the third pot.
 Kit (tired): I'd go myself. It's getting cold in here. The heater quit.
 
@@ -673,16 +700,20 @@ Kit (tired): In the car. The phone still works. That's about all that does.
 == kit_second_b | phone
 Kit (tired): I can see my own kitchen from here. Isn't that something.
 
-== kit_pin_1 | phone
-Kit (tired): I'm not on the map. I drew it in, once.
+== kit_second_c | phone
+Kit (tired): Behind the old exchange, down by the river. I'm not on the map. I drew it in, once. It says me.
 
-== kit_pin_2 | phone
-Kit (tired): Behind the old exchange. Down by the river. It says me.
+== kit_pin_1 | speaker
+Voice: He isn't on the map. He drew himself in.
+
+== kit_pin_2 | speaker
+Voice: Behind the old exchange. In blue. It says me.
 
 == you_red | red
 [A gate. Gas catches. A pencil.] | kitchen
 You: Third pot. The key's in the cup. Sit down a minute.
 [A second chair is pushed back from a table.] | chair
+Voice: There you are.
 
 == you_go | speaker
 Voice: I can't help you with that one. That one's you.
@@ -690,14 +721,15 @@ Voice: I can't help you with that one. That one's you.
 == ride_kit_out | radio
 Voice: He's still early. He was always early.
 
-== car_near | radio
-Voice: Ten fifty-two. He was on his way to you.
-
 == kitchen_1 | radio
 Voice: You've already told yourself.
 
 == kitchen_2 | radio
 Voice: Play it again. You were very clear.
+
+# The wall phone rings. The one answer on the screen is the sentence from the tape.
+== kitchen_you | phone
+= you_red_1
 
 == kitchen_out | radio
 Voice: There you are.
@@ -707,7 +739,7 @@ Lyle: Is that somebody? He said stand by the mailbox and look for one good headl
 
 == ride_lyle | local
 Lyle: Fitch. Telephones, forty years. I only went out to look at the line.
-Lyle: It's cut, you know. It's been cut since Tuesday.
+Lyle: It's cut, you know. I hooked my phone to it anyhow. A man said good evening.
 
 == sheet_full | speaker
 Voice: That makes six. That's your sheet full.
@@ -717,14 +749,20 @@ Voice: Sit down. You've earned it. It won't be long now.
 
 == june_call | radio
 June (urgent): Dispatch, June Han at the dam. I can't hold it. It's going over the top.
-June (urgent): There's a whole valley asleep down there, and the sirens won't go. Something in the old exchange is holding the line.
+June (urgent): There's a whole valley asleep down there, and the sirens won't go. My panel says a line is held. In the old exchange.
 
 == all_red | red
 [A great many people. Then water, and one after another nobody.] | valley
-Voice: There you are. There you are. There you are.
+Voice: One at a time, please.
 
 == exchange_go | speaker
 Voice: You don't have to go out again. Your sheet's full.
+
+== exchange_pin_1 | speaker
+Voice: You're sure? It's warm in here.
+
+== exchange_pin_2 | speaker
+Voice: Past the packing sheds. You've been by it. If you have to go.
 
 == ride_exchange_out | radio
 Voice: I was hoping you'd stay in.
@@ -774,7 +812,23 @@ Manny: All right. We'll keep it lit.
 == line_thanks_6 | headset
 Glen: Much obliged. What time did you say it was?
 
-== line_hold | headset
+# Whoever is told anything else. All six in the same words.
+== line_hold_1 | headset
+Tomas: I'll hold.
+
+== line_hold_2 | headset
+Pete: I'll hold.
+
+== line_hold_3 | headset
+Wesley: I'll hold.
+
+== line_hold_4 | headset
+Joe: I'll hold.
+
+== line_hold_5 | headset
+Manny: I'll hold.
+
+== line_hold_6 | headset
 Glen: I'll hold.
 
 == line_seven | headset
@@ -801,7 +855,7 @@ Sol: Here.
 Voice: Dell Haskins.
 Dell: Go to hell.
 Voice: Lyle Fitch.
-Lyle: Here. On my good side.
+Lyle: Here.
 Voice: And you?
 
 == walk_here | radio
@@ -828,17 +882,7 @@ Kit (tired): What have they got on?
 == kit_last_a | phone
 Kit (tired): Mine's hanging in your hall.
 
-== door_voice_1 | speaker
-Voice: There you are.
-
-== door_voice_2 | speaker
-Voice: Put your light on.
-
-== door_voice_3 | speaker
-Voice: Down the hall, straight on. There's a bolt. Turn it and pull.
-
-== door_owen | local
-Owen: Somebody's come. He said they would.
+# He says what he said at the beginning, in the same order: intro_light, intro_there, intro_hall.
 
 == door_ora | local
 Ora: You can't leave a body out in that.
@@ -849,11 +893,8 @@ Dell: Don't you touch it.
 == door_alice | local
 Alice: Ask him what I take at ten.
 
-== door_lyle | local
-Lyle: I always wondered where they went.
-
-== door_sol | local
-Sol: That's how he said he'd knock.
+== door_owen | local
+Owen (whisper): That's not anybody.
 
 == shut_voice | speaker
 Voice: All right.
@@ -866,10 +907,13 @@ Vega: That's Kit coming up to your door. Let him in, would you?
 Kit: Morning. I see you found the chair.
 
 == open_new | phone
-You: Hello? Kit? It's my first night.
+Cal: It's Cal. I can't sleep. Is Owen all right?
 
 == open_you | phone
-Voice: Evening. I see you found the chair.
+You: Somebody came for him.
+
+== open_cal | phone
+Cal: Oh, good. Who?
 
 == out_ring | phone
 You: Hello? Kit?
@@ -890,7 +934,7 @@ You: Leave it shut.
 You: Open it. That's what we're for.
 
 == out_kit | radio
-Kit: Six people, and every one of them fine. There was nobody on last night.
+Kit: Six people, and every one of them fine. Seven beds, though.
 Kit: I never got to train anyone.
 
 ######## The second night and every one after it
