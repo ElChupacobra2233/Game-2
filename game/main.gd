@@ -312,6 +312,7 @@ func _apply() -> void:
 	documents.dead_zone=prefs.dead_zone
 	documents.plain=prefs.contrast
 	documents.film=.021 if prefs.grain else 0.
+	menu.files.film=documents.film
 	documents.holds=prefs.hold
 	documents.use_key=prefs.keys_map.use
 	menu.plain=prefs.contrast

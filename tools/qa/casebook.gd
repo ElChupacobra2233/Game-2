@@ -46,7 +46,9 @@ func inspect(id:String="")->void:
 		for other in m.actions:
 			if item!=other: check(not item.get_global_rect().intersects(other.get_global_rect()),"Control overlap "+item.text+" / "+other.text)
 	for line in m.files.lines:
-		check(line.size.y<=(288 if line==m.files.report_text else 46),"Tall "+line.text)
+		# Two rulings for a description, ten for a report.
+		check(line.size.y<=m.files.ROW*(10 if line==m.files.report_text else 2),"Tall "+line.text)
+		check(line.get_line_count()==line.get_visible_line_count(),"Cut off "+line.text)
 	if render and id!="":
 		RenderingServer.force_draw(true)
 		check(root.get_texture().get_image().save_png(folder.path_join(id+".png"))==OK,"Save "+id)

@@ -33,9 +33,11 @@ const NARRATIVE := 334.	# Where the first line of type stands.
 # From above the chair, straight down on the work it has been all night.
 const ASIDE := Vector2(-1074,14)
 const LEAN := -2.1	# Degrees.
+const LIES := .62	# Neither of them was put down square to the desk.
 const UNDER := Vector2(-27,6)	# How the second sheet lies below the first.
 const SLANT := -.7
 const TURN := .46	# Seconds for a hand to move a sheet of paper.
+const CORNER := {"curl":Vector3(1.,1.,34.),"bend":Vector2(.55,.9)}	# Where it was pulled out of the machine.
 const EYE := Vector3(.03,1.86,.30)
 const AIM := Vector3(.03,.76,-.06)
 
@@ -65,6 +67,8 @@ var _light := ColorRect.new()
 func fill_in(subject:String,narrative:String,shift) -> void:
 	var closed:float = shift.time
 	_dice.seed = hash(narrative)
+	pivot_offset = PLACE.get_center()
+	rotation_degrees = LIES
 	_face = FACE.duplicate()
 	_face.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_ONE_QUARTER
 	_lay(top,PLACE)
@@ -88,6 +92,8 @@ func fill_in(subject:String,narrative:String,shift) -> void:
 	_light.material.set_shader_parameter("field",_corners(PLACE))
 	_light.material.set_shader_parameter("page",_corners(PLACE))
 	_light.material.set_shader_parameter("steady",1.)
+	for part in CORNER:
+		for one in [_sheet,_light]: one.material.set_shader_parameter(part,CORNER[part])
 	_lay(_light,whole,top)
 
 	_strike("11 %d 97"%_day(closed),Vector2(MARGIN-2.,207),23)
@@ -162,6 +168,7 @@ func _move() -> void:
 ## page from the desk sticks out of the second one.
 func aside(at:Vector2) -> bool:
 	var other:Control = top if turned else under
+	at = get_transform().affine_inverse()*at
 	if other==null or PLACE.has_point(at): return false
 	return Rect2(Vector2.ZERO,PLACE.size).expand(Names.LEAF.position).grow(4.).has_point(other.get_transform().affine_inverse()*at)
 
@@ -228,6 +235,8 @@ func look_down(game) -> void:
 	blur.material.set_shader_parameter("level",1.05)
 	_lay(blur,Rect2(-2500,-1600,6400,4000))
 	move_child(blur,1)
+	for part in find_children("*","ColorRect",true,false):
+		if part.material: part.material.set_shader_parameter("film",.021 if game.prefs.grain else 0.)
 	RenderingServer.frame_post_draw.connect(_drawn)
 
 func _drawn() -> void:

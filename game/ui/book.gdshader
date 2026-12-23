@@ -20,7 +20,7 @@ void fragment() {
 	Falling light = lights_at(here);
 	// The pictures have the way the light falls off already. They want what
 	// arrives in the middle of the right-hand page.
-	vec3 c = pow(lamp.rgb,vec3(2.2))*2.*vec3(.300,.235,.151)*clamp(room_power.x/.9,0.,1.2);
+	vec3 c = pow(lamp.rgb,vec3(2.2))*2.*vec3(.300,.235,.151)*desk_lamp();
 	c += above*light.room;
 	vec3 pane = vec3(.0245,.0350,.0530)*2.6*storm_state.x+vec3(.0215,.0285,.0360)*blackout();
 	c += above*lamp.a*lamp.a*2.4*pane;

@@ -14,10 +14,8 @@ and the rulings start at RULE and follow each other by PITCH.
 
     python tools/ui/book.py [--quick] [--leaf]        then import the project
 
-    python tools/ui/book.py --file                    game/art/journal.png
-
-The personnel file is a book of the same make. It is pictured from straight
-above, filling the frame with its boards, because its pages are laid out flat.
+The personnel file on the title is a book of the same make and uses the same
+two pictures.
 """
 from pathlib import Path
 import sys
@@ -44,19 +42,7 @@ COVER = 3.                      # thickness of the boards
 THICK = (8.5, 5.5)              # leaves to the left and to the right
 LINES = 17
 MARGINS = (35.5, 38.2, 553., 555.7)
-FILE = "--file" in sys.argv
-if FILE:
-    KY = KX
-    FRAME = np.array([1134, 632])
-    MIDDLE = np.array([640., 360.])
-    W, H = 1119, 620
-    RULE, PITCH, LINES = 70.4, 29.6, 18
-    TILT, FAR = 0., 2600.
-    LENS = KX*FAR
-    SHARP = .5 if QUICK else 2100/1134
-    THICK = (5., 9.)
-    MARGINS = (33.5, 36.4, 1079., 1081.9)
-rng = np.random.default_rng(1965 if FILE else 1997)
+rng = np.random.default_rng(1997)
 
 
 def height(x):
@@ -113,7 +99,7 @@ def leaves(k=2):
             words = " ".join("".join(rng.choice(letters, rng.integers(2, 8))) for _ in range(rng.integers(2, 7)))
             d.text(((left+rng.integers(0, 22))*k, (RULE+PITCH*n-22)*k+rng.integers(-3, 4)), words[:32], font=hand, fill=255)
     through = through.transpose(Image.Transpose.FLIP_LEFT_RIGHT).filter(ImageFilter.GaussianBlur(1.7*k))
-    print_on(through, (.62, .70, .86), .12 if FILE else .30)
+    print_on(through, (.62, .70, .86), .30)
     # Ledger rulings from a ruling pen, a little faded and never quite even.
     rules = Image.new("L", (w*2, h*2))
     d = ImageDraw.Draw(rules)
@@ -133,7 +119,7 @@ def leaves(k=2):
         d.line([(at*k*2, 0), ((at+rng.uniform(-.4, .4))*k*2, h*2)], fill=205, width=k*2)
     print_on(margin.resize((w, h), Image.Resampling.LANCZOS), (.72, .30, .26), .62)
     # A cup that stood on it, some drops, foxing.
-    cx, cy = (W-84, 74) if FILE else (944, 470)
+    cx, cy = 944, 470
     ring = np.hypot(x-cx+2*np.sin(y/17), (y-cy)*1.02)-49
     a = np.exp(-(ring/1.5)**2)*(.35+.65*(cloud((h, w), 20*k) > -.2))*(x > cx-44)+.12*(ring < 0)
     print_on(np.clip(gaussian_filter(a, .5*k), 0, 1)*255, (.60, .45, .30), .50)
@@ -366,7 +352,7 @@ def build():
     back = world.node_tree.nodes["Background"].inputs
     WORK.mkdir(parents=True, exist_ok=True)
     out = {}
-    for light in ("lamp", "room") if FILE else ("lamp", "room", "pane"):
+    for light in ("lamp", "room", "pane"):
         for k, o in lamps.items(): o.hide_render = k != light
         back["Color"].default_value = (1, 1, 1, 1) if light == "room" else (0, 0, 0, 1)
         scene.render.filepath = str(WORK/f"{light}.exr")
@@ -377,7 +363,7 @@ def build():
         im.pixels.foreach_get(a)
         out[light] = a.reshape(im.size[1], im.size[0], 4)[::-1, :, :3].copy()
         print("lit", light, out[light].shape, flush=True)
-    if not FILE: np.savez(WORK/"passes.npz", **out)
+    np.savez(WORK/"passes.npz", **out)
     return out
 
 
@@ -402,11 +388,6 @@ def main():
         a /= level
         print(light, "level", level)
     enc = lambda a: (np.clip(a, 0, 1)**(1/2.2)*255+.5).astype(np.uint8)
-    if FILE:
-        # The title burns one lamp of its own over it, see casebook.gd.
-        look = Image.fromarray(enc((got["lamp"]*.17+got["room"]*.73)*np.array([1.04, 1., .90])), "RGB")
-        look.resize((2100, 1174), Image.Resampling.LANCZOS).save((WORK if QUICK else ROOT/"game/art")/"journal.png", optimize=True)
-        return
     lamp, room, pane = got["lamp"]*.5, got["room"], got["pane"].mean(2)/np.maximum(got["room"].mean(2), 1e-4)
     # The window side only as strength. Its colour is that of the book.
     first = np.dstack([enc(lamp), (np.clip(pane/2.4, 0, 1)**.5*255+.5).astype(np.uint8)])

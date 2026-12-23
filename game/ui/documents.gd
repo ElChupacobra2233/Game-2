@@ -1007,15 +1007,21 @@ func _pen() -> Font:
 
 ## Every entry begins with its own form of the first letter, and the rest of it
 ## goes on from there. See tools/desk/typeface.py.
-static func hand_of(entry:String) -> Font:
+static func hand_of(entry:String,alone:=false) -> Font:
 	var form := posmod(hash(entry),5)
-	if form==0: return HAND_FACE
-	if not _hands.has(form):
+	if form==0 and not alone: return HAND_FACE
+	var key := form+(5 if alone else 0)
+	if not _hands.has(key):
 		var hand := FontVariation.new()
 		hand.base_font = HAND_FACE
-		hand.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("ss0%d"%form):1}
-		_hands[form] = hand
-	return _hands[form]
+		if alone:
+			# Without the type that stands in for the marks it has not got. That
+			# is taller, and so would every line be.
+			hand.base_font = HAND_FACE.duplicate()
+			hand.base_font.fallbacks = []
+		if form>0: hand.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("ss0%d"%form):1}
+		_hands[key] = hand
+	return _hands[key]
 
 ## The size of the writing for a size of type. Small letters of the hand are as
 ## high as capitals of the type.

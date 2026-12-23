@@ -11,6 +11,7 @@ uniform vec3 beside = vec3(.3,1.,0.);	// Somebody else's shadow. The middle of t
 uniform vec2 breath = vec2(0.);	// Whoever reads never sits quite still.
 uniform float steady = 0.;	// 1 for a lamp that burns whatever the mains do.
 const float BULB_HIGH = 560.;	// Above the page, in the pixels of the layout.
+const float OWN_HIGH = 690.;	// The same lamp from farther up, with more of the desk in view.
 
 // Somebody between the tubes and the page as the tubes see them: a head two
 // wide with its middle at the origin, the neck, the slope of the shoulders.
@@ -45,7 +46,11 @@ float other(vec2 p) {
 }
 
 float blackout() {
-	return 1.-smoothstep(.05,.45,clamp(room_power.x/.9,0.,1.2)+.8*clamp(room_power.y/26.,0.,1.2));
+	return (1.-steady)*(1.-smoothstep(.05,.45,clamp(room_power.x/.9,0.,1.2)+.8*clamp(room_power.y/26.,0.,1.2)));
+}
+
+float desk_lamp() {
+	return max(clamp(room_power.x/.9,0.,1.2),steady);
 }
 
 struct Falling {
@@ -56,7 +61,7 @@ struct Falling {
 
 Falling lights_at(vec2 here) {
 	vec2 p = here/720.;
-	float lamp = clamp(room_power.x/.9,0.,1.2);
+	float lamp = desk_lamp();
 	float tubes = clamp(room_power.y/26.,0.,1.2);
 	float flash = 2.6*storm_state.x;
 	vec2 d = here-DESK_LAMP.xy;
@@ -88,11 +93,11 @@ vec3 light_at(vec2 here) {
 // The closing report and the personnel file lie under a lamp of their own.
 vec3 own_lamp(vec2 here) {
 	vec2 d = here-DESK_LAMP.xy;
-	float near = DESK_LAMP.z*DESK_LAMP.z/(DESK_LAMP.z*DESK_LAMP.z+dot(d,d));
+	float near = OWN_HIGH*OWN_HIGH/(OWN_HIGH*OWN_HIGH+dot(d,d));
 	vec2 p = here/720.;
 	float tubes = clamp(room_power.y/26.,0.,1.2);
-	vec3 light = vec3(.64,.515,.345)*.88*near*sqrt(near)+vec3(.046,.033,.020)*.90;
-	light += vec3(.132,.150,.132)*tubes*(1.-.88*shadow(p,vec2(1.05,.88),.170,-.04,.40));
+	vec3 light = vec3(.585,.462,.304)*near*sqrt(near)+vec3(.046,.033,.020);
+	light += vec3(.128,.143,.126)*tubes*(1.-.80*shadow(p,vec2(1.02,.80),.170,-.04,.40));
 	light += vec3(.010,.014,.021)+vec3(.040,.058,.088)*2.6*storm_state.x*(1.15-p.y);
 	return light+vec3(.012,.0016,.0010)*clamp(room_power.w/32.,0.,1.);
 }
