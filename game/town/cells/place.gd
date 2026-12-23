@@ -53,6 +53,8 @@ var s := {"key":"","seen":"","gate":false,"iron":0,"turned":false,"out":false,"c
 	"clacks":0,"said":[],"dell":0.,"three":false}
 var air := OpenAir.new()
 var _falling := false
+var _far := []			# What only somebody outdoors sees,
+var _deep := []			# and what only somebody near the gate sees.
 var _parts := {}		# Everything that moves, by name.
 var _doors: Array[Node3D] = []
 var _keys := {}
@@ -165,8 +167,12 @@ func _goods() -> void:
 			_models[label[0]].append(["prints_"+title if label[1]=="prints" else "blue" if label[0]=="bluelamp" and label[1]=="glow" else label[1],part.mesh])
 		kit.free()
 
+## What throws a shadow worth its six draws for every lamp.
+const CASTS := ["plaster","oak","enamel","bars","block","slab","brick","concrete","steel","ticking"]
+
 ## Things that never move, as one mesh for each stock: fewer draws in every shadow.
-func _stay(titles: Array) -> void:
+func _stay(titles: Array) -> Array:
+	var all := []
 	var by := {}
 	for title: String in titles:
 		for part: Array in _modelled(title):
@@ -174,7 +180,9 @@ func _stay(titles: Array) -> void:
 			by[part[0]].append_from(part[1],0,Transform3D.IDENTITY)
 	for stock: String in by:
 		var it := _piece(self,by[stock].commit(),Vector3.ZERO,stock)
-		if stock.begins_with("prints_"): it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		all.append(it)
+		if not stock in CASTS: it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return all
 
 ## Cloth is one sheet that is seen from both sides.
 func _both_sides() -> Shader:
@@ -206,13 +214,16 @@ func _lot() -> void:
 	air.ground(lot,"res://town/cells/lot",{},"",Transform3D(Basis(),Vector3(1.,YARD,11.2)))
 	surface(_hit(self,Vector3(1.,YARD-.25,4.65),Vector3(17.,.5,9.3)),"gravel")
 	surface(_hit(self,Vector3(1.45,-.08,.95),Vector3(1.9,.16,1.3)),"tile")
-	_stay(["front","bluelamp","side","slab","fence","lot","weeds"])
+	_stay(["front","bluelamp","side","slab"])
+	_far = _stay(["fence","lot","weeds"])
 	# The street, the wood on its far side and behind the building.
 	air.timber([Vector3(22.,YARD,21.),Vector3(-20.,YARD,21.)],14.,.11,.35)
 	air.timber([Vector3(-20.,YARD,-9.),Vector3(22.,YARD,-9.)],14.,.10,.35)
 	air.timber([Vector3(11.,YARD,-9.),Vector3(11.,YARD,11.)],10.,.10,.35)
 	air.timber([Vector3(-8.5,YARD,11.),Vector3(-8.5,YARD,-9.)],10.,.10,.35)
-	People.truck(self,Vector3(1.6,YARD,12.4),PI,{"lamps":1,"level":.3})
+	var truck := People.truck(self,Vector3(1.6,YARD,12.4),PI,{"lamps":1,"level":.3})
+	for body in truck.find_children("*","MeshInstance3D",true,false): body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_far.append(truck)
 	# Nobody goes round the building, and the fence closes the lot.
 	_hull(Vector3(3.3,-.2,.1),Vector3(8.7,2.2,.3))
 	_hull(Vector3(-6.2,-.2,.2),Vector3(-6.,2.2,9.))
@@ -255,11 +266,13 @@ func _office() -> void:
 func _hull(a: Vector3, b: Vector3) -> void: _hit(self,(a+b)*.5,(b-a).abs())
 
 func _stairs() -> void:
-	var still := ["rolled","damp"]
+	var still := []
+	var deep := ["rolled","damp"]
 	for title in ["shell","stair","track","wires","lamp","dead_0","dead_1","valve","drain","tray","gateframe","pipe","box","release"]: still.append(title)
 	for i in 3:
-		for title in ["front_","bunk_","basin_","window_"]: still.append(title+str(i+1))
+		for title in ["front_","bunk_","basin_","window_"]: deep.append(title+str(i+1))
 	_stay(still)
+	_deep = _stay(deep)
 	surface(_hit(self,Vector3(-1.4,-.25,-5.42),Vector3(1.4,.5,.5)),"tile")
 	for i in 5:
 		var top := -.16*(i+1)
@@ -575,6 +588,7 @@ func frame(dt: float) -> void:
 		if feet.z<-12. and "lock" in s.said: _speak_of_three()
 		_wait_for_somebody(feet,dt)
 	_move_doors(feet,dt)
+	_hide(feet)
 	_river = move_toward(_river,river(),dt*.075)
 	_wash(feet)
 	for i in _steps.size():
@@ -628,6 +642,18 @@ func _wait_for_somebody(feet: Vector3, dt: float) -> void:
 	elif not s.gate: play("answer_pipe",Vector3(-2.,.72,CELLS[1]))
 	elif s.iron==0: play("iron_scrape",WEDGE+Vector3.UP*.07,-6.)
 	else: play("stub_hand",RELEASE,-4.)
+
+## Nobody pays for what stands round two corners.
+func _hide(feet: Vector3) -> void:
+	var out := feet.z>-2.4 or _door>0. and feet.x>.2 and feet.z>-5.
+	if out!=_far[0].visible:
+		for it: Node3D in _far: it.visible = out
+		_parts.blue.visible = out
+	_parts.bulb.visible = feet.z<.4 or _door>0. and feet.z<4.
+	var down := feet.z<-2.4
+	if down!=_deep[0].visible:
+		for it: Node3D in _deep: it.visible = down
+		for it: Node3D in _doors: it.visible = down
 
 func _move_doors(feet: Vector3, dt: float) -> void:
 	_pushed = maxf(0.,_pushed-dt)

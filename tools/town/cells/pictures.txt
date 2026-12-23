@@ -1,24 +1,26 @@
-# Dark first, then with the flashlight
+# From the truck to the last cell, for the eye. Numbers fit tools/town/cells/README.md
 flag cells_called
-look 1.2,1.3,0
+look 1.45,1.2,0
+cost
 shot c01
-go 1.4,3
-look 1.2,1.6,0
+go 1.45,3
+look 1.4,1.,0
 shot c02
-go 1.4,-.9
-look -1.4,1.,-5
+go 1.45,-1
+look -1.4,.8,-5
+cost
 shot c03
 torch on
-look -1.6,.8,-3.6
+look -.6,.8,-3.6
 shot c04
 go 1.1,-4.3
-look .75,1.45,-5
-shot c05
 use key_blank
 go -1.2,-4.3
 use gate
 wait 7
+go -1.4,-5.2
+look -1.4,-.3,-9
+shot c05
 go -1.4,-10.4
 look .2,.3,-10.8
 shot c06
-cost
