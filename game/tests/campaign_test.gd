@@ -45,6 +45,7 @@ func _initialize() -> void:
     _lyle_aftermath()
     _working_lines()
     _passenger()
+    _after_hush()
     _suggestions()
     _followups()
     _keepsakes()
@@ -984,6 +985,23 @@ func _working_lines() -> void:
     F.receive(s)
     s.act("dial:0009")
     verify("personal:c4_check_ruth" in s.options("call") and "order:last:six" in s.options("call"),"Ruth keeps the six-name record accessible")
+
+## Ira walked to work with Vic Ford. However well he thinks of the desk, he
+## cannot speak of him as if he were coming in tomorrow.
+func _after_hush() -> void:
+    for saved in [true,false]:
+        s.restore(snapshots.hush)
+        if saved:
+            F.respond(s,"hush",F.BEST.hush)
+        F.until(s,s.book.slope.at)
+        F.respond(s,"slope",F.BEST.slope)
+        verify(s.state.results.hush==("saved" if saved else "lost"),"Vic Ford at the exchange")
+        for trust in [0,3]:
+            var call: Dictionary = s.dump()
+            s.state.trust.Ira = trust
+            F.acts(s,["dial:6550","personal:c5_check_ira"])
+            verify(s.state.voice=="c5_check_ira_"+(("0" if trust==3 else "1") if saved else "2"),"Ira about Vic, trust %d, %s" % [trust,s.state.voice])
+            s.restore(call)
 
 func _suggestions() -> void:
     # Public commands only. Answer every incoming call through each prompt.

@@ -343,7 +343,8 @@
     "variants": [
       {
         "when": [
-          "trust:Ira:3"
+          "trust:Ira:3",
+          "flag:bell_cut"
         ],
         "scene": "c5_check_ira_0"
       },
