@@ -643,7 +643,7 @@ def sew(g, x, sight, cloths, target, seed=1, dust=.75):
     best = None
     for _ in range(9):
         r = (low*high)**.5
-        got = thin(x, t, [(n, .55), (label, .5), (border.astype(float), 1.5)], reach=r, turn=1.0)
+        got = thin(x, t, [(n, .55), (label, .5), (border.astype(float), 4.)], reach=r, turn=1.0)
         if len(got) > target: low = r
         else: high = r; best = got
     f = best if best is not None else got
@@ -841,7 +841,7 @@ def coats(shop, only=None):
         if only and g.name not in only: continue
         g.home = np.array([GAP*k, *HOOK])
         fx = shop.fixture(g.name, (WEST_WALL+HOOK[1], HOOK[0], FIRST-GAP*k), 90, corner=.40)
-        for stock, parts in sew(g, x, sight, CLOTHS[g.name], FACES.get(g.name, 780), seed=k).items():
+        for stock, parts in sew(g, x, sight, CLOTHS[g.name], FACES.get(g.name, 850), seed=k).items():
             fx.add(stock, *[m.move(*-g.home) for m in parts])
 
 

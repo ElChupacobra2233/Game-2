@@ -28,5 +28,5 @@ sentence, a right one out of turn, the cut cord and three saves. Pictures with `
 
 ## Light
 
-Group 0 is the pendant (.36 before the hour), group 1 the headlight of the truck through the door, gone once the key
-was turned.
+Group 0 is the pendant (.36 before the hour), group 1 the weak cool light of the wet windows. The coat hall is black
+without the flashlight, on purpose.

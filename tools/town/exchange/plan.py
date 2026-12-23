@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 sys.path.append(str(Path(__file__).resolve().parent))
 import wardrobe
-from light import ball
+from light import ball, pane
 
 BOX = ((-1.15, -.1, -6.4), (10.3, 3.45, -.1))
 ROOM = ((2.2, 0, -6.2), (10.2, 3.35, -.2))
@@ -12,12 +12,9 @@ VIEW = (6.24, 1.35, -3.6)
 CELL = .10
 
 # One pendant over the seventh position. Its shade is part of the model.
-# The one good headlight of the truck looks at the front door. Through its glass it
-# finds the coats, until the water has it: group 1.
-_truck, _door = np.array((2.78, .15, 8.95)), np.array((.05, 1.45, -.1))
-_way = (_door-_truck)/np.linalg.norm(_door-_truck)
-LAMPS = [ball((6.24, 2.035, -4.45), .029, (2.0, 1.32, .66), group=0),
-         ball(tuple(_truck), .07, (95., 78., 53.), group=1, aim=tuple(_way), shade=(.9955, .988))]
+# The wet windows give a very weak cool light, enough to count the stools: group 1.
+LAMPS = [ball((6.24, 2.035, -4.45), .029, (2.0, 1.32, .66), group=0)]
+LAMPS += [pane((2.79+2.4*i, 1.25, -6.14), (2.1, 0, 0), (0, 1.65, 0), (.030, .044, .062), group=1) for i in range(3)]
 
 
 def wear(p, n, contact):

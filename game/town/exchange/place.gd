@@ -365,7 +365,7 @@ func _next() -> String:
 func _show() -> void:
 	_hush()
 	light.level(0,1. if called() else .36)
-	light.level(1,1. if called() and not turned else 0.)
+	light.level(1,1.)
 	shell.show_state()
 	board.show_state()
 	valley.show_state()
