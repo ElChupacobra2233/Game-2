@@ -1,8 +1,15 @@
 shader_type spatial;
 #define ROOM_OWN_VERTEX
-#define DESK_PANES 2.2
+// The window lies along a handset in one long streak. The dull sides of a set
+// show less of it, and the hundred rims of a coil next to nothing, or it would
+// have a pale outline drawn round it.
+uniform bool lead = false;
+varying float panes;
+#define DESK_PANES panes
+#define DESK_VEIL (lead ? 0. : .45)
 #define DESK_HAZE .9
 #define DESK_WET
+#define DESK_SATIN .27
 #include "res://desk/desk_light.gdshaderinc"
 #include "res://desk/tap_shade.gdshaderinc"
 
@@ -11,7 +18,6 @@ shader_type spatial;
 // green and depth in a seam in blue (inverted).
 uniform sampler2D wear : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool red = true;
-uniform bool lead = false;
 uniform bool computer = false;
 uniform bool brown = false;
 uniform bool bed = false;
@@ -234,12 +240,12 @@ void fragment() {
 	float rough = lead ? .27 : (red ? .175 : .235);
 	if (computer) rough = brown ? .48 : .43;
 	if (iron) rough = rim ? .28 : .40;
-	rough += (enamel ? .05 : .13)*(finish.b-.42)+.24*chips+.07*rub+.13*recess+.30*film;
+	rough += (enamel ? .05 : .13)*(finish.b-.42)+(red ? .10 : .24)*chips+.07*rub+.13*recess+.30*film;
 	// Grease has no colour of its own. It only takes the edge off a reflection.
 	rough += grease*((computer || iron) ? -.10 : .10)-.045*worn;
 	// Nobody has ever wiped the upright sides. They went dull with the dust.
 	// The slope has been wiped so often that it shows a light, but not its edge.
-	if (enamel && !grip) rough += mix(red ? .10 : .04,.22,smoothstep(.45,.85,length(room_normal.xz)));
+	if (enamel && !grip) rough += mix(red ? .10 : .04,red ? .32 : .22,smoothstep(.45,.85,length(room_normal.xz)));
 	float dust = lead ? .010*(.4+marks.dust) : marks.dust*(.012+(red ? .055 : .085)*shelf*(.40+.85*nook))*(1.-.80*worn)+.05*film*marks.dust;
 	// Under the receiver the slope is never wiped. Its dust lies evenly and
 	// thins out down to where the wrist rubs over the edge.
@@ -249,6 +255,7 @@ void fragment() {
 	vec3 n = relief(NORMAL,VERTEX,height);
 	if (enamel) n = normalize(n+frame*desk_wave(at,.0085));
 	desk_wet = 0.;
+	panes = lead ? .45 : (grip ? 2.2 : 1.);
 	if (grip) {
 		// The mesh lies turned the way the telephone does.
 		vec2 turn = red ? vec2(.8069,.5907) : vec2(.6593,-.7519);
@@ -279,8 +286,9 @@ void fragment() {
 	}
 	// The sides look down on lit wood all night. The dye lies deep enough to
 	// give even that back in red.
-	float dye = red && enamel && !grip ? smoothstep(.45,.85,length(room_normal.xz)) : 0.;
-	coat *= mix(vec3(1.),vec3(1.05,.58,1.),dye);
+	// A bevel shows the lamp in the lamp's own colour.
+	float dye = red && enamel && !grip ? smoothstep(.45,.85,length(room_normal.xz))*(1.-smoothstep(.12,.40,curve)) : 0.;
+	coat *= mix(vec3(1.),vec3(1.05,.45,1.6),dye);
 	NORMAL = n;
 	DESK_SURFACE(coat,clamp(rough,desk_wet>.5 ? .055 : .10,.95),iron?(rim?.72:.25):.75*dye,cavity,vec3(0.),marks,dust,(lead ? 0. : (computer ? .35 : .85)),(grip ? .16 : .11))
 }

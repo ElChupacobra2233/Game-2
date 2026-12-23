@@ -1,6 +1,10 @@
 shader_type spatial;
 #define DESK_TOP
 #define DESK_HAZE .55
+// The panes light the room more than they show. A top as wide as this must not
+// come out brighter than the window that it mirrors.
+#define DESK_PANES .32
+#define DESK_VEIL 0.
 #include "res://desk/desk_light.gdshaderinc"
 uniform sampler2D timber : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D slope : filter_linear_mipmap_anisotropic, repeat_disable;

@@ -1,7 +1,8 @@
 shader_type spatial;
 render_mode blend_premul_alpha, depth_draw_never;
 #define ROOM_OWN_VERTEX
-#define DESK_PANES 1.6
+#define DESK_PANES .35
+#define DESK_VEIL 0.
 #include "res://desk/kit_bay.gdshaderinc"
 // The lid of the cassette bay, smoked acrylic. Twenty years of one cloth went
 // from side to side over it, so that a lamp above draws out to one long smear
