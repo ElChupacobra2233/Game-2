@@ -16,7 +16,7 @@ const UNUSUAL_SIZES := {
 # complete puzzle readable without colour or a usable picture of the paper.
 const FACTS := {
 	"duty": ["November 15, 1997", "21:15", "Low road", "22:30", "Vega", "23:25", "relief", "23:47", "Leave one line free.", "0582", "blank on this carbon"],
-	"map": ["passes under North Fork", "Desk copy • County survey", "High water • Nov. 16, 1965", "11 / 65", "red pencil rings"],
+	"map": ["In blue ballpoint, behind the exchange: a lane down to the river, a small house, the word “me.”", "passes under North Fork", "Desk copy • County survey", "High water • Nov. 16, 1965", "11 / 65", "red pencil rings"],
 	"crossings": ["E1   North Fork", "11 ft wide • One lane", "No shoulder", "E2   Main highway", "bell and two lights",
 		"fire house marked 2", "co-op on the right", "Upper apron off the west road", "E4   South turn", "Closed by supper.",
 		"D2   Service walk", "Six minutes in boots.", "No vehicle access."],
@@ -96,6 +96,11 @@ func correct_layout(id: String, img: Image) -> bool:
 			if id=="map" and at.y==1508:
 				if bridge.r-bridge.g < .31: return false
 			elif bridge.r < .75 or bridge.r-bridge.b < .09: return false
+	if id=="map":
+		# The lane, the word and the house are drawn on the finished print. A
+		# reprint without them leaves pale paper here.
+		for note in [Rect2i(1434,1338,60,14),Rect2i(1506,1298,54,34),Rect2i(1594,1342,58,56)]:
+			if ink_density(img,note) < .10: return false
 	# The two impressions must be in the same column, with both OUT boxes blank.
 	if id in ["timecard","timecard_late"]:
 		var first := ink_density(img, Rect2i(116,870,664,242))

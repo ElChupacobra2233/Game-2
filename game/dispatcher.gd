@@ -510,6 +510,14 @@ func ray_target() -> String:
 		target_shape=collider.shape_owner_get_owner(collider.shape_find_owner(hit.shape)) as CollisionShape3D
 	return id
 
+## What the eyes rest on, however far away it is.
+func seen(far := 9.) -> String:
+	var from := camera.global_position
+	var query := PhysicsRayQueryParameters3D.create(from,from-camera.global_basis.z*far,0xffffffff,[get_rid()])
+	query.collide_with_areas = true
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	return "" if hit.is_empty() else str(hit.collider.get_meta("action",""))
+
 func store() -> Dictionary:
 	return {"at":position,"yaw":_facing if driven else rotation.y,"pitch":pitch,"torch":torch.visible,"seated":seated}
 

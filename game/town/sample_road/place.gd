@@ -13,9 +13,9 @@ func build() -> void:
 	road.turnout(30.,46.,road.LEFT,3.6)
 	air.river([road.beside(2.,5.8)+Vector3.UP*.18,road.beside(30.,5.8)+Vector3.UP*.16,road.beside(60.,5.8)+Vector3.UP*.12],1.5,.7)
 	var poles := []
-	for d: float in [4.,37.,70.,104.]: poles.append(air.pole(road.beside(d,-7.6),road.facing(d)-PI/2.,0 if d==37. else -1))
+	for d: float in [4.,37.,70.,104.]: poles.append(air.pole(road.beside(d,-7.6),road.across(d,-7.6),0 if d==37. else -1))
 	air.wires(poles)
-	air.mailbox(road.beside(44.,-6.4),road.facing(44.)-PI/2.,"FITCH  118")
+	air.mailbox(road.beside(44.,-6.4),road.across(44.,-6.4),"FITCH  118")
 	air.sign("cider_bridge",road.beside(58.,4.9),road.facing(58.))
 	air.sign("high_water",road.beside(78.,-4.9),road.facing(78.))
 	air.barricade(road.beside(96.,1.6),road.facing(96.),2.4,1)
