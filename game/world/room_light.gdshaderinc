@@ -33,12 +33,20 @@ global uniform sampler2D room_small : filter_linear, repeat_disable;
 global uniform sampler2D room_view : filter_linear, repeat_disable;
 global uniform vec4 room_power;		// Lamp, ceiling tubes, sky, exit unit.
 global uniform vec4 room_glow;		// Alert lens, terminal, monitor, map lamp.
+global uniform float storm_eyes;	// 1 once the eyes in here are used to the dark.
 
 const vec3 ROOM_LAMP = vec3(1.,.60,.28);
 const vec3 ROOM_TUBES = vec3(.82,1.,.86);
 const vec3 ROOM_SKY = vec3(.42,.66,1.);
-const vec3 ROOM_EXIT = vec3(1.,.12,.035);
-const vec3 ROOM_ALERT = vec3(1.,.16,.05);
+const vec3 ROOM_EXIT = vec3(1.,.22,.15);
+const vec3 ROOM_ALERT = vec3(1.,.22,.15);
+// The same light once it has been round the room. Paint, wood and carpet keep
+// the blue of the night for themselves and give the red of a lens their own
+// brown. A face is blue or red only if it looks at the panes or at the lens,
+// and the depth of a shadow is neither.
+const vec3 ROOM_SKY_SPENT = vec3(.90,.87,.70);
+const vec3 ROOM_RED_SPENT = vec3(1.05,.56,.40);
+const vec3 ROOM_SIGN_AT = vec3(0.,2.56,3.84);
 const vec3 ROOM_CRT = vec3(1.,.52,.13);
 const vec3 ROOM_VIDEO = vec3(.62,.92,.86);
 const vec3 ROOM_STRIP = vec3(1.,.62,.28);
@@ -48,6 +56,9 @@ const vec3 ROOM_HIGH = vec3(3.7,2.85,4.);
 // The sky layer is set for the light it leaves in the room. The panes that
 // can be seen are darker than that.
 const float ROOM_PANES = .4;
+// How much more of the faintest light such eyes get. night_eyes() is the same
+// for the yard behind the panes.
+const float ROOM_OPENS = 3.;
 // Lights that cast live shadows carry this value in light_specular.
 const float ROOM_SHADOWED = 1.09375;
 
@@ -85,6 +96,9 @@ struct RoomLight {
 	vec3 warm;		// What the lamp has become after its bounces.
 	vec3 other;		// The share of the small sources in it.
 	float contact;
+	vec3 sky;		// The night and the exit unit as the reflection finds them.
+	vec3 sign;
+	vec4 spent;		// Of sky and exit unit: on the face, in the reflection.
 };
 
 vec4 room_tile(bool fine, vec3 at, float tile) {
@@ -107,8 +121,27 @@ vec3 room_lobe(vec4 cell, float scale, vec3 n, vec3 g, vec3 r) {
 	return mean*(a+(1.-a)*(2.+2.*k)*pow(max(q,vec3(0.)),vec3(1.+2.*k)));
 }
 
+// How much of what a lobe found on the face and in the reflection has been round
+// the room, when that is a share of all the light in the cell. It comes from
+// everywhere, and the rest from where the light leans.
+vec2 room_spent(vec4 cell, float scale, float share, vec3 found) {
+	float round_ = share*cell.a*cell.a*cell.a*scale;
+	return round_/max(vec2(round_)+(1.-share)*found.xz,vec2(1e-9));
+}
+
+// The part of the cell that leans nowhere, and all of it if it does not lean to a lens.
+float room_stray(vec4 cell, vec3 to) {
+	vec3 lean = cell.rgb*2.-1.;
+	float k = clamp(length(lean),.001,.97);
+	return 1.-2.*k/(1.+k)*clamp((dot(lean,to)/(k*length(to))-.3)/.6,0.,1.);
+}
+
 vec3 room_mix(vec4 toward, vec3 warm) {
 	return warm*toward.x+ROOM_TUBES*room_power.y*toward.y+ROOM_SKY*room_power.z*toward.z+ROOM_EXIT*room_power.w*toward.w;
+}
+
+vec3 room_gather(vec4 toward, RoomLight light) {
+	return light.warm*toward.x+ROOM_TUBES*room_power.y*toward.y+light.sky*toward.z+light.sign*toward.w+light.other;
 }
 
 // Three small sources share one layer, because their light hardly overlaps.
@@ -158,20 +191,29 @@ RoomLight room_volume(bool fine, vec3 p, vec3 g, vec3 n, vec3 r, out vec3 turn, 
 	float small_scale = fine ? ROOM_FINE_SMALL : ROOM_FIELD_SMALL;
 	// x follows the bumps, y the flat face behind them, z the reflection.
 	vec3 lamp = room_lobe(room_tile(fine,at,0.),lamp_scale,n,g,r);
-	vec3 tint = ROOM_LAMP*room_tile(fine,at,1.).rgb*ROOM_TINT*room_power.x;
+	vec4 tone = room_tile(fine,at,1.);
+	vec3 tint = ROOM_LAMP*tone.rgb*ROOM_TINT*room_power.x;
 	vec3 tubes = room_lobe(room_tile(fine,at,2.),scale.x,n,g,r);
-	vec3 sky = room_lobe(room_tile(fine,at,3.),scale.y,n,g,r);
-	vec3 sign = room_lobe(room_tile(fine,at,4.),scale.z,n,g,r);
-	vec3 alert = room_lobe(room_tile(fine,at,5.),scale.w,n,g,r);
+	vec4 cell = room_tile(fine,at,3.);
+	vec3 sky = room_lobe(cell,scale.y,n,g,r);
+	RoomLight light;
+	light.spent.xz = room_spent(cell,scale.y,tone.a,sky);
+	cell = room_tile(fine,at,4.);
+	vec3 sign = room_lobe(cell,scale.z,n,g,r);
+	light.spent.yw = room_spent(cell,scale.z,room_stray(cell,ROOM_SIGN_AT-p),sign);
+	cell = room_tile(fine,at,5.);
+	vec3 alert = room_lobe(cell,scale.w,n,g,r);
+	vec2 dull = min(room_stray(cell,cell.rgb*2.-1.)*cell.a*cell.a*cell.a*scale.w/max(alert.xz,vec2(1e-9)),vec2(1.));
 	vec3 small = room_lobe(room_tile(fine,at,6.),small_scale,n,g,r);
 	vec3 little = room_little(p);
-	RoomLight light;
-	light.falling = tint*lamp.x+ROOM_TUBES*room_power.y*tubes.x+ROOM_SKY*room_power.z*sky.x
-			+ROOM_EXIT*room_power.w*sign.x+ROOM_ALERT*room_glow.x*alert.x+little*small.x;
+	light.sky = mix(ROOM_SKY,ROOM_SKY_SPENT,light.spent.z)*room_power.z;
+	light.sign = mix(ROOM_EXIT,ROOM_RED_SPENT,light.spent.w)*room_power.w;
+	light.falling = tint*lamp.x+ROOM_TUBES*room_power.y*tubes.x+mix(ROOM_SKY,ROOM_SKY_SPENT,light.spent.x)*room_power.z*sky.x
+			+mix(ROOM_EXIT,ROOM_RED_SPENT,light.spent.y)*room_power.w*sign.x+mix(ROOM_ALERT,ROOM_RED_SPENT,dull.x)*room_glow.x*alert.x+little*small.x;
 	light.toward = vec4(lamp.z,tubes.z,sky.z,sign.z);
 	light.warm = tint;
-	light.other = ROOM_ALERT*room_glow.x*alert.z+little*small.z;
-	light.around = room_mix(light.toward,tint)+light.other;
+	light.other = mix(ROOM_ALERT,ROOM_RED_SPENT,dull.y)*room_glow.x*alert.z+little*small.z;
+	light.around = room_gather(light.toward,light);
 	light.contact = 1.;
 	// How far a groove or a grain turns each source up or down.
 	turn = clamp(vec3(lamp.x,tubes.x,sky.x)/max(vec3(lamp.y,tubes.y,sky.y),vec3(1e-9)),vec3(0.),vec3(2.4));
@@ -195,6 +237,8 @@ RoomLight room_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 			light.toward = mix(far.toward,light.toward,fine);
 			light.warm = mix(far.warm,light.warm,fine);
 			light.other = mix(far.other,light.other,fine);
+			light.sky = mix(far.sky,light.sky,fine);
+			light.sign = mix(far.sign,light.sign,fine);
 		}
 	} else {
 		light = room_volume(false,p,g,n,r,turn,turn_red);
@@ -203,14 +247,17 @@ RoomLight room_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 	if (room_chart(p,g,uv)) {
 		vec4 lamp = texture(room_faces,uv);
 		vec4 source = texture(room_shares,uv);
-		float small = texture(room_small,uv).r;
+		vec3 small = texture(room_small,uv).rgb;
 		source = source*source*source*ROOM_FACE_SCALE;
 		light.falling = ROOM_LAMP*lamp.rgb*lamp.rgb*lamp.rgb*ROOM_FACE_LAMP*room_power.x*turn.x
-				+ROOM_TUBES*room_power.y*source.x*turn.y+ROOM_SKY*room_power.z*source.y*turn.z
-				+ROOM_EXIT*room_power.w*source.z*turn_red.x+ROOM_ALERT*room_glow.x*source.w*turn_red.y
-				+room_little(p)*small*small*small*ROOM_FACE_SMALL*turn_red.z;
+				+ROOM_TUBES*room_power.y*source.x*turn.y+mix(ROOM_SKY,ROOM_SKY_SPENT,small.g)*room_power.z*source.y*turn.z
+				+mix(ROOM_EXIT,ROOM_RED_SPENT,small.b)*room_power.w*source.z*turn_red.x+ROOM_ALERT*room_glow.x*source.w*turn_red.y
+				+room_little(p)*small.r*small.r*small.r*ROOM_FACE_SMALL*turn_red.z;
 		light.contact = lamp.a;
 	}
+	// Eyes that are used to the dark make most of what there is least of. The
+	// shadows open, and what looks at the panes or at the sign stays as it is.
+	light.falling *= 1.+ROOM_OPENS*storm_eyes*exp(-26.*max(light.falling.r,max(light.falling.g,light.falling.b)));
 	light.falling += torch_return(p,n);
 	return light;
 }
@@ -321,7 +368,7 @@ RoomSurface room_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3
 	float facing = clamp(dot(n,v),.03,1.);
 	vec3 fresnel = s.mirror+(max(vec3(1.-s.grit),s.mirror)-s.mirror)*pow(1.-facing,5.);
 	vec4 toward = room_polish(room_position,r,s.grit,smoothstep(.1,.75,light.contact),light.toward);
-	vec3 around = room_mix(toward,light.warm)+light.other;
+	vec3 around = room_gather(toward,light);
 	// Where the normal turns half round inside one pixel, its direction there is
 	// a matter of luck. Do not let it find a lamp that the face does not see.
 	around = mix(around,min(around,light.falling),smoothstep(.12,.5,change));

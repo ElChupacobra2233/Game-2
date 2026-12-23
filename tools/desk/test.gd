@@ -101,7 +101,7 @@ func run() -> void:
 	verify(desk._display._last=="23:47   BATTERY" and desk._tuner._last=="150.9","Battery-backed displays update")
 	for screen in [desk._display,desk._tuner]:
 		var gain: float = screen.get_shader_parameter("brightness")
-		verify(gain>0. and gain<1.,"Battery-backed display brightness")
+		verify(is_equal_approx(gain,1.),"Battery-backed display keeps its brightness")
 	verify(desk._chatter<.4,"Radio quiet")
 	for metal in [desk._mats.Iron,desk._mats.Rim]:
 		verify(metal.get_shader_parameter("iron") and not metal.get_shader_parameter("red"),"Radio metal outside the red hook shadow")

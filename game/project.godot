@@ -112,3 +112,7 @@ storm_bolt={
 "type": "vec4",
 "value": Vector4(0.033, 0, -0.999, 0)
 }
+storm_eyes={
+"type": "float",
+"value": 0.0
+}

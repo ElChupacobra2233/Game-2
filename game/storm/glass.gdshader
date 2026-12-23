@@ -308,6 +308,8 @@ void fragment() {
 	float paint = 1.-smoothstep(0.,.001+.0018*grit.b+px*sqrt(smear)*.7,rim);
 	light = mix(light,inside_*.25,paint);
 
+	light = night_eyes(light);
+
 	// The room behind, from the two faces of the glass.
 	float fresnel = (1.-.9*paint)*.04+.96*pow(1.-max(0.,-dot(ray,n)),5.);
 	float mirror = 2.*fresnel/(1.+fresnel);

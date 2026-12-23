@@ -11,7 +11,7 @@ Requires Mitsuba 3 (pip install mitsuba). Nothing here ships. The outputs are
     game/world/finishes/room_desk.png     on and above the desk, 2 cm cells
     game/world/finishes/room_faces.png    walls, floor, ceiling and desk top: lamp
     game/world/finishes/room_shares.png   the same faces: tubes, sky, exit, beacon
-    game/world/finishes/room_small.png    the same faces: screens, contact, views
+    game/world/finishes/room_small.png    the same faces: screens, spent sky, spent exit
     game/world/finishes/room_view.png     what polished surfaces see of the room
     game/world/room_scale.gdshaderinc     decoding constants
 
@@ -646,6 +646,13 @@ def grey(layer, value):
     return value @ (w / w.sum())
 
 
+def spent(layer, value):
+    """Share of the light that has been round the room: white light comes back from its paint and wood without a third of its blue."""
+    light = grey(layer, value)
+    lost = 1. - value[..., 2] / np.maximum(value[..., 1], 1e-12)
+    return np.where(light > 1e-9, np.clip(lost / .34, 0., 1.), 1.)
+
+
 def territory(points):
     """Three small sources share one layer. Their light hardly overlaps."""
     x, z = points[..., 0], points[..., 2]
@@ -654,7 +661,112 @@ def territory(points):
     return {'strip': strip, 'cctv': video, 'crt': 1. - np.maximum(strip, video)}
 
 
+# The unit over the south door -------------------------------------------
+# The trace knows only the fronts of its letters and of the two lamp heads. The
+# tray is folded sheet and leaks round its back edge, and the heads are glass
+# all round: the wall that carries them is the reddest place in the room, and
+# the tiles before them take what is left. The tray stands in its own light.
+TRAY = np.array([[-.293, 2.444, 3.823], [.293, 2.686, 3.969]])
+SEAM = {2.700: .0009, 2.430: .0017}      # Height of a leaking edge and what it gives off.
+HEAD = .0048                             # Both lamp heads together, to the sides and back.
+UNIT = [(x, y, 3.905, i / 19) for y, i in SEAM.items() for x in np.linspace(-.27, .27, 19)] + [(x, 2.563, 3.852, HEAD / 2) for x in (-.382, .382)]
+TILES_KEEP = .36                         # Of the light that the letters threw on the ceiling.
+GRID = 2.68                              # Above this the lamp trays hang in the tiles.
+
+
+# The digits of the receiver on the desk, a small lamp over its own keys. It
+# shares the layer of the terminal.
+DIGITS = [(x, y, -.142, .00006) for x in (-.021, .006, .033) for y in (.837, .852)]
+
+
+def leak(points, normals=None, lamps=UNIT, tray=TRAY):
+    """What small lamps send to each place: on a white patch there, or as mean and moment over all directions."""
+    total, moment = np.zeros(len(points)), np.zeros((len(points), 3))
+    for x, y, z, strength in lamps:
+        way = np.array([x, y, z]) - points
+        far = np.maximum(np.linalg.norm(way, axis=1), .03)
+        step = np.where(np.abs(way) < 1e-9, 1e-9, way)
+        near, back = (tray[0] - points) / step, (tray[1] - points) / step
+        into, out = np.minimum(near, back).max(1), np.maximum(near, back).min(1)
+        # None of these is a point, so the shadow of the tray has no edge either.
+        free = np.exp(-np.maximum(np.minimum(out, 1.) - np.maximum(into, 0.), 0.) * far / .05)
+        if normals is None:
+            part = strength * free / (4. * np.pi * far ** 2)
+            moment += part[:, None] * way / far[:, None]
+        else:
+            part = strength * free * np.maximum((way * normals).sum(1) / far, 0.) / (np.pi * far ** 2)
+        total += part
+    return total, moment
+
+
+def unit(faces, cells):
+    """The exit layer with the light of the unit's back in it."""
+    faces, cells = dict(faces), dict(cells)
+    # The ceiling, up to the wall instead of up to the letters.
+    tiles = faces['exit', 'ceiling'].copy()
+    h, w = tiles.shape[:2]
+    v, u = np.mgrid[:h, :w]
+    x, z = (u + .5) / w * (EAST - WEST) + WEST, (v + .5) / h * (SOUTH - NORTH) + NORTH
+    edge = int((3.64 - NORTH) / (SOUTH - NORTH) * h)
+    behind = np.clip((z - 3.64) / (SOUTH - 3.64), 0., 1.)[..., None]
+    tiles = np.where(behind > 0., tiles[edge - 3:edge + 1].mean(0)[None] * (1. - .5 * behind), tiles) * TILES_KEEP
+    points = np.stack([x, np.full(x.shape, HEIGHT - .002), z], -1).reshape(-1, 3)
+    tiles += leak(points, np.array([0., -1., 0.]))[0].reshape(h, w, 1)
+    faces['exit', 'ceiling'] = tiles
+    # The wall, the casing that stands out from it and the moulding under the tiles.
+    wall = faces['exit', 'south'] * .7
+    h, w = wall.shape[:2]
+    v, u = np.mgrid[:h, :w]
+    x, y = (u + .5) / w * (EAST - WEST) + WEST, HEIGHT * (1. - (v + .5) / h)
+    casing = (np.abs(x) < .95) & (y < 2.395) & ((y > 2.285) | (np.abs(x) > .846))
+    crown = y > 2.775
+    z = np.where(casing, 3.94, np.where(crown, 3.996 - .8 * (y - 2.775), 3.996))
+    normals = np.where(crown[..., None], (0., -.62, -.78), (0., 0., -1.))
+    wall += leak(np.stack([x, y, z], -1).reshape(-1, 3), normals.reshape(-1, 3))[0].reshape(h, w, 1)
+    faces['exit', 'south'] = wall
+    # The air of the room.
+    beside = ndimage.maximum_filter(grey('exit', tiles), size=17)
+    for name, (origin, step, (nx, ny, nz), _) in FIELDS.items():
+        z, y, x = np.mgrid[:nz, :ny, :nx]
+        points = np.stack([x, y, z], -1).reshape(-1, 3) * step + origin + step * .5
+        mean, moment = cells['exit', name]
+        mean, moment = mean.copy(), moment.copy()
+        # A tray in the ceiling faces the letters squarely and the tile beside it does not.
+        # Both are the same dull white, so neither may be the redder one.
+        level = grey('exit', mean)
+        k = np.clip(np.linalg.norm(moment, axis=-1) / np.maximum(level, 1e-12), 0., .97)
+        most = level * ((1. - k) / (1. + k) + 2. * k / (1. + k) * (2. + 2. * k))
+        row = np.clip((points[:, 2] - NORTH) / (SOUTH - NORTH) * beside.shape[0], 0, beside.shape[0] - 1).astype(int)
+        column = np.clip((points[:, 0] - WEST) / (EAST - WEST) * beside.shape[1], 0, beside.shape[1] - 1).astype(int)
+        tile = beside[row, column].reshape(level.shape)
+        high = np.clip((points[:, 1] - GRID + .06) / .06, 0., 1.).reshape(level.shape)
+        keep = 1. + high * (np.minimum(1.2 * tile / np.maximum(most, 1e-12), 1.) - 1.)
+        mean *= keep[..., None]
+        moment *= keep[..., None]
+        total, toward = leak(points)
+        near = 1. - np.clip((np.linalg.norm(points - (0., 2.56, 3.87), axis=1) - 1.) / .8, 0., 1.)
+        mean += (total * near).reshape(*level.shape, 1)
+        moment += (toward * near[:, None]).reshape(moment.shape)
+        cells['exit', name] = (mean, moment)
+    return faces, cells
+
+
+def digits(cells):
+    """The layer of the terminal with the window of the receiver in it."""
+    cells = dict(cells)
+    origin, step, (nx, ny, nz), _ = FIELDS['room_desk']
+    z, y, x = np.mgrid[:nz, :ny, :nx]
+    points = np.stack([x, y, z], -1).reshape(-1, 3) * step + origin + step * .5
+    # The case behind the window is solid.
+    total, toward = leak(points, lamps=DIGITS, tray=np.array([[-.14, .776, -.36], [.14, .89, -.148]]))
+    before = np.clip((points[:, 2] + .16) / .02, 0., 1.)
+    mean, moment = cells['crt', 'room_desk']
+    cells['crt', 'room_desk'] = (mean + (total * before).reshape(*mean.shape[:3], 1), moment + (toward * before[:, None]).reshape(moment.shape))
+    return cells
+
+
 def pack(faces, cells, views):
+    faces, cells = unit(faces, digits(cells))
     scale = {}
     # Reflections --------------------------------------------------------
     sheet = np.zeros((VIEW_SHEET[1], VIEW_SHEET[0], 4), 'uint8')
@@ -687,7 +799,7 @@ def pack(faces, cells, views):
                 mean = cells['lamp', name][0]
                 ratio = mean / np.maximum(grey('lamp', mean), 1e-9)[..., None]
                 block[into][..., :3] = np.clip(ratio * TINT_SCALE * 255. + .5, 0, 255)
-                block[into][..., 3] = 255
+                block[into][..., 3] = np.clip(spent('sky', cells['sky', name][0]) * 255. + .5, 0, 255)
                 continue
             mean, moment = part[tile]
             scale.setdefault((name, tile), float(np.quantile(mean, .9996)))
@@ -728,8 +840,8 @@ def pack(faces, cells, views):
         for i, layer in enumerate(('tubes', 'sky', 'exit', 'beacon')):
             store('room_shares', i, name, encode(grey(layer, faces[layer, name]), scale['face', layer]))
         store('room_small', 0, name, encode(small[name], scale['face', 'small']))
-        store('room_small', 1, name, plain(faces['tubes_seen', name]))
-        store('room_small', 2, name, plain(faces['sky_seen', name]))
+        store('room_small', 1, name, plain(spent('sky', faces['sky', name])))
+        store('room_small', 2, name, plain(spent('exit', faces['exit', name])))
         store('room_small', 3, name, np.full(small[name].shape, 255, 'uint8'))
     for key, sheet in sheets.items():
         Image.fromarray(sheet, 'RGBA').save(FINISHES / f'{key}.png', optimize=True)

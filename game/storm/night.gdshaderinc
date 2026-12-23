@@ -16,6 +16,7 @@
 // and breaks it up. storm/night.gd feeds the globals.
 global uniform vec4 storm_state;	// lightning, mains, rain, height of the flood
 global uniform vec4 storm_bolt;		// bearing of the stroke, share of it that is open sky
+global uniform float storm_eyes;	// 1 once the eyes in the dispatch room are used to the dark
 
 varying vec3 night_point;	// upright world position
 varying vec3 night_face;	// normal of the mesh there
@@ -81,6 +82,14 @@ vec3 night_film(vec3 light) {
 vec3 night_film_grain(vec3 light, vec2 pixel) {
 	float noise = fract(52.9829189*fract(dot(pixel+5.588238*mod(floor(TIME*60.),64.),vec2(.06711056,.00583715))));
 	return max(vec3(0.),night_film(light)+(noise-.5)*.0045);
+}
+
+// The yard through the panes, for eyes that have been without a lamp for a
+// while. They gain where it is dark, and red stays behind. A tail lamp or a
+// stroke is as bright as ever. Only the glass of the dispatch room asks, no camera of the county does.
+vec3 night_eyes(vec3 light) {
+	float level = max(light.r,max(light.g,light.b));
+	return light*(1.+vec3(1.2,1.6,1.68)*storm_eyes*exp(-level*12.));
 }
 
 // The deck in three parts: its own glow, the town, and a stroke at full height.

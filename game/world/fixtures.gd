@@ -81,7 +81,7 @@ func _palette() -> void:
 	_finish("bottle", "294e43", .26)
 	_glow("tube", "e2fff4", 2.3)
 	_glow("halftube", "bed6d4", .10)
-	_glow("safety", "ff3015", 2.6)
+	_glow("safety", "ff3015", 2.3)
 	_glow("online", "82ffc2", 1.45)
 	_glow("amber", "ffac3a", 1.3)
 	_glow("bulkhead", "ff4f2d", .93)
@@ -149,6 +149,8 @@ func _dressed(stock: StandardMaterial3D) -> Material:
 		if Stock.takes(stock):
 			_surface[stock] = Stock.from(stock)
 			_surface[stock].shader = _lit(_surface[stock].shader.resource_path)
+			if stock.resource_name in ["safety","ruby"]: _surface[stock].set_shader_parameter("globe",1.)
+			if stock.resource_name=="safety": _surface[stock].set_shader_parameter("lens",Vector4(.3816,2.563,3.842,.0445))
 		elif stock.resource_name in SOAKED:
 			var stain := ShaderMaterial.new()
 			stain.shader = preload("res://world/room_stain.gdshader")
@@ -288,7 +290,7 @@ func _card(parent: Node3D, p: Vector3, size: Vector2, key: String, angle := 0.0)
 			m.emission_enabled = true
 			m.emission = Color.BLACK
 			m.emission_texture = m.albedo_texture
-			m.emission_energy_multiplier = 2.3
+			m.emission_energy_multiplier = 1.8
 	var piece := _piece(parent,mesh,p,k)
 	piece.rotation.z = deg_to_rad(angle)
 	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
