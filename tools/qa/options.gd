@@ -164,6 +164,13 @@ func run()->void:
 	g._command("help_page|1")
 	await screenshot("desk_help")
 	g._command("back")
+	# Nobody is told to hold what is pressed once.
+	for hold in [false,true]:
+		g.prefs.hold=hold
+		g._apply()
+		g._command("help_page|0")
+		var words:Array=m.find_children("*","Label",true,false).filter(func(l): return not l.is_queued_for_deletion()).map(func(l): return l.text)
+		check(("Hold Ctrl" in words)==hold and ("Ctrl" in words)!=hold and ("Hold right click" in words)==hold,"Hold buttons down %s in the help"%hold)
 	g._command("back")
 	g._command("credits")
 	await screenshot("credits")

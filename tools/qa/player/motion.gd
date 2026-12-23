@@ -221,6 +221,61 @@ func between_ticks() -> void:
 	radio.free()
 	notes.free()
 
+func pressed_once(down: bool, button: MouseButton = MOUSE_BUTTON_RIGHT) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = button
+	event.pressed = down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+	await ticks(3)
+
+func one_press() -> void:
+	# For whoever cannot keep a button down: once to start, once to stop.
+	person.reset()
+	person.tether = false
+	person.holds = false
+	await ticks(3)
+	for on in [true, false]:
+		key(KEY_CTRL, true)
+		await ticks(3)
+		key(KEY_CTRL, false)
+		await ticks(40)
+		check(person.crouch==on and (person.head.position.y<1.15)==on, "One press of Ctrl, down %s" % on)
+		await pressed_once(true)
+		await pressed_once(false)
+		check(person.zoom==on, "One press of the right button, closer %s" % on)
+		stick(JOY_AXIS_TRIGGER_LEFT, .9)
+		await ticks(3)
+		stick(JOY_AXIS_TRIGGER_LEFT, .4)
+		await ticks(3)
+		stick(JOY_AXIS_TRIGGER_LEFT, .5)
+		await ticks(3)
+		stick(JOY_AXIS_TRIGGER_LEFT, 0.)
+		await ticks(3)
+		check(person.zoom!=on, "One pull of the trigger, closer %s" % (not on))
+		await pressed_once(true)
+		await pressed_once(false)
+	# The button that puts a page down does not lean in as well.
+	person.walking = false
+	await ticks(3)
+	person.walking = true
+	await pressed_once(true)
+	check(not person.zoom, "The press that closed a page is used up")
+	await pressed_once(false)
+	person.tether = true
+	await ticks(3)
+	await pressed_once(true)
+	check(not person.zoom, "With a receiver in hand the button hangs up")
+	person.tether = false
+	await ticks(3)
+	check(not person.zoom, "And stays used")
+	await pressed_once(false)
+	person.holds = true
+	await pressed_once(true)
+	check(person.zoom, "Held again")
+	await pressed_once(false)
+	check(not person.zoom, "And let go")
+
 func run() -> void:
 	var floor_body := StaticBody3D.new()
 	var collider := CollisionShape3D.new()
@@ -239,6 +294,7 @@ func run() -> void:
 	await strides(true)
 	await aim()
 	await cord()
+	await one_press()
 	await between_ticks()
 	print("Movement / ", checks, " checks / ", failures, " failures")
 	quit(int(failures>0))

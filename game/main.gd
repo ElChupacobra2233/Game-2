@@ -328,6 +328,8 @@ func _apply() -> void:
 	documents.plain=prefs.contrast
 	documents.film=.021 if prefs.grain else 0.
 	documents.holds=prefs.hold
+	player.holds=prefs.hold
+	menu.holds=prefs.hold
 	documents.use_key=prefs.keys_map.use
 	menu.plain=prefs.contrast
 	menu.film=documents.film

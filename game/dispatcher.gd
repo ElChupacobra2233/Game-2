@@ -40,6 +40,10 @@ var look_speed := 1.0
 var walking := false
 var zoom := false
 var crouch := false
+var holds := true	# Off for whoever presses once to start and once to stop.
+var _inspecting := false	# What is pressed, whatever it did.
+var _lowering := false
+var _afoot := false	# The last tick could walk. The press that closes a page does nothing else.
 var tether := false
 var lead := SHORT
 var _tied := false
@@ -249,9 +253,35 @@ func _stick(x:JoyAxis, y:JoyAxis) -> Vector2:
 	if magnitude <= dead_zone: return Vector2.ZERO
 	return (raw/magnitude) * pow((minf(1.,magnitude)-dead_zone)/(1.-dead_zone),1.6)
 
+## Leaning in and bending down, for as long as the button is held or from one
+## press to the next.
+func _bend() -> void:
+	var mouse := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
+	# A trigger that trembles on its way presses once.
+	var pulled := .25 if _inspecting and not holds else .45
+	var inspect := mouse or Input.get_joy_axis(device,JOY_AXIS_TRIGGER_LEFT)>pulled
+	var lower:bool = Input.is_physical_key_pressed(keys.lower) or Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_STICK)
+	if holds:
+		if walking:
+			zoom = inspect
+			crouch = lower
+	else:
+		if walking and _afoot:
+			# With a receiver in hand the right button hangs up.
+			if inspect and not _inspecting and not (mouse and _tied): zoom = not zoom
+			if lower and not _lowering: crouch = not crouch
+		else: zoom = false
+		# Nothing shows it in the chair, and the night would wait for it.
+		if seated: crouch = false
+	_inspecting = inspect
+	_lowering = lower
+	_afoot = walking
+
 func _physics_process(delta:float) -> void:
 	if cinematic:
+		_afoot = false
 		return
+	_bend()
 	var move := Vector2.ZERO
 	if walking:
 		var stick := _stick(JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y)
@@ -269,8 +299,6 @@ func _physics_process(delta:float) -> void:
 		move = Vector2(float(Input.is_physical_key_pressed(keys.right))-float(Input.is_physical_key_pressed(keys.left)),float(Input.is_physical_key_pressed(keys.backward))-float(Input.is_physical_key_pressed(keys.forward)))
 		move += _stick(JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y)
 		move = move.limit_length()
-		zoom = Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or Input.get_joy_axis(device,JOY_AXIS_TRIGGER_LEFT)>0.45
-		crouch = Input.is_physical_key_pressed(keys.lower) or Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_STICK)
 	if seated and move.length_squared()>.0001:
 		get_up()
 	_phase=minf(1.,_phase+delta/SEAT_TIME)
