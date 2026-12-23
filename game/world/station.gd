@@ -182,7 +182,8 @@ func sync(state: Dictionary) -> void:
 	_clock_hands[1].rotation.z = -TAU * fposmod(secs,3600.) / 3600.
 	# On a hurried clock the second hand sweeps. It waits for the beat to
 	# catch up afterwards and never steps back.
-	if state.get("hurried",false): _second_hand = secs
+	if state.has("second_hand"): _second_hand = state.second_hand	# In the new night it stands and trembles.
+	elif state.get("hurried",false): _second_hand = secs
 	elif secs<_second_hand or floor(secs)>_second_hand: _second_hand = floor(secs)
 	_clock_hands[2].rotation.z = -TAU * fposmod(_second_hand,60.) / 60.
 	timeclock.sync(state,_clock_hands,restored)

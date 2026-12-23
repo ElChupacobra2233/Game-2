@@ -18,7 +18,7 @@ extends RefCounted
 ##	there:<place>   home   place:<word>
 ##	clacked              the last minute that was asked for has jumped
 ##	clock:dawn           the hands have run round to the morning, see run_clock()
-##	still:<seconds>      5 10 20 40 60 120 seconds in which nobody spoke, no clock jumped
+##	still:<seconds>      3 5 10 20 40 60 120 seconds in which nobody spoke, no clock jumped
 ##	                     and nothing in state has changed
 ##
 ## When something the player does brings the night on to its next step, whoever was
@@ -44,7 +44,7 @@ const HIGH_WATER := 11880.	# 03:05. The river comes up with the clocks until the
 const MORNING := 25380.	# 06:50. At the end the hands run round to there
 const SWEEP := 12.	# in so many seconds,
 const QUIET := 3.	# and for so long nothing is heard but the clock.
-const STILL: Array[int] = [5,10,20,40,60,120]
+const STILL: Array[int] = [3,5,10,20,40,60,120]
 const UNASKED: Array[int] = [45,120]	# Seconds of silence after which he helps without being asked.
 const SILENT: Array[String] = ["door","opened","shut","open","out"]	# But not in the last scene.
 const BREATH := .9	# From the end of one call to the next bell.
@@ -169,6 +169,9 @@ func on(_happened: String) -> void: pass
 ## One short sentence: what to do now. The place she is in is asked first.
 func goal() -> String: return ""
 
+## The event the story waits for now, "did:torch" or "pin:School|there:ride".
+func waits_for() -> String: return ""
+
 ## Up to three scenes: he asks back, names the spot, says it outright. "" is silence.
 func hints() -> Array: return []
 
@@ -292,7 +295,8 @@ func cue_of(id: String) -> String: return _rows.get(id,{}).get("cue","")
 ## What a line is heard through, "" for old recordings.
 func channel_of(id: String) -> String:
 	for entry in works.saying:
-		if id in takes(entry.scene): return _channel(entry.scene)
+		for row in _clips.get(entry.scene,[]):
+			if row.id==id: return row.get("channel",_channel(entry.scene))
 	return _rows.get(id,{}).get("channel","")
 
 func _channel(scene: String) -> String: return _clips[scene][0].get("channel","") if knows(scene) else ""
@@ -428,9 +432,11 @@ func _goal() -> String:
 	var here: String = there.goal() if there else ""
 	return here if here else goal()
 
+func _this_goal() -> String: return "%s/%s/%s" % [_spot(),state.place,_goal()]
+
 ## He begins again with the first of the three for every new goal.
 func _for_this_goal() -> void:
-	var now := "%s/%s/%s" % [_spot(),state.place,_goal()]
+	var now := _this_goal()
 	if works.goal==now: return
 	works.goal = now
 	works.helped = 0

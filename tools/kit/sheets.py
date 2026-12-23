@@ -592,10 +592,10 @@ def carpet():
     loop = np.clip(1. - (far / .0030)**2, 0, 1)
     fibre = s.noise(.0020, .0012, 0.)
     h = loop * (.0013 - .0005 * worn) + lean * .00022 + fibre * .00007
-    c = np.where((mix < .52)[..., None], rgb('6a4026'), np.where((mix < .82)[..., None], rgb('4a3322'), rgb('8a6a40')))
-    c = c * (1. + .08 * fibre + .06 * lean)[..., None] * (.42 + .58 * loop)[..., None]
+    c = np.where((mix < .52)[..., None], rgb('64442e'), np.where((mix < .84)[..., None], rgb('523a29'), rgb('755a3c')))
+    c = c * (1. + .08 * fibre + .05 * lean)[..., None] * (.60 + .40 * loop)[..., None]
     c = c * lerp(1., rgb('b9a88c') / rgb('e8e0d0'), (worn * .5)[..., None])
-    save(OUT/'carpet', s, np.maximum(c, .002), np.full(s.shape, .97, F), h.astype(F), np.clip(.25 + .75 * loop, 0, 1))
+    save(OUT/'carpet', s, np.maximum(c, .002), np.full(s.shape, .97, F), h.astype(F), np.clip(.50 + .50 * loop, 0, 1))
 
 
 # --- Wood and metal, laid by the texture places of the mesh, V along the length -------
@@ -685,15 +685,15 @@ def blanket():
 def chenille():
     """Tufted bedspread: soft rows of tufts on cotton."""
     s = Sheet(.64, .64, 1024, 1024, 19570602)
-    p = .032
-    u = (s.x + .0014 * s.noise(.2, .02, 1.2)) % p - p / 2
-    row = np.exp(-(u / .0062)**4)
-    beat = .5 + .5 * np.sin(2 * pi * s.y / .0080 + s.rng.random(20)[np.broadcast_to((s.x // p).astype(int), s.shape) % 20] * 6)
+    p = .020
+    u = (s.x + .0012 * s.noise(.2, .02, 1.2)) % p - p / 2
+    row = np.exp(-(u / .0058)**2)
+    beat = .5 + .5 * np.sin(2 * pi * s.y / .0080 + s.rng.random(32)[np.broadcast_to((s.x // p).astype(int), s.shape) % 32] * 6)
     nap = s.noise(.0022, .0010, .3)
-    h = row * (.0042 + .0012 * beat + .0009 * nap) + nap * .00012
-    c = flat(s, 'a89478') * (1. + .06 * nap + .05 * s.noise(.3, .03, 1.5))[..., None]
-    c = c * (.62 + .38 * row * (.7 + .3 * beat))[..., None]
-    save(OUT/'chenille', s, c, np.full(s.shape, .97, F), h.astype(F), np.clip(.45 + .55 * row, 0, 1))
+    h = row * (.0024 + .0007 * beat + .0006 * nap) + nap * .00012
+    c = flat(s, 'a29077') * (1. + .06 * nap + .06 * s.noise(.3, .03, 1.5))[..., None]
+    c = c * (.84 + .16 * row * (.7 + .3 * beat))[..., None]
+    save(OUT/'chenille', s, c, np.full(s.shape, .97, F), h.astype(F), np.clip(.70 + .30 * row, 0, 1))
 
 
 def curtain():

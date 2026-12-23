@@ -31,8 +31,11 @@ func compare(before: Dictionary, after: Dictionary, when: String) -> void:
 		if key is Object and not is_instance_valid(key): continue
 		check(after.get(key)==before[key],"%s changed %s: %s to %s"%[when,key,before[key],after.get(key)])
 
+## Those of the station. The town draws its own in the black of the way there
+## (town/warm.gd), and tools/town/qa/warm.gd asks for them.
 func shaders(at: String) -> Array:
 	var found := []
+	if at.begins_with("res://town"): return found
 	for file in DirAccess.get_files_at(at):
 		if file.ends_with(".gdshader"): found.append(at.path_join(file))
 	for folder in DirAccess.get_directories_at(at):

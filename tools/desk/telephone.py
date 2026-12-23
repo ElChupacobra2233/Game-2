@@ -17,7 +17,7 @@ BASE = ('110e0e','Rubber')
 Y_UP = rot_x(-pi/2)
 X_AX = rot_z(pi/2)
 WHITE = 'ffffff'
-RED_JACK = (-.1045,.0145,.142)
+RED_JACK = (.110,.0145,-.008)
 BEIGE_JACK = (-.094,.021,.046)
 SIDES = 8		# Round a coiled lead, here and in receiver_lead.gd.
 
@@ -151,14 +151,15 @@ def round_seam(c,w,d,r,h,tint):
 
 def _spline(red):
     # A true pitched helix around a distance-resampled spline. The final turns
-    # rise off the desk toward the strain relief on the left earpiece.
+    # rise off the desk toward the strain relief of the mouthpiece.
     if red:
-        # The front corner boot aims the rubber out past the lip
-        # before it starts to wind. Its final rib seats the first seal.
-        route=[(.104,.0124,.421),(.053,.0124,.381),(.076,.0124,.317),
-               (.135,.0124,.291),(.185,.014,.273),(.205,.034,.253),(.218,.069,.231)]
-        knots=[RED_JACK,(-.113,.01286,.152),(-.119,.01238,.165)]
-        knots+=[rot_y(.632)@(np.array(k)-[.314,.0,.349]) for k in route]+[(-.138,.079,-.069)]
+        # The boot aims the rubber out of the right side before it starts to
+        # wind. From there it swings round to the back. All of it stays in the
+        # picture from the chair, and nowhere does it lie against the set.
+        route=[(.4450,.0124,.4180),(.5400,.0124,.3435),(.5610,.0124,.2908),
+               (.5480,.0156,.2693),(.5205,.0313,.2643),(.5110,.0392,.2708)]
+        knots=[RED_JACK,(.1223,.0134,-.0107)]
+        knots+=[rot_y(.632)@(np.array(k)-[.314,.0,.349]) for k in route]+[(.138,.079,-.069)]
     else:
         knots=[BEIGE_JACK,(-.115,.011,.083),(-.163,.011,.097),
                (-.194,.011,.037),(-.163,.011,-.01),(-.155,.024,-.041),
@@ -230,12 +231,13 @@ def spring(red,lead):
     gauge=.00384 if red else .00346
     dy=p[:,1]-gauge
     p[:,1]=gauge+.5*(dy+np.sqrt(dy*dy+.00023**2))
-    rope(p,gauge,lead,SIDES)
+    # lacquer.gdshader lifts whole turns when the receiver rises by itself.
+    rope(p,gauge,lead,SIDES,along=t)
 
 def strain_boot(coat,trim):
     """Five concentric bellows moulded around the cable outlet."""
     end=np.asarray(RED_JACK)
-    axis=unit(np.array([-.66,-.13,.74]))
+    axis=unit(np.array([.93,-.13,-.20]))
     left=unit(np.cross(axis,[0.,0.,1.]))
     turn=np.column_stack([left,axis,np.cross(left,axis)])
     with frame(end,turn):
@@ -330,7 +332,9 @@ def phone(kind,x,z,yaw,dial,indicator,legend):
                     pt=rot_y(-yaw)@(np.array(k)-anchor)
                     cable.append(pt/[.785,.85,.785])
             rope(cable,.00356,('391611','Rubber') if red else ('5b5343','Rubber'),9,6,.00015)
-        with frame((0,-.064,-.069)):
+        # Each hangs with its earpiece towards the middle of the desk, where the
+        # thumb of the hand that takes it comes down.
+        with frame((0,-.064,-.069),rot_y(pi) if red else I):
             with node(kind+'Set',(0,.17,0),kind+'Body'):
                 receiver(shell,trim,lead)
         with node(kind+'Cord'):

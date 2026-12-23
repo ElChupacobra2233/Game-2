@@ -33,10 +33,26 @@ const CLOTH := {
 	"knit":["knit",Color("ffffff"),.20,1.,1.,.35],
 	"coat":["",Color("ffffff"),.5,.55,1.,.05],
 	"cotton":["",Color("ffffff"),.5,.95,1.,.15],
-	"felt":["",Color("ffffff"),.5,1.,1.,.5],
+	"felt":["felt",Color("ffffff"),.10,1.,1.,.5],
+	"weave":["weave",Color("ffffff"),.13,1.,1.,.20],
+	"curl":["curl",Color("ffffff"),.11,1.,1.,.55],
+	"hair":["hair",Color("ffffff"),.16,.9,1.,.35],
+	"canvas":["weave",Color("ffffff"),.095,1.,1.,.14],
+	"oilskin":["weave",Color("ffffff"),.05,.40,.18,0.],
+	"boot":["",Color("ffffff"),.5,.42,0.,0.],
+	"skin":["",Color("ffffff"),.5,.7,0.,.05],
 	"plastic":["",Color("ffffff"),.5,.25,0.,0.],
 	"steel":["",Color("ffffff"),.5,.35,0.,0.],
 }
+
+## Sheets that lie here and not with the room kit (tools/town/people/stuffs.py).
+const OWN := ["weave","curl","hair","felt"]
+## How deep the creases of wear lie in a cloth, and how far apart they come again, in metres.
+const CREASED := {"oilskin":[.42,.34],"canvas":[.40,.46],"weave":[.26,.38],"felt":[.15,.30],"boot":[.10,.22]}
+## Who has stood in the rain.
+const SOAKED := {"outline_ora":.55,"standing_sol":1.,"standing_lyle":.9,"cardigan_bed":.15,"bars_dell":.35,"crouched_owen":.75}
+## What is no cloth: the ground that somebody darkens, the glass and the flame of a lantern.
+const BARE := {"contact":"contact","globe":"glow","flame":"glow"}
 
 # Which way. -------------------------------------------------------------------
 
@@ -60,6 +76,15 @@ static func seated(parent: Node3D, who: String, at: Vector3, turn := 0., values 
 	var on: String = values.get("on","wall")
 	var it := _put(parent,"seated_%s_%s" % [who,on],at,turn,values)
 	if on=="wall" and values.get("solid",true): _stop(it,Vector3(0.,.55-SEAT[who],.12),Vector3(.62,1.1,.80))
+	return it
+
+## owen, seven years old, on his knees and heels on the floor of a low cupboard, bent over
+## them in a rain jacket with its hood up, his left shoulder in the corner (values.mirror: his
+## right one). at is the floor under his middle, he is .42 deep. At 0 he looks south and is
+## seen from the north: hood, back and the soles of two boots.
+static func crouched(parent: Node3D, who: String, at: Vector3, turn := 0., values := {}) -> Node3D:
+	var it := _put(parent,"crouched_"+who,at,turn,values)
+	it.pace = 21.
 	return it
 
 ## Out in the road. sol: wet coat, a gray blanket over his right arm. lyle: a lantern in
@@ -156,6 +181,10 @@ static func _put(parent: Node3D, model: String, at: Vector3, turn: float, values
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		for i in node.mesh.get_surface_count():
 			var stuff := node.mesh.surface_get_material(i).resource_name
+			if stuff in BARE:
+				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				node.set_surface_override_material(i,_bare(stuff))
+				continue
 			var material := _cloth(model,stuff,ways,values)
 			node.set_surface_override_material(i,material)
 			it.materials.append(material)
@@ -182,13 +211,19 @@ static func _cloth(model: String, stuff: String, ways: Array, values: Dictionary
 	it.resource_name = stuff
 	it.shader = load(HERE+"cloth_%s.gdshader" % ways[0])
 	if row[0]:
-		it.set_shader_parameter("weave",load("res://town/finishes/%s.webp" % row[0]))
-		it.set_shader_parameter("thread",load("res://town/finishes/%s_relief.webp" % row[0]))
+		var from: String = HERE if row[0] in OWN else "res://town/finishes/"
+		it.set_shader_parameter("weave",load(from+"%s.webp" % row[0]))
+		it.set_shader_parameter("thread",load(from+"%s_relief.webp" % row[0]))
 	it.set_shader_parameter("tile",Vector2.ONE*float(row[2]))
 	it.set_shader_parameter("rough",row[3])
 	it.set_shader_parameter("deep",row[4])
 	it.set_shader_parameter("fuzz",row[5])
-	it.set_shader_parameter("wet",values.get("wet",0.))
+	it.set_shader_parameter("wet",values.get("wet",SOAKED.get(model,0.)))
+	it.set_shader_parameter("sees",true)
+	if stuff in CREASED:
+		it.set_shader_parameter("folds",load(HERE+"crease_relief.webp"))
+		it.set_shader_parameter("steep",CREASED[stuff][0])
+		it.set_shader_parameter("lay",Vector4(1./CREASED[stuff][1],1./CREASED[stuff][1],0.,0.))
 	if ways[0]=="room":
 		it.set_shader_parameter("place_sheen",row[5])
 		it.set_shader_parameter("place_loose",1.)
@@ -198,6 +233,13 @@ static func _cloth(model: String, stuff: String, ways: Array, values: Dictionary
 	else:
 		it.set_shader_parameter("sky",values.get("sky",1.))
 		it.set_shader_parameter("seen",values.get("seen",Vector4.ONE))
+	return it
+
+static func _bare(stuff: String) -> ShaderMaterial:
+	var it := ShaderMaterial.new()
+	it.resource_name = stuff
+	it.shader = load(HERE+BARE[stuff]+".gdshader")
+	if stuff=="flame": it.set_shader_parameter("core",1.)
 	return it
 
 static func _solid_of(path: String, values: Dictionary) -> ShaderMaterial:

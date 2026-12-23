@@ -13,9 +13,14 @@ fails.
 
 | | Stages | |
 |---|---|---|
-| KEEP | 33 | still true as it is |
-| ADAPT | 57 | the subject stays, the test has to change |
+| KEEP | 34 | still true as it is |
+| ADAPT | 56 | the subject stays, the test has to change |
 | RETIRE | 141 | only about the old nights |
+
+The title offers the new night as soon as `night.gd` is there, and 128 of the old
+stages start the game and use its title or its saves. `verify.sh` and `stages.py`
+therefore set `HWH_OLD_NIGHTS=1` for all of them, which brings the old title back.
+`HWH_OLD_NIGHTS= tools/qa/stages.py ...` shows a stage the new one.
 
 The last column says what I know today:
 
@@ -33,10 +38,10 @@ The last column says what I know today:
 | **Saving, settings, window** | | | | |
 | record | A save is written whole, backed up and replaced; a torn or foreign file is refused | KEEP | The new night saves through the same record.gd | passed |
 | restart_matrix | A restart interrupted at any point on the disk leaves the old or the new night, never half of one | KEEP | Same record.gd | passed |
-| shift_recovery | Save, Continue, Retry and loading a broken file, by the real title | ADAPT | Same mechanics; the slots are now town_auto, town_checkpoint, town_manual, and there is one night | game |
+| shift_recovery | Save, Continue, Retry and loading a broken file, by the real title | ADAPT | Same mechanics; the slots are now town_auto, town_checkpoint, town_manual, and there is one night | game; passed with `HWH_OLD_NIGHTS=1` |
 | profile | The case file on disk and the notice when it cannot be written | ADAPT | The notice stays; the case file of the old nights goes | passed |
 | resolution | The automatic 3D resolution follows slow and fast computers | KEEP | Same resolution.gd | passed |
-| rehearsal | Every material is drawn once before the title, and a key ends it | ADAPT | Has to know the materials of the places too, or the first step out of the door stutters | game |
+| rehearsal | Every material of the station is drawn once before the title, and a key ends it | KEEP | The places draw theirs in the black of the way there (`game/town/warm.gd`); stage "warm" asks for those | game; passed |
 | preferences | Options are kept, keys reassigned, a lost controller, contextual keys | ADAPT | Starts the old night; the new key list has T, R, F and Tab | game |
 | held_keys | Holding a key does not type or press twice, foreign number rows dial, losing focus pauses | ADAPT | Starts the old night; the closing shots at its end are gone | game |
 | pause_return | Pause and options before and during a night, read-only profile | ADAPT | Starts the old night | game |
@@ -190,17 +195,30 @@ that the town has its own lines. The other two stay.
 
 ## 2. The new stages
 
+    python3 tools/town/qa/run.py [NAME ...]
+
+runs all of them that need no picture, one after the other, each with a profile of its
+own. It takes five to ten minutes. The engine's own test (`tools/town/test_story.gd`)
+and the map's (`tools/map/town_pins.gd`) are stages there too.
+
 Each ends with one line, `NAME  ok` or `NAME  NOT OK`, and the exit code follows it.
-None of them needs a picture. Those in GDScript run from the worktree with
+"First look" and "places" need a display. Those in GDScript run from the worktree with
 
     godot --headless --path game -s ../tools/town/qa/<file>.gd -- <arguments>
 
 | Stage | Command | What it proves | On 23 December |
 | --- | --- | --- | --- |
-| a story | `python3 tools/town/qa/story.py [--list] [--release]` | Every scene that a script says is written, `lines.json` is as new as `night.txt`, every recording still speaks the words of its line. It counts lines without a recording and scenes that nobody says; with `--release` these are faults too | NOT OK: two takes were committed without their `.import`. 212 of 359 lines were not recorded yet, 63 scenes wait for the places that say them |
-| b night | `night.gd [players=100] [first=0] [careful=6] [tell=NUMBER]` | Nobody gets stuck. Clumsy players hang up in the middle of a word, dial and pin anything, try the door too early, wait, save, load and retry, two nights each. Careful ones save and load once at every moment, and find everything as it was. Every night ends with six names and six guests | ok, see below |
+| a story | `python3 tools/town/qa/story.py [--list] [--release]` | Every scene that a script says is written, `lines.json` is as new as `night.txt`, every recording still speaks the words of its line. It counts lines without a recording and scenes that nobody says; with `--release` these are faults too | ok: all 359 spoken lines are recorded. 63 scenes wait for the places that say them |
+| notes | `python3 tools/town/qa/notes.py [COMMIT]` | Every committed recording, picture and model has its committed `.import`, every script and shader its `.uid`. In the working folder nobody notices that one is missing | ok at d60fb1d. It had happened twice, in 3095b63 with two takes and in 983abd9 with three |
+| b night | `night.gd [players=100] [first=0] [careful=6] [tell=NUMBER]` | Nobody gets stuck. Clumsy players hang up in the middle of a word, dial and pin anything, try the door too early, wait, save, load and retry, two nights each. Careful ones save and load once at every moment, and find everything as it was. Every night ends with six names and six guests | ok: 600 players and 12 careful ones, 1,212 nights, all three endings, nobody stuck. In the second half of them 9,084 loads |
 | c direction | `moments.gd direction [walks=8] [list=1]` | At every moment at which nobody speaks there is a goal or an answer on the screen, and what it asks for is possible. Key T brings a word, the pipe or the crackle of the radio. Silence is allowed only after the knocks, in "shut" and "open", on the way out to the call box, and in the pause before the pipe knocks | ok: 139 moments, all 52 steps that wait |
 | d time | `moments.gd time [walks=8] [list=1]` | Ten minutes without a touch at each of these moments: the clock stands, nothing is lost, nothing goes on by itself unless the step is made for it, and the night can still be played to its end. No step waits longer than 20 seconds | ok: 139 moments |
+| warm | `warm.gd [release] [place ...]` | On the way to a place `game/town/warm.gd` draws all that is in it, shown or not, and the renderer hears the truth again at the end, also when a save is loaded in the middle. Every solid shader of the town is worn in one of the nine places | ok for the gray rooms and for `sample_road`; the shaders can only be asked for when the places are built |
+| first look | `tools/town/qa/first_look.sh PLACE [cold]`, needs a display and Mesa, one to three minutes, 1 GB | After `warm.gd` the graphics driver has nothing left to build: not when she turns round, not when the flashlight comes on, not when a mission brings out what was hidden. It counts the programs that the driver writes down, so other programs on the machine do not disturb it | ok for `sample_road`: 80 programs on the way there, none afterwards. Without `warm.gd` the flashlight alone needs 8 new ones |
+| travel | `travel.gd [slow=3000]` | Every way of every place ends in a place that knows it, she stands on something there, some way leads out again, and all nine can be reached. The time each takes to come up | ok: 18 ways, but all nine are gray rooms still, so the times (.1 to .5 s) say nothing yet |
+| places | `python3 tools/town/qa/places.py [PLACE ...] [--release] [--look]`, needs a display, one to five minutes and 1.5 GB for each | A finished place: its own `walk.txt` runs through, with a save, a load and a way out; no hole in the floor, every way out can be walked into; 45 MB of files, 160,000 triangles, 500 draws and 60 MB on the graphics card are kept; import notes and script names are there, and nothing big is in a `preload` | all nine are gray rooms still. Tried on `sample_road`, where it found the open ends of that road: 36,142 triangles, 66 draws, 22 MB on the card |
+| g whole night | `python3 tools/town/qa/whole.py [shut] [open] [out] [--saves] [--pack ZIP]`, four minutes and 1.5 GB for each ending | The real game from the title to each of the three endings, with `tools/town/host/bot.gd` as the player, who has only keys, feet and eyes. All nine places are visited, neither the game nor the player reports a fault, no file is missing. `--pack` plays inside a finished download | ok: all three endings inside the draft of d60fb1d, and "shut" in the tree. No picture is drawn, what is said is skipped, and the places are gray rooms with a box for each task |
+| pins | `godot --headless --path game -s ../tools/map/town_pins.gd` (by the map's builder) | Pins on the ten places by mouse, keyboard and controller, and the old nights keep their four | ok |
 
 `tell=17` prints everything that happens to player 17, `list=1` every moment with its
 goal and what T says.
@@ -215,3 +233,82 @@ Stage b plays with `tools/town/qa/desk.gd`, a stand-in for `main.gd`, `host.gd` 
 nine places that knows only words: speech lasts a second, a place is the list of its
 tasks from `game/town/blank/plain.gd`. So it proves the story, not the game around it.
 What the real host does with a receiver, a load or a door only stage g can show.
+
+What `warm.gd` costs was measured on `sample_road` in seconds of the processor, which
+draws here itself: with empty caches the first black takes 21.1 instead of 18.4, nearly
+all of it for building 93 programs, and the first flashlight then .9 instead of 3.6.
+Every later trip takes about 2 more in the black and 1.5 less at the flashlight. The
+game itself leaves `warm.gd` out on a machine that draws with its processor. On a real
+graphics card nobody has measured it yet.
+
+## 3. The download
+
+There is one edition. Its archives are called `HighWaterHotline-<commit>-Linux-x64.zip`
+and `-Windows-x64.zip`, a trial `HighWaterHotline-draft-<commit>-...`. "Demo" and
+"Extended" are gone from the names, the note for players (`docs/town/PLAY.txt`) and
+the title. The old two can still be built as long as the old nights are in the tree.
+
+    python3 tools/package.py --edition town --ref COMMIT             tested and packed
+    python3 tools/package.py --edition town --ref COMMIT --draft     a private trial
+    python3 tools/qa/package_audit.py --edition town --ref COMMIT    [--draft]
+    tools/town/qa/start_pack.sh build/packages/HighWaterHotline-COMMIT-Linux-x64.zip
+
+### What stays out
+
+`tools/town/qa/pack_list.py` makes the list, `--out` prints every file with its reason,
+`--why FILE` says who asks for a file. The files stay in the repository. The packer
+deletes them only in the copy that it has made of the commit.
+
+| | Files | As packed | Why |
+|---|---|---|---|
+| Pages of the old papers in `art/` | 17 | 113.2 MB | `ui/documents.gd` loads a page when somebody opens it, and in the new night nobody can: archive, booth, carbon, crossings, gates, inquest, pairs, relief, roster, routes, both of Sol and Wren, the second page of the report, the stub of the coat ticket |
+| `sound/campaign/vo` | 515 | 22.2 MB | Speech of the longer night |
+| `sound/vo`, all but 45 | 129 | 5.1 MB | Speech of the old night. What stays is borrowed by the new one or belongs to a scene whose name stands in one of its scripts |
+| `campaign/` | 18 | 4.3 MB | The rules of the longer night. The Standalone edition has always done without |
+| Named in `export_presets.cfg` | 16 | 16.3 MB | As before |
+| Tests, trials of builders | 53 | 6.2 MB | As before, and `town/sample`, `town/sample_road`, `town/clothtest` |
+
+645 MB were left on 23 December, with nine gray rooms and less than half of the recordings.
+The tool refuses to leave out a file that a script which stays still names in full,
+unless somebody has looked there and said why in `NAMED`. The first trial showed why: the
+wall clock in the hall loads the coat's ticket, which was on the list.
+
+The download itself was then built and tried, without a picture. All 380 scripts, scenes
+and shaders in it load, and the real game was played inside it from the title to each of
+the three endings, through all nine places, without missing a file.
+
+| Built on 23 December | Linux | Windows | The pack inside |
+|---|---|---|---|
+| Draft of d60fb1d, one edition | 562.9 MB | 572.6 MB | 642.9 MB |
+| Extended, a80e83a | 532.2 MB | 541.9 MB | 598.2 MB |
+
+It will grow. Each of the nine places may bring 45 MB of files, and only the motel has
+brought a part of its own yet (26 MB).
+
+### What could still go
+
+These are compiled in (`preload`) by scripts that `main.gd` still brings along for the
+old nights. Leaving one out now would keep the game from starting. When the old nights
+go out of `main.gd`, take their folders out of the list `OLD` in `pack_list.py`, and
+look at what the tool then finds that nobody asks for: `epilogue` (7.7 MB), `watch`
+(4.5), the camera receiver and the report in `ui`, the ledger in `desk/dub` (2.1), the
+time cards and the ticket in `art` (13.1, they hang in the hall and may have to stay).
+`sound/campaign/score` (4.4) and `sound/line` (4.2) are loaded by name. Whether the new
+night plays any of them has not been checked, so they stay in.
+
+### What the audit asks
+
+`package_audit.py --edition town` checks both archives against the commit:
+
+1. two archives and their checksums, nothing else beside them;
+2. in each the program, the pack, `PLAY.txt` with the commit, and the notices: engine,
+   the three fonts, Caveat, the hand. No outside material has come in with the town;
+3. the program is what it says (ELF or PE, 64 bit), and the pack is of Godot 4.7.2;
+4. inside each pack `tools/town/qa/pack_probe.gd`: all scripts, scenes and shaders load,
+   what has to stay out is out, `lines.json` is that of the commit, every line has its
+   recording, the nine places are there and none is a gray room, the title offers the
+   new night. With `--draft` missing recordings and gray rooms are only counted.
+
+`start_pack.sh` then unpacks the Linux archive as a player would and starts the program
+itself with an empty profile. The Windows program cannot be started on this machine
+without Wine, and that was not tried for the new edition.

@@ -21,7 +21,8 @@ func _run() -> void:
 	var words := OS.get_cmdline_user_args()
 	var name := words[0]
 	var out := words[1] if words.size()>1 else "/tmp"
-	var views: Dictionary = (load(ProjectSettings.globalize_path("res://").path_join("../tools/town/"+name+"/views.gd")) as GDScript).get_script_constant_map().VIEWS
+	var told: Dictionary = (load(ProjectSettings.globalize_path("res://").path_join("../tools/town/"+name+"/views.gd")) as GDScript).get_script_constant_map()
+	var views: Dictionary = told.VIEWS
 	root.msaa_3d = Viewport.MSAA_4X
 	root.use_debanding = false
 	var world := Node3D.new()
@@ -34,12 +35,25 @@ func _run() -> void:
 	var place := Node3D.new()
 	place.position = ORIGIN
 	world.add_child(place)
-	var Light := load("res://town/place_light.gd")
-	var light = Light.new(place,"res://town/"+name)
-	var set_: Node3D = (load("res://town/"+name+"/set.glb") as PackedScene).instantiate()
-	place.add_child(set_)
-	light.dress(set_)
-	_solid(set_,place)
+	var light
+	var set_: Node3D
+	var stage
+	if told.has("STAGE"):
+		# A room with a script of its own: views call it with "do":[["work",2,0.], ...].
+		var host = (load("res://town/place.gd") as GDScript).new()
+		host.town = Quiet.new()
+		place.add_child(host)
+		stage = (load(told.STAGE) as GDScript).new()
+		stage.build(host,Transform3D(Basis(Vector3.UP,float(told.get("YAW",0.))),Vector3.ZERO))
+		light = stage.light
+		set_ = stage.model
+		place = stage
+	else:
+		light = load("res://town/place_light.gd").new(place,"res://town/"+name)
+		set_ = (load("res://town/"+name+"/set.glb") as PackedScene).instantiate()
+		place.add_child(set_)
+		light.dress(set_)
+		_solid(set_,place)
 	var eye := Camera3D.new()
 	eye.near = .03
 	eye.far = 200.
@@ -53,15 +67,17 @@ func _run() -> void:
 		if wanted.size() and not key in wanted: continue
 		var v: Dictionary = views[key]
 		var state := String(v.get("state",""))
-		light.turn_to(state,set_ if state else null)
+		if stage:
+			for call: Array in v.get("do",[]): stage.callv(call[0],call.slice(1))
+		else: light.turn_to(state,set_ if state else null)
 		for node in set_.find_children("*","Node3D",true,false):
 			var at := String(node.name)
 			if at in v.get("hide",[]): node.visible = false
 			elif at in v.get("show",[]): node.visible = true
-		light.level_all(v.get("power",Vector4.ONE))
+		if not stage: light.level_all(v.get("power",Vector4.ONE))
 		eye.fov = v.get("fov",70.)
-		eye.global_position = ORIGIN+v.from
-		eye.look_at(ORIGIN+v.to,Vector3.UP if absf((v.to-v.from).normalized().y)<.98 else Vector3.FORWARD)
+		eye.global_position = place.to_global(v.from)
+		eye.look_at(place.to_global(v.to),Vector3.UP if absf((v.to-v.from).normalized().y)<.98 else Vector3.FORWARD)
 		torch.visible = v.get("torch",false)
 		# The flashlight follows the eye and comes up in a tenth of a second.
 		for i in (12 if torch.visible else 2):
@@ -74,6 +90,17 @@ func _run() -> void:
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)/1e6])
 	light.close()
 	quit()
+
+## A town in which nothing is heard and nothing happens.
+class Quiet extends RefCounted:
+	func shot(_a, _b, _c, _d) -> void: pass
+	func loop(_a, _b, _c, _d, _e) -> int: return 0
+	func stop(_a) -> void: pass
+	func level(_a, _b) -> void: pass
+	func carry(_a, _b) -> void: pass
+	func voice(_a, _b, _c) -> void: pass
+	func mouth(_a, _b) -> void: pass
+	func expect(_a) -> void: pass
 
 ## Walls for the ray of the flashlight.
 func _solid(model: Node3D, place: Node3D) -> void:

@@ -85,6 +85,34 @@ wing_power={
 "type": "vec4",
 "value": Vector4(14, 7, 0.35, 0.012)
 }
+place_faces={
+"type": "sampler2D",
+"value": ""
+}
+place_marks={
+"type": "sampler2D",
+"value": ""
+}
+place_corners={
+"type": "sampler2D",
+"value": ""
+}
+place_view={
+"type": "sampler2D",
+"value": ""
+}
+place_field={
+"type": "sampler3D",
+"value": ""
+}
+place_hue={
+"type": "sampler3D",
+"value": ""
+}
+place_power={
+"type": "vec4",
+"value": Vector4(1, 1, 1, 1)
+}
 torch_beam={
 "type": "sampler2D",
 "value": "res://world/finishes/torch_beam.png"

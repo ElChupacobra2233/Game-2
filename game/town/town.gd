@@ -12,6 +12,7 @@ signal parted(place_id: String)		# And has just left there.
 const Place := preload("res://town/place.gd")
 const Atmosphere := preload("res://world/atmosphere.gd")
 const StandIn := preload("res://town/blank/stand_in.gd")
+const Warm := preload("res://town/warm.gd")
 const PLAIN := "res://town/blank/plain.gd"
 const HOME := {"at":Vector3(0.,.005,7.2),"yaw":0.,"pitch":-.06}
 const OUT := .34	# Seconds until it is black.
@@ -70,6 +71,8 @@ func go(new_way: String) -> void:
 	if not await _tick(turn): return
 	_move(new_way)
 	player.cinematic = true
+	if place and Warm.wanted(get_tree()): await Warm.run(place,player)
+	if turn!=_turn: return
 	if not await _stay_dark(turn,under): return
 	travelling = false
 	player.cinematic = false
@@ -160,7 +163,20 @@ func _drop_ahead() -> void:
 ## and tools. Data is what the place gave out in dump().
 func land(new_way: String, data: Variant = null) -> bool:
 	_halt()
-	return _move(new_way,data)
+	if not _move(new_way,data): return false
+	if place and Warm.wanted(get_tree()): _draw_unseen()
+	return true
+
+## A save brings her straight into a place, and there too everything is drawn once
+## before she sees it.
+func _draw_unseen() -> void:
+	var turn := _turn
+	shade = 1.
+	travelling = true
+	await Warm.run(place,player)
+	if turn!=_turn: return
+	travelling = false
+	await _brighten(turn)
 
 func _halt() -> void:
 	_turn += 1
@@ -369,8 +385,11 @@ static func valid(data: Variant) -> bool:
 
 # Sounds of a place. ----------------------------------------------------------
 
+## The place's own, or the one that every place may use.
 static func sound_path(from: String, sound_id: String) -> String:
-	return "res://sound/town/%s/%s.ogg" % [from,sound_id]
+	var own := "res://sound/town/%s/%s.ogg" % [from,sound_id]
+	var shared := "res://sound/town/common/%s.ogg" % sound_id
+	return shared if not ResourceLoader.exists(own) and ResourceLoader.exists(shared) else own
 
 func _known(from: String, sound_id: String) -> bool:
 	var path := sound_path(from,sound_id)

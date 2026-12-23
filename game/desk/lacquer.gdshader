@@ -38,12 +38,10 @@ varying vec3 wt;
 
 void vertex() {
 	p = VERTEX*4.85;
-	// During the impossible lift the plug pulls only the free coils.
+	// During the impossible lift the plug pulls only the free coils. UV.x is
+	// the way along the cord, so every turn moves as a whole and stays round.
 	// Wear coordinates remain attached to each turn of rubber.
-	if (lead && red) {
-		float turn = clamp((VERTEX.y-.026)/.05,0.,1.);
-		VERTEX += pull*turn*turn*(3.-2.*turn);
-	}
+	if (lead && red) VERTEX += pull*smoothstep(.55,1.,UV.x);
 	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
 	fingers = vec3(1.);
