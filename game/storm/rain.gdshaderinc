@@ -11,6 +11,7 @@ struct Descent {
 	float swept;	// the same out of focus
 	vec2 melted;	// share under a head and under a thread, out of focus
 	float line;		// share under a thread
+	float low;		// melted.x, from -1 at the crown of a head to 1 at its foot
 };
 
 vec3 lots(vec3 p) {
@@ -22,7 +23,7 @@ vec3 lots(vec3 p) {
 // track: from the map. y: metres below the head of the glass, high: down to its
 // foot. px: size of the patch. reach: radius of the pupil that blurs it.
 Descent descend(vec2 track, float y, float high, float t, float px, float reach) {
-	Descent d = Descent(vec2(0.),0.,0.,0.,0.,vec2(0.),0.);
+	Descent d = Descent(vec2(0.),0.,0.,0.,0.,vec2(0.),0.,0.);
 	if (track.x>.82) return d;
 	float id = floor(track.y*TRACKS);
 	float dx = track.x*.016*clamp((fract(track.y*TRACKS)-.5)*5.,-1.,1.);
@@ -72,6 +73,7 @@ Descent descend(vec2 track, float y, float high, float t, float px, float reach)
 	float round_ = length(vec2(dx,behind));
 	float rim = max(wide*.11,px*.8);
 	d.melted.x = (1.-smoothstep(wide-rim,wide+rim,round_))*min(.85,w*w*1.35/(wide*wide))*stays;
+	d.low = d.melted.x*clamp(-1.5*behind/wide,-1.,1.);
 	// It is never even: it swells where it is slow, and beads show as knots.
 	float chord = sqrt(max(.12,1.-dx*dx/(reach*reach)))*(1.-smoothstep(reach-half_*1.6,reach+half_*1.6,abs(dx)));
 	float knots = .60+.40*sin(y*(270.+90.*luck.x)+id*5.+1.9*sin(y*113.+id));
@@ -104,5 +106,7 @@ void struck(inout Descent d, vec2 at, float t, float px, float reach, float heav
 	d.spread += body*(dome.y*dome.y*seen*seen+.09*(1.-seen));
 	float wide = reach+w*.6;
 	float rim = max(wide*.11,px*.8);
-	d.melted.x += (1.-smoothstep(wide-rim,wide+rim,length(q)))*min(.85,w*w*1.35/(reach*reach))*stays;
+	float disc = (1.-smoothstep(wide-rim,wide+rim,length(q)))*min(.85,w*w*1.35/(reach*reach))*stays;
+	d.melted.x += disc;
+	d.low += disc*clamp(1.5*q.y/wide,-1.,1.);
 }

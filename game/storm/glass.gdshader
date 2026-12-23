@@ -40,7 +40,8 @@ uniform float exposure = 1.0815;	// What the picture behind the pane has been gi
 const float LAMP = .6;		// focus.gdshader leaves out what is brighter
 const float PLATE = 1.3653;	// metres the maps cover each way
 const float PUPIL = .012;	// focus.gd IRIS
-const float WIDER = .46;
+const float WIDER = .46;	// The second set of runs, on a coarser scale,
+const float STOUT = .30;	// and the drops that stand between them.
 const float KEEP = .09;		// How much of the pane's own blur is shown from the desk.
 // What burns out there, and how wide it is: the lamps of the lot, the marks on the
 // mast. The car and the reserve unit bring their own.
@@ -231,9 +232,12 @@ vec3 behind(vec3 into, vec3 eye, vec3 n, vec3 side, vec3 middle, bool north, flo
 	float over_wall = over.y;
 	over = min(abs(over-vec2(.617,.865)),abs(over-vec2(-1.85,2.575)))-vec2(.66,.27);
 	back /= 1.+most*26.*step(.001,into.y)*smoothstep(.24,.02,max(over.x,over.y));
-	if (!north) return back;
+	// From the hall it is the back of a room, and none of what follows is in it.
+	float seated = 1.-smoothstep(4.4,5.4,eye.z);
+	if (!north || seated<=0.) return back;
+	vec3 bare_room = back, beyond_ = light;
 	// So is what the exit throws on the ceiling.
-	back *= 1.-.55*step(.001,into.y)*step(over_wall,4.7)*smoothstep(2.4,3.7,over_wall);
+	back /= 1.+most*7.*step(.001,into.y)*step(over_wall,4.3)*smoothstep(2.2,3.5,over_wall);
 
 	// The hall is black. In it stands the pane of the south door, and that is cold.
 	vec2 pane = (world+into*((7.977-world.z)/into.z)).xy-vec2(0.,1.604);
@@ -256,7 +260,7 @@ vec3 behind(vec3 into, vec3 eye, vec3 n, vec3 side, vec3 middle, bool north, flo
 	float lies = foot.y-.008;
 	float crack = exp(-lies*lies/(loose*loose*.6+bare*bare*.4))+.18*exp(min(0.,lies)*9.)*step(lies,0.);
 	crack *= within(.53-abs(foot.x),brim)*ahead;
-	back += mix(vec3(.17,.25,.36),vec3(1.05,.56,.20),street_power)*crack;
+	back += mix(vec3(.17,.25,.36),vec3(.80,.43,.16),street_power)*crack;
 
 	// Whoever looks out sits in her own light. Of her there is an outline, twice,
 	// with an edge from the lamp, one from the screen and one from the exit.
@@ -276,7 +280,8 @@ vec3 behind(vec3 into, vec3 eye, vec3 n, vec3 side, vec3 middle, bool north, flo
 	if (task_light) lit += vec3(.30,.16,.06)*smoothstep(-.2,1.2,turn);
 	back += lit*edge*near;
 	if (task_light) back += vec3(.62,.33,.12)*(there*near*.13*smoothstep(-.6,2.,turn)*smoothstep(.12,-.30,me.y));
-	return back;
+	light = mix(beyond_,light,seated);
+	return mix(bare_room,back,seated);
 }
 
 void fragment() {
@@ -317,7 +322,7 @@ void fragment() {
 	struck(fall,vec2(uv.x*PLATE,down),t,patch_,PUPIL*.29,rain*(.35+.55*wind));
 	// Some of it is larger and slower, and shows against the sky without a lamp.
 	Descent large = descend(textureLod(runs,uv*WIDER+vec2(.29,.12),0.).rg,down*WIDER,high*WIDER,t*.45+31.,patch_*WIDER,PUPIL*.29*WIDER);
-	struck(large,vec2(uv.x*PLATE,down*.86)*WIDER*.9,t*.07,patch_*WIDER,PUPIL*.29*WIDER,.42);
+	struck(large,vec2(uv.x*PLATE,down*.86)*STOUT,t*.07,patch_*STOUT,PUPIL*.29*STOUT,.62);
 	fall.cover = mix(fall.cover,1.,large.cover);
 	fall.slope = fall.slope*(1.-large.cover)+large.slope;
 	fall.spread = fall.spread*(1.-large.cover)+large.spread;
@@ -435,7 +440,8 @@ void fragment() {
 		if (melted.y>.002) thin += glints(lamps,ray,side,vec2(0.),vec2(.125,.036))*melted.y;
 		light = mix(light,thin,past);
 	}
-	light *= 1.-.55*large.line-.30*past*large.melted.y;
+	light *= 1.-.55*large.line-past*(.52*large.melted.y+.36*large.melted.x);
+	light += past*drop*(large.low>0. ? 1.7 : .30)*large.low;
 
 	// Dust and breath catch the lamp over the panes, lightning and the tubes.
 	float share;
@@ -459,6 +465,10 @@ void fragment() {
 	vec2 fixture = min(abs(overhead-vec2(.617,.865)),abs(overhead-vec2(-1.85,2.575)))-vec2(.62,.19);
 	if (reflection) light += behind(into,CAMERA_POSITION_WORLD,n,side,middle,north,dist,px,light)*mirror;
 	else light += vec3(.82,.90,.84)*(exp(-max(fixture.x,.0)*10.-max(fixture.y,.0)*12.)*step(.01,into.y)*electricity*mirror*.6);
+	// Seen from the south door the storm is one wet window among the lamps of a
+	// room, and an eye that has them all before it lets less of it in.
+	float peak = max(light.r,max(light.g,light.b));
+	light /= 1.+smoothstep(5.5,7.,CAMERA_POSITION_WORLD.z)*max(0.,peak-.05)*3.4;
 	if (mine) {
 		ALBEDO = night_film_grain(light,FRAGCOORD.xy);
 		ALPHA = 1.;

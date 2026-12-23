@@ -216,40 +216,40 @@ func visitor(seconds:float)->void:
 	if _mixed.is_valid() and t<4.21 and not is_processing(): set_process(true)
 	_last=-1.
 	var turn:=smoothstep(.17,1.59,t)
-	var glancing:=smoothstep(1.71,2.56,t)
 	var grip:=smoothstep(COVER_START,COVER_END,t)
 	cupped=grip
 	var pause:=smoothstep(.87,1.17,t)
-	# The chair faces the desk. One shoulder drops back first. She looks
-	# down the passage over that shoulder instead of turning in her seat.
+	# The chair faces the desk, and so does she. She sits up, holds her breath
+	# and listens to what is behind her. From the door it is a back, an ear
+	# cup and a hand that comes up.
 	var breath:=.003*sin(1.91*t)*(1.-pause)
 	var pitch:=-.086+.082*turn
-	var torso:=Vector3(pitch,-.21-.73*turn-.27*glancing,-.061*turn)
+	var torso:=Vector3(pitch,-.21-.08*turn,-.031*turn)
 	spine.transform=Transform3D(Basis.from_euler(torso),Vector3(.026*turn,.596+breath,.0))
 	var lift:=.006*turn
 	var neck:=spine.transform*Vector3(0.,.593+lift,-.057)
-	var yaw:=-.64-1.17*turn-.76*glancing
-	var tilt:=Vector3(-.134+.128*turn+.017*glancing,yaw,.021-.081*grip)
+	var yaw:=-.64-.10*turn
+	var tilt:=Vector3(-.134+.128*turn,yaw,.021-.081*grip)
 	head.transform=Transform3D(Basis.from_euler(tilt),neck)
 	_throat.set_shader_parameter("neck_axis",spine.basis.inverse()*head.basis.y)
 	_throat.set_shader_parameter("neck_lift",lift)
-	_eyes.emission_energy_multiplier=.21*glancing
-	# The foam sits just inside the curved palm. Approach from outside
-	# the headset, clearing the vinyl cup as the shoulder rotates.
+	_eyes.emission_energy_multiplier=0.
+	# The foam sits just inside the curved palm. It comes up in front of her
+	# and round the vinyl cup, with the elbow kept low.
 	var cup:=Basis.looking_at(Vector3(-.913,.365,-.094).normalized(),Vector3.FORWARD)
 	var hand:=head.basis*cup
 	var wrist:=head.transform*(MIC+Vector3(.004,-.003,-.032))-hand*COVER
 	var start:=Vector3(.053,.818,-.43)
 	var up:=smoothstep(.76,1.556,t)
-	var route:=start.lerp(wrist,up)+Vector3(.264,.094,-.125)*sin(PI*up)
+	var route:=start.lerp(wrist,up)+Vector3(.125,.02,-.115)*sin(PI*up)
 	var rest:=Basis.from_euler(Vector3(-.032,-.119,.019))
 	var side:=Basis.looking_at(Vector3(.41,.88,-.26).normalized(),Vector3.RIGHT)
 	var palm:=rest.slerp(side,smoothstep(0.,.62,up)).slerp(hand,smoothstep(.44,1.,up))
-	_arm(_right,1.,route,palm)
+	_arm(_right,1.,route,palm,up)
 	_arm(_left,-1.,Vector3(-.188,.8102,-.425),Basis.from_euler(Vector3(-.049,.184,-.046)))
 	_digits[1].set_shader_parameter("bend",Vector4(.236,.277,.309,.384)*grip)
 	_digits[-1].set_shader_parameter("bend",Vector4.ZERO)
-	_cable(.74*turn)
+	_cable(.08*turn)
 
 func _cable(turn:float)->void:
 	_lead.set_shader_parameter("jack",head.transform*Vector3(-.104,.069,.016))
