@@ -7,7 +7,7 @@ uniform sampler2D relief : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D grit : filter_linear_mipmap, repeat_enable;	// 128 mm of close detail.
 uniform vec2 size = vec2(2.4);		// Metres of one repeat, across and up.
 uniform vec3 tint = vec3(1.);
-uniform vec3 worn_to = vec3(.5);	// What shows where the finish has gone.
+uniform vec3 worn_to = vec3(.5);	// What shows where the finish has gone. Below 0: its own colour, thinner.
 uniform float rough = 1.;
 uniform float deep = 1.;
 uniform float wear = 1.;
@@ -15,14 +15,20 @@ uniform float wet = 0.;
 uniform float grain = .5;
 uniform float by_uv = 0.;
 uniform float spin = 0.;
+uniform vec4 swell = vec4(0.,0.,0.,1.);	// Breath under cloth: its middle and reach,
+uniform float swell_by = 0.;		// and how far it lifts, in metres.
 
 varying vec3 laid_at;
 varying vec3 laid_face;
 
 void vertex() {
-	PLACE_VERTEX
 	laid_at = VERTEX;
 	laid_face = NORMAL;
+	if (swell_by!=0.) {
+		vec3 away = (VERTEX-swell.xyz)/swell.w;
+		VERTEX.y += swell_by*exp(-2.*dot(away,away));
+	}
+	PLACE_VERTEX
 }
 
 void fragment() {
@@ -48,7 +54,7 @@ void fragment() {
 	float damp = clamp(max(wet,marks.g*wear*1.15)*(1.2-.4*shape.a),0.,1.);
 	float gone = smoothstep(.45,.62,marks.b*wear+.45*(shape.a-.5)+.10*pores.z)*step(.02,marks.b*wear);
 	float gloss = clamp(seen.a*rough,.05,1.);
-	colour = mix(colour,worn_to*(.80+.4*shape.a),gone*.85);
+	colour = mix(colour,worn_to.x<0. ? colour*1.3 : worn_to*(.80+.4*shape.a),gone*.85);
 	gloss = mix(gloss,.80,gone*.7);
 	colour *= mix(vec3(1.),vec3(.40,.345,.27),grimy*.82);
 	gloss = mix(gloss,.86,grimy*.5);

@@ -29,7 +29,7 @@ void fragment() {
 	vec4 wide = texture(weather,at*.45+still.zx*.13);
 	vec4 near_ = texture(weather,at*mix(vec2(3.1),vec2(11.,.55),grain));
 	vec3 paint = night_linear(clamp(COLOR.rgb,0.,1.))*tint*mix(.62,1.25,wide.r)*mix(1.,mix(.55,1.35,near_.g),mix(.35,1.,grain));
-	float r = clamp(rough+(near_.b-.5)*.25,.08,1.);
+	float r = clamp(rough+(wide.g-.5)*.25,.08,1.);
 	float wet = rain*mix(.5,1.,storm_state.z);
 	AirWet w = air_rained(paint,r,still,flat_,wet,smoothstep(.45,.8,r)*(1.-metal));
 	vec3 side = normalize(cross(vec3(0.,1.,.001),flat_));

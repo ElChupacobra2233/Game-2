@@ -29,7 +29,7 @@ A picture of it, with the flashlight:
 tools/town/air/look.sh x --dir=/tmp/x "d=8,1.5:a=n" "d=20,1.5:a=n+torch" "p=2,1.51,-4:a=0,1,-12+drive" "d=20,0:a=down+torch+cost"
 ```
 
-`d=20,1.5` stands 20 m along the road and 1.5 m to its right, `p=` is a point of the place, `a=` what is looked at (`n`, `s`, `up`, `down`, or a point). After a plus: `torch`, `nobeam` (without what beams leave in the air), `drive` (head lamps of a moving car), `flash` (lightning), `dark` (lamps out), `rain=.3`, `seq=5`, `cost`, `lin`. `LOOK_SIZE=1120x630` is three times as fast as the full 1600 x 900. The place needs no story for it. `tools/town/walk.sh` walks the same place.
+`d=20,1.5` stands 20 m along the road and 1.5 m to its right, `p=` is a point of the place, `a=` what is looked at (`n`, `s`, `up`, `down`, or a point; `a=44,-6.4:h=1.2` is 1.2 m over the ground there). After a plus: `torch`, `nobeam` (without what beams leave in the air), `drive` (head lamps of a moving car), `flash` (lightning), `dark` (lamps out), `rain=.3`, `seq=5`, `cost`, `lin`; `seq=6+step=.09` walks on by 9 cm from frame to frame. `LOOK_SIZE=1120x630` is three times as fast as the full 1600 x 900. `LOOK_GAME=copy/game` takes another copy of `game/`, for something that nobody else should meet yet. If a picture never comes, a script stopped with an error: read what it printed. The place needs no story for it. `tools/town/walk.sh` walks the same place.
 
 If your ground is made of gray boxes, give them a finish that is wet and answers the flashlight: `mesh.material_override = air.plain(Color("6b675e"),{"rough":.85})` and `mesh.layers = 1024`.
 
@@ -59,12 +59,12 @@ These calls keep their names and arguments from now on. What they draw will get 
 | `air.rain_on(mesh, pose)` | rain splashes on it |
 | `air.timber(line, depth := 16., density := .10, open := .5)`, `air.brush(line, depth := 3., ...)` | forest and undergrowth on the left hand of a line, for the background |
 | `air.tree(kind, at, scale := 1.)` | `fir hemlock cedar pole snag alder sapling willow` |
-| `air.sign(kind, at, turn)` | `school school_ahead west_bench cider_bridge quarry_road sheriff pine_rest road_closed high_water speed_35 stop`, or any other text on a green one |
+| `air.sign(kind, at, turn)` | `school school_ahead west_bench cider_bridge quarry_road sheriff pine_rest road_closed high_water speed_35 stop`, or any other text on a plain green one. The boards lean a little, each in its own way |
 | `air.pole(at, turn, lamp := -1, colour, tall := 8.4, reach := 1.9)`, `air.wires([pole, pole, ...])`, `air.wire(a, b, sag)` | |
-| `air.fence(points)`, `air.rail(points)`, `air.mailbox(at, turn, words)`, `air.barricade(at, turn, wide, lamp := -1)` | with something to bump into |
+| `air.fence(points)`, `air.rail(points)`, `air.mailbox(at, turn, words)`, `air.barricade(at, turn, wide := 2.44, lamp := -1)` | with something to bump into. A guard rail turns its steel to the right of its line: lay it against the way of the road on the right side, along it on the left. The amber lamp of a barricade blinks by itself |
 | `air.plain(colour, values)`, `air.solid(path, baked, values)`, `air.finish(name, values, priority)` | finishes without a sheet, with `path_sheet.png` and `path_relief.png` of `tools/storm/lot_kit.py`, or any shader in `game/town/air/` |
 
-Finishes by name: `solid plain ground paint road glass glow needles water rain halo timber wire sky`. Their uniforms are explained at the top of each file.
+Finishes by name: `solid plain ground paint road glass glow needles water rain halo beam timber thicket wire sky`. Their uniforms are explained at the top of each file.
 
 A lamp fades in the haze and on wet asphalt by itself. What stands in its way it cannot know: that is baked, see the next part. The flashlight throws real shadows everywhere. It reaches render layer 1024 only, `dress(node)` puts a model there.
 
@@ -93,4 +93,4 @@ Import them without VRAM compression. Water never stands on a slope.
 
 ## Making it again
 
-`python tools/town/air/ground.py` paints the eight stuffs (45 s). Nothing is downloaded.
+`python tools/town/air/ground.py` paints the eight stuffs (45 s), `noise.py` the clouds and small waves, `things.py` signs, wood, steel and tin (15 s). Nothing is downloaded. What is still missing stands in NEXT.md.
