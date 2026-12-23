@@ -49,10 +49,10 @@ def gauge(sheet):
         return p.brush(lambda pen,to,k: pen.rectangle([to(x+half-w*.5,y+h*.5),to(x+half+w*.5,y-h*.5)],fill=255),soft)
     # Thirty winters of road salt have taken the gloss, and most of the beads.
     # Whatever dirt there is on it has come down with the rain, so it lies in runs.
-    cream,black,brick,gold = "958f79","141516","64301f","74592c"
-    down = p.cloud(.30,.0030,1.35,(.22,3.6))
+    cream,black,brick,gold = "95938a","141516","64301f","6f5930"
+    down = p.cloud(.24,.0120,1.6,(.36,2.8))
     aged = p.cloud(.55,.012,1.7,(.62,1.9))
-    aged = mix(tint(cream),tint("5f553e"),(smooth(.28,.92,.62*aged+.38*down)*.85)[...,None])
+    aged = mix(tint(cream),tint("56513f"),(smooth(.30,.94,.70*aged+.30*down)*.82)[...,None])
     p.lay(box(0.,.548,.351,1.016),aged,.30,.35,.00012)
     p.lay(box(0.,1.151,.351,.158),gold,.30,.35,.00012)
     ink = np.zeros((p.h,p.w))
@@ -97,7 +97,7 @@ def gauge(sheet):
     rust(p,smooth(.17,.34,chip))
     drips(p,[(x+p.rng.normal()*.007,y-r*.5,p.rng.uniform(.5,1.)) for x,y,r in bolts+shots+edge[-4:] for _ in range(7)],"4d2c17",.34,.72,.0050)
     p.lay(sum(np.exp(-((p.X-x)/(.012+.05*np.maximum(y-p.Y,0.)))**2)*np.exp(-np.maximum(y-p.Y,0.)/.16)*(p.Y<y) for x,y,_ in bolts)*(.25+.75*down)*.62,"5a3a20",.45)
-    drips(p,[(p.rng.random()*p.wide,p.tall*p.rng.uniform(.3,1.),p.rng.uniform(.2,.6)) for _ in range(90)],"3f382a",.42,.46,.0026)
+    drips(p,[(p.rng.random()*p.wide,p.tall*p.rng.uniform(.3,1.),p.rng.uniform(.2,.6)) for _ in range(26)],"3b372e",.42,.40,.0042)
     # Out of the seam under the cap and along both rims, where a cloth never went.
     rims = np.minimum(p.X,p.wide-p.X)
     p.lay(np.exp(-rims/.016)*(.35+.65*down)*.55,"2f2a1e",.5)
@@ -112,9 +112,9 @@ def gauge(sheet):
     p.lay(np.clip(mud,0.,1.)*(.35+.65*p.cloud(.03,.002))*.62,"4d4230",.8)
     # Below that the brown water has left its silt, thicker towards the foot,
     # and the rain has washed it down in runs. The 1 still shows through it.
-    low = (1.-smooth(.30,.735,y))*(.45+.55*p.cloud(.20,.002,1.1,(.18,3.)))
+    low = (1.-smooth(.30,.735,y))*(.45+.55*p.cloud(.20,.009,1.5,(.34,2.6)))
     p.lay(low*.40,"3d3525",.36)
-    runs = smooth(.34,.74,p.cloud(.05,.002,1.1,(.40,2.6))*.75+.40*(1.-smooth(.16,.62,y)))
+    runs = smooth(.34,.74,p.cloud(.07,.007,1.4,(.50,2.2))*.75+.40*(1.-smooth(.16,.62,y)))
     p.lay((1.-smooth(.30,.69,y+.10*(p.cloud(.09)-.5)))*runs*.36*(1.-.6*ink),"352d1f",.36,.12)
     p.lay((1.-smooth(.02,.27,y))*smooth(.35,.7,p.cloud(.04,.002))*.6,"2b2d1b",.55)
     p.lay(p.scratch(60,.10,.0005,0.,1.2,(60,190))*.5,"5b574c",.5)
