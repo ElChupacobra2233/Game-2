@@ -16,9 +16,10 @@ static var _coat: ShaderMaterial
 ## Where each patch lies on the sheets, and how many metres it is wide and tall.
 class Sheet:
 	static var all := {}
-	static func patch(name: String) -> Array:
+	static func has(name: String) -> bool:
 		if all.is_empty(): all = JSON.parse_string(FileAccess.get_file_as_string("res://town/air/things_patches.json"))
-		return all[name]
+		return all.has(name)
+	static func patch(name: String) -> Array: return all[name] if has(name) else all["steel"]
 
 static func put(air, parent: Node3D, form: Form, label: String) -> MeshInstance3D:
 	# From afar the head lamps find a sign before they find the road.
@@ -149,7 +150,26 @@ static func outline(kind: String, size: Vector2) -> PackedVector2Array:
 			out.append(p.rotated(-PI/4.) if turned else p)
 	return out
 
+## A mile marker on its channel post: the head and a plate to each digit.
+static func _mile(air, parent: Node3D, number: String) -> void:
+	var form := Form.new()
+	var tilt := Basis(Vector3.BACK,.03*sin(number.length()*3.+parent.position.z))
+	form.pose = Transform3D(tilt,Vector3.ZERO)
+	form.beam(Vector3(0.,-.4,-.022),Vector3(0.,1.50,-.022),.060,.032,Vector3.RIGHT,"steel",ZINC,.4)
+	var top := 1.56
+	for part: String in ["MILE"]+Array(number.split("")):
+		if not Sheet.has("mile_"+part): continue
+		var it := Sheet.patch("mile_"+part)
+		var h := Vector2(it[4],it[5])*.5
+		form.pose = Transform3D(tilt,tilt*Vector3(0.,top-h.y,0.))
+		form.board(PackedVector2Array([Vector2(-h.x,h.y),h,Vector2(h.x,-h.y),-h]),h*2.,"mile_"+part,"back")
+		top -= h.y*2.
+	put(air,parent,form,"Mile marker")
+
 static func sign_(air, parent: Node3D, kind: String) -> void:
+	if kind.begins_with("mile "):
+		_mile(air,parent,kind.substr(5))
+		return
 	var form := Form.new()
 	var known := SIGNS.has(kind)
 	var it: Array = Sheet.patch(kind if known else "back")
@@ -187,9 +207,9 @@ static func pole(air, parent: Node3D, tall: float) -> void:
 		form.rod(Vector3(x,tall-.40,.15),Vector3(x,tall-.34,.15),.030,.022,"steel",10,BROWN)
 	# The wire to the ground, and the number of the pole.
 	form.beam(Vector3(.02,0.,.158),Vector3(.02,2.6,.150),.03,.016,Vector3.RIGHT,"wood",Color(.7,.7,.7))
-	form.beam(Vector3(0.,1.86,.156),Vector3(0.,2.06,.155),.075,.002,Vector3.RIGHT,"steel",Color(.95,.9,.6),.3)
+	var number := str(100+posmod(int(parent.position.x*7.+parent.position.z*13.),880))
+	for i in 3: _tags(form,number[i],Transform3D(Basis.IDENTITY,Vector3(.004*sin(i*5.),1.98-i*.056,.1505)),i+4)
 	put(air,parent,form,"Pole")
-	words(air,parent,"%d" % (100+posmod(int(parent.position.x*7.+parent.position.z*13.),880)),Vector3(0.,1.96,.1585),0.,.05)
 
 ## A cobra head on its arm.
 static func arm(air, parent: Node3D, tall: float, reach: float, lamp := -1) -> void:
@@ -281,13 +301,38 @@ static func mailbox(air, parent: Node3D, text := "") -> void:
 	# The flag, down: nothing to collect.
 	form.beam(Vector3(.092,.10,-.05),Vector3(.092,.115,.13),.020,.004,Vector3.UP,"steel",Color(.62,.12,.09))
 	form.beam(Vector3(.092,.112,.08),Vector3(.092,.118,.13),.052,.004,Vector3.UP,"steel",Color(.62,.12,.09))
+	for side: float in [1.,-1.]: _tags(form,text,Transform3D(Basis(Vector3.UP,side*PI/2.),Vector3(side*.0834,.070,0.)),text.length()+int(side)*2)
 	put(air,parent,form,"Mailbox")
-	if text:
-		var holder := Node3D.new()
-		parent.add_child(holder)
-		holder.transform = home
-		words(air,holder,text,Vector3(.0845,.055,.0),PI/2.,.052)
-		words(air,holder,text,Vector3(-.0845,.055,.0),-PI/2.,.052)
+
+## Stick-on tags, one to a letter, put on by hand. The pose lies in the middle of the
+## line on what they stick to: x along it, y up, z out.
+static func _tags(form: Form, text: String, pose: Transform3D, luck: int, tall := .052) -> void:
+	var was := form.pose
+	var letters := []
+	for c in text.to_upper():
+		if c==" " or Sheet.has("tag_"+c): letters.append(c)
+	if letters.is_empty(): return
+	var at := []
+	var end := 0.
+	for c: String in letters:
+		at.append(end)
+		end += tall*(.38 if c==" " else .70)
+	var share := minf(1.,.44/end)
+	var crooked := posmod(luck*5+3,letters.size())
+	if letters[crooked]==" ": crooked -= 1
+	for i in letters.size():
+		if letters[i]==" ": continue
+		var way := sin(i*12.9+luck*3.7)
+		var turn := way*.030
+		var p := Vector3(at[i]+tall*.35-end*.5,sin(i*7.7+luck)*tall*.022,.0008+.0002*(i%3))
+		if i==crooked and letters.size()>1:
+			turn += .13*(1. if way>0. else -1.)
+			p.y -= tall*.06
+		form.pose = was*pose*Transform3D(Basis.from_scale(Vector3(share,share,1.))*Basis(Vector3.BACK,turn),p*Vector3(share,share,1.))
+		var it := Sheet.patch("tag_"+letters[i])
+		var h := Vector2(it[4],it[5])*(tall/.052)*.5
+		form.face(Vector3(-h.x,h.y,0.),Vector3(h.x,h.y,0.),Vector3(h.x,-h.y,0.),Vector3(-h.x,-h.y,0.),Rect2(it[0],it[1],it[2],it[3]))
+	form.pose = was
 
 static func barricade(air, parent: Node3D, wide := 2.44, lamp := -1) -> void:
 	var form := Form.new()

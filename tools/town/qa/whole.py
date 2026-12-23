@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""The whole night in the real game, from the title to an ending, without a picture.
+
+    python3 tools/town/qa/whole.py                      all three endings in the tree
+    python3 tools/town/qa/whole.py shut --saves         one, with a save and a load at every step
+    python3 tools/town/qa/whole.py --pack FILE.zip      inside a finished download
+
+tools/town/host/bot.gd is the player: keys, feet and eyes, nothing else. It has to come to
+the ending it wants, through all the places on the way there, and neither the game nor the
+player may report a fault. Inside a download this also proves that nothing was left out that
+the night needs. --plain puts gray rooms in place of the nine places.
+
+One ending takes about five minutes and 1.5 GB. They are played one after the other. The last
+line is WHOLE  ok or WHOLE  NOT OK, and the exit code follows it. Logs lie in build/qa/town.
+"""
+import argparse
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+
+from run import FAULT, ROOT
+
+ENDINGS = ("shut", "open", "out")
+PLACES = {"yard", "ride", "poles", "school", "house", "motel", "cells", "kit", "exchange"}
+MISSING = re.compile(r"Failed loading resource|Resource file not found|Cannot open file")
+PACK = "HighWaterHotline/HighWaterHotline.pck"
+
+
+def play(ending, game, options):
+    """One night. Gives what was wrong, and the player's last words."""
+    log = ROOT / "build/qa/town" / f"whole_{ending}{'_pack' if options.pack else ''}.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="hwh-") as home:
+        env = {**os.environ, "ENDING": ending}
+        env.pop("HWH_OLD_NIGHTS", None)
+        for kind in ("data", "config", "cache"):
+            pathlib.Path(home, kind).mkdir()
+            env["XDG_" + kind.upper() + "_HOME"] = str(pathlib.Path(home, kind))
+        if options.saves:
+            env["SAVES"] = "1"
+        if options.plain:
+            env["HWH_PLAIN_PLACES"] = "1"
+        call = [os.environ.get("GODOT", "godot"), "--headless", *game, "--audio-driver", "Dummy", "-s", ROOT / "tools/town/host/bot.gd"]
+        with log.open("wb") as out:
+            try:
+                code = subprocess.run(call, cwd=ROOT if options.pack is None else home, env=env, stdout=out,
+                                      stderr=subprocess.STDOUT, timeout=options.timeout).returncode
+            except subprocess.TimeoutExpired:
+                code = 124
+    text = log.read_text(errors="replace")
+    wrong = [line.strip()[:200] for line in text.splitlines() if line.startswith("FAIL") or FAULT.search(line) or MISSING.search(line)]
+    end = re.search(r"end: list (\S*) step (\S*) place (\S*) ending (\S*) stuck (\d+) fails (\d+)", text)
+    if code:
+        wrong.append("not finished in time" if code == 124 else f"exit {code}")
+    if not end:
+        wrong.append("the player never came to the end")
+    elif end[4] != ending:
+        wrong.append(f"it ended as '{end[4]}' at {end[1]}:{end[2]}")
+    been = set(re.findall(r'"(\w+)": [\d.]+', (re.search(r"seconds each place took: (.*)", text) or [""])[0]))
+    return wrong, been
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("ending", nargs="*", metavar="shut|open|out")
+    parser.add_argument("--saves", action="store_true")
+    parser.add_argument("--plain", action="store_true")
+    parser.add_argument("--pack", type=pathlib.Path)
+    parser.add_argument("--timeout", type=int, default=1200, help="seconds for one ending")
+    options = parser.parse_args()
+    endings = options.ending or list(ENDINGS)
+    if set(endings) - set(ENDINGS):
+        parser.error("an ending is one of " + ", ".join(ENDINGS))
+    failed, everywhere = [], set()
+    with tempfile.TemporaryDirectory(prefix="hwh-pack-") as folder:
+        game = ["--path", "game"]
+        if options.pack:
+            pack = options.pack.resolve()
+            if pack.suffix == ".zip":
+                with zipfile.ZipFile(pack) as archive:
+                    pack = pathlib.Path(archive.extract(PACK, folder))
+            game = ["--main-pack", str(pack)]
+        for ending in endings:
+            start = time.monotonic()
+            wrong, been = play(ending, game, options)
+            everywhere |= been
+            print(f"{ending:6}{'FAIL' if wrong else 'PASS'}  {time.monotonic() - start:4.0f} s   {len(been)} places: {' '.join(sorted(been))}", flush=True)
+            for line in dict.fromkeys(wrong):
+                print("      " + line, flush=True)
+            if wrong:
+                failed.append(ending)
+    # A single ending may leave a place out, all three together may not.
+    unseen = PLACES - everywhere if set(endings) == set(ENDINGS) else set()
+    if unseen:
+        print("      nobody ever came to " + ", ".join(sorted(unseen)))
+    print(f"WHOLE  {'NOT OK' if failed or unseen else 'ok'}  {len(endings) - len(failed)} of {len(endings)} endings"
+          f"{' inside ' + options.pack.name if options.pack else ''}{', saved and loaded at every step' if options.saves else ''}")
+    return 1 if failed or unseen else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

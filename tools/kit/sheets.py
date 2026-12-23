@@ -592,10 +592,10 @@ def carpet():
     loop = np.clip(1. - (far / .0030)**2, 0, 1)
     fibre = s.noise(.0020, .0012, 0.)
     h = loop * (.0013 - .0005 * worn) + lean * .00022 + fibre * .00007
-    c = np.where((mix < .52)[..., None], rgb('6a4026'), np.where((mix < .82)[..., None], rgb('4a3322'), rgb('8a6a40')))
-    c = c * (1. + .08 * fibre + .06 * lean)[..., None] * (.42 + .58 * loop)[..., None]
+    c = np.where((mix < .52)[..., None], rgb('64442e'), np.where((mix < .84)[..., None], rgb('523a29'), rgb('755a3c')))
+    c = c * (1. + .08 * fibre + .05 * lean)[..., None] * (.60 + .40 * loop)[..., None]
     c = c * lerp(1., rgb('b9a88c') / rgb('e8e0d0'), (worn * .5)[..., None])
-    save(OUT/'carpet', s, np.maximum(c, .002), np.full(s.shape, .97, F), h.astype(F), np.clip(.25 + .75 * loop, 0, 1))
+    save(OUT/'carpet', s, np.maximum(c, .002), np.full(s.shape, .97, F), h.astype(F), np.clip(.50 + .50 * loop, 0, 1))
 
 
 # --- Wood and metal, laid by the texture places of the mesh, V along the length -------

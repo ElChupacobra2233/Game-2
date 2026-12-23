@@ -37,8 +37,9 @@ const STROKES := ["dateline","held_mark","ink","ink_wax","lit","typed","wax"]
 const SOLID := ["res://world","res://fixtures","res://desk","res://desk/pencil","res://storm","res://storm/relay","res://watch",
 	"res://art","res://duty","res://epilogue","res://campaign"]
 const NEXT_DOOR := "wing_"
-## The cameras along the river, built when somebody tunes to them.
-const FIELD := preload("res://storm/relay.gd")
+## The cameras along the river, built when somebody tunes to them. Loaded for the
+## drawing and let go again: a preload would keep their pictures for the whole night.
+const FIELD := "res://storm/relay.gd"
 ## Which lights burn. A thing meets no other mixture than one of these.
 ## A lamp that throws a shadow counts apart from one that does not.
 enum Light {ALL, NONE, BULBS, CONES, LAMPS, ROOM, AS_FOUND}
@@ -198,7 +199,7 @@ func _make_ready(game) -> void:
 	_spare = Node3D.new()
 	add_child(_spare)
 	for path: String in LATER: _spare.add_child(load(path).new())
-	for place in FIELD.SITES: _spare.add_child(place.new())
+	for place in load(FIELD).SITES: _spare.add_child(place.new())
 	if game._campaign_ready() and not is_instance_valid(game.station.service):
 		# The line room asks for its own shaders and maps, and lets them go again.
 		var next_door = load("res://world/line_room.gd").new()

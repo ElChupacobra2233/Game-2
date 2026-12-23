@@ -17,6 +17,7 @@ func build() -> void:
 	air.wires(poles)
 	air.mailbox(road.beside(44.,-6.4),road.across(44.,-6.4),"FITCH  118")
 	air.sign("cider_bridge",road.beside(58.,4.9),road.facing(58.))
+	air.sign("mile 14",road.beside(50.,4.7),road.facing(50.))
 	air.sign("high_water",road.beside(78.,-4.9),road.facing(78.))
 	air.barricade(road.beside(96.,1.6),road.facing(96.),2.44,1)
 	# With the road on its right hand.

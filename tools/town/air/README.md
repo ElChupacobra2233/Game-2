@@ -59,7 +59,7 @@ These calls keep their names and arguments from now on. What they draw will get 
 | `air.rain_on(mesh, pose)` | rain splashes on it |
 | `air.timber(line, depth := 16., density := .10, open := .5)`, `air.brush(line, depth := 3., ...)` | forest and undergrowth on the left hand of a line, for the background |
 | `air.tree(kind, at, scale := 1.)` | `fir hemlock cedar pole snag alder sapling willow` |
-| `air.sign(kind, at, turn)` | `school school_ahead west_bench cider_bridge quarry_road sheriff pine_rest road_closed high_water speed_35 stop`, or any other text on a plain green one. The boards lean a little, each in its own way |
+| `air.sign(kind, at, turn)` | `school school_ahead west_bench cider_bridge quarry_road sheriff pine_rest road_closed high_water speed_35 stop`, `mile 14` (any number) for a mile marker, or any other text on a plain green one. The boards lean a little, each in its own way |
 | `air.pole(at, turn, lamp := -1, colour, tall := 8.4, reach := 1.9)`, `air.wires([pole, pole, ...])`, `air.wire(a, b, sag)` | |
 | `air.fence(points)`, `air.rail(points)`, `air.mailbox(at, turn, words)`, `air.barricade(at, turn, wide := 2.44, lamp := -1)` | with something to bump into. A guard rail turns its steel to the right of its line: lay it against the way of the road on the right side, along it on the left. The amber lamp of a barricade blinks by itself |
 | `air.plain(colour, values)`, `air.solid(path, baked, values)`, `air.finish(name, values, priority)` | finishes without a sheet, with `path_sheet.png` and `path_relief.png` of `tools/storm/lot_kit.py`, or any shader in `game/town/air/` |
