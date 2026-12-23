@@ -672,6 +672,18 @@ def siren_rise():
     return over_water(chop*d.contour(t, .8, .5, 1.)*d.ramp(t, .4, 1.6), 170, 1250, 3., .55)
 
 
+@sound("siren_twice", "the same siren as somebody works it who has no time: up, let go, up again, and then it runs down", None, -9.)
+def siren_twice():
+    t = d.ticks(8.4)
+    turn = d.shape(t, [0., .4, 1., 1.7, 2.2, 3.2, 4.1, 4.9, 5.7, 7., 8.4], [60, 210, 390, 480, 487, 268, 455, 487, 480, 230, 90])
+    turn *= d.contour(t, 3., .994, 1.006)
+    phase = 2*np.pi*np.cumsum(turn)/d.SR
+    chop = np.tanh(2.2*np.sin(phase)) + .34*np.sin(2*phase + .6) + .18*np.sin(3*phase)
+    chop *= (turn/487)**1.5
+    chop += .05*d.noise(t, 260, 1500)*(turn/487)**2
+    return over_water(chop*d.contour(t, .8, .7, 1.)*d.ramp(t, .3, 1.6), 170, 1250, 2., .45)
+
+
 def valley(n):
     """One of the six in the valley. Each has its own motor, and each stands farther down the river."""
     far = n/5
@@ -851,6 +863,14 @@ def cup_down():
     struck(x, .075, .9, [1140, 2390, 3830], .034, 700, 4200, 220., .1)
     slide(x, .08, .12, .03, 400, 2600, 30.)
     return x
+
+
+@sound("receiver_up", "a receiver is lifted off its fork, the same recipe as on the desk", None, -9.)
+def receiver_up(): return equipment.handset(True)
+
+
+@sound("receiver_down", "a receiver is laid on its fork, and the fork goes down with it", None, -9.)
+def receiver_down(): return equipment.handset(False)
 
 
 # What is heard over the red line ----------------------------------------------------------
