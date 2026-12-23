@@ -74,13 +74,13 @@ func _steer() -> void:
 		d.steer(1.,0.,0.,1./60.)
 		if d.turning>0: break
 		nearest = maxf(nearest,d.where())
-	check(absf(nearest-551.)<1.5 and d.turning>0,"stops before the water and turns (%.1f)"%nearest)
+	check(absf(nearest-(560.-Drive.STAND))<1.5 and d.turning>0,"stops before the water and turns (%.1f)"%nearest)
 	hold(d,14.)
 	check(d.way==-1 and d.where()<540.,"and drives away from it (%.0f)"%d.where())
 	d = truck("highway",-1,760.,wet)
 	nearest = 999.
 	while d.turning==0 and nearest>600.: d.steer(1.,0.,0.,1./60.); nearest = minf(nearest,d.where())
-	check(absf(nearest-709.)<1.5,"and from the other side (%.1f)"%nearest)
+	check(absf(nearest-(700.+Drive.STAND))<1.5,"and from the other side (%.1f)"%nearest)
 	d = truck("bench",1,300.)
 	hold(d,120.)
 	check(d.way==-1 or d.road!="bench","turns round at the end of West Bench")

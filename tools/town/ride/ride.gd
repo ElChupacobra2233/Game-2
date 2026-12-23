@@ -209,9 +209,9 @@ func _wet(road: String) -> void:
 		await _tick()
 		if _d().turning>0: break
 		most = maxf(most,_d().where())
-		if _d().speed<.05 and most>water-12.: _key(player.keys.forward,false); break
+		if _d().speed<.05 and most>water-_d().STAND-3.: _key(player.keys.forward,false); break
 	var short: float = water-_d().where()
-	if _d().road!=road or short<5. or short>14.: fail("Water on %s at %.0f, the truck stands at %.0f on %s" % [road,water,_d().where(),_d().road])
+	if _d().road!=road or short<_d().STAND-4. or short>_d().STAND+5.: fail("Water on %s at %.0f, the truck stands at %.0f on %s" % [road,water,_d().where(),_d().road])
 	else: print("WALK  %s: stands %.1f m before the water" % [road,short])
 	_key(player.keys.forward,false)
 	player.face(0.,-.04)

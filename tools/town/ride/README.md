@@ -38,3 +38,8 @@ Measured with `cost`: 113,000 to 127,000 triangles, 32 to 89 draws, 253 MB of vi
 drives, a load in the middle of each, one on the walk. What happens inside the places is
 only reported as done. About five minutes, `real.gd` says what it checks.
 What was heard (hear.gd, two drives, 2:40): no silence, no click, voices at least 14.6 dB above engine and rain, his knock at least .20 s from every turn of the wipers. The "loops" hear.py names are multiples of half a stroke: the wipers.
+
+The first drive: she rolls to the way out by herself, blinks where it goes and takes that
+way unless the driver looks into another road. Holding the one key leads to the school.
+Every later drive stops at a crossing until somebody looks. `first.txt` checks it.
+June has called: the river takes the truck before the old exchange, `drown.txt`.

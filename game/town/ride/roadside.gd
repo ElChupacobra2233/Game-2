@@ -335,8 +335,9 @@ func _water(id: String) -> void:
 func _old_boards(bar: Node3D) -> void:
 	for it: MeshInstance3D in bar.find_children("Barricade*","MeshInstance3D",true,false):
 		var coat: ShaderMaterial = it.material_override.duplicate()
-		coat.set_shader_parameter("film_gain",.25)
-		coat.set_shader_parameter("tint",Vector3(.34,.31,.27))
+		coat.set_shader_parameter("film_gain",0.)
+		coat.set_shader_parameter("tint",Vector3(.20,.175,.145))
+		coat.set_shader_parameter("rain",.3)
 		it.material_override = coat
 
 ## The road before the old exchange, as deep as place.gd lets the truck down.
@@ -453,11 +454,18 @@ func _stops() -> void:
 	_name("OLD EXCHANGE","poles",d+21.,-6.4,-1); _name("OLD EXCHANGE","poles",d-19.,-6.4)
 	_post("poles",d-13.,-12.8,Air.SODIUM,place.night.has("exchange_called"))
 	d = s.kit[1]
-	_house(_front("lane",d+13.,17.),8.,7.,3.,board)
+	# Her kitchen: the only light at the end of the lane, and it lies on the water before it.
+	var kitchen := _house(_front("lane",d+22.,15.),8.,7.,3.,board)
+	if not gone.call("kit"):
+		var light := QuadMesh.new(); light.size = Vector2(1.1,1.1)
+		for x: float in [-.32,-.10]: Plain.add(air,kitchen,light,"Kitchen",{"glow":Vector3.ONE*1.6,"tint":Vector3(1.,.62,.28)},Vector3(8.*x,1.6,.035))
+		_lamp(kitchen.transform*Vector3(-1.7,1.9,.6),Air.BULB*3.,Vector3(0.,-.3,1.),Vector2(-1.2,-1.),1.,1.4)
 	_post("lane",d+4.,11.5,Air.MERCURY*.7,not gone.call("kit"))
 	d = s.house[1]
 	var alice := _house(_front("bench",d+13.,16.),9.,8.,5.4,board,.45)
 	air.mailbox(ground("bench",d-13.,6.),roads["bench"][0].across(d-13.-roads["bench"][1],6.),"DUNN")
+	# The last lamp of the county, long before her window.
+	_post("bench",772.,8.6,Air.SODIUM*.8,not gone.call("house"))
 	if not gone.call("house"):
 		var pane := QuadMesh.new(); pane.size = Vector2(.9,1.2)
 		Plain.add(air,alice,pane,"Window",{"glow":Vector3.ONE*1.,"tint":Vector3(1.,.60,.26)},Vector3(2.2,4.,.03))
