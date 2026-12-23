@@ -170,6 +170,15 @@
   "licence": "Original synthesis, no recorded or third-party material",
   "sha256": "7cfe2471847ff439b34d63954cc11d2ac8e69949b061e420065cbdd5be54f756"
  },
+ "bottle_down": {
+  "place": "yard",
+  "loop": false,
+  "frames": 22800,
+  "how": "The rim of the foot, then its whole weight, a sleeve that lets go",
+  "source": "tools/town/yard/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "cfe0981a40dfbd191af1f5083470db09a402119c42daa0157e588bb54e1328f0"
+ },
  "shed_door": {
   "place": "yard",
   "loop": false,

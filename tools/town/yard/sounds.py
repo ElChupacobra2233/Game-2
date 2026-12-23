@@ -576,6 +576,21 @@ def bottle_lift():
     return shed_air(x, .24)
 
 
+def bottle_down():
+    """The rim of the foot first, then the whole of it. Out in the lot the water takes the rest."""
+    x = d.zero(.95)
+    short = [(268, 1., .03), (431, .6, .024), (702, .35, .017), (1190, .2, .01)]
+    for at, gain in ((.03, .45), (.145, 1.), (.215, .22)):
+        d.add(x, body(.3, [(82, 1., .05), (126, .7, .04), (210, .4, .026)], .003), at, .8*gain)
+        d.add(x, body(.2, short, .0009), at+.004, .5*gain)
+        d.add(x, scrape(.05, 300, 2600, .004), at, .2*gain)
+    d.add(x, body(.1, [(2920, 1., .012), (4710, .7, .008)], .0002), .16, .07)
+    # The sleeve lets go of it.
+    t = d.ticks(.4)
+    d.add(x, d.noise(t, 350, 2600)*d.ramp(t, .08, .25), .30, .03)
+    return shed_air(x, .2)
+
+
 def friction(t, pitch, modes, force):
     """Stick and slip: every release strikes the wood it sits in."""
     phase = np.cumsum(pitch)/d.SR
@@ -865,6 +880,7 @@ SHOTS = {
     "bottle_ring_1": (lambda: bottle_ring(1., .00022), -21., "Shell modes of an empty steel cylinder of 17 by 84 cm in split pairs"),
     "bottle_ring_3": (lambda: bottle_ring(1.043, .00028), -21.5, "The same cylinder with a slightly thicker wall, 4 % higher"),
     "bottle_lift": (bottle_lift, -23.5, "Coat on steel, the foot rolling over boards, weight taken off the floor"),
+    "bottle_down": (bottle_down, -23., "The rim of the foot, then its whole weight, a sleeve that lets go"),
     "shed_door": (shed_door, -21.5, "Wet planks dragging, stick and slip in a strap hinge, the stop after .8 s"),
     "truck_door": (truck_door, -20., "Latch, stuck rubber, hinge, bench seat, then sheet-metal modes of the slam at 1.45 s"),
     "truck_locked": (truck_locked, -22.5, "The outside handle lifted twice, the door skin answering"),

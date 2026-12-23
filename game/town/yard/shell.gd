@@ -11,6 +11,7 @@ var place
 var sitter := Sitter.new()
 var _pipe := Node3D.new()
 var _bottles := {}
+var _put: Node3D
 var _age := 0.
 var _knock := 0.
 
@@ -59,6 +60,13 @@ func knock(which: int) -> void: _knock = float(which)
 func show(bottle: bool, finale: String) -> void:
 	_bottles[place.FULL].visible = not bottle
 	sitter.show({"outside":"sits","out":"rings","":"chair"}.get(finale,""))
+
+## The bottle she has set down somewhere on her way.
+func put(on: bool, at: Vector3) -> void:
+	if on and not _put: _put = place._c(place,at,.085,.84,"enamel")
+	if not _put: return
+	_put.visible = on
+	_put.position = at+Vector3.UP*.42
 
 func frame(dt: float, fixed: bool, _shed: float, looking: bool) -> void:
 	sitter.frame(dt,looking)

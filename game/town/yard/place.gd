@@ -10,7 +10,7 @@ extends "res://town/place.gd"
 ##	truck_key	she has the key					truck_key
 ##	pipe_fixed	the downspout is in its clip			pipe
 ##	barred		the south door is bolted from inside		south_door
-##	finale		"outside", "out", "dawn", "kit"
+##	finale		"outside" somebody sits at her desk, "out" with the receiver up
 ## The shed counts between the flags motel_called and motel_done. bottle_full is
 ## set here once she carries the right one.
 
@@ -36,6 +36,8 @@ var _hangs := false		# She has walked off, and it hangs on its cord.
 var _gaze := 0.
 var _seen := false		# Her own window, since the box was lifted.
 var _still := 0.
+var _with := ""			# The full bottle: "" in the rack, "arms", "down", "gone" with the truck.
+var _down := Vector3.ZERO	# Where she has set it down.
 var _knocked := 0		# Which bottle was knocked on last.
 var _bell := -1
 var _travel := 0.
@@ -43,6 +45,7 @@ var _rings: Array[Vector4] = []	# Of her last steps in the water.
 var _stir := 0.
 var _foot := 1.
 var _swing := 0.
+var _standing: Node3D	# What she can use of the bottle she has set down.
 var _was := "?"		# The end as it was shown last.
 var _shown := {}
 
@@ -56,6 +59,8 @@ func build() -> void:
 	_soft(self,Vector3(-7.90,.735,1.14),Vector3(.16,.12,.14),"coin")
 	_soft(self,shell.CLIP+Vector3(-.02,-.1,.08),Vector3(.34,.9,.3),"downspout")
 	for i in 3: _soft(self,shell.bottle_at(i+1)+Vector3(0.,.42,0.),Vector3(.26,.92,.28),"bottle_%d" % (i+1))
+	_standing = _soft(self,Vector3(0.,-40.,0.),Vector3(.30,.92,.30),"bottle_down")
+	named("bottle_down","Oxygen bottle")
 	exit(self,Vector3(0.,1.,8.24),Vector3(1.,2.1,.3),"yard>station")
 	var truck := Transform3D(Basis(Vector3.UP,Ground.TRUCK_YAW),Ground.TRUCK)
 	var cab := exit(self,truck*Vector3(1.06,1.05,.40),Vector3(.24,1.2,1.2),"yard>ride",false)
@@ -87,7 +92,7 @@ func _state(what: String, or_else: Variant) -> Variant: return night.state.get(w
 func _ringing() -> bool: return _state("box","")=="ringing"
 
 ## Both arms are round the bottle until it is where it belongs.
-func _carries() -> bool: return night.has("bottle_full") and not night.has("motel_done")
+func _carries() -> bool: return _with=="arms" and night.has("bottle_full") and not night.has("motel_done")
 
 func _wanted() -> bool:
 	return night.has("motel_called") and not night.has("motel_done") and not night.has("bottle_full")
@@ -107,6 +112,7 @@ func use(what: String) -> bool:
 			_leaves()
 			play("shed_door",Ground.SHED_DOOR)
 		"bottle_1","bottle_2","bottle_3": _bottle(what.right(1).to_int())
+		"bottle_down": _pick_up()
 		"yard>station":
 			if not _state("barred",false):
 				play("door_out",Vector3(0.,1.,8.2))
@@ -116,7 +122,12 @@ func use(what: String) -> bool:
 		"yard>ride":
 			var locked: bool = not _state("truck_key",false) or _state("finale","")!=""
 			play("truck_locked" if locked else "truck_door",Vector3(8.0,.4,-4.9))
-			return locked
+			if locked: return true
+			if _wanted() or _with=="down":
+				night.say("ride_no_bottle")
+				return true
+			if _with=="arms": _with = "gone"
+			return false
 		_: return false
 	return true
 
@@ -158,9 +169,31 @@ func _bottle(which: int) -> void:
 	_knocked = 0
 	play("bottle_lift",shell.bottle_at(which))
 	if which==FULL:
+		_with = "arms"
 		night.flag("bottle_full")
 		night.tell("bottle_full")
 	else: night.say("shed_empty")
+	_show()
+
+## Both arms again. The light goes out by itself.
+func _pick_up() -> void:
+	if _with!="down": return
+	_with = "arms"
+	play("bottle_lift",_down)
+	_show()
+
+## Whoever wants light has to put it down, there where she stands.
+func _set_down() -> void:
+	var way: Vector3 = -player.global_basis.z
+	var at := here()+way*.52
+	var from := here()+Vector3.UP*.6
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from,from+way*.72,1,[player.get_rid()]))
+	if hit: at = here()
+	# Down to whatever there is to stand on.
+	var floor_ := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at+Vector3.UP*.6,at+Vector3.DOWN*.8,1,[player.get_rid()]))
+	_down = floor_.position if floor_ else at
+	_with = "down"
+	play("bottle_down",_down)
 	_show()
 
 # What goes on by itself. ------------------------------------------------------
@@ -173,12 +206,11 @@ func frame(dt: float) -> void:
 	_shed = move_toward(_shed,_shed_to,dt/.8)
 	if _was!=_state("finale",""):
 		_was = _state("finale","")
-		weather.dawn(1. if _was in ["dawn","kit"] else 0.,0. if _was=="" else 40.)
 		_show()
 	_wade(dt)
 	_phone(dt)
 	_look(dt)
-	if _carries() and player.torch.visible: player.torch.visible = false
+	if _carries() and player.torch.visible: _set_down()
 	shell.frame(dt,_state("pipe_fixed",false),_shed,_sees_desk())
 	_still += dt
 	if _still>60.:
@@ -230,6 +262,7 @@ func _phone(dt: float) -> void:
 	if off and eye().distance_to(_frame*HOOK)>2.6:
 		if _tone: _tone = false
 		else: _hangs = true
+	if off: mouth("phone",_frame*(HOOK+Vector3(0.,-.55,0.)) if _hangs else eye()+player.global_basis.x*.09)
 	var with := {"ring":ring,"flood":clampf(night.water,0.,1.),"door":smoothstep(0.,1.,_door)*.96}
 	if off and _hangs: with.receiver = Transform3D(Basis(Vector3.RIGHT,PI)*Basis(Vector3.UP,.3*sin(_swing*.6)),HOOK+Vector3(.03*sin(_swing*2.1),-.52,.06))
 	elif off:
@@ -265,18 +298,22 @@ func _leaves() -> void:
 
 func _show() -> void:
 	_leaves()
-	shell.show(_carries(),_state("finale",""))
+	shell.show(night.has("bottle_full"),_state("finale",""))
+	shell.put(_with=="down",_down)
+	_standing.position = _down+Vector3.UP*.42 if _with=="down" else Vector3(0.,-40.,0.)
 
 ## The story puts its own while it runs the introduction and the end.
 func goal() -> String:
-	return "Take a full bottle from the medics' shed." if _wanted() else ""
+	return "Pick the bottle up again." if _with=="down" else ""
 
 func hints() -> Array:
 	return ["shed_1","shed_2","shed_3"] if _wanted() else []
 
-func dump() -> Dictionary: return {"door":_door_to,"gone":shell.sitter.gone,"seen":_seen,"shed":_shed_to}
+func dump() -> Dictionary: return {"bottle":_with,"door":_door_to,"down":_down,"gone":shell.sitter.gone,"seen":_seen,"shed":_shed_to}
 
 func restore(data: Dictionary) -> void:
+	_with = data.get("bottle","")
+	_down = data.get("down",Vector3.ZERO)
 	_door_to = data.get("door",0.)
 	_door = _door_to
 	_shed_to = data.get("shed",0.)

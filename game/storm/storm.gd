@@ -96,6 +96,8 @@ var _background_clear := true
 ## What somebody who walks about out here does with it, while she is out here:
 ## "flood" 0..1, "ring", and "door" and "receiver" of the call box. Empty else.
 var _visit := {}
+var _reserve: Array[Node]	# The car in the lot, her twin in the flood and her lamps.
+var _alone := false
 var _dawn_to := 0.
 var _dawn_rate := INF
 var _far: RefCounted	# The lamps beyond the river. Not there until somebody asks.
@@ -120,8 +122,10 @@ func _ready() -> void:
 	row.free()
 	_parking_lot()
 	_vehicle()
+	var already := find_children("*","Node3D",true,false)
 	var reserve := County.new()
 	var lamps := reserve.build(self)
+	_reserve = find_children("*","Node3D",true,false).filter(func(part: Node) -> bool: return part not in already)
 	_yard.build(self)
 	_lot.build(self)
 	_spill = _lot.drift
@@ -396,6 +400,8 @@ func sync(state: Dictionary) -> void:
 	var rewound := now < _mission_time - 1.
 	if rewound:
 		reset_timeline()
+	# The night that leaves the station (town/host.gd) has a place, and no car but ours.
+	empty_lot(state.has("place"))
 	_hurried = state.get("hurried",false)
 	if _hurried and not rewound:
 		_ahead += now-_mission_time
@@ -501,6 +507,15 @@ func visit(with: Dictionary) -> void:
 	_night()
 
 func flood_level() -> float: return _water_level
+
+## The reserve car is not there, nor her lamps on the water and in the drops.
+func empty_lot(on: bool) -> void:
+	if on==_alone: return
+	_alone = on
+	for part in _reserve: part.visible = not on
+	for s: float in [-1.,1.]:
+		var lamp: Vector3 = County.frame()*(County.STOP*Vector3(s,1.,1.))+Vector3.DOWN*(900. if on else 0.)
+		for mat: ShaderMaterial in [_glass,_water]: mat.set_shader_parameter("stop_left" if s>0. else "stop_right",lamp)
 
 ## First gray light, 0 to 1, over so many seconds. Holds until it is called again.
 func dawn(level: float, over := 0.) -> void:
