@@ -23,6 +23,9 @@ import shade
 
 TO = P.ROOT/"game"/"town"/"motel"
 FACE = -34.
+WALL = FACE+.08                 # The block wall downstairs, as thick as the one of room_six.gd.
+END = 16.6                      # Half as long as the house.
+OPEN = (1.12, 2.57, .92, 2.05)  # Every window from the middle of its door, as in room six.
 DOORS = (-13.8, -10.2, -6.6, -3., 3., 6.6, 10.2, 13.8)
 UPPER = 2.85
 FIR = [float(v) for v in re.search(r"const FIR := Vector3\(([^)]*)\)", (TO/"place.gd").read_text())[1].split(",")]
@@ -30,9 +33,9 @@ MID = FIR[2]-.12                # The middle of the pole.
 BOARD = (1.86, 1.45, FACE+.03)
 HOOKS = (3, 1, 8, 5, 9, 4, 2, 7)
 POSTS = (-15.55, -12., -8.4, -4.8, -1.2, 1.2, 4.8, 8.4, 12., 15.55)
-LAMP1 = (-9.45, 2.08, FACE+.13)
-LAMP3 = (7.75, 1.42, FACE+.10)
-LAMP4 = (7.75, 4.36, FACE+.12)        # The one warm window upstairs, over door six.
+LAMP1 = (-9.52, 2.08, WALL+.13)
+LAMP3 = (8.445, 1.48, WALL+.10)
+LAMP4 = (8.445, 4.36, FACE+.12)        # The one warm window upstairs, over door six.
 LAMPS = [dict(at=(FIR[0], y, MID+z), group=0, size=.15) for y in (1.9, 2.6, 3.2) for z in (-.5, .5)]+[
     dict(at=LAMP1, group=1, size=.06)]+[dict(at=(x, 2.6, FACE+.3), group=2, size=.05) for x in (-.1, .4, .9)]+[
     dict(at=(-.45, 1.43, FACE-.2), group=2, size=.1, power=.4), dict(at=LAMP3, group=3, size=.12), dict(at=LAMP4, group=3, size=.12)]
@@ -159,23 +162,27 @@ def side(d): return -1. if d < 0. else 1.
 def lower_wall(m):
     m.data = (PAINT, 0.)
     holes = []
-    for d in DOORS:
-        c = d+side(d)*1.15
-        holes += [(d-.5, d+.5, 0., 2.10), (c-.525, c+.525, 4*P.COURSE, 10*P.COURSE)]
-    for from_, to in ((-15.6, -1.2), (1.2, 15.6)):
+    for i, d in enumerate(DOORS):
+        c, w = d+side(d)*(OPEN[0]+OPEN[1])*.5, (OPEN[1]-OPEN[0])*.5
+        # Room six brings its own frames, a centimetre wide.
+        holes += [(d-.462, d+.462, 0., 2.062), (c-w-.012, c+w+.012, OPEN[2]-.012, OPEN[3]+.012)] if i == 5 else [(d-.5, d+.5, 0., 2.10), (c-w, c+w, *OPEN[2:])]
+    # Beside the niche the wall stands back by the depth of a hand.
+    for from_, to, z in ((-END, -2.44, WALL), (-2.44, -1.2, FACE), (1.2, 2.44, FACE), (2.44, END, WALL)):
         flip = from_ < 0.
         for row in range(14):
-            y0, y1 = row*P.COURSE, min(UPPER-.0, (row+1)*P.COURSE)
+            y0, y1 = row*P.COURSE, min(UPPER, (row+1)*P.COURSE)
+            ys = sorted({y0, y1}|{y for h in holes for y in h[2:] if y0 < y < y1})
             # Another stretch of the patch begins above each door, at a joint.
-            seams = [from_]+[round((d-from_)/.4)*.4+from_+(row % 2)*.2 for d in DOORS if from_ < d < to]+[to]
+            seams = [from_]+[round((d-from_)/.4)*.4+from_+(row % 2)*.2 for d in DOORS if from_+1. < d < to]+[to]
             for i, (a, b) in enumerate(zip(seams[:-1], seams[1:])):
-                shift = .4*((i*7+(3 if flip else 0)+int(a > 9.)*2) % 9)
-                for lo, hi in ((y0, min(y1, 2.10)), (max(y0, 2.10), y1)):
-                    if hi-lo < 1e-6: continue
+                shift = .4*((i*7+(3 if flip else 0)+int(abs(from_) < 2.)*4) % 9)
+                for lo, hi in zip(ys[:-1], ys[1:]):
                     xs = sorted({a, b}|{x for h in holes for x in h[:2] if a < x < b and h[2] < (lo+hi)*.5 < h[3]})
                     for x0, x1 in zip(xs[:-1], xs[1:]):
                         if x1-x0 < 1e-6 or any(h[0] < (x0+x1)*.5 < h[1] and h[2] < (lo+hi)*.5 < h[3] for h in holes): continue
-                        m.flat((x0, lo, FACE), X, Y, x1-x0, hi-lo, "blocks", x0-from_+shift, lo, flip)
+                        m.flat((x0, lo, z), X, Y, x1-x0, hi-lo, "blocks", x0-from_+shift, lo, flip)
+    m.flat((2.44, 0., FACE), Z, Y, .08, UPPER, "blocks", .7)
+    m.flat((-2.44, 0., WALL), -Z, Y, .08, UPPER, "blocks", 1.5)
 
 
 def upper_wall(m):
@@ -183,37 +190,37 @@ def upper_wall(m):
     H = 1.45/7
     for row in range(15):
         y = UPPER+row*H
-        cut = [-15.6, 15.6]
+        cut = [-END, END]
         gone = []
         for d in DOORS:
-            c = d+side(d)*1.15
+            c = d+side(d)*(OPEN[0]+OPEN[1])*.5
             if row < 10: gone.append((d-.5, d+.5))
-            if 4 <= row < 10: gone.append((c-.525, c+.525))
+            if 4 <= row < 10: gone.append((c-.725, c+.725))
         xs = sorted(set(cut+[x for g in gone for x in g]+[d+1.8 for d in DOORS[:-1]]))
         for a, b in zip(xs[:-1], xs[1:]):
             if any(g[0] < (a+b)*.5 < g[1] for g in gone): continue
-            u = a+15.6+(row*1.1) % 3.6+int((a+15.61)/3.6)*.83
+            u = a+END+(row*1.1) % 3.6+int((a+END+.01)/3.6)*.83
             up = np.array([0., H, -.016])
             m.flat((a, y, FACE+.018), X, unit(up), b-a, np.linalg.norm(up), "siding", u, (row % 7)*H)
             m.flat((a, y, FACE), X, Z, b-a, .018, "siding", u, .02)
 
 
 def window(m, glass, cloth, c, y0, y1, upper, warm=None):
-    w = 1.05
+    w, f = OPEN[1]-OPEN[0], FACE if upper else WALL
     m.data = (PAINT, 0.)
     x0, x1 = c-w*.5, c+w*.5
-    for x, s in ((x0, 1.), (x1, -1.)): m.flat((x, y0, FACE), -Z*s if s > 0 else -Z, Y, .2, y1-y0, "blocks", .1, y0) if s < 0 else m.flat((x, y0, FACE-.2), Z, Y, .2, y1-y0, "blocks", .5, y0)
-    m.flat((x0, y1, FACE-.2), X, Z, w, .2, "blocks", .2, 1.7)
+    for x, s in ((x0, 1.), (x1, -1.)): m.flat((x, y0, f), -Z*s if s > 0 else -Z, Y, .2, y1-y0, "blocks", .1, y0) if s < 0 else m.flat((x, y0, f-.2), Z, Y, .2, y1-y0, "blocks", .5, y0)
+    m.flat((x0, y1, f-.2), X, Z, w, .2, "blocks", .2, 1.7)
     m.data = (STONE, 0.)
-    m.bar((x0-.05, y0-.022, FACE-.045), (x1+.05, y0-.022, FACE-.045), .19, .05, "zinc" if upper else "walk", round_=.008)
+    m.bar((x0-.05, y0-.022, f-.045), (x1+.05, y0-.022, f-.045), .19, .05, "zinc" if upper else "walk", round_=.008)
     m.data = (0., .55)
-    z = FACE-.075
+    z = f-.075
     for a, b in (((x0+.018, y0, z), (x0+.018, y1, z)), ((x1-.018, y0, z), (x1-.018, y1, z)), ((x0, y0+.02, z), (x1, y0+.02, z)), ((x0, y1-.018, z), (x1, y1-.018, z)), ((c+.012, y0, z+.008), (c+.012, y1, z+.008)), ((c-.02, y0, z-.012), (c-.02, y1, z-.012))):
         m.bar(a, b, .036, .05 if a[0] == b[0] else .036, "alu", round_=.002, up=Z if a[0] == b[0] else Y)
     for a, b, dz in ((x0+.03, c-.01, -.014), (c+.02, x1-.03, .006)):
         glass.flat((a, y0+.035, z+dz), X, Y, b-a, y1-y0-.07, "milk")
     # The curtain, in two halves that do not quite meet.
-    n = 26 if upper and warm is None else 72
+    n = 32 if upper and warm is None else 90
     gap = .006 if warm is None else .012
     for a, b, k in ((x0, c-gap+.01, 0), (c+gap+.01, x1, 1)):
         s = np.linspace(a, b, n//2)
@@ -221,21 +228,21 @@ def window(m, glass, cloth, c, y0, y1, upper, warm=None):
         t = np.array([y0, y0+.12, (y0+y1)*.5, y1-.05, y1])
         wave = np.sin((s-a)*78.+ph+.8*np.sin((s-a)*17.+ph))*.016+.006*np.sin((s-a)*31.+ph)
         amp = np.array([1.3, 1.2, 1., .8, .5])
-        p = np.stack([np.repeat(s[None], 5, 0)+np.outer(amp-1., np.sin(s*23.+ph))*.02, np.repeat(t[:, None], len(s), 1), FACE-.145+np.outer(amp, wave)], -1)
+        p = np.stack([np.repeat(s[None], 5, 0)+np.outer(amp-1., np.sin(s*23.+ph))*.02, np.repeat(t[:, None], len(s), 1), f-.145+np.outer(amp, wave)], -1)
         nn = cloth._normals(p)
         nn *= np.sign(nn[..., 2:]+1e-9)
-        uv = cloth.sheet.at("curtain", np.clip((s-x0)/1.1+.01, 0., 1.)[None].repeat(5, 0), np.clip((t-y0)/1.24, 0., 1.)[:, None].repeat(len(s), 1))
+        uv = cloth.sheet.at("curtain", np.clip((s-x0)/1.5+.01, 0., 1.)[None].repeat(5, 0), np.clip((t-y0)/1.24, 0., 1.)[:, None].repeat(len(s), 1))
         if warm is None: cloth._quads(p, nn, np.broadcast_to(X, p.shape), uv)
         else:
             # Folds that turn to the lamp behind them let more of it through.
             at = cloth.count
             cloth._quads(p, nn, np.broadcast_to(X, p.shape), uv)
-            d = np.hypot((p[..., 0]-warm[0])/.62, (p[..., 1]-warm[1])/.60)
+            d = np.hypot((p[..., 0]-warm[0])/.80, (p[..., 1]-warm[1])/.60)
             light = (.10+.90*np.exp(-d**2))*(.62+.38*np.tanh((wave/.016))[None])
             light = light*np.array([.35, .85, 1., .8, .25])[:, None]
             cloth.cols[4][-1][:, :3] = np.clip(light, 0., 1.).reshape(-1)[:, None]
     m.data = (0., 0.)
-    m.flat((x0, y0, FACE-.19), X, Y, w, y1-y0, "black")
+    m.flat((x0, y0, f-.19), X, Y, w, y1-y0, "black")
 
 
 def knob(m, at, s, fine=True, z=1.):
@@ -249,59 +256,62 @@ def knob(m, at, s, fine=True, z=1.):
     if fine and z > 0: m.slab((x, y, zz+.0695), (.002, .009, .001), "black", bevel=.0002)
 
 
-def door(m, d, y0, n, leaf=True):
+def door(m, d, y0, n, own=True):
     s = side(d)
-    m.data = (PAINT, 0.)
     upper = y0 > 1.
-    for a in (-.475, .475): m.bar((d+a, y0, FACE-.092), (d+a, y0+2.10, FACE-.092), .05, .216, "cream", up=X, round_=.005)
-    m.bar((d-.45, y0+2.075, FACE-.092), (d+.45, y0+2.075, FACE-.092), .216, .05, "cream", round_=.005)
-    for a in (-.444, .444): m.bar((d+a, y0, FACE-.025), (d+a, y0+2.05, FACE-.025), .012, .022, "cream", up=X, round_=.002)
-    m.bar((d-.45, y0+2.044, FACE-.025), (d+.45, y0+2.044, FACE-.025), .022, .012, "cream", round_=.002)
-    m.tone = (1., 1., 1.)
+    f = FACE if upper else WALL
+    plate(m, (d-s*.66, y0+1.58, f), n)
+    if not own: return
+    m.data = (PAINT, 0.)
+    for a in (-.475, .475): m.bar((d+a, y0, f-.092), (d+a, y0+2.10, f-.092), .05, .216, "cream", up=X, round_=.005)
+    m.bar((d-.45, y0+2.075, f-.092), (d+.45, y0+2.075, f-.092), .216, .05, "cream", round_=.005)
+    for a in (-.444, .444): m.bar((d+a, y0, f-.095), (d+a, y0+2.05, f-.095), .012, .022, "cream", up=X, round_=.002)
+    m.bar((d-.45, y0+2.044, f-.095), (d+.45, y0+2.044, f-.095), .022, .012, "cream", round_=.002)
     m.data = (0., .6)
-    m.bar((d-.45, y0+.006, FACE-.05), (d+.45, y0+.006, FACE-.05), .13, .013, "alu", round_=.004)
-    if leaf: leaf_(m, (d, y0, FACE-.06), s, n, "door_a" if (n*7) % 3 else "door_b", upper)
+    m.bar((d-.45, y0+.008, f-.085), (d+.45, y0+.008, f-.085), .19, .016, "alu", round_=.004)
+    leaf_(m, (d, y0, f-.1325), s, "door_a" if (n*7) % 3 else "door_b", upper)
 
 
-def leaf_(m, at, s, n, patch, upper=False, inside=None):
+def plate(m, at, n):
+    """The number of a room, on the wall beside its lock."""
+    x, y, z = at
+    tilt = rng.normal()*.02
+    m.data = (0., 0.)
+    m.slab((x, y, z+.004 if y < 2.8 else z+.020), (.095, .125, .005), "no%d" % n, "black", axes=turn(0., 0., tilt), bevel=.0012)
+    m.data = (0., .7)
+    for k in (.0565, -.0545): m.bolt((x-tilt*k, y+k, z+(.0065 if y < 2.8 else .0225)), Z, .0034, .0016, "brass")
+
+
+def leaf_(m, at, s, patch, upper=False):
     d, y0, z = at
     m.data = (WOOD, 0.)
     k = .84+.24*rng.random()
     m.tone = (k, k, k*.97)
-    use = patch if s > 0 else (patch, (1., 0.), (0., 1.))
-    m.slab((d, y0+1.020, z), (.88, 2.016, .045), use, inside, bevel=.003)
+    m.slab((d, y0+1.024, z), (.88, 2.012, .045), patch if s > 0 else (patch, (1., 0.), (0., 1.)), bevel=.003)
     m.tone = (1., 1., 1.)
     f = z+.0225
-    tilt = rng.normal()*.012
-    m.data = (0., 0.)
-    m.slab((d, y0+1.62, f+.0016), (.095, .125, .0032), "no%d" % n, "black", axes=turn(0., 0., tilt), bevel=.0012)
     m.data = (0., .7)
-    for y in (.0565, -.0545): m.bolt((d-tilt*y, y0+1.62+y, f+.003), Z, .0034, .0016, "brass")
     old = m.within((d, y0+1.50, f), [X, -Z, Y])
     m.lathe([(.009, 0.), (.0085, .003), (.0055, .0035)], "brass", 12)
     m.lathe([(.0055, .0030), (.001, .0040)], "black", 10)
     m.frame = old
     knob(m, (d-s*.372, y0+1.0, f), s, not upper)
-    if inside:
-        knob(m, (d-s*.372, y0+1.0, z-.0225), s, True, -1.)
-        m.data = (0., .6)
-        m.slab((d-s*.36, y0+1.22, z-.027), (.07, .022, .009), "brass")
-        for y in (.18, 1.02, 1.86): m.pipe([(d+s*.441, y-.045, z-.018), (d+s*.441, y+.045, z-.018)], .0065, "iron", 8)
 
 
 def wall_lamp(m, lit, d, y0, on=False):
-    x, y = d-side(d)*.75, y0+2.08
+    x, y = d-side(d)*.68, y0+2.08
+    f = FACE if y0 > 1. else WALL
     m.data = (0., .3)
-    old = m.within((x, y+.03, FACE), [X, -Z, Y])
+    old = m.within((x, y+.03, f), [X, -Z, Y])
     m.lathe([(.050, 0.), (.050, .012), (.040, .022), (.038, .075), (.001, .078)], "zinc", 14)
     m.frame = old
     m.data = (0., 0.)
     jar = [(.026, .035), (.036, .020), (.040, -.02), (.038, -.075), (.024, -.098), (.001, -.104)]
-    old = (lit if on else m).within((x, y+.0, FACE+.085))
+    old = (lit if on else m).within((x, y+.0, f+.085))
     (lit if on else m).lathe(jar, "milk", 14)
     (lit if on else m).frame = old
     m.data = (RAW, .4)
-    old = m.within((x, y, FACE+.085))
+    old = m.within((x, y, f+.085))
     m.lathe([(.048, .040), (.050, .030), (.044, .026)], "zinc", 14)
     if y0 < 1.:
         for k in range(4):
@@ -311,36 +321,36 @@ def wall_lamp(m, lit, d, y0, on=False):
         m.pipe(np.c_[.0535*np.cos(t), np.full(13, -.035), .0535*np.sin(t)], .0018, "zinc", 4, caps=False)
     m.frame = old
     m.data = (0., .5)
-    if y0 < 1.: m.pipe([(x, y+.075, FACE+.012), (x, 2.60, FACE+.012)], .0095, "zinc", 7, caps=False)
+    if y0 < 1.: m.pipe([(x, y+.075, f+.012), (x, 2.60, f+.012)], .0095, "zinc", 7, caps=False)
 
 
-def building(dry, wet, glass, curtain6, curtain16, lit1):
+def building(dry, wet, glass, curtain16, lit1):
     lower_wall(dry)
     upper_wall(dry)
     for i, d in enumerate(DOORS):
-        c = d+side(d)*1.15
+        c = d+side(d)*(OPEN[0]+OPEN[1])*.5
         six = i == 5
-        window(dry, glass, curtain6 if six else dry, c, 4*P.COURSE, 10*P.COURSE, False, (c+.22, 1.12) if six else None)
-        window(dry, glass, curtain16 if six else dry, c, UPPER+4*1.45/7, UPPER+10*1.45/7, True, (c-.18, UPPER+1.25) if six else None)
+        if not six: window(dry, glass, dry, c, *OPEN[2:], False)
+        window(dry, glass, curtain16 if six else dry, c, UPPER+4*1.45/7, UPPER+10*1.45/7, True, (c-.25, UPPER+1.25) if six else None)
         door(dry, d, 0., i+1, not six)
         door(dry, d, UPPER, i+11)
         wall_lamp(dry, lit1, d, 0., i == 1)
         wall_lamp(dry, lit1, d, UPPER)
     dry.data = (0., .5)
-    for a, b in ((-15.2, -1.3), (1.3, 15.2)): dry.pipe([(a, 2.60, FACE+.012), (b, 2.60, FACE+.012)], .0095, "zinc", 7)
-    for x in np.arange(-14.6, 15., 1.3):
-        if abs(x) > 1.4: dry.slab((x, 2.60, FACE+.012), (.022, .040, .026), "zinc", bevel=.004)
+    for a, b in ((-16.2, -2.46), (2.46, 16.2)): dry.pipe([(a, 2.60, WALL+.012), (b, 2.60, WALL+.012)], .0095, "zinc", 7)
+    for x in np.arange(-15.9, 16.2, 1.3):
+        if abs(x) > 2.6: dry.slab((x, 2.60, WALL+.012), (.022, .040, .026), "zinc", bevel=.004)
     # Both ends of the house, the gables, the roof.
     for s in (-1., 1.):
-        o = (s*15.6, 0., FACE if s > 0 else -40.4)
+        o = (s*END, 0., FACE if s > 0 else -40.4)
         ax = -Z if s > 0 else Z
         wet.data = (PAINT, 0.)
         wet.flat(o, ax, Y, 6.4, UPPER, "blocks", .8)
         wet.data = (WOOD, 0.)
         wet.flat((o[0], UPPER, o[2]), ax, Y, 6.4, 3.05, "siding", .4)
-        g = np.array([(s*15.6, 5.86, -32.1), (s*15.6, 5.86, -40.5), (s*15.6, 6.98, -36.3)])
+        g = np.array([(s*END, 5.86, -32.1), (s*END, 5.86, -40.5), (s*END, 6.98, -36.3)])
         wet.put(g, [X*s]*3, [Z]*3, wet.sheet.at("siding", [.02, .98, .5], [.02, .02, .8]), [(0, 1, 2)])
-    x0, x1 = -16.6, 17.8
+    x0, x1 = -17.8, 17.8
     wet.data = (0., 0.)
     rise = unit(np.array([0., 1.10, -4.35]))
     wet.flat((x0, 6.06, -31.95), X, rise, x1-x0, 4.487, "shingles")
@@ -408,10 +418,10 @@ def strip(dry):
     dry.flat((-16.6, .008, -32.47), X, -Z, 34.5, 1.53, "walk", .3, .02)
     dry.flat((-16.6, -.05, -32.462), X, unit(np.array([0., .058, -.008])), 34.5, .0586, "walk", .3, .0)
     dry.flat((-1.2, .008, FACE), X, -Z, 2.4, 1.2, "walk", 1.1, .3)
-    for i, (d, yaw, off) in enumerate(((-13.8, .02, 0.), (-6.6, -.05, .02), (6.6, .16, -.05), (10.2, .01, .03))):
+    for d, yaw, off in ((-13.8, .02, 0.), (-6.6, -.05, .02), (6.6, .16, -.05), (10.2, .01, .03)):
         dry.data = (0., 0.)
         axes = turn(yaw) @ np.eye(3)
-        dry.slab((d+off, .014, FACE+.31+abs(yaw)*.3), (.72, .44, .012), "mat", axes=np.array([X, -Z, Y]) @ axes, bevel=.003)
+        dry.slab((d+off, .014, WALL+.31+abs(yaw)*.3), (.72, .44, .012), "mat", axes=np.array([X, -Z, Y]) @ axes, bevel=.003)
 
 
 def stair(wet):
@@ -609,11 +619,11 @@ def chair(m, x, z, yaw, tone):
 
 
 def small(dry, lit1):
-    chair(dry, 4.18, FACE+.42, .22, (1.25, 1.35, 1.25))
-    chair(dry, -4.35, FACE+.40, -.42, (1.5, 1.35, .95))
+    chair(dry, 4.72, WALL+.42, .22, (1.25, 1.35, 1.25))
+    chair(dry, -4.85, WALL+.40, -.42, (1.5, 1.35, .95))
     # A tin ash tray on the sill beside the first chair. The cigarette is still long.
-    y = 4*P.COURSE+.004
-    old = dry.within((4.52, y, FACE+.005))
+    y = OPEN[2]+.004
+    old = dry.within((5.22, y, WALL+.010))
     dry.data = (RAW, .5)
     dry.lathe([(.001, .002), (.036, .002), (.046, .016), (.049, .016), (.040, 0.)], "zinc", 18)
     dry.data = (0., 0.)
@@ -750,10 +760,10 @@ def main():
         s.save(TO/"court")
         P.grain(TO/"court_grain.png")
         Image.fromarray(np.round(F.light()*255.).astype(np.uint8), "RGBA").save(TO/"court_neon.png")
-    names = ("Walls", "Dry", "Wet", "Sign", "Tubes", "Glass", "Curtain6", "Curtain16", "Lit1", "Lit2", "Leaf")
+    names = ("Walls", "Dry", "Wet", "Sign", "Tubes", "Glass", "Curtain16", "Lit1", "Lit2")
     m = {n: Works(s) for n in names}
     m["Dry"].walls = m["Walls"]
-    building(m["Dry"], m["Wet"], m["Glass"], m["Curtain6"], m["Curtain16"], m["Lit1"])
+    building(m["Dry"], m["Wet"], m["Glass"], m["Curtain16"], m["Lit1"])
     gallery(m["Dry"], m["Wet"])
     strip(m["Dry"])
     stair(m["Wet"])
@@ -761,9 +771,7 @@ def main():
     key_board(m["Dry"])
     small(m["Dry"], m["Lit1"])
     sign(m["Sign"], m["Tubes"])
-    # Hinge at x 0, leaf to the left of it.
-    leaf_(m["Leaf"], (-.44, 0., 0.), 1., 6, "door_b", False, "door_in")
-    things = {"Leaf": (7.04, 0., FACE-.06)}
+    things = {}
     for i, n in enumerate(HOOKS):
         t = m["Key%d" % n] = Works(s)
         ring(t)

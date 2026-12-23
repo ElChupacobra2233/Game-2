@@ -526,7 +526,6 @@ def sheet():
     for paint in (blocks, siding, walk, deck, numbers, curtain, metals, shingles, tread, mat, guests, board, tags, ice, sign): paint(s)
     door(s, "door_a", 201)
     door(s, "door_b", 202)
-    door(s, "door_in", 203, True)
     for paint in (lot_paint.zinc, lot_paint.scale, lot_paint.plank): paint(s)
     s.pack()
     return s

@@ -1,6 +1,6 @@
 extends Node3D
 ## How the Pine Rest looks: the house with its gallery, the ice machine, the keys,
-## door six and the neon fir. place.gd owns every measure and everything to use.
+## and the neon fir. Room six brings its own door and window. place.gd owns every measure and everything to use.
 ##
 ##	tools/town/motel_out/court_build.py makes court.glb and its sheets. The light
 ##	of lamps 0 to 5 is baked for the places in LAMPS, so move both together.
@@ -124,10 +124,10 @@ func build(at_place, open_air) -> void:
 	_stand("Walls",dry)
 	_stand("Dry",dry)
 	_stand("Wet",wet)
-	# Both warm windows go out with their lamp.
+	# The warm window upstairs goes out with its lamp.
 	var code: String = load("res://town/air/solid.gdshader").code
 	code = code.replace("uniform vec3 glow","uniform int lamp;\nuniform vec3 glow").replace("+paint*glow;","+paint*glow*air_power(lamp).w;")
-	for each: Array in [["Curtain6",3,Vector3(1.55,.78,.27)],["Curtain16",4,Vector3(1.25,.64,.23)]]:
+	for each: Array in [["Curtain16",4,Vector3(1.25,.64,.23)]]:
 		_stand(each[0],_like(code,{"rain":0.,"lamp":each[1],"glow":each[2]}))
 	_stand("Glass",air.finish("glass",{"runs":"res://storm/weather.png","rain":.35,"dirt":.16}),-3)
 	_stand("Lit1",air.finish("glow",{"sheet":PATH+"_sheet.png","light":Vector3(9.,5.4,2.5),"lamp":1}))
@@ -229,11 +229,11 @@ func _process(_dt: float) -> void:
 func _lamps() -> void:
 	var at: Vector3 = place.FIR
 	_lamp(0,Vector3(at.x,2.55,at.z-.12),GREEN,Vector3.DOWN,Vector2(-1.4,-1.2),.45)
-	_lamp(1,Vector3(-9.45,2.06,-33.87),air.BULB*.85,Vector3(0.,-.75,.66),Vector2(-1.,-.45))
+	_lamp(1,Vector3(-9.52,2.06,-33.79),air.BULB*.85,Vector3(0.,-.75,.66),Vector2(-1.,-.45))
 	_lamp(2,Vector3(.4,2.59,-33.7),air.TUBE*.46,Vector3.DOWN,Vector2(-.12,.35))
-	_lamp(3,Vector3(7.75,1.42,-33.90),air.BULB*.26,Vector3.BACK,Vector2(-.1,.5),.5)
+	_lamp(3,Vector3(8.445,1.48,-33.82),air.BULB*.26,Vector3.BACK,Vector2(-.1,.5),.5)
 	# Somebody is still up over room six. 5 is the front of the ice machine.
-	air.lamp(4,Vector3(7.75,4.36,-33.88),air.BULB*.16,Vector3.BACK,Vector2(-.1,.5),.6,.5,3)
+	air.lamp(4,Vector3(8.445,4.36,-33.88),air.BULB*.16,Vector3.BACK,Vector2(-.1,.5),.6,.5,3)
 	air.lamp(5,Vector3(-.45,1.43,-34.20),air.TUBE*.07,Vector3.BACK,Vector2(-.1,.4),.8,.5,2)
 
 func _lamp(index: int, at: Vector3, colour: Vector3, aim: Vector3, shade: Vector2, haze := 1.) -> void:
@@ -245,7 +245,7 @@ func _lamp(index: int, at: Vector3, colour: Vector3, aim: Vector3, shade: Vector
 
 func _things(dry: Material) -> void:
 	for part: String in _parts:
-		if part!="Leaf" and not part.begins_with("Key"): continue
+		if not part.begins_with("Key"): continue
 		var it := MeshInstance3D.new()
 		it.mesh = _parts[part]
 		it.material_override = dry
