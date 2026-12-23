@@ -610,14 +610,21 @@ func low_road() -> void:
 	quiet()
 	check(folds(15.)==INF,"The number does not answer")
 	game._close()
-	# No ring for a name with a line through it.
-	game.shift.tick(Shift.BUS+2.*Shift.LEAD-5.-game.shift.time)
-	settle()
-	var rings := {}
-	until(func():
-		if game.shift.knell!="": rings.bus = true
-		return false,30.)
-	check(rings.is_empty(),"And at 00:21:00 no phone rings")
+	# No ring for a name with a line through it, on a line on which it would
+	# ring for an open one. The red phone has had its answer by then.
+	act(["red","hangup"])
+	remember("crossed")
+	for crossed in [true,false]:
+		open("crossed")
+		if not crossed: game.shift.state.struck.erase("bus")
+		var due:float = Shift.BUS+2.*Shift.LEAD
+		while game.shift.time<due-5.:
+			game.shift.tick(minf(20.,due-5.-game.shift.time))
+			if game.shift.ringing=="red": act(["red","hangup"])
+		settle()
+		check(game.shift.ringing=="" and game.items.receiver=="","The line is free at 00:20:55")
+		var rang:bool = until(func(): return game.shift.knell!="",30.)
+		check(rang!=crossed,"And at 00:21:00 %s" % ("no phone rings" if crossed else "it rings for an open name"))
 
 ## Ora has a van at the door at the same second. That can wait for a sentence.
 func notices() -> void:
