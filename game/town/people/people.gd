@@ -38,7 +38,7 @@ const CLOTH := {
 	"curl":["curl",Color("ffffff"),.11,1.,1.,.55],
 	"hair":["hair",Color("ffffff"),.16,.9,1.,.35],
 	"canvas":["weave",Color("ffffff"),.095,1.,1.,.14],
-	"oilskin":["weave",Color("ffffff"),.05,.46,.18,.02],
+	"oilskin":["weave",Color("ffffff"),.05,.40,.18,0.],
 	"boot":["",Color("ffffff"),.5,.42,0.,0.],
 	"skin":["",Color("ffffff"),.5,.7,0.,.05],
 	"plastic":["",Color("ffffff"),.5,.25,0.,0.],
