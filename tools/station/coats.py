@@ -13,8 +13,9 @@ glass and the lantern goes into the vertices.
 
 The amber coat hung last night on somebody. Its arms were at his sides when he
 hung it up, so they hang straight, open at the cuffs, with a soft place where
-an elbow was. Its throat is snapped shut, and it has turned on its loop until
-one shoulder stands out from the wall.
+an elbow was. Its snaps are closed, one fold of the collar lies over the other
+like the front of a hood, and it has turned on its loop until one shoulder
+stands out from the wall. The dark ones have been there for years.
 
 Cloth never falls the same way twice when anything about it changes, so the
 three falls that hang in the game are stored in coat/falls. Run python
@@ -53,7 +54,7 @@ KINKED = [('elbow', 'l', .11, .335, .09, .024, .012, .006, (.86, -.51)), ('rest'
 SOFT = [('elbow', 'l', .11, .335, .045, .028, .018, .010, (.86, -.51), .075, .095, 3., .011), ('rest', 16), ('calm',),
         ('packed', .8, 8.), ('dry', 3.), ('rest', 40), ('folds', .9, 31, 'l'), ('folds', .8, 32, 'r'), ('cuffs',),
         ('rest', 5, 20.), ('rest', 14), ('dry', .4), ('kept', .7), ('rest', 16), ('calm',)]
-# The dark ones have hung there for years and fall in long folds.
+# What hangs for years falls in long folds.
 LONG = [('dried', 7., 6., 3.), ('ridges', 'r', (-.62, -.50, .017, .013), (-.16, -.10, -.015, .014), (.30, .26, .017, .013),
         (.74, .66, -.013, .014)), ('ridges', 'l', (-.45, -.40, .015, .013), (.05, .10, -.013, .014), (.50, .45, .015, .013)),
         ('fluted', 1., 'back'), ('fluted', .85, 'leaf'), ('cuffs',), ('rest', 8, 6.), ('parted', 2), ('rest', 8), ('calm', 5)]
