@@ -26,6 +26,7 @@ var faults := PackedStringArray()
 var said := {}			# Scenes that were heard to their end.
 var clacks := 0
 var saves := 0
+var loads := 0
 var hangups := 0
 var dice := RandomNumberGenerator.new()
 var _plain: Dictionary
@@ -190,6 +191,7 @@ func save(clean := false) -> Dictionary:
 	return bytes_to_var(var_to_bytes({"shift":night.dump(),"queue":[] if clean else rows,"place":place}))
 
 func load_from(data: Dictionary) -> void:
+	loads += 1
 	note("   (loads a save, %s)" % data.place)
 	_new()
 	night.restore(data.shift)
