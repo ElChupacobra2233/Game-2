@@ -228,7 +228,7 @@ vec3 behind(vec3 into, vec3 eye, vec3 n, vec3 side, vec3 middle, bool north, flo
 	// The tubes overhead are only a trace.
 	vec2 over = (world+into*((2.80-world.y)/max(into.y,.001))).xz;
 	over = min(abs(over-vec2(.617,.865)),abs(over-vec2(-1.85,2.575)))-vec2(.62,.19);
-	back *= 1.-.93*step(.001,into.y)*smoothstep(.22,.0,max(over.x,over.y));
+	back *= 1.-.96*step(.001,into.y)*smoothstep(.22,.0,max(over.x,over.y));
 	if (!north) return back;
 
 	// The hall is black. In it stands the pane of the south door, and that is cold.
@@ -239,16 +239,18 @@ vec3 behind(vec3 into, vec3 eye, vec3 n, vec3 side, vec3 middle, bool north, flo
 	light *= 1.-.40*ahead*(1.-cold);
 	// A shoulder takes the lower two thirds of it, and the light over that goes on.
 	if (visitor>0.) {
-		float slope = .150-.055*smoothstep(-.39,-.02,pane.x)-.150*smoothstep(-.02,.24,pane.x)-.65*smoothstep(.20,.37,pane.x);
-		float stands = within(slope-pane.y,brim*.7+.012)*cold*visitor;
-		back *= 1.-.93*stands;
-		light *= 1.-.40*stands;
+		// Seen through water that runs down, no edge of it is even.
+		vec2 cloth = pane+vec2(.012*sin(pane.y*23.+pane.x*5.),.010*sin(pane.x*37.)+.007*sin(pane.x*71.+2.));
+		float slope = .215-.125*smoothstep(-.46,-.17,cloth.x)-.085*smoothstep(-.16,.14,cloth.x)-.16*smoothstep(.08,.27,cloth.x)-.62*smoothstep(.21,.41,cloth.x);
+		float stands = within(slope-cloth.y,brim*1.2+.022+.03*smoothstep(.1,.3,cloth.x))*visitor;
+		back *= 1.-.90*stands*ahead;
+		light *= 1.-.40*stands*cold;
 	}
 	// Under the door lies a crack of what light there is outside, and the wet
 	// tiles before it have some of that.
 	vec2 foot = (world+into*((7.93-world.z)/into.z)).xy;
 	float lies = foot.y-.008;
-	float crack = exp(-lies*lies/(brim*brim*.5))+.16*exp(min(0.,lies)*9.)*step(lies,0.);
+	float crack = exp(-lies*lies/(loose*loose*.6+bare*bare*.4))+.18*exp(min(0.,lies)*9.)*step(lies,0.);
 	crack *= within(.53-abs(foot.x),brim)*ahead;
 	back += mix(vec3(.17,.25,.36),vec3(1.05,.56,.20),street_power)*crack;
 
@@ -259,13 +261,15 @@ vec3 behind(vec3 into, vec3 eye, vec3 n, vec3 side, vec3 middle, bool north, flo
 	brim = max(loose*.6,bare)*.8+.004;
 	float d = outline(me);
 	float there = .66*within(-d,brim)+.34*within(-outline(me-vec2(.014,.006)),brim);
-	float edge = there*exp(min(0.,d)*(d>-.05 ? 46. : 60.));
+	float edge = there*exp(min(0.,d)*80.);
 	back *= 1.-.90*there;
 	light *= 1.-.36*there*near;
 	float turn = me.x/.1;
-	vec3 lit = task_light ? vec3(.62,.34,.13)*smoothstep(-.2,1.1,turn) : vec3(0.);
-	lit += vec3(.17,.085,.018)*smoothstep(.0,-1.2,turn)+vec3(.12,.020,.012)*smoothstep(-.20,.10,me.y);
+	vec3 lit = vec3(.17,.085,.018)*smoothstep(.0,-1.2,turn)+vec3(.12,.020,.012)*smoothstep(-.20,.10,me.y);
+	// The lamp stands low on her right and shines on the desk. She gets it from there.
+	if (task_light) lit += vec3(.30,.16,.06)*smoothstep(-.2,1.2,turn);
 	back += lit*edge*near;
+	if (task_light) back += vec3(.62,.33,.12)*(there*near*.13*smoothstep(-.6,2.,turn)*smoothstep(.12,-.30,me.y));
 	return back;
 }
 
@@ -370,9 +374,9 @@ void fragment() {
 				float brim = (1.+width*.18)/disc;
 				if (r>1.+brim) continue;
 				vec3 hue = mod(floor(mod(spot[i].w,262144.)/vec3(1.,64.,4096.)),64.)/63.;
-				vec4 hung = textureLod(water,uv-o*cone,clamp(log2(abs(cone.y)*2048./disc),.6,3.));
-				float body = smoothstep(.12,.62,hung.b);
-				float even = (.90+.16*r*r)*(1.-.62*body)+.9*body*max(0.,dot(hung.rg*2.-1.,o));
+				vec4 hung = textureLod(water,uv-o*cone,clamp(log2(abs(cone.y)*2048./disc)+.9,1.2,3.5));
+				float body = smoothstep(.20,.80,hung.b);
+				float even = (.90+.16*r*r)*(1.-.50*body)+.9*body*max(0.,dot(hung.rg*2.-1.,o));
 				spreadout += hue*(spot[i].z/(NIGHT_PI*disc*disc)*even*(1.-smoothstep(1.-brim,1.+brim,r)));
 			}
 			seen = mix(seen,spreadout,smoothstep(.6,1.6,disc));
