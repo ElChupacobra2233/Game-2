@@ -61,9 +61,15 @@ The flooded lot is a night photograph taken through a wet window. Five lamps lig
 
 Keep the window itself present. Drops, runs and a tired film lie on the glass, and the eye focuses on either the glass or the lot. A drop never glows by itself. It shows the yard upside down, and a point of amber or red only when a lamp stands behind it. Let anything out there be seen badly at first. Rising water, a missing lamp or a car that has moved has to be found by the player, with the clue still legible at 720p.
 
+Vehicles are the county's own at life size, with cabs one can look into and lacquer that mirrors the sky and the lamps. Nobody ever sits in the reserve car. The headrest may be taken for a head, and that is as far as it goes. Everything that stands in the flood wears a soaked black band a hand high, and its image below is torn sideways. Signs are painted steel and have no light of their own.
+
+Call box 0188 is dark but for the number over its door, which can be read from the west window at 720p. On the inside of the pane, as high as a mouth, lies a patch of breath. It has another size at each look, and it is gone once that telephone has been answered or dialled. No sound, caption, task or log entry mentions it.
+
 ## Papers
 
 A page is read under the lamp that is burning in the room. It is brightest at the upper right and falls off across the sheet. Every fold leans, the stock shows its fibres, corners are tired, a photograph shines where the lamp finds it, and the room behind stays out of focus. When the power fails the page goes dark with everything else and a flashlight follows the pointer. The clue has to be readable in all of these. "High contrast prompts" keeps every page flat and evenly lit, and "Read text" is never lit at all.
+
+Anything the game has to tell the player outside the room is a paper too, or lies over the room. The message that waits after a night is the county's pink WHILE YOU WERE OUT form, ringed and ticked by whoever took it. Settings, credits and case files keep the hall behind them, out of focus and dim. Nothing lies on plain black.
 
 The closing report is one of these pages: the desk's pink copy of a county form, folded in three, with the desk behind it as the night left it. Type and stamp are struck in game, so every report keeps its own words. The red stamp under RECEIVED is nine minutes older than the time under CLOSED. Leave that for the player to find. High contrast shows the same words white on black.
 
@@ -76,6 +82,14 @@ The dispatcher's own shadow lies along the lower edge, because the ceiling light
 Whoever stands in the lot, in the booth, behind the glass or beside the chair wears clothes that were cut flat, sewn and hung on a body. Wet cloth gives them away before an outline does. Keep faces out of the light. The data behind the south door hold none.
 
 The dispatcher has one pair of hands. They are the same on a receiver, a dial, a pencil, a page and the bolt, and they are lit by whatever is lit around them. They have worked: knuckles, tendons, short nails, an old scar and the mark of a ring.
+
+## The security set
+
+A camera of 1988 and a tube that has been on ever since. Some 240 lines, burnt lamps that run along the line, noise wherever it is dark, soft sideways. The place and the time are part of the picture and have its lines. A desk lamp stops the lens of CAM 03 down, so whoever leans in before it is a black shape. CAM 01 looks at a motor pool with one lamp and stands wide open, because the gauge has to be read. Let a player who studies the picture find more than one who glances at it, and never less than the clue.
+
+## The line room
+
+The battery and line room of the extended shift belongs to the telephone company more than to the county. A hammered enamel board in an oak frame, paper labels under celluloid, eight ribbed glass jars with a green and white crust on their posts, terminals with laced cable, a spillway console with two needles. In an outage the lamp over the board burns on those batteries and the rest of the room is gone. Whoever worked here left a crossword on the stool, a tin and a jug. Its doorway lays a pale panel of light across the hall.
 
 ## The empty chair
 

@@ -181,7 +181,7 @@ func _endings() -> void:
             if rescue=="crew":
                 run(["radio:154.3","fire_run"])
             elif rescue=="clinic":
-                run([1500,"beige","motel_clinic","hangup"])
+                run([1512,"beige","motel_clinic","hangup"])
             run([1720,"window_warning",1890,"red","hangup","photo","approach:orchard"])
             var medic := s.dump()
             for exchange in ["relay_police","breaker"]:

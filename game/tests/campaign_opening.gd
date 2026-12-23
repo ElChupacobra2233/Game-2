@@ -108,13 +108,13 @@ func late_driver() -> void:
     test(s.state.voice=="bus_repeat","Cal has already left the school")
     F.acts(s,["bus_clue","bus_hazard","crossing:Ridge","crossing:Cider","bus_warn","hangup"])
     test(s.state.records.medic=="medic_blocked","the ambulance's first prediction changes too")
-    inspect(1500.01)
+    inspect(1512.01)
     test("RIDGE" not in s.screen and "6211" in s.screen,"only the clinic remains")
     F.acts(s,["beige","motel_clinic","hangup"])
     test(s.town.motel_rooms_requisitioned,"late clinic uses all beds")
 
 func after_stamp(scenario: String) -> void:
-    var start: float = {"missed":1500.1,"clinic":1561.,"too_late":1770.1,"silence":1860.1}[scenario]
+    var start: float = {"missed":1512.1,"clinic":1561.,"too_late":1770.1,"silence":1860.1}[scenario]
     inspect(start)
     test(s.state.bus_result=="lost" and not s.state.read.has("bus"),"unanswered forecast committed")
     test("replay:bus" in s.options("crt") and "debrief:bus" in s.options("crt"),"both accounts accessible")

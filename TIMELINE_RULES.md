@@ -65,7 +65,52 @@ If a rescue comes undone the ring stops, and the message and the beep are back. 
 
 Vega’s car sets out along the frontage 32 s after the order, but never before ten seconds have passed since Tess stopped ringing or was picked up. It always starts at the end of the road, or it does not come. For the twenty seconds of its drive nothing in the room makes a sound of its own. The drawer, the payroll clock, Fitch’s message and the small noises of the building wait until it is gone.
 
+The clinic van reaches the Pine Rest at 00:12:12, twelve seconds behind the stamp of Bus 7, so that what Vega has just seen in the river has the room to itself. The task line, the CRT and Ora's bell all wait for it, and a wait at the CRT stops for both. In between, the task line only drops the walk, for which it is too late. With Ora already on the line nobody rings: Vega's report goes onto the CRT and she comes to the beds by herself.
+
 From chapter two on nobody rings back. A case that comes right makes no sound and brings no message. A beep there means only that somebody is in danger, still or again. She can ask the terminal, which marks the case and offers the revised take, and the task line names the report until which the settings count. The spillway selector clicks when it is set.
+
+## Open lines
+
+Whoever goes off to do what the desk said, and was the one on the telephone, leaves it off the hook. [stay.gd](game/incidents/stay.gd) holds what happens at the desk, [stayed.gd](game/sim/stayed.gd) what is kept of it and [open_lines.gd](game/campaign/open_lines.gd) the calls of the extended shift. The last column is measured in the running game with somebody who sits still, from the fold of the panel until her own receiver is down.
+
+| Line | After | Seconds of the night | At her ear |
+| --- | --- | ---: | ---: |
+| Cal, 2174 | The warning about Cider Bridge, until Medic 3 rings | 337 | 55 s |
+| Cal, 2174 | Any call before 00:12:00, until he has hung up | 180 from 00:09:00 | 68 s |
+| Maris, 4170 | South exit | 60 | 51 s |
+| Bea, 4419 | Up the trail | 300 | 58 s |
+| Ora, 6211 | Behind the ice machine | 45 | 40 s |
+| Ira, 6550 | Up the bank, or out to the spur | 180 or 90 | 57 or 54 s |
+| Mari, 0188 | The sleeve | 20 | 19 s |
+| Cal, 2174 | Back for the road crew | 300 | 68 s |
+| Ira, 6550 | Off the slope | 180 | 57 s |
+| Maris, 4170 | The walk | 360 | 67 s |
+| Cal, 2174 | The last run | 180 | 60 s |
+| The other line, 4170 | 02:16:00 to 02:28:00, once Maris has asked for it on the tape or been asked about it | | Until she puts it down |
+
+The yard man at the spur stands on a catwalk, Lenora keeps hers in her hand on the stairs, and Maris never sets down either receiver while she has two callers. Those three keep their panel.
+
+Whoever has been told in this call where to go lays the receiver down 0.8 s after the last word, and no hand on the panel holds him back. Only a question that could still help somebody else does, such as the ambulance behind Bus 7. His passenger list can wait. A driver who was rung up again gives her more time: 7 s after a mere greeting, 3.5 s while a question is left, and any touch starts it again. Skip ends the sentence and nothing else. Nobody folds a panel for less than twelve seconds, eight in the booth. After that everything is as with the red receiver up: the cord, the walk, the key at the bottom of the screen. For 0.6 s a press that was meant for the panel does not hang up.
+
+What she hears takes real seconds, however fast the night goes by. Only the return and the stamp belong to the clock. They are back at the second of their arrival, take between two and eleven seconds to hang up, and after two seconds of a dead line her own receiver goes down. An order that is lost, or given to somebody else, leaves the line open on an empty room. Hanging up is Use or Escape at any time, and the red bell does not take the receiver out of her hand.
+
+Bus 7 is different, because its tape has a stamp. The rain under the tyres has gone when the bell starts at exactly 00:12:00. On the low road `bus_river` plays once more on the line in the same order and at the same length, and after that the line is empty. Neither waits for a panel or for the end of a question. A red phone that has been ringing all the while strikes no burst from 2.6 s before that bell until it has gone by. A notice that falls into the end of a call is shown when it is over. The changed tape of Bus 7 is announced when she has put the receiver down, unless the red phone or he was quicker. The log has it at once, and the task line comes back to it.
+
+His first call has no end of its own, because the phone for Medic 3 cuts it short. Four things happen in its first fifty seconds: the telephone on the dash, the count after 18 s, the stop with the open door between 27 and 41 s, and the second count after 48 s. Every other call with him leaves room for one thing between its beginning and the bell. Nothing begins that might still be going on when the bell comes, even if the night hurries from there on, and nothing is told twice.
+
+The red phone only takes her own receiver down. The other one still lies where it was laid, so whoever lifts the beige phone afterwards has the same line again, with no dial tone and with everything on it that has not happened yet. One press ends it, and the next lift has a tone, even if the red phone is still ringing. A line is gone once the other end has come back to it, or once she has answered another call on that set. The other line at the Grange is kept up until 02:28:00.
+
+`haste` in stay.gd is the reason given to `_pace` meanwhile: what remains until eight seconds before the next ring, the change of the hour or the return, divided by 38 s and limited to 15×. It starts four seconds after the last word or bell, gathers speed for three, and is not worth it for less than twenty seconds of the night. She may turn round and walk as far as the cord reaches without stopping it. *Time passes while you sit still* turns this off as well. No sound ever runs faster.
+
+`next_for_listener` names what can still reach her: the red bell and the change of the hour. Stamps, arrivals and messages only go on file while she holds a line, and the director brings nobody.
+
+`state.held` has an entry for each call: since when she has been listening, for how long altogether, who put it down and when, and what she has heard. A save from the middle of a call comes back with the line held and tells nothing twice. A file for the moment before a call has every receiver on its hook. Anything damaged is refused, and a save without the field has stayed with nobody. `state.away` in the extended shift is the order that is on its way. An unknown one counts as none.
+
+Somebody who comes back and finds her there trusts the desk one point more, where the extended shift has trust for that person. The second sheet of the closing report, under tonight's names, gives up to four lines to these calls, by name and in the order of the night. Less than eight seconds are only a slow hand. Whoever was put down for no reason is mentioned after a minute, with the minutes. Whoever she found on the line again and put down is mentioned with the time.
+
+The gutter outside her window knocks once in the night, in the first call that lasts longer than 25 s, and half a second later on the line. Where a call has enough to tell already, it takes the place of something that can be missed. The booth, the slope and every call with somebody on Bus 7 leave it out, and so does the walk, because those captions tell one story.
+
+On the other line somebody breathes, four breaths in turn that never change. It is one second behind her. If she has not touched anything for four seconds it stops, and one second after she moves it goes on. Whoever has not moved since she took the line hears three breaths first. It is on the panel once in a night.
 
 ## Names on the clipboard
 
@@ -75,7 +120,7 @@ A stamp puts whoever the case was about on the leaf under the duty form, with th
 
 A name that is still open rings the beige set nine minutes after its stamp, to the second, for one burst and from the number that person had. Bus 7 is due at 00:21:00 and Medic 3 at 00:27:00. The exchange would only be due after the last call of the short shift, so it never rings there. Lifted within eight seconds the line is open and ticks until the receiver goes down. Otherwise the log and the messages keep the number and `No message.` A line that is finished in the last second before the bell still stops it. Half a line does not, and crossing the name out afterwards changes only the page.
 
-The bell gives way to everything else. Both receivers have to be down, nobody on the board may be in danger, and it keeps 60 s from the last ring of any kind, 45 s from the window warning, 20 s before and 30 s after a call, a stamp or an arrival. Three minutes after its second it stops looking and goes straight to the messages, under the second it was due. Three bells and three such rows are the most for one night, and none comes in the nine minutes after the last call. `state.knells` keeps the second in which each number rings, or how that came out. The start, the end and a row without a bell are moments for `tick` and for `next_moment`. A save from before this rule has its names on the leaf at once and never rings for what is long past. Damaged values are clamped or dropped.
+The bell gives way to every voice and every other bell. It does not wait for the board: somebody else may be in danger while it rings, but nobody rings into the last minute they have. Both receivers have to be down, and it keeps 60 s from the last ring of any kind, 45 s from the window warning, 20 s before and 30 s after a call, a stamp or an arrival. Three minutes after its second it stops looking and goes straight to the messages, under the second it was due. Three bells and three such rows are the most for one night, and none comes in the nine minutes after the last call. `state.knells` keeps the second in which each number rings, or how that came out. The start, the end and a row without a bell are moments for `tick` and for `next_moment`. A save from before this rule has its names on the leaf at once and never rings for what is long past. Damaged values are clamped or dropped.
 
 ## Optional encounters
 
@@ -93,7 +138,7 @@ This applies to the standalone chapter. Keeping the bolt on marks `door_hold`, c
 
 Apart from the jumps on the terminal, `_pace` in [main.gd](game/main.gd) is the only place that turns seconds in the room into seconds of the shift. The usual rate is 4× before 00:03 and 1× after it. A scene may add one reason to hurry, with a rate, a delay, a ramp and a time that must not be passed. When the reason ends or has to start over, the clock is back at its usual rate within a quarter of a second. A hurried frame never moves the shift by more than 0.35 s, which limits a room drawn at 30 frames to 10.5×. Add further reasons there and nowhere else.
 
-During the wait the rate is what remains until 00:36:40 divided by 75 s, limited to 7×. It needs the work aisle and her back to the hall. Anywhere else, and with her eyes on the door, the divisor is 130 s, and the clock keeps the speed of the room until her eyes have rested for eight seconds and nobody is coming or going behind the glass. An open panel, the beige receiver or anybody speaking holds the clock at the speed of the room. The red receiver does not, because after the last call it is an open line, and neither do the window and the lens in the door. The clock also keeps that speed for three seconds after every sound and from 00:36:40 on. Held at 00:28:11, the wait takes about 110 seconds at the desk and three minutes in front of the door.
+During the wait the rate is what remains until 00:36:40 divided by 75 s, limited to 7×. It needs the work aisle and her back to the hall. Anywhere else, and with her eyes on the door, the divisor is 130 s, and the clock keeps the speed of the room until her eyes have rested for eight seconds and nobody is coming or going behind the glass. An open panel, the beige receiver or anybody speaking holds the clock at the speed of the room. The red receiver does not, because after the last call it is an open line, and neither do the window, the lens in the door and the two answers beside it. The clock also keeps that speed for three seconds after every sound and from 00:36:40 on. Held at 00:28:11, the wait takes about 110 seconds at the desk and three minutes in front of the door.
 
 | When | Heard at the desk | Seen at the door |
 | --- | --- | --- |
@@ -161,6 +206,8 @@ Run `godot --headless --path game --script ../tools/qa/optional_clock.gd -- --re
 `shift_hold.gd` holds the bolt at several step sizes, late and after a load, and checks both immediate endings. `tools/qa/last_nine.gd` plays the wait through the real host, frame by frame: the order and spacing of the sounds, every view in which nothing may change, a player who never turns, never looks away, never hangs up or never answers, very late answers, saves in the middle and work at the desk in between. It also follows the lines of sight from the chair to the glass and to every print on the tiles, so nothing left in the hall can cover them. On a graphical display append `-- --capture=/absolute/path` to photograph the door from the chair and from two metres.
 
 `tools/qa/vigil.gd` sits still in the real host: the delay, the ramp and the last eight seconds, every kind of input, everything that has to hold the clock off, what the room does meanwhile, each false stop across a save, the rows written on standby and the option. `tools/qa/idle_nights.gd` leaves both nights alone from an untouched desk and from every point at which it has been left in order, at 30, 60 and 144 frames, and compares each of them with the same night at the usual speed. The logs have to match, every deadline has to keep its length, and nothing may happen, on the task line either, with less than eight seconds at the usual rate before it. `tools/qa/stand_in.gd` stays on its feet instead and listens to the desk: how a long quiet is cut, the last call that is taken there, from where, with her eyes on it, at work, before a call, across a save and in the later chapters.
+
+`tools/qa/stay.gd` holds the line with Bus 7 in the real host, frame by frame, and `tools/qa/stay_county.gd` does it with every call of the extended shift: when the panel folds, what is heard and read and in which second, who hangs up, the bell in the middle, a line that nobody comes back to, a save at every step, the clock at 30, 60 and 144 frames with and without the option, trust and the lines of the report. Names of scenes as arguments run only those. `tools/qa/player/open_line.gd` does the same with keys, a mouse and a pad, down to the end of the cord.
 
 `campaign_afterimage_host.gd` uses actual desk controls, scripted campaign saves and the game and audio clocks advancing together. It checks the four door outcomes, directional captions, source positions, quiet redials, interrupted restores, the heat and location of the mug and the timing of all three bus clues in both editions. Run it headless with `--fixed-fps 60`.
 

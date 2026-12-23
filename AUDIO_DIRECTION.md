@@ -91,6 +91,32 @@ In the short shift a held bolt leaves nine minutes in which every sound comes fr
 
 At 00:36:52.5 the storm stops and leaves nothing in the mix. A caption says so, since silence is the only cue that a player without sound cannot otherwise notice. It is gone before the line begins. The sentence from the red line follows 3.9 s later. `self_door_0` plays the recording `self_0` from the far side of the door, with distance and a 2.2 kHz shelf in place of the receiver. Do not record another version. The player has to know it again. It ends half a second before the stamp and the storm returns with the closing scene.
 
+## Open lines
+
+Some callers lay the receiver down instead of hanging up. What it hears goes through the `wire` bus: from 320 to 2900 Hz, then on to the speech bus, so that it follows the volume of the voices. The bed of a place opens over 1.2 s and rests between -27 and -31 LUFS, eleven to fourteen decibels below a voice. That is about as loud as the rain in the room, which drops to 70% while a line is open. The booth in the rain is some four decibels louder than the others, the other line five quieter. An event reaches -20 to -24. A voice on the line takes the bed down by ten decibels, a burst of either bell by seven and a half until it has rung out. A carbon microphone bends whatever is close and loud. That is in the files. Nothing on this bus ever runs faster, however fast the clock on the wall is.
+
+`far_end.gd` plays two loops of different length for most places and starts each call somewhere else in them. The recordings of a call come in one a frame while the caller is still talking. No loop is only rain. It breathes over five to ten seconds, and what gives a place its name stands at a distance of its own:
+
+| Bed | Lies on | Never stops | Happens |
+| --- | --- | --- | --- |
+| `bus` | The dash of Bus 7 | Diesel, wipers every 1.3 s, tyres in water | A lower gear, a seat, a puddle, a thermos on the floor, the ring on the wheel, a stop with the door open |
+| `hall` | The counter at the Grange | Rain on the length of a roof, old ballasts | A chain, a kettle, wheels on a plank ramp, folding chairs, three switches, a big door |
+| `store` | The counter of Bea’s store | An awning, a cooler with bottles on it | A van behind the wall, the cooler that stops |
+| `motel` | A desk at Pine Rest | A heater, a clock, rain on a storm window | Keys, ice into a bucket and into another |
+| `mill`, `sill` | A sill over the packing floor | Corrugated iron, rollers and a drive chain until they run down | A wooden stair, a rail in the gravel, the yard horn, a truck |
+| `booth` | Nothing. It hangs on its cord | Rain a yard away, a tube with a bad end | It knocks on the tin, the door folds open |
+| `other` | | The hiss behind the child’s take | A plug, and somebody who breathes |
+
+What lies beside a receiver has no room around it. What is far away has no edge and is mostly room. Leave six to twenty seconds between two events, give each its own sound and never repeat one within a call. Steps go away at the beginning and come nearer five or six seconds before the return. The hook ends everything in the same instant. The captions carry the whole story for a player without sound, one for each thing and four at most, and wait until most of it has been heard. No voice belongs here, no cough and no breath that could be taken for a word.
+
+The bell at 00:12:00 is the bell of the tape. `bus_bell` is the first line of `bus_river` without the river, stroke for stroke and as long, and `mix.py` makes both from the same `strokes`. The bed gives up its rain and its tyres in the two seconds before it. On the low road the line plays the eight recordings of the red call and nothing else.
+
+Cal’s ring taps the wheel once for every head that he counts. The strokes are uneven the way a hand is, and there are nine and nine again. In between he stops. `bus_halt` is that whole stop in one recording, 13.9 s with its own engine, roof and blades, and the bed is silent for as long as it plays. The door stands open for six seconds. What comes in is the road and a few drops on the step, and no foot. On his later runs there is one more than got on. Do not explain it and do not make it louder.
+
+The breath on the other line is one intake from `c4_ident_stockyard_0`, 1.67 to 1.86 s, drawn out four ways. Rebuild `line.py` after changing that take. The gutter that she hears twice is the ordinary `downspout`, from its place in the room and half a second later through the wire.
+
+`python tools/audio/line.py` builds this bank in `game/sound/line/` from fixed seeds. It needs the recorded takes and no model. `wire.py` holds what all places share, `line_county.py` everything outside the bus. `test_signals.py` counts the taps, compares the two bells and looks for wipers, seams and anything that follows a hook.
+
 ## Offline authoring
 
 Run the checkout inventory **before opening the editor**. It needs only the Python standard library. It checks each cue against its script signature, mono 24 kHz Vorbis page sequence and final frame count, imported resource path, loop setting and manifest. It also checks dependencies for repeated and reversed sounds. Use `--edition demo` for the two shared banks or `--edition extended` to require the campaign bank as well. Both package targets run the corresponding preflight before import.
@@ -108,6 +134,7 @@ python tools/audio/field.py
 python tools/audio/score.py
 python tools/audio/mix.py "$MODELS" --changed
 python tools/audio/mix.py "$MODELS" --coda --changed
+python tools/audio/line.py
 python tools/audio/verify.py
 python tools/audio/test_signals.py
 python tools/audio/test_sessions.py

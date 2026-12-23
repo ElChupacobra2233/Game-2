@@ -29,6 +29,8 @@ Allow silence. Let the player decide whether to think aloud. If they ask for hel
 | First response to the motel’s need and the cost of using the beds | | | |
 | First order that worked, with no sound or message to say so: whether they believe it, and where they look | | | |
 | First phone that rings with nobody in danger: lifted at once, after some bursts or not at all, and what they expected to hear | | | |
+| First line that stays open after the last word: how long they stay, what makes them hang up, what they think they heard | | | |
+| 00:12:00 on that line, if they are still there: whether they know the bell | | | |
 | First long pause, standby selection or reason to stay at the desk | | | |
 | First time the clock on the wall runs ahead: whether they notice, and what they do when it slows down | | | |
 | First noise from the desk while they stand with their back to it: whether they turn round, and what they say made it | | | |

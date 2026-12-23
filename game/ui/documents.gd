@@ -7,6 +7,7 @@ signal crossed(id:String,share:float)
 signal stroke(speed:float)
 const NoteKeys = preload("res://ui/note_keys.gd")
 const NameRow := preload("res://ui/name_row.gd")
+const Shift := preload("res://sim/shift.gd")
 const RoadCard := preload("res://art/road_card.gd")
 const COUNTY := ["map","crossings"]
 const TRACES := ["","E1","E2","E4","D2"]
@@ -1173,7 +1174,7 @@ func refresh_log(bookmark:Dictionary={}) -> void:
 			_entry(entry,str(row.words))
 		else:
 			# The stamp first, then who it was. The newest stands on top.
-			while not written.is_empty() and written.back().at>=NameRow.Entry.read(str(row)):
+			while not written.is_empty() and written.back().at>=Shift.read_clock(str(row)):
 				_write_name(written.pop_back())
 			_entry(journal_rows,str(row))
 		journal_rows.get_child(-1).set_meta("entry",str(row))
@@ -1198,7 +1199,7 @@ func _entry(list:Control,words:String,who:=false) -> void:
 func _write_name(row:Dictionary) -> void:
 	var line := NameRow.new()
 	line.holds = holds
-	line.write(row,journal_size,430.,plain,BODY)
+	line.write(row.duplicate(),journal_size,430.,plain,BODY)
 	if ink: line.lay(HAND_FACE.get_height(penned(journal_size)),HAND_FACE.get_ascent(penned(journal_size))-_foot(penned(journal_size)),entry_ink,entry_wax)
 	line.drawn.connect(crossed.emit)
 	line.moving.connect(stroke.emit)

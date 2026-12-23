@@ -30,13 +30,16 @@ func begin(game) -> void:
 	names = false
 	# Nobody was looking at the clipboard any more.
 	game.shift.pen()
-	_read = SETTLE+PACE*game.shift.ending.replace("\n"," ").split(" ",false).size()
+	_read = SETTLE+_reading(game.shift.ending)
 	_turn("report")
 	_draw(game)
 	for node in [game.menu.page,game.menu.open_cue,game.menu.open_prompt]: node.modulate.a = 0.
 	game.sound.hold_line(line,true)
 	# The room is black behind the page, and the page can stay up all night.
 	game.get_viewport().disable_3d = true
+
+func _reading(words:String) -> float:
+	return PACE*words.replace("\n"," ").split(" ",false).size()
 
 ## Coming back from Case files does not put anybody back on the line.
 func resume(game) -> void:
@@ -124,7 +127,7 @@ func _turn(id:String) -> void:
 func _draw(game) -> void:
 	away = false
 	game.menu.end_card(game.shift.ending,game.shift.chapter_title if game.full_shift else "THE WRONG TIME",
-		WORDS[line][0] if line!="" else "",game.shift)
+		WORDS[line][0] if line!="" else "",game.shift,game.shift.remarks)
 	if game.menu.report: game.menu.report.look_down(game)
 	game.menu.turn(names,true)
 
@@ -136,7 +139,7 @@ func _prompt(game) -> String:
 func _next(game) -> void:
 	if stage=="report" and game.menu.two_sheets():
 		_turn("names")
-		_read = SETTLE+ROW*game.shift.names().size()
+		_read = SETTLE+ROW*game.shift.names().size()+_reading(" ".join(game.shift.remarks))
 		game.menu.open_prompt.text = ""
 		game.menu.open_prompt.modulate.a = 0.
 		_show(game,true)

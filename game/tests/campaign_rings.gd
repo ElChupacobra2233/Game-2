@@ -77,7 +77,7 @@ func _route(bus: String, medic: String, relay: String) -> Array:
     list.append_array([1320.0,"red","hangup"])
     match medic:
         "crew": list.append_array(["radio:154.3","fire_run"])
-        "clinic": list.append_array([1500.5,"beige","motel_clinic","hangup"])
+        "clinic": list.append_array([1512.5,"beige","motel_clinic","hangup"])
         "medic": list.append_array(["dial:3103","medic_go","hangup"])
     list.append_array([1890.0,"red","hangup"])
     if relay in ["patrol","crew"]:

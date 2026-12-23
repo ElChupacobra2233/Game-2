@@ -20,6 +20,8 @@ The last nine minutes of the short shift belong to whoever kept the bolt on. The
 
 The tape of Bus 7 says so when it changes, because that is how the dispatcher learns that a tape can. No later order does. In the first chapter the phone rings a while after it, and somebody she has just helped mentions something that does not fit. It is the same bell that brings the next emergency, and it costs nothing to let it ring. It happens four times in a night at the most, never within a minute of the last time, never while something is left to decide and never over a voice. After the breaker it is the first sound in the dark. From the second chapter on it stops altogether. An order that works is silent, and a beep means that somebody is in danger. A player who asks the terminal always gets the truth, and the task line says how long the settings have to stand. A bell that rings often means nothing, so do not add to these.
 
+When the talking is done some of them do not hang up. The panel folds, the receiver stays at her ear, and she hears the road in front of Bus 7 or the room that somebody has just run out of. Nothing says that she may stay. A click that does not come is the whole invitation, so no task, prompt or log row belongs here, and nothing worth staying for. Nobody speaks on an open line, and nothing on it may be mistaken for speech. It has an order instead: the receiver is laid on something hard, steps go away, small things happen far apart, somebody comes back and hangs up first. The long stretches in between are what the rest lives on. Do not fill them. Whoever puts it down earlier loses nothing, and if nobody comes back nothing says so. The rain goes on over there and she has to hang up on an empty room. Twice in a night it is something else. Once her own gutter knocks, and knocks again on somebody’s line. And once there is a line on which nobody was ever going to hang up.
+
 The game has no ceremony for somebody who is lost. The leaf under the duty form has the name on it the next time the dispatcher looks at the clipboard, in her own handwriting. Those who lived have a tick. The others stay open. In the shift log an open name takes the red pencil for exactly as long as a button is held, and a line that stops halfway stays halfway. Nine minutes after the stamp the number of a name that is still open rings, once. Lifted, the line ticks and nobody hangs up. Nothing asks for the line, counts it, rewards it or explains the ring, neither a task nor the log nor the report. Three rings are the most in one night. Only the lost can be crossed out, and her own notes beside the leaf are never touched.
 
 The direct warning, ridge diversion and police escort make different claims on shared resources. A late clinic rescue spends the beds arranged during handover. The relay breaker can spare a responder at a cost to the valley. The final confrontation also depends on prior discoveries. See [the incident database](EMERGENCY_DATABASE.md) for spoilers.
@@ -29,6 +31,25 @@ The direct warning, ridge diversion and police escort make different claims on s
 The opening follows its own door incident to eight possible reports. The longer shift keeps earlier decisions and sends the player down the corridor. A physical switchboard, a spillway selector and four field cameras extend the desk. Calls can arrive from someone only alive in an earlier recording. The final report depends on people still able to help, infrastructure left in service, the preservation of records and the warning route.
 
 During lulls the operator can compare two tracks of county tape, recognize their own dialing rhythm on an idle pair, inspect a duplicate time card, follow a tower lamp test or cut a private pattern into a coat ticket. These moments belong to the same timeline. The player may miss them and still respond to the next emergency.
+
+## For whoever looks
+
+A few things in the station are there for somebody who looks, and nothing else in the game knows about them. No sound, caption, task, log entry or achievement mentions one, and none of them is worth anything.
+
+- The closing report was received nine minutes before it was closed. Both stamps are on the page.
+- Once in a night a second shadow lies beside the reader’s own on the relief register.
+- In a night in which nobody comes to the glass, somebody stands on the step all the same and takes away part of the light under the south door. At the second look the light is whole again.
+- The first night has one flash in the misted pane of that door that shows more than the others.
+- The empty call box has breath on the inside of its glass, of another size at each look. It is gone once that telephone has been answered.
+- Whoever sits at the title long enough gets one stroke of lightning.
+
+They come at most once, off camera or at the edge of the picture, and they stay or go while nobody looks. Somebody who found one should not be sure of it. Somebody who hears of one from a friend should want to go back. Do not add to them because it is easy, and never hint at one.
+
+## The eyes
+
+The view belongs to the dispatcher’s own eyes. They rest on the desk, and the yard is a blur of lamps. They go to the window, and the drops on it go soft instead. A page held under the lamp puts the room behind it out of focus. When every lamp is out they get used to the dark in seven seconds, and red falls behind. Each of these can be switched off, and none of them ever hides a clue for longer than it takes to look at it.
+
+The red receiver leaves the desk as far as its cord goes. Whoever turns round with it at the ear sees it dark in the foreground and the door at the end of the hall behind it. Nothing asks for that.
 
 ## Leaving the desk
 
@@ -48,5 +69,6 @@ A night that has ended has nothing left to continue. The title offers a new shif
 - A player who never opens the log can read tonight’s names on the desk.
 - The page at the end is the page from the desk, with every line as far as the hand took it. The player turns to it.
 - Where somebody is still on the line at the end, the player puts the receiver down. Nothing on the page does it for them or hurries them.
+- A player who hangs up at the last word has missed nothing they were told about. One who stays can say what the other receiver is lying on and who came back to it, with or without sound.
 - The game stays playable through loss of mains lighting and without sound.
 - Timing, dialogue, interfaces and consequences are verified together. Human tests must separately establish fear, pacing and clarity.

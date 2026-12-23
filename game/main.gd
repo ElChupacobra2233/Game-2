@@ -34,6 +34,7 @@ var prefs := DEFAULTS.duplicate(true)
 var items := INITIAL.duplicate(true)
 var record := Record.new()
 var director := preload("res://director.gd").new()
+var stay := preload("res://incidents/stay.gd").new()
 var profile := preload("res://profile.gd").new()
 var world := Node3D.new()
 var environment := Environment.new()
@@ -275,8 +276,12 @@ func _bind_shift() -> void:
 	shift.effect.connect(_effect)
 	shift.trace.connect(_trace)
 	dialogue.speaker_name=shift.speaker_label
-	shift.alert.connect(hud.message)
+	shift.alert.connect(_notice)
 	shift.checkpoint.connect(_checkpoint)
+
+## The other end of an open line has the caption to itself.
+func _notice(text:String) -> void:
+	if not stay.holds(shift,text): hud.message(text)
 
 func _chapter(number:int,heading:String) -> void:
 	hud.chapter(number,heading,clock_text())
@@ -546,6 +551,7 @@ func _reset_views() -> void:
 	waited = 0.
 	hushed = 0.
 	pressed.visible = false
+	stay.reset()
 	closing.close(self)
 
 func begin(data:Dictionary={},extended:bool=false) -> void:
@@ -636,7 +642,7 @@ func _restore_view(view:Dictionary) -> void:
 	reference_place = view.journal if reference_open and view.get("journal") is Dictionary else {}
 	if modal!="notes" and not reference_open and not (items.receiver=="red" and modal in ["atlas","map"]):
 		if items.receiver=="red": modal = ""
-		if items.receiver=="beige": modal = "dial" if items.number.is_empty() else "call"
+		if items.receiver=="beige": modal = "dial" if items.number.is_empty() else ("call" if Shift.Stayed.live(shift.state)=="" else "")
 	_mouse()
 	match modal:
 		"dial":
@@ -740,6 +746,7 @@ func _valid_save(data:Dictionary,extended:bool) -> bool:
 		if not state[field] is Dictionary: return false
 		for at in state[field].values():
 			if not _finite_number(at): return false
+	if state.has("held") and not Shift.Stayed.valid(state.held): return false
 	if state.has("penned") and not state.penned is int: return false
 	if state.has("ticking") and not state.ticking is String: return false
 	if state.has("choices") and not state.choices is Array: return false
@@ -848,6 +855,7 @@ func _snapshot(clean:bool) -> Dictionary:
 		data.shift.state.skip = false
 		data.shift.state.filing = false
 		data.shift.state.bus_readback = ""
+		stay.settle(data.shift.state,shift)
 		data.queue = shift.checkpoint_briefing() if full_shift else []
 	return data
 
@@ -1244,6 +1252,7 @@ func _heard(id:String) -> void:
 func _input(event:InputEvent) -> void:
 	if not ui_ready or quitting: return
 	director.vigil.touch(event,prefs.dead_zone)
+	stay.touch(event,prefs.dead_zone)
 	if mode=="leaving" or after_line>0.:
 		var pressed:bool = event.is_pressed() and not event.is_echo()
 		if mode=="leaving" and off_desk.ends(event): _shut()
@@ -1435,7 +1444,8 @@ func _input(event:InputEvent) -> void:
 	elif action=="use" or pad==JOY_BUTTON_A or mouse==MOUSE_BUTTON_LEFT:
 		if items.receiver=="red" and player.target=="atlas":
 			use("atlas")
-		elif items.receiver!="": _close()
+		elif items.receiver!="":
+			if not stay.guarded(): _close()
 		else:
 			use(player.target)
 			if event is InputEventKey and modal=="notes": opened_by=Keys.physical(event)
@@ -1484,8 +1494,9 @@ func use(id:String,typing:bool=true,ordinary:bool=false) -> void:
 			items.number = ""
 			sound.fx("pickup",id)
 			if id=="beige" and shift.ringing!=id:
-				_open_dial("")
-				sound.fx("dial")
+				if not stay.still_there(self):
+					_open_dial("")
+					sound.fx("dial")
 			else:
 				var incoming:bool = shift.ringing==id
 				var incoming_code:String = shift.incoming_number
@@ -1895,15 +1906,7 @@ func _close() -> void:
 	if modal in ["patch","telemetry","dub","atlas"] or equipment_view!="": _leave_device()
 	if modal=="ticket" and ticket: ticket.close()
 	if modal in ["window","peephole","strike","watch"]: hud.alert_timer = 0
-	if items.receiver!="" and not reference_open and modal not in ["atlas","map"]:
-		if items.receiver=="red":
-			hud.shown_task=""
-			if hud.alert.text=="[ Open line ]": hud.alert_timer=0
-		items.receiver = ""
-		items.number = ""
-		dialogue.clear()
-		sound.fx("hangup")
-		shift.act("hangup")
+	if items.receiver!="" and not reference_open and modal not in ["atlas","map"]: _hang_up()
 	elif modal in ["peephole","window","strike","watch"]:
 		_lens(false)
 	elif documents.active!="":
@@ -1920,6 +1923,27 @@ func _close() -> void:
 		use("notes",false)
 		return
 	_mouse()
+	_sync()
+
+func _hang_up() -> void:
+	if items.receiver=="red":
+		hud.shown_task=""
+		if hud.alert.text=="[ Open line ]": hud.alert_timer=0
+	stay.put_down(self)
+	items.receiver = ""
+	items.number = ""
+	dialogue.clear()
+	sound.fx("hangup")
+	shift.act("hangup")
+
+## The other end has hung up, and there is nobody on her receiver. She may be
+## reading the log with it.
+func line_dead() -> void:
+	if modal=="":
+		_close()
+		return
+	_hang_up()
+	if under_log.get("modal","")=="call": under_log.modal = ""
 	_sync()
 
 func _terminal(screen:String,choices:Dictionary,heading:String="CALL RECORDS") -> void:
@@ -2148,6 +2172,7 @@ func _panel_command(id:String) -> void:
 				return
 			if arg not in ["file","file_count","file:4","file_back","skip_request","skip_cancel"]:
 				dialogue.clear()
+			if modal=="call": stay.asked(arg)
 			if arg in ["advance","skip_accept","ruth_readback"]:
 				_watch(arg)
 				_close()
@@ -2420,6 +2445,7 @@ func _behind_her(id:String)->void:
 ## to last first, how long the clock takes to get there and the moment that
 ## must not be passed. An empty one lets the clock on the wall keep its time.
 func _hurry(resting:bool,usual:float) -> Dictionary:
+	if stay.on(): return stay.haste(self,usual)
 	if _occupied() or shift.ringing!="" or dialogue.busy() or silence>0. or standing_by: return {}
 	# Most of all with her back to the hall. Whoever looks round finds the
 	# night moving at the speed of the rain, until she has settled there.
@@ -2429,10 +2455,10 @@ func _hurry(resting:bool,usual:float) -> Dictionary:
 	return director.vigil.haste(shift,director.next_moment(shift),usual,haste)
 
 ## Whatever she reads or holds keeps the clock at its own speed. After the last
-## call the red line is only open air at her ear, and the window and the lens
-## are two more places to wait at.
+## call the red line is only open air at her ear, and the window, the lens and
+## the two answers at the door are more places to wait at.
 func _occupied() -> bool:
-	if not full_shift and shift.state.seen.has("knocked"): return modal not in ["","window","peephole"] or items.receiver=="beige"
+	if not full_shift and shift.state.seen.has("knocked"): return modal not in ["","window","peephole","door"] or items.receiver=="beige"
 	return modal!="" or items.receiver!=""
 
 ## Whether anything at all is going on. The night only passes by itself for
@@ -2497,6 +2523,7 @@ func _process(dt:float) -> void:
 	shift.pair_repeats = director.pair.repeats_at()
 	shift.tick(_pace(dt))
 	dialogue.tick(dt)
+	stay.frame(self,dt)
 	_standby_frame(dt)
 	if full_shift: _county_frame(dt)
 	_window_frame(dt)
@@ -2505,7 +2532,7 @@ func _process(dt:float) -> void:
 		director.postpone(24.)
 	director.frame(dt,shift,player,items,modal,dialogue.busy(),standing_by or sound.memory_playing(),silence>0.)
 	documents.company=director.shoulder(dt,shift,"" if documents.reading else modal,dialogue.busy() or shift.ringing!="")
-	if director.vigil.frame(shift,waited>0.): _nobody()
+	if director.vigil.frame(shift,waited>0. and items.receiver==""): _nobody()
 	_pane_frame(dt)
 	_watch_frame(dt)
 	_lot_frame(dt)
@@ -2583,6 +2610,7 @@ func _fade_out(dt:float) -> void:
 		profile.observe(shift,items)
 		_close_night()
 		_leave_device()
+		stay.put_down(self)
 		modal = ""
 		console.exit()
 		documents.close()

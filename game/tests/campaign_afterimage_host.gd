@@ -913,7 +913,7 @@ func desk_departures(extended:bool) -> void:
     # Both frames have the same displayed second.
     game.begin({},extended)
     var route = game.shift.get_script().new()
-    F.until(route,1500.25)
+    F.until(route,1512.25)
     F.acts(route,["red","heard:medic_bridge_1","hangup","beige","hangup"])
     for number in ["3103","6211"]:
         var ridge:bool=number=="3103"

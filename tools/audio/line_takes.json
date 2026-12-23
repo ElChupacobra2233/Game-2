@@ -1,0 +1,450 @@
+{
+ "bus_cab": {
+  "place": "bus",
+  "frames": 561600,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "569e23c05db74960acc5e3c4a1ebbe77e877759f98d57f2e94e8f0d3a3051380"
+ },
+ "bus_road": {
+  "place": "bus",
+  "frames": 624000,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "0226a53ac6575567bf77b519372df2548c05df3d045c61f50398fb36f3d0a4a9"
+ },
+ "bus_laid": {
+  "place": "bus",
+  "frames": 51876,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "8d3f06112761fd1e9d2ae3bb1c1a481b173ecf12fbd206d71b0d2f8f86b4ce1f"
+ },
+ "bus_nine": {
+  "place": "bus",
+  "frames": 129024,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "a54e984f598d9179e5f5e98749cfceb64e975485ed959af82ca6c26e9f1c7f67"
+ },
+ "bus_nine_again": {
+  "place": "bus",
+  "frames": 129024,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "2a039b51bd5b67955768fe190d231f2b88353a9d9683e04bcbea322487cc018a"
+ },
+ "bus_thermos": {
+  "place": "bus",
+  "frames": 119988,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "04ef60ade73175d13382e6bafc91dd146aae1083dc99fed06675b5de2926f30e"
+ },
+ "bus_seat": {
+  "place": "bus",
+  "frames": 56172,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "04dd1d4aa13757efa5d5e0d86a735fecf4c3265172a5cefa130d8ae5fde3e341"
+ },
+ "bus_puddle": {
+  "place": "bus",
+  "frames": 55680,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "41d3fd26335a20137b9ecf6b28ba8a6b44583eeb1a7c3ecbfca6c21439b96c6c"
+ },
+ "bus_gear": {
+  "place": "bus",
+  "frames": 37512,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "14bf78c514c3887773a13224e5cd61de3ef1219997d01b665f0e0452e1c669aa"
+ },
+ "bus_halt": {
+  "place": "bus",
+  "frames": 333600,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "60b77091111f1142201a1f44b478834bea59c126ead0ee75f0d9467afd108e74"
+ },
+ "bus_bell": {
+  "place": "bus",
+  "frames": 82320,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "ef16e5021de1e1a6a91a8322919d977d420f7360e0ee88e037b6e19eb69f6651"
+ },
+ "bus_lifted": {
+  "place": "bus",
+  "frames": 28116,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "016a2705b2d49eead8b7f1ff6f5c3c456a87cc34a2479a6ad3a3b30a120dff90"
+ },
+ "bus_clip": {
+  "place": "bus",
+  "frames": 25440,
+  "source": "tools/audio/line.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "662df67f24a2a86efadc73363934010abdb4548617db0d1b3ddd4dbbf7c56359"
+ },
+ "bus_one": {
+  "place": "bus",
+  "frames": 35424,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "1c6bc3096fc35a6319a16795310849be43dd52d1af3e594dcc8dbf9334a6cefe"
+ },
+ "bus_four": {
+  "place": "bus",
+  "frames": 69024,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "704fb9da363ecf43b1a32ed446a525d845d4b9102b6daca6e94daffa7d076034"
+ },
+ "bus_five": {
+  "place": "bus",
+  "frames": 81024,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "195e98ef23387e4c5fa68a9f6d373ef3c9a00938ec48236bc4189e498021bc8a"
+ },
+ "bus_boards": {
+  "place": "bus",
+  "frames": 173880,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "98833dfe3115fa8a34693b029dbbdb3eddb65c31c6b5fbe7f1a24ae194e7ce34"
+ },
+ "bus_doors": {
+  "place": "bus",
+  "frames": 224280,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "a6f0705362fad4b16d1850cd1c4a02f0d29ab6b34736b7d18eff6620f862d7d3"
+ },
+ "bus_brake": {
+  "place": "bus",
+  "frames": 93024,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "f52e193f1580498993d5dc4f1cdbe651a0195f8beb7c6b2f3e6aa7b72174130e"
+ },
+ "hall_roof": {
+  "place": "hall",
+  "frames": 648000,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "d6e13b2c8e9ffcbfd20ed3b6e49f23b691c8c54f1d796bb709774aa395f5f3db"
+ },
+ "hall_tubes": {
+  "place": "hall",
+  "frames": 408000,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "106c66089990228bec90c4f6b8d6bcf8f4351139853eb3db96751fb357a914af"
+ },
+ "hall_kettle": {
+  "place": "hall",
+  "frames": 288000,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "e29895597bfcb8459d3e3b8ae4445d6358dea702a1fbd451ba39c0af8d571e55"
+ },
+ "hall_laid": {
+  "place": "hall",
+  "frames": 247380,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "9e8aff8a40461b88e39f8691d798e726ed4908991bccf16873453feb760d0293"
+ },
+ "hall_laid_2": {
+  "place": "hall",
+  "frames": 163380,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "8126a5f68cbeeb12951aefc6d201f5f49475c942b271bb59cf1374bf6ae0f806"
+ },
+ "hall_ramp": {
+  "place": "hall",
+  "frames": 211380,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "3ccdd459c8f041e047e722b95429a3f5d78f599d3f83419d0e85ee8c9d07550f"
+ },
+ "hall_back": {
+  "place": "hall",
+  "frames": 165780,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "c7684d318857ea3ba91a1f24839f89611b140dcea5fe369681c52fd7c8ab8db4"
+ },
+ "hall_up": {
+  "place": "hall",
+  "frames": 65160,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "3ae234f8454b80a3de4e67e132167ff268227323871e1dd7ad25c601a340bc7a"
+ },
+ "hall_folding": {
+  "place": "hall",
+  "frames": 228180,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "488623f12451fa3a59ba84c03bb677e9c6acf0a77f55d8d918ade5aa3ae68787"
+ },
+ "hall_dark": {
+  "place": "hall",
+  "frames": 240900,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "705c71228bc0af0677af97b399da5e2c1c193123d5ff746e809441af24290e46"
+ },
+ "hall_small": {
+  "place": "hall",
+  "frames": 190980,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "abda64938eeeeb562c29da4414aebbc627515f3c259bf691d23cd01dac2ee0de"
+ },
+ "hall_small_up": {
+  "place": "hall",
+  "frames": 85200,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "1a194260061be0e2eae6b0e1b2b51e56c7877d71fabaaccf8cc1f46fb2704c42"
+ },
+ "store_cooler": {
+  "place": "store",
+  "frames": 432000,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "1e7184d8f968b46237513eeaff94422fca1cb17b0063fcd4edb3cbef91c5f953"
+ },
+ "store_rain": {
+  "place": "store",
+  "frames": 576000,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "f8174a53d8ca782bd545440b890ca0c6838ba121b3972b5727c80ee61e1ede66"
+ },
+ "store_laid": {
+  "place": "store",
+  "frames": 168780,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "99e2cc5c0c7391383daeb74c2d7b32c25a4565bdbdfb981e0d38cb1582f56af8"
+ },
+ "store_van": {
+  "place": "store",
+  "frames": 191400,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "fad4973e5c878e11bdeea2d3006e5ee7172cf00350ed9717a390e0332e260c44"
+ },
+ "store_stops": {
+  "place": "store",
+  "frames": 55980,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "7903ac7a266654c3c116eb3bbd4f00822802e344a825807b1f4d93cc157e2412"
+ },
+ "store_back": {
+  "place": "store",
+  "frames": 149580,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "59fe46bd1dbcc054697ece2043361715a0ec65fc753e4255afe4c5e3881e14ce"
+ },
+ "store_up": {
+  "place": "store",
+  "frames": 56712,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "0a602286213ebf912bf3a6179487cfb783c811075ae01a03a7e54f8dd7ca39cb"
+ },
+ "motel_room": {
+  "place": "motel",
+  "frames": 576000,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "d499260d7cfaf8e116db1b1b2258e7862edc2348939d03da6b659dd288f84da5"
+ },
+ "motel_laid": {
+  "place": "motel",
+  "frames": 188700,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "7b82b18c7d9b6b6ac153d05f3b0adb1bbf4ed253d8ee6cb28c9401a745819c76"
+ },
+ "motel_ice": {
+  "place": "motel",
+  "frames": 129420,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "d0ee8897976214e2c0dc7d872bf547df8f2fdfad88fa25d600024ccd417fe3e7"
+ },
+ "motel_ice_2": {
+  "place": "motel",
+  "frames": 112620,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "9c5b5a2bd454cec75d767128a6787f014fc0888db3ef3b4579311ca0ded0f4bb"
+ },
+ "motel_back": {
+  "place": "motel",
+  "frames": 157500,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "b0242da81fd6b42e7c4ae9619ffe78419aec8fbe26edd75e71a9b8da7ab240a0"
+ },
+ "motel_up": {
+  "place": "motel",
+  "frames": 70680,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "bc9bee22bbc18b553f606be08a1af07fc9904621c5dd5c4c4ab3bc87524fa499"
+ },
+ "mill_line": {
+  "place": "mill",
+  "frames": 480000,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "b4e5f497c3c20104173b7c9a6953866dc7cb103fe11700e954e3c7fac8481962"
+ },
+ "mill_roof": {
+  "place": "mill",
+  "frames": 624000,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "dfa1fe88399ea6340fae803b8151a64c9fa555437e3d9298b4d2311cbda4978b"
+ },
+ "mill_laid": {
+  "place": "mill",
+  "frames": 191820,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "1bb8423de31cfd03f16fe9bbe8a4d4d56d94e8a27acdf93ffa372badb0fe4068"
+ },
+ "mill_steps": {
+  "place": "mill",
+  "frames": 216120,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "368448548a721d95340ddb153c2337648eb9996d0c87e3a0d12f42a6e6ceb1b1"
+ },
+ "mill_rails": {
+  "place": "mill",
+  "frames": 201000,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "f390d65d784936298b2108f5e3b3a37aeef1617ffe68810f3d3794012dc9a0cc"
+ },
+ "mill_whistle": {
+  "place": "mill",
+  "frames": 156960,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "e38ab42236a80d581cec9a96ff4e62c35ac4382d98e86ecdc6223ad4ae79fd98"
+ },
+ "mill_run": {
+  "place": "mill",
+  "frames": 172200,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "c9a3dc7690486ac29912cc3b4e073bad730c514dd57aee5e7150cb45fa97c278"
+ },
+ "mill_back": {
+  "place": "mill",
+  "frames": 160620,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "39f1745c2aa64ed82abdd4425d7f7cf397a35659dccb0e453f246b6f0dc2d5ac"
+ },
+ "mill_up": {
+  "place": "mill",
+  "frames": 67080,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "877349f699fb1f782f6b19eeb3ad57f87273dc2b5d8787ad86919cb9e3c7a494"
+ },
+ "booth_rain": {
+  "place": "booth",
+  "frames": 528000,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "8963d089ac3ce8e2632d12ae79e12107c3761fb6bc61456d091ba7a820cffa32"
+ },
+ "booth_cord": {
+  "place": "booth",
+  "frames": 302400,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "e3050a0e770bcbf7c57f708265aba37f784fcf6fcee8ea872d0a4a9418ffd10f"
+ },
+ "booth_drop": {
+  "place": "booth",
+  "frames": 60360,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "2b748cee42978074601a6a6851217694c95a3c2319ef073947341eec41916874"
+ },
+ "booth_door": {
+  "place": "booth",
+  "frames": 156912,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "4e3e4be2668eeed5766453a6f5b94d153dccb6b88d2b6b33bf60e27e4aabd9fb"
+ },
+ "booth_up": {
+  "place": "booth",
+  "frames": 60000,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "6ad01d8dce5122036a3d5bf4df5a4a8792d2ef402f5521f71fa2bf106a4d23d4"
+ },
+ "other_wire": {
+  "place": "other",
+  "frames": 456000,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "5baa0fc8758856e6cdb7792bbc54ac14e3f7419afa7944ab8cf657f351623a54"
+ },
+ "other_relay": {
+  "place": "other",
+  "frames": 17280,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "9139bd5d653470476dece96873870adcff425bb1a1049d9c453827e5988a1124"
+ },
+ "other_breath_1": {
+  "place": "other",
+  "frames": 48960,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "6fd8c055956c1db2d17e2f80f0be78741eb5c4c311c5869cad950042669e610a"
+ },
+ "other_breath_2": {
+  "place": "other",
+  "frames": 49200,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "8ca887bacaefb34edd1c665379b3c4b1b15486479285bd5434e76a7012914489"
+ },
+ "other_breath_3": {
+  "place": "other",
+  "frames": 50640,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "1aaa8476c8d82e2b6030a19bb6161c7145ac8fad8b3a3739b0ab81a5a755c053"
+ },
+ "other_breath_4": {
+  "place": "other",
+  "frames": 48720,
+  "source": "tools/audio/line_county.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "sha256": "c6b7716375d424c9a07dae2a3fa0843ba24572ec8ccec5edf1f1c3e04c41939a"
+ }
+}

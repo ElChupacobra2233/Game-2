@@ -142,6 +142,67 @@ def crossing(name, first):
     assert strong >= 7, f"Crossing bell obscured in {name}"
 
 
+def bus_line():
+    """Bus 7 with the telephone on the dash, measured through the wire of sound.gd."""
+    tape, dry = (band(read(name), 320., 2900.) for name in ("vo/bus_river_0", "line/bus_bell"))
+    assert len(tape) == len(dry), "The bell is as long as it was on the tape"
+    strokes = [envelope(read(name), 690, 795, .01) for name in ("vo/bus_river_0", "line/bus_bell")]
+    assert np.corrcoef(*strokes)[0, 1] > .9, "Not the strokes of the tape"
+    # Between two strokes, and between the tones of the bell, there is water.
+    under = []
+    for x in (tape, dry):
+        part = band(x, 1850., 2180.)
+        gap = np.concatenate([interval(part, at - .10, at - .01) for at in np.arange(.58, 3.0, .382)])
+        under.append(20*np.log10(gap.std()/x.std()))
+    assert under[0] > under[1] + 4., "Water under the bell on the Ridge"
+    for name in ("bus_nine", "bus_nine_again"):
+        taps = envelope(read("line/" + name), 1300, 2700, .01)
+        peaks = signal.find_peaks(taps, height=taps.max()*.22, distance=14)[0]
+        assert len(peaks) == 9, f"{len(peaks)} taps in {name}"
+    # The door opens and shuts. In between nobody sets a foot on the iron step.
+    halt = band(read("line/bus_halt"), 320., 2900.)
+    loudest = [np.sqrt(np.convolve(interval(halt, *part)**2, np.ones(1200)/1200, "valid")).max()
+               for part in ((3.4, 4.2), (4.4, 9.9), (10., 10.8))]
+    assert loudest[1] < .7*min(loudest[0], loudest[2]), "Somebody gets on"
+    clip = read("line/bus_clip")
+    assert interval(clip, .70, 1.0).std() < .03*clip.std(), "Something is left after the key has come up"
+    wipers = envelope(read("line/bus_road"), 1500, 2300, .02)
+    turn = np.array([wipers[(np.arange(len(wipers)) % 65)//5 == i].mean() for i in range(13)])
+    assert turn.max() > 1.7*turn.min(), "No wipers"
+    print(f"LINE QA  Nine taps twice, a door that nobody uses, wipers every 1.3 s, the bell of the tape. "
+          f"Under it {under[0]:.0f} dB on the tape, {under[1]:.0f} dB on the Ridge")
+
+
+def open_lines():
+    """The receivers of the long shift, measured through the same wire."""
+    # He counts whoever is on the bus, and one more.
+    for name, count in (("bus_one", 1), ("bus_four", 4), ("bus_five", 5)):
+        taps = envelope(read("line/" + name), 1300, 2700, .01)
+        peaks = signal.find_peaks(taps, height=taps.max()*.22, distance=14)[0]
+        assert len(peaks) == count, f"{len(peaks)} taps in {name}"
+    # Hung up means that nothing follows. The line dies in this second.
+    for name, hook in (("hall_up", 1.76), ("store_up", 1.5), ("motel_up", 1.99), ("mill_up", 1.84),
+                       ("booth_up", 1.96), ("hall_small_up", 2.94), ("bus_clip", .63)):
+        up = band(read("line/" + name), 320., 2900.)
+        assert interval(up, hook - .3, hook).max() > .08, f"No hook at {hook} s in {name}"
+        assert interval(up, hook + .09, len(up)/SR).std() < .04*up.std(), f"Something follows the hook in {name}"
+    # What never stops must not tick where it starts again.
+    for name in ("bus_cab", "bus_road", "hall_roof", "hall_tubes", "hall_kettle", "store_rain", "store_cooler",
+                 "motel_room", "mill_roof", "mill_line", "booth_rain", "booth_cord", "other_wire"):
+        bed = read("line/" + name)
+        seam = np.abs(np.diff(np.concatenate((bed[-3:], bed[:3])))).max()
+        assert seam < np.abs(np.diff(bed)).max(), f"Audible seam in {name}"
+        assert len(bed) > 5*SR, f"{name} comes round too soon"
+    # Drawn from one intake of the take that Maris played, and never the same.
+    breaths = [read(f"line/other_breath_{i}") for i in (1, 2, 3, 4)]
+    for i, one in enumerate(breaths):
+        assert 1. < len(one)/SR < 2.6 and np.abs(one).max() > .05, "No breath"
+        for two in breaths[:i]:
+            n = min(len(one), len(two))
+            assert np.abs(signal.correlate(one[:n], two[:n])).max() < .4*n*one[:n].std()*two[:n].std(), "The same breath"
+    print("OPEN LINE QA  One, four and five taps, seven hooks with nothing behind them, thirteen seams, four breaths")
+
+
 def fire_two(name):
     horn = envelope(read(name), 393, 890, .05)
     pulses = signal.find_peaks(horn, distance=19, prominence=horn.max()*.51)[0]
@@ -439,6 +500,8 @@ def demo():
     one_ring()
     red_pencil()
     crossing("vo/bus_river_0", .20)
+    crossing("line/bus_bell", .20)
+    bus_line()
     fire_two("vo/bus_river_4")
     exchange = read("vo/relay_shock_4")
     assert interval(exchange, .07, .34).std() > .04
@@ -490,6 +553,7 @@ def logbook():
 
 
 def campaign():
+    open_lines()
     logbook()
     coat_ticket()
     root = "campaign/vo/"

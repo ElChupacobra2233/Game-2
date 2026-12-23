@@ -274,6 +274,7 @@ func _passenger() -> void:
         _until(s,Shift.BUS+Shift.LEAD)
         _check("CALL BACK" not in s.screen,"let Cal finish reporting")
         if path=="clinic":
+            _until(s,Shift.VAN)
             _run(s,["beige","motel_clinic","hangup"])
         _until(s,Shift.BUS+Shift.LEAD+20.)
         if path=="waiting":
@@ -446,11 +447,13 @@ func _standby() -> void:
     _run(s,["beige","hangup"])
     words.clear()
     _run(s,["skip_request","skip_accept"])
-    _check(s.time==1500 and s.ringing=="beige" and words.is_empty(),"clinic call takes precedence over bus report")
+    _check(s.time==1500 and s.ringing=="" and words==["bus_confirm_0"],"the bus report has the stamp to itself")
+    _run(s,["skip_request","skip_accept"])
+    _check(s.time==Shift.VAN and s.ringing=="beige" and words==["bus_confirm_0"],"and no wait passes the clinic's call")
     _check("debrief:bus" in s.options("crt"),"interrupted report retained")
     _run(s,["beige","motel_clinic","hangup","debrief:bus"])
     _check(words.back()=="bus_confirm_0","hear the earlier bus result after an urgent call")
-    _check(_waits(s,1860.0)==[[1530.0,"medic"],[1569.5,""],[1629.5,"2174"],[1669.0,""]],"both calls clear of the report, the van and each other")
+    _check(_waits(s,1860.0)==[[1530.0,"medic"],[1569.5,""],[1632.0,"2174"],[1671.5,""]],"both calls clear of the report, the van and each other")
     _check(s.time==1860 and words.front()=="medic_confirm_0","standby omits superseded arrival chatter")
 
 func _subseconds() -> void:
@@ -568,6 +571,9 @@ func _oxygen_calls() -> void:
     s.tick(.001)
     _check("cal_pass" not in s.options("call") and "cal_aftermath" in s.options("call"),
         "Cal's passenger story stays available after the shortcut closes")
+    _check(s.objective=="Nobody gets there on foot now.","and the desk stops asking for it before the van is there")
+    _round_trip(s,"between the crossing and the van")
+    _until(s,Shift.VAN)
     _check(s.ringing=="" and "calling" not in s.objective,"no clinic ring while talking to Cal")
     _round_trip(s,"pending clinic callback")
     s.act("hangup")
@@ -587,13 +593,25 @@ func _oxygen_calls() -> void:
     var alerts: Array = []
     s.alert.connect(func(note): alerts.append(note))
     words.clear()
-    _until(s,1500.)
+    _until(s,Shift.VAN-.125)
+    _check(words.is_empty() and s.state.voice_log.bus=="bus_confirm" and s.options("call").has("motel_hall"),
+        "nobody else comes on while Ora is on the line")
+    _until(s,Shift.VAN)
     _check(alerts.is_empty() and words==["clinic_call_0","clinic_call_1"] and "motel_clinic" in s.options("call"),
         "a live call to Ora can continue straight to the clinic offer")
     _run(s,["hangup","debrief:bus"])
     _check(words.back()=="bus_confirm_0","the bridge report remains on tape")
+    var lost = _watch()
+    _until(lost,Shift.BUS)
+    _run(lost,["red","hangup"])
+    _until(lost,Shift.MEDIC)
+    _run(lost,["red","hangup"])
+    _until(lost,Shift.VAN-1.)
+    _check(lost.objective=="Medic 3 on 3103 by 00:13." and lost._ridge_available(),"with the bus gone the Ridge is still open to Medic 3")
+    lost.act("dial:3103")
+    _check(lost.objective=="Medic 3 can leave by 00:13." and "medic_go" in lost.options("call"),"and nobody dials a line that is open")
     s.restore(unheard)
-    _until(s,1501.)
+    _until(s,Shift.VAN+1.)
     s.act("heard:medic_ridge_1")
     _check("leave on foot by 00:12" in s.history.back() and "6211" in s.objective,
         "a foot-access caption that finishes late cannot displace the clinic")
@@ -662,7 +680,7 @@ func _incident_log() -> void:
     _run(s,["replay:medic","heard:medic_blocked_2","map"])
     _check("Fire 2" in s.objective and s.history.size()==size,"map and two accounts, one journal entry")
     s.restore(medic)
-    _until(s,Shift.BUS+Shift.LEAD)
+    _until(s,Shift.VAN)
     _check("6211" in s.screen and "6211" in s.objective,"battery preserves clinic fallback even after hanging up")
     _until(s,Shift.MEDIC+Shift.LEAD)
     s.act("heard:medic_blocked_2")
@@ -807,7 +825,9 @@ func _clinic() -> void:
         _run(s, ["red", "hangup", "dial:6211"])
         _check(not s.options("call").has("motel_clinic"), "clinic still in transit")
         s.act("hangup")
-        _until(s, Shift.BUS + Shift.LEAD)
+        _until(s, Shift.VAN - .125)
+        _check(s.ringing == "" and "6211" not in s.objective + s.screen, "nobody mentions the clinic into the report from the river")
+        _until(s, Shift.VAN)
         _check(s.ringing == "beige" and "6211" in s.objective, "late rescue signposted")
         s.act("beige")
         _check(words.back() == "clinic_call_1", "cost voiced before consent")
@@ -1017,7 +1037,7 @@ func _endings() -> void:
                     if rescue == "fire_run":
                         _run(s, ["radio:154.3", "fire_run"])
                     elif rescue == "motel_clinic":
-                        _until(s, Shift.BUS + Shift.LEAD)
+                        _until(s, Shift.VAN)
                         _run(s, ["beige", rescue, "hangup"])
                     elif rescue != "ignore":
                         _run(s, ["dial:3103", rescue, "hangup"])

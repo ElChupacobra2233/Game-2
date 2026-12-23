@@ -559,7 +559,7 @@ func transfer(spent:bool,clinic:=false) -> void:
     listen()
     g._close()
     if clinic:
-        await_time(1501.)
+        await_time(1513.)
         test(g.shift.ringing=="beige","clinic offers the late van")
         g.use("beige")
         listen()

@@ -113,6 +113,12 @@ Reopen the drawer to see which papers and brass fittings remain. A missing wet c
 | `warning` | 03:16:45 → 03:25:45 | Recheck Camera 4. Apply the tower test or accept OLD → TOWER, which leaves the line in the Operator’s hands. The CRT can hold a working warning through the stamp. |
 | `last` | 03:23:00 → 03:32:00 | If DESK or OLD is carrying the siren, Lyle on 5036 asks you to leave that cord until 03:25:45. DAM leaves both free immediately. Consult Relief. Keep mains on, DESK → TAPE and OLD → SHUNT for a county record. Reverse these cords to stay on duty. OLD carrying the warning with six recovered names can open a party line. |
 
+### Open lines
+
+An order that sends off the person on the telephone can leave the line open. Stay until they are back and they trust the desk one point more, exactly as if a case of theirs had come right. Hanging up costs nothing, and no rescue depends on it. The ten orders are the south exit, the cemetery trail, the machine at room 6, the steps behind the bins, the freight yard, the booth on Mari’s sleeve, Seven to the packing road, the yard cleared for MILL, the Mountain Highway and the last four. Cal leaves the first line open as well, after the warning about Cider Bridge.
+
+From 02:16:00, with Wren identified, call Maris on 4170. If you have heard her report on the CRT, or ask her about the other line, *Stay on the other line* is on the panel until 02:28:00, once in the night. Hold still for five seconds. It never ends by itself.
+
 ## Campaign endings
 
 The first matching rule wins. During the final overlap, the tape projects the consequences of the current siren feed as well as the live positions of DESK and OLD. The CRT shows those two cords once the caller has been heard. A working circuit alone cannot promise a handover if earlier losses or a forged signature prevent it. Evidence counts the original register, verified code, sworn carbon tape, restored six names and authenticated desk recording. A protected valley requires both the lower bank and the shelter saved. The count of losses uses the case weights, including ten for Bus 7. A disputed child handoff costs proof of identity without declaring a child dead.

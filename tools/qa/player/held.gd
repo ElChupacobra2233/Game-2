@@ -1,6 +1,7 @@
 extends "play.gd"
 ## Turn away from the desk with the red line open, walk to the doorway and
-## back. The cord reaches no further, and the local phone keeps its place.
+## back. The cord reaches no further. The local set is busy with its keypad here
+## and does the same on an open line, see open_line.gd.
 
 func exercise_scene() -> void:
 	if pad: await press(JOY_BUTTON_A)
@@ -16,7 +17,7 @@ func exercise_scene() -> void:
 	check(in_view(red.handset),"The hand holds it in view")
 	await glance(Vector3(0.,.05,1.))
 	await frames(50)
-	check(held.shown==1. and held.visible,"Facing the hall it rests at the cheek")
+	check(held.shown==1. and held.visible and not held.local,"Facing the hall it rests at the cheek")
 	check(not in_view(red.handset),"The hand has left the view")
 	expose("turned")
 	await walk(.25,1.75)
@@ -55,22 +56,23 @@ func exercise_scene() -> void:
 	await use()
 	await frames(60)
 	check(game.items.receiver=="" and red.lift<=0.,"The red line is hung up")
-	# The beige cord has not grown.
+	# Nobody walks off with a keypad in front of them.
 	await walk(.35,1.9)
 	await walk(-.75,1.9)
 	await walk(-.75,1.05)
 	if not await interact("beige"): return
 	await frames(50)
+	var stood := Vector2(game.player.position.x,game.player.position.z)
 	await glance(Vector3(0.,.05,1.))
 	await frames(40)
-	check(held.shown==0.,"The local receiver has no such place")
+	check(game.modal=="dial" and held.shown==0.,"The local receiver has no such place over the keypad")
 	if pad: axis(JOY_AXIS_LEFT_Y,-1)
 	else: key(KEY_W,true)
 	await frames(120)
 	if pad: axis(JOY_AXIS_LEFT_Y,0)
 	else: key(KEY_W,false)
 	at = Vector2(game.player.position.x,game.player.position.z)
-	check(at.length()<=game.player.SHORT+.001,"The local cord holds at %.3f m" % at.length())
+	check(at.length()<=game.player.SHORT+.001 and at.distance_to(stood)<.01,"The local cord holds at %.3f m" % at.length())
 
 func in_view(part: Node3D) -> bool:
 	var eye: Camera3D = game.player.camera

@@ -139,7 +139,10 @@ func run() -> void:
 	camera.current = true
 	var mixer = Mixer.new()
 	root.add_child(mixer)
-	check(AudioServer.bus_count == initial + 4, "Mixer setup failed")
+	check(AudioServer.bus_count == initial + 5, "Mixer setup failed")
+	var wire:int = mixer._index("wire")
+	check(AudioServer.get_bus_send(wire)==mixer._buses.speech, "The wire follows the volume of the voices")
+	check(AudioServer.get_bus_effect(wire,0).cutoff_hz==320. and AudioServer.get_bus_effect(wire,1).cutoff_hz==2900., "A telephone hears no bass and no treble")
 	check(mixer._tracks.size() == 11, "Missing ambience layers")
 	mixer.levels(0.75, 0.5, 1.0)
 	mixer.sync({"title":true})

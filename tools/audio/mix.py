@@ -134,10 +134,9 @@ def flood(t):
     return d.norm((water + .52*froth) * d.contour(t, 3.7, .36, 1.))
 
 
-def train():
-    t = d.ticks(3.43)
-    water = .48*flood(t)
-    out = np.zeros_like(t)
+def strokes():
+    """The bell at Cider on its own, eight impacts on the crossing beat."""
+    out = d.zero(3.43)
     for i, start in enumerate(np.arange(.20, 3.1, .382)):
         s = d.ticks(1.08)
         metal = field.crossing_bell(s, i*.57)
@@ -147,7 +146,13 @@ def train():
         d.add(out, metal, start, d.random(1.86, 2.24))
         d.add(out, field.tap(s, 252, .029, .52), start+.079, .325)
         d.add(out, field.tap(s, 386, .016, .84), start+.234, .27)
-    return d.wet(out, .091, .12) + water
+    return d.wet(out, .091, .12)
+
+
+def train():
+    # The river is drawn first. tools/audio/line.py takes the bell out of it.
+    water = .48*flood(d.ticks(3.43))
+    return strokes() + water
 
 
 def alarm():

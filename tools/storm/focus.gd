@@ -66,6 +66,8 @@ func run() -> void:
 		game.prefs.focus = false
 		for i in 6: await process_frame
 		check(not focus.active and eye.cull_mask&OUTSIDE==OUTSIDE,"and when the setting is off")
+	game.quitting = true
+	await game.sound.drain()
 	game.queue_free()
 	await process_frame
 	for file in DirAccess.get_files_at(folder): DirAccess.remove_absolute(folder+"/"+file)

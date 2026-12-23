@@ -35,6 +35,8 @@ var on := true
 var memory := {}
 var phantom := INF
 var idle := 0.
+## The same without a clock that runs, for whoever only listens.
+var rest := 0.
 ## The clock has run since she last moved. From then on she hears it tick.
 var ran := false
 var _stirred := false
@@ -53,6 +55,7 @@ func setup(owner:Dictionary) -> void:
 	memory.vigil = spent
 	phantom = INF
 	idle = 0.
+	rest = 0.
 	ran = false
 	_stirred = false
 	_aim = Vector2.INF
@@ -78,6 +81,7 @@ func still(dt:float,player) -> bool:
 	_stirred = false
 	_aim = view if moved else _aim.lerp(view,1.-exp(-.5*dt))
 	idle = 0. if moved or not on else idle+dt
+	rest = 0. if moved else rest+dt
 	if moved:
 		ran = false
 		_lingers = 0.

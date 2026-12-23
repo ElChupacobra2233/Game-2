@@ -106,7 +106,7 @@ func night(lost: Array, pause := 45.0, answer := false, until := Campaign.FINISH
                 F.until(s,minf(step[0]-0.5,until))
                 keep[step[1]] = s.dump()
         while s.time < minf(step[0],until):
-            var ready: bool = s._ready_to_wait() and s.state.contact == ""
+            var ready: bool = s.state.contact == ""
             s.tick(minf(3.0,step[0]-s.time))
             if s.knell == last:
                 continue
@@ -137,6 +137,8 @@ func _fits(id: String, ready: bool) -> void:
     check(at >= due and at <= due+Tally.WAIT,"nine minutes, or as soon as it may • %s +%d" % [id,at-due])
     check(ready and s.state.contact == "" and s.time >= s.state.incoming.get("until",0.0),"a free moment • %s at %s, now %s active %s incoming %s" % [id,at,s.time,s.state.active,s.state.incoming])
     check(Tally.open(s,id) and not "beige" in s.objective,"an open name and not a word about it • "+id)
+    for other in s.state.active if at >= Campaign.TRANSITIONS[1] else []:
+        check(s._solved(other) or end+Tally.BEFORE <= s._deadline(other)-Tally.LAST,"nobody's last minute • %s in %s" % [id,other])
     if at < Campaign.TRANSITIONS[1]:
         return
     for moment in s._schedule:

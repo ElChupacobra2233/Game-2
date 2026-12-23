@@ -79,6 +79,8 @@ var _buses: Dictionary = {}
 var _tracks: Dictionary = {}
 var _cache: Dictionary = {}
 var _score := preload("res://sound/underscore.gd").new()
+# The other end of a line that nobody has hung up.
+var far := preload("res://sound/far_end.gd").new()
 var _handset := AudioStreamPlayer.new()
 # The visitor reuses a single moving source. The two halves share a timeline,
 # including when the listener ends the peephole view during the silence.
@@ -134,6 +136,7 @@ var _in_title := false
 var _ring := ""
 var _receiver := ""
 var _ring_interval := 0.0
+var _peal := 0.0
 var _once := false
 var _ring_call := ""
 var _ring_count := 0
@@ -167,6 +170,8 @@ func _ready() -> void:
 	_add_bus("weather", "output")
 	_add_bus("room", "output")
 	_add_bus("speech", "output")
+	_add_bus("wire", "speech")
+	_strand()
 	var limiter := AudioEffectHardLimiter.new()
 	limiter.ceiling_db = -1.5
 	AudioServer.add_bus_effect(_index("output"), limiter)
@@ -202,6 +207,9 @@ func _ready() -> void:
 	_loop("undertow", "undertow")
 	_loop("title", "title")
 	_score.setup(self, _buses.weather)
+	far.name = "FarEnd"
+	far.bus = _buses.wire
+	add_child(far)
 
 func _add_bus(channel: String, target := "") -> void:
 	var idx := AudioServer.bus_count
@@ -209,6 +217,19 @@ func _add_bus(channel: String, target := "") -> void:
 	_buses[channel] = StringName("HWH_%s_%s" % [get_instance_id(), channel])
 	AudioServer.set_bus_name(idx, _buses[channel])
 	AudioServer.set_bus_send(idx, &"Master" if target.is_empty() else _buses[target])
+
+# A carbon capsule lying on its back, and the wire behind it. The voices were
+# recorded through theirs. Only what goes on behind them comes this way.
+func _strand() -> void:
+	var low := AudioEffectHighPassFilter.new()
+	low.cutoff_hz = 320.
+	low.resonance = .5
+	var high := AudioEffectLowPassFilter.new()
+	high.cutoff_hz = 2900.
+	high.resonance = .5
+	high.db = AudioEffectFilter.FILTER_12DB
+	for effect in [low, high]:
+		AudioServer.add_bus_effect(_index("wire"), effect)
 
 func _index(channel: String) -> int:
 	return AudioServer.get_bus_index(_buses[channel])
@@ -218,6 +239,7 @@ func shutdown() -> void:
 		return
 	_stopped = true
 	_drop_line()
+	far.close()
 	set_process(false)
 	for player in get_children():
 		if player is AudioStreamPlayer or player is AudioStreamPlayer3D:
@@ -253,7 +275,7 @@ func drain() -> void:
 	await tree.process_frame
 
 func _exit_tree() -> void:
-	for channel in ["speech", "room", "weather", "output"]:
+	for channel in ["wire", "speech", "room", "weather", "output"]:
 		if _buses.has(channel) and _index(channel) > 0:
 			AudioServer.remove_bus(_index(channel))
 	_buses.clear()
@@ -403,6 +425,7 @@ func reset_timeline() -> void:
 			player.stop()
 			player.queue_free()
 	_drop_line()
+	far.close()
 	_recovery = .68
 	_dialtone.stop()
 	_contact = ""
@@ -494,6 +517,8 @@ func sync(state: Dictionary) -> void:
 	_rain = clampf(float(state.get("rain", 0.8)), 0.0, 1.0)
 	_muted = state.get("silent", false)
 	_receiver = state.get("receiver", "")
+	if _receiver == "" and far.place != "":
+		far.close()
 	if _receiver != "beige" and _dialtone.playing:
 		_dialtone.stop()
 	_dead = _receiver == "beige" and state.get("dead_air", false)
@@ -1052,6 +1077,13 @@ func _station_detail(id: String, pitch: float) -> void:
 		"bleed": _detail = _shot(id, .135, RADIO, 1.8, pitch, "weather")
 		"bearing": _detail = _shot(id, .24, FAN, 1.64, pitch, "weather")
 
+## The gutter at the desk's own window, although a receiver is up. The wire
+## takes in the same recording.
+func gutter(gain := 0.) -> AudioStream:
+	if gain > 0.:
+		_shot("downspout", gain, GUTTER, 2.5, 1., "weather")
+	return _field("downspout")
+
 func _ordinary_room(delta: float) -> void:
 	if _protected():
 		_stop_detail()
@@ -1106,7 +1138,8 @@ func _process(delta: float) -> void:
 	_retune = maxf(0., _retune - delta)
 	var silent := _muted or _silence > 0
 	var speaking := _speaking()
-	var target := 0.0 if silent else (0.55 if speaking else 1.0)
+	# With one ear on an open line the room is only half as far away.
+	var target := 0.0 if silent else (0.55 if speaking else (0.7 if far.place != "" else 1.0))
 	var recalling := memory_playing()
 	var quiet: bool = _brief_quiet or _speech == _local or recalling
 	_soften_thunder(delta, quiet or silent, speaking)
@@ -1143,6 +1176,9 @@ func _process(delta: float) -> void:
 	_mix("reel", 0.21 if _spooling > 0 else 0.0, delta)
 	_mix("line", 0.11 if _receiver != "" or _carrier > 0 else 0.0, delta)
 	_line_frame(delta)
+	# A burst has the ear while it sounds. Between two of them the other end is back.
+	_peal = maxf(0., _peal - delta)
+	_level("wire", far.frame(delta, speaking, _ring != "" and _peal > 0.))
 	_drag_frame(delta)
 	_dead_at = _dead_at-delta if _dead and not _speech.playing else DEAD_NEXT
 	if _dead_at <= 0.:
@@ -1153,10 +1189,11 @@ func _process(delta: float) -> void:
 	_score.tick(delta, silent or busy or _brief_quiet or recalling or _open != "" or (_held and _score.ending == ""))
 	_ring_interval -= delta
 	var bell_level := .36 if speaking else .83
-	if _ring != "" and _ring_interval <= 0:
+	if _ring != "" and _ring_interval <= 0 and far.alone <= 0.:
 		var red := _ring == "red"
 		_ringer = _shot("beige_once" if _once else _ring, bell_level, RED if red else BEIGE, 2.75) as AudioStreamPlayer3D
 		_ring_interval = INF if _once else (5.65 if red else 6.0)
+		_peal = 1.7 if red else 1.4
 		# A prepared crew can leave an already covered prediction on the
 		# hook for nine minutes. Keep its first three pairs and the lamp.
 		# The next caller gets a fresh attack even on an overlapping line.

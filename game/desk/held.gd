@@ -1,5 +1,5 @@
 extends Node3D
-## The red receiver at the operator's cheek, at the edge of sight.
+## The open receiver at the operator's cheek, at the edge of sight.
 ##
 ## Look away from the desk with the line open and the eye settles on the far
 ## end of the hall. The receiver is then much too close to be sharp. A small
@@ -12,6 +12,10 @@ const FIELD := 43.		# Its place on screen holds while the real view zooms.
 const IRIS := .0145		# Radius of the disc in picture heights.
 const PLUG := Vector3(-.138,-.027,0.)	# In the receiver's own axes.
 const PLACE := Vector3(.0790,-.1215,-.42)	# From the left edge of the frame.
+# The local set. The desk lamp behind her would turn the ivory from
+# lacquer.gdshader brown, so it is paler and greener here.
+const IVORY := Vector3(.50,.53,.41)
+const IVORY_LEAD := Vector3(.38,.37,.26)
 # The window of the south door, the caged lantern, the desk lamp, the tubes.
 const SOURCES: Array[Vector3] = [Vector3(-.03,1.52,7.97),Vector3(.792,1.700,6.600),Vector3(.485,1.103,-.149),Vector3(.62,2.83,.87)]
 
@@ -19,12 +23,14 @@ var view: SubViewport
 var shown := 0.		# 0 while it is out of sight, 1 at the cheek.
 var staged := false	# The title holds it there without a call.
 var soft := true	# The setting for depth of field.
+var local := false	# The ivory one is there. Both come out of the same mould.
 var hall: RefCounted	# world/hall.gd, for the light at the far end.
 var _lens: Camera3D
 var _rig: Node3D
 var _sheet: MeshInstance3D
 var _overlay: ShaderMaterial
 var _finish: Array[ShaderMaterial] = []
+var _scarlet: Array[Vector3] = []
 var _last := Basis.IDENTITY
 var _drag := Vector2.ZERO
 var _clock := 0.
@@ -91,6 +97,18 @@ func _stock(colour: Color, grit: float) -> ShaderMaterial:
 	made.set_shader_parameter("grit",grit)
 	_finish.append(made)
 	return made
+
+## Only one of them can be there, so they change while it is out of sight.
+func lend(ivory: bool) -> void:
+	if ivory==local: return
+	local = ivory
+	if _scarlet.is_empty():
+		for m in _finish: _scarlet.append(m.get_shader_parameter("coat"))
+	for i in _finish.size():
+		var coat := _scarlet[i]
+		# The black rubber round the caps is the same on both.
+		if local and coat.x>.05: coat = IVORY_LEAD if i==_finish.size()-1 else IVORY
+		_finish[i].set_shader_parameter("coat",coat)
 
 ## The lead leaves the plug towards the operator's feet, wound tightly.
 static func _coil() -> ArrayMesh:

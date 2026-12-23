@@ -35,6 +35,16 @@ On the first night the people she gets out of trouble ring the desk themselves. 
 
 In the longer shift this ends with the first three calls. Later nobody rings back, and nothing sounds when she does the right thing.
 
+## Open lines
+
+Some of the people she sends out lay the receiver down where they are and go. For a minute she has the room they have left. Nearly all of it has an ordinary explanation. Bea’s store is empty because she has run out of it. The chairs at the Grange are folded because everybody is leaving.
+
+A few things do not add up, and nobody ever mentions them. Ira’s men climb the bank one behind the other and each of them skips the same step. More feet come back into the store than went out. Cal taps his ring on the wheel for every child in the mirror, nine. A little further up he stops, opens the door for six seconds and shuts it again. Nobody gets on. Then he counts nine again, which is right. He never says why he stopped, and the voice in the west booth that sees this bus go up without him does not mention it. Later in the night he counts one more than there are, twice, and by then the bus should be empty behind him. In the booth the receiver swings until somebody hangs it up, and Mari has been out of there for a quarter of a minute. At the Grange small steps cross a hall that Maris has shut for the night.
+
+At midnight and twelve minutes the bell from the tape goes by, and this time there is a road under it. If Cal took the low road she hears the call from nine minutes ago once more, on the other phone and as it happens. Then the line is open and nobody is on it.
+
+Maris asks her to stay with the other line for a while. Somebody breathes on it, a second behind whoever listens, and holds their breath when she does. It could be Wren, or the girl with the same voice, or an echo on a bad circuit. It says nothing and never hangs up. The register notes that it was still breathing. Keep it at that.
+
 ## Somebody at the desk
 
 A long wait at the terminal leaves the desk without her, and the log has a row she did not write. Bus 7 asked for her and was told she had stepped out. Ora asked whether she had a cold. Somebody tried the front door and found it bolted. The rows are in the first person. Nobody signs them, no caller mentions them later and no scene explains them.

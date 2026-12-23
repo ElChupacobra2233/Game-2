@@ -159,7 +159,7 @@ func beds() -> void:
         send(["crossing:Cider","bus_warn","hangup"])
         at(1320.)
         send(["red","hangup"])
-        at(1500.)
+        at(Shift.VAN)
         send(["beige"])
         check(s.state.voice=="clinic_call" and "kids" not in s.options("call").motel_clinic,
             "let Ora explain the cost herself")
@@ -170,7 +170,7 @@ func beds() -> void:
         round_trip()
         send(["motel_clinic","hangup","dial:2174"])
         check(("rabbit" in s.options("call").cal_aftermath)==called,"remember the boy only after hearing about him")
-        check(s.state.medic_route=="clinic" and s.state.medic_eta==1590.,"child detail never changes the transfer")
+        check(s.state.medic_route=="clinic" and s.state.medic_eta==1602.,"child detail never changes the transfer")
         send(["cal_aftermath","hangup","dial:2174"])
         check("Replay" in s.options("call").cal_aftermath,"explicit replay after either question")
 

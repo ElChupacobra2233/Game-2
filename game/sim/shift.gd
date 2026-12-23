@@ -9,9 +9,11 @@ signal trace(id: String)
 signal checkpoint
 
 const RingBack = preload("res://sim/ring_back.gd")
+const Stayed = preload("res://sim/stayed.gd")
 const Tally = preload("res://sim/tally.gd")
 const LEAD := 540.0
 const BUS := 960.0          # 00:03 -> 00:12
+const VAN := BUS + LEAD + 12.0 # At Pine Rest once Vega has said what he saw in the river.
 const MEDIC := 1320.0       # 00:09 -> 00:18
 const ACCESS_CUTOFF := MEDIC - 20.0 # Room to finish Lenora's two lines before the alarm.
 const RELAY := 1890.0       # 00:18:30 -> 00:27:30
@@ -19,7 +21,7 @@ const SELF := 2460.0        # 00:28 -> 00:37
 const WHEN := {"bus": BUS, "medic": MEDIC, "relay": RELAY, "self": SELF}
 const NAMES := {"bus": "BUS 7", "medic": "MEDIC 3", "relay": "EXCHANGE", "self": "DISPATCH"}
 const INDEX := [
-    360.0, 720.0, BUS, MEDIC, 1460.0, BUS + LEAD,
+    360.0, 720.0, BUS, MEDIC, 1460.0, BUS + LEAD, VAN,
     MEDIC + LEAD, RELAY, RELAY + LEAD, SELF, SELF + LEAD
 ]
 const BUS_CLUES := {
@@ -110,7 +112,7 @@ const DEFAULTS := {
     "knock_eta": -1.0, "power": true,
     "skip": false, "warmup": false, "filing": false, "choices": [], "changed": 0,
     "trust": {"Cal": 0, "Ora": 0, "Vega": 0, "Tess": 0},
-    "voice": "", "voice_log": {}, "rings": {}, "ending": "", "ending_id": "",
+    "voice": "", "voice_log": {}, "rings": {}, "held": {}, "ending": "", "ending_id": "",
     "struck": {}, "penned": 0, "knells": {}, "ticking": ""
 }
 
@@ -131,6 +133,8 @@ var unwritten := false
 var standby_ready := false
 var ending := ""
 var ending_id := ""
+# Who she stayed on the line with, for the sheet beside tonight's names.
+var remarks := PackedStringArray()
 var objective := ""
 var screen := ""
 var history: Array = []
@@ -146,6 +150,8 @@ var pair_repeats := INF
 var _clips: Dictionary
 var _second := -1
 var _waiting := false
+var _leaf := []
+var _leaf_at := []
 
 func _init() -> void:
     _clips = JSON.parse_string(FileAccess.get_file_as_string(SOURCE))
@@ -263,11 +269,12 @@ func _log(message: String) -> void:
 func _file(at: float, message: String) -> void:
     # A row about an earlier second goes in where it belongs.
     var place := history.size()
-    while place > 0 and _read_clock(str(history[place-1])) > at:
+    while place > 0 and read_clock(str(history[place-1])) > at:
         place -= 1
     history.insert(place,"%s   %s" % [_clock(at,true),message])
 
-func _read_clock(row: String) -> float:
+## The second at the front of a row in the log.
+static func read_clock(row: String) -> float:
     var hand := row.left(8).split_floats(":")
     return fposmod(hand[0]*3600.0+hand[1]*60.0+hand[2]-85620.0,86400.0) if hand.size() == 3 else 0.0
 
@@ -400,7 +407,7 @@ func _ridge_available() -> bool:
 func _clinic_available() -> bool:
     # A clinic evacuating East Ridge arrives on the far side of the river.
     # Moving its patients indoors costs the motel's remaining dry beds.
-    return time >= BUS + LEAD and time + CLINIC_TIME <= MEDIC + LEAD and not _medic_safe()
+    return time >= VAN and time + CLINIC_TIME <= MEDIC + LEAD and not _medic_safe()
 
 func _relay_arrives() -> bool:
     return state.relay_eta > 0.0 and state.relay_eta <= RELAY + LEAD
@@ -637,6 +644,8 @@ func _spoken_for() -> Array:
     for at in state.rings.values():
         if at >= 0.0:
             taken.append([at,at+RingBack.RING+RingBack.LULL])
+    if _active("relay") and not _relay_safe():
+        taken.append([RELAY+LEAD-Tally.LAST,RELAY+LEAD])
     return taken
 
 func _last_call() -> float:
@@ -653,7 +662,11 @@ func _unanswered(_id: String, number: String, at: float) -> void:
 
 func names() -> Array:
     # The leaf on the clipboard, down to the last row anybody could have read.
-    return Tally.rows(self).slice(0,int(state.penned))
+    # The desk asks for it in every frame.
+    if _leaf_at != [state.penned,state.struck]:
+        _leaf_at = [state.penned,state.struck.duplicate()]
+        _leaf = Tally.rows(self).slice(0,int(state.penned))
+    return _leaf
 
 func pen() -> void:
     state.penned = Tally.rows(self).size()
@@ -694,7 +707,11 @@ func _report(id: String, take: String) -> void:
     state.skip = false
     # Never put Cal's voice between Ora describing her husband's room
     # and the van pulling in. The bridge report still goes on tape.
-    if id == "bus" and state.contact == "6211" and _clinic_available():
+    if id == "bus" and state.contact == "6211" and _active("medic") and not _medic_safe():
+        return
+    # Whoever is on the line with him when it happens hears it there. Nobody
+    # reads a report into a receiver that lies on a table somewhere else.
+    if id == "bus" and state.contact == "2174" or Stayed.live(state) != "":
         return
     if _waiting and (state.contact != "" or _incoming_line() != ""):
         return
@@ -753,13 +770,9 @@ func _at_time() -> void:
         _log("Cider down   /   Bus 7 %s" % state.bus_result)
         _report("bus","bus_confirm" if _bus_safe() else "bus_lost")
         Tally.stamp(self,"bus")
-        if _clinic_available():
-            _log("Clinic van at Pine Rest. Call 6211 by 00:16:30.")
-            if state.contact == "6211":
-                _dial("6211")
-            else:
-                alert.emit("Pine Rest • clinic van on site. Call by 00:16:30.")
         RingBack.plan(self)
+    elif time == VAN:
+        _clinic_van()
     elif time == MEDIC + LEAD:
         state.medic_result = "saved" if _medic_safe() else "lost"
         state.trust.Ora += 1 if _medic_safe() else -1
@@ -783,6 +796,15 @@ func _at_time() -> void:
         _end("hold")
     RingBack.at_time(self)
     Tally.at_time(self)
+
+func _clinic_van() -> void:
+    if not _clinic_available() or _seen("clinic_alarm"):
+        return
+    _log("Clinic van at Pine Rest. Call 6211 by 00:16:30.")
+    if state.contact == "6211":
+        _dial("6211")
+    else:
+        alert.emit("Pine Rest • clinic van on site. Call by 00:16:30.")
 
 func _refresh() -> void:
     _second = int(time)
@@ -836,7 +858,7 @@ func _town() -> Dictionary:
         "weather": rain, "flood_m": snappedf(2.1 + _second * 0.0018, 0.01),
         "bridge_integrity": bridge, "power": power, "tower": power, "local_line": true,
         "dispatch_board": "0009" if state.rolled_over else "Bellwether",
-        "clinic": "Pine Rest" if time >= BUS + LEAD else "East Ridge",
+        "clinic": "Pine Rest" if time >= VAN else "East Ridge",
         "motel_rooms_requisitioned": state.medic_route == "clinic",
         "roads": {"Quarry": "closed", "Cider": "open" if bridge > 0.0 else "collapsed",
             "Ridge": "blocked" if blocked else "open", "catwalk": "foot only"},
@@ -935,6 +957,12 @@ func _objective() -> String:
             if state.contact == "6211":
                 return "No unit can arrive in time. Ora is on the line."
             return "No unit can arrive in time. Check on Ora."
+        if not _foot_available():
+            if ringing == "beige":
+                return "Pine Rest is calling."
+            if not _ridge_available():
+                return "Nobody gets there on foot now."
+            return "Medic 3 can leave by 00:13." if state.contact == "3103" else "Medic 3 on 3103 by 00:13."
         if ringing == "beige":
             return "Pine Rest is calling. On foot by 00:12."
         if not _seen("oxygen_call"):
@@ -1131,8 +1159,11 @@ func _next_report() -> float:
         return BUS
     if time < MEDIC:
         return MEDIC
-    if time < 1460.0 and not _medic_safe() and not _seen("motel_alarm") and state.read.has("medic"):
-        return 1460.0
+    if not _medic_safe() and state.read.has("medic"):
+        if time < 1460.0 and not _seen("motel_alarm"):
+            return 1460.0
+        if BUS+LEAD <= time and time < VAN:
+            return VAN
     for t in [BUS+LEAD,MEDIC+LEAD,RELAY,RELAY+LEAD,SELF]:
         if time < t:
             return t
@@ -1151,6 +1182,40 @@ func next_moment() -> float:
         if eta > time and eta < next:
             next = eta
     return next
+
+## Whose receiver stays off the hook when the talking on the beige phone is
+## done. Cal needs both hands for the Ridge.
+func open_line() -> String:
+    if state.contact == "2174" and state.bus_route == "Ridge" and _active("bus"):
+        return "cal"
+    return ""
+
+func far_end(id: String) -> Dictionary:
+    return Stayed.CALLS.get(id,{})
+
+## The second in which the other end picks its receiver up again, or cannot.
+func back_at(id: String) -> float:
+    return BUS+LEAD if id == "cal" else INF
+
+## The next thing that would reach somebody with the receiver at her ear.
+func next_for_listener() -> float:
+    return _next_incident()
+
+## What became of whoever put it down. Empty until that second.
+func came_back(id: String) -> String:
+    return state.bus_result if id == "cal" else ""
+
+## Whose line is still up when she lifts the beige phone, because she only put
+## it down for the red one and somebody has yet to come back to the other end.
+func left_open() -> String:
+    for id in state.held:
+        if Stayed.left(state,id) and came_back(id) == "":
+            return id
+    return ""
+
+func take_up(id: String) -> void:
+    state.contact = far_end(id).number
+    Stayed.begin(state,id,time)
 
 func at_rest() -> bool:
     # Every call on the board is covered and none needs a decision. Only
@@ -1339,7 +1404,7 @@ func _call_options() -> Dictionary:
                     menu["motel_clinic"] = "Give clinic the kids’ rooms by 00:16:30 [90 s]"
                 else:
                     menu["motel_clinic"] = "Give clinic all dry beds by 00:16:30 [90 s]"
-            elif _active("medic") and not _medic_safe() and time < BUS + LEAD:
+            elif _active("medic") and not _medic_safe() and time < VAN:
                 menu["motel_hall"] = "Ask what Ora has on hand"
             if time < MEDIC and _seen("heard_motel"):
                 menu["motel_patient"] = "Check Amos’s room again" if _seen("heard:motel_patient_1") else "Ask about her husband"
@@ -1675,6 +1740,8 @@ func act(id: String) -> void:
         state.skip = false
     if id in ["red","beige"] or id.begins_with("dial:"):
         state.ticking = ""
+        if id != "red":
+            Stayed.give_up(state)
     if id.begins_with("dial:"):
         _dial(id.trim_prefix("dial:"))
     elif id.begins_with("approach:"):
@@ -1918,5 +1985,6 @@ func _end(choice: String) -> void:
     if state.medic_route == "clinic" and state.ending_id != "folding_chairs":
         # Under the title. The report still closes on its own last line.
         state.ending = state.ending.replace("\n\n", "\n\nPine Rest became a clinic. No dry beds remain.\n\n")
+    remarks = Stayed.lines(self)
     ending = state.ending
     ending_id = state.ending_id
