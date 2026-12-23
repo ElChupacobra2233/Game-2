@@ -95,7 +95,7 @@ void fragment() {
 	}
 	// Amber that has soaked for a night is deeper than the dye on the sheet,
 	// under a bloom that rubber gets with age.
-	else albedo = albedo*vec3(.90,.82,.66)+vec3(.008,.007,.006);
+	else albedo = albedo*vec3(1.,.98,.83)+vec3(.008,.007,.006);
 	if (side<.5) albedo = vec3(dot(albedo,vec3(.3,.5,.2)))*(spare ? vec3(.7,.75,.6) : vec3(.80,.60,.36));
 	float water = form.a*side;
 	albedo *= 1.-.34*water;
@@ -169,7 +169,8 @@ void fragment() {
 	skin = mix(skin,sqrt(clamp(.45*grain,.02,.30)),dome);
 	level = (drops.rg*2.-1.)*bead*fine;
 	wet = normalize(wet+across*level.x+down*level.y);
-	vec3 dry = rail_shine(q,n,v,rough,vec3(.04),h,desk);
+	// The bloom has taken the shine off old amber. All that glints there is water.
+	vec3 dry = rail_shine(q,n,v,rough,vec3(.04),h,desk)*(spare ? 1. : .2);
 	// The lantern across the hall is small. Only the drops show it, and from
 	// afar the glint is lost among the other drops in a pixel.
 	h.sees_lantern = (spare ? .10 : .22)*dome*smoothstep(.02,.6,seen.a);	// On black rubber it looked like embers.
@@ -179,11 +180,13 @@ void fragment() {
 	// Rubber under water hardly shines by itself.
 	hall_seen += (dry*(1.-.92*film)+gleam*broken*max(film,bead))*mix(cavity,1.,.3);
 
-	hall_base = albedo*seen.r;
-	hall_mirror = vec3(.04);
+	// A flashlight on amber finds the same: dull cloth, and a glint in as many
+	// pieces as there are drops.
+	hall_base = albedo*seen.r*(spare ? 1. : .86);
+	hall_mirror = vec3(.04*(spare ? 1. : mix(.15,min(broken,1.4),film)));
 	ALBEDO = vec3(0.);
 	EMISSION = hall_grain(hall_encode(hall_seen),FRAGCOORD.xy);
-	ROUGHNESS = mix(rough,skin,film);
+	ROUGHNESS = mix(rough,skin,spare ? film : smoothstep(0.,.3,film));
 	NORMAL = normalize(mat3(VIEW_MATRIX)*mix(n,wet,film));
 }
 #include "res://world/hall_torch.gdshaderinc"
