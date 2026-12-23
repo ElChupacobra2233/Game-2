@@ -49,5 +49,11 @@ void fragment() {
 	vec3 l = porch_toward(p,came);
 	seen += night_lit(came,l,n,v,paint*(1.-metal),rough,f0);
 	seen += night_held(p,n,v,paint*(1.-metal),rough,vec3(0.));
+	// The wet edge of it takes the lamps from a long way off, so that she finds
+	// it again without her own light.
+	float edge = pow(1.-clamp(dot(flat_,v),0.,1.),2.2)*(.35+.65*string_+.4*bead*wet);
+	float west = smoothstep(-.5,.9,-flat_.x);
+	vec3 far_ = mix(vec3(.022,.040,.036),vec3(.078,.056,.022),west)*mix(.35,1.,storm_state.y);
+	seen += far_*edge*(1.-.6*soak);
 	ALBEDO = night_film_grain(night_air(night_eye,p,seen),FRAGCOORD.xy);
 }

@@ -174,16 +174,20 @@ func _bottle(which: int) -> void:
 	_knocked = 0
 	play("bottle_lift",shell.bottle_at(which))
 	if which==FULL:
-		_with = "arms"
+		_take()
 		night.flag("bottle_full")
 		night.tell("bottle_full")
 	else: night.say("shed_empty")
 	_show()
 
-## Both arms again. The light goes out by itself.
+## Both arms round it. The light goes out by itself.
+func _take() -> void:
+	_with = "arms"
+	player.torch.visible = false
+
 func _pick_up() -> void:
 	if _with!="down": return
-	_with = "arms"
+	_take()
 	play("bottle_lift",_down)
 	_show()
 

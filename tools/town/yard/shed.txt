@@ -25,8 +25,10 @@ load
 expect goal Pick the bottle up
 use yard>ride!
 expect said ride_no_bottle
-torch off
+# With the light on: it goes out, and she keeps the bottle.
 use bottle_down
+wait .3
+expect no goal Pick the bottle up
 save
 load
 expect flag bottle_full
