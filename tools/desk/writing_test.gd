@@ -3,6 +3,7 @@ extends SceneTree
 const Room := preload("res://world/room.gd")
 const Traced := preload("res://../tools/station/traced.gd")
 const Field := preload("res://art/field_view.gd")
+const Terminal := preload("res://desk/terminal.gd")
 const PENCIL := Vector3(.727,.647,.227)
 const CIDER := Vector3(-.322,.766,.318)
 var camera: Camera3D
@@ -85,15 +86,34 @@ func phone() -> void:
 		desk.sync(state)
 		update(39)
 
+## The page is a picture. Reads the characters back by their shape in the ROM.
+func characters(sheet: Image, wide: int) -> String:
+	var rom: Image = Terminal.ROM.get_image()
+	var cell := Terminal.CELL
+	# Without a renderer this is the very image that the terminal has halved already.
+	if rom.get_width()>cell.x*16:
+		rom.convert(Image.FORMAT_R8)
+		rom.shrink_x2()
+	var known := {}
+	for code in range(32,96):
+		var shape := rom.get_region(Rect2i(Vector2i(code%16,code/16)*cell,cell)).get_data()
+		if not known.has(shape): known[shape] = char(code)
+	var plain := sheet.duplicate() as Image
+	plain.clear_mipmaps()
+	var words := ""
+	for i in wide*(plain.get_height()/cell.y):
+		words += known.get(plain.get_region(Rect2i(Vector2i(i%wide,i/wide)*cell,cell)).get_data(),"?")
+	return words
+
 func compare_clock() -> void:
 	var label := "LOCAL TIME   00:03\nCALL LOG     00:12"
 	state.screen = label
 	state.field_view = true
 	desk.sync(state)
 	var text: Image = desk._display._buffer.get_image()
-	var expected := (" ".repeat(18*4)+label.replace("\n","")).to_ascii_buffer()
-	verify(text.get_size()==Vector2i(18,6),"Large type for the two clocks")
-	verify(text.get_data()==expected,"Clock and stamp occupy the two bottom rows")
+	var expected := " ".repeat(18*4)+label.replace("\n","")
+	verify(text.get_size()==Vector2i(18,6)*Terminal.CELL,"Large type for the two clocks")
+	verify(characters(text,18)==expected,"Clock and stamp occupy the two bottom rows")
 	state.screen = "LOCAL TIME   23:47\nCALL LOG   NO CALL"
 	desk.sync(state)
 	text = desk._display._buffer.get_image()
@@ -101,8 +121,8 @@ func compare_clock() -> void:
 	state.field_view = false
 	desk.sync(state)
 	text = desk._display._buffer.get_image()
-	verify(text.get_size()==Vector2i(26,9),"Restore ordinary terminal even when text is unchanged")
-	verify(text.get_data().slice(0,18).get_string_from_ascii()=="LOCAL TIME   23:47","Return to top row after leaving the paper")
+	verify(text.get_size()==Vector2i(26,9)*Terminal.CELL,"Restore ordinary terminal even when text is unchanged")
+	verify(characters(text,26).begins_with("LOCAL TIME   23:47"),"Return to top row after leaving the paper")
 	state.field_view = true
 	desk.sync(state)
 
