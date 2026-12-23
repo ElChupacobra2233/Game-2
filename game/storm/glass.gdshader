@@ -232,6 +232,8 @@ vec3 behind(vec3 into, vec3 eye, vec3 n, vec3 side, vec3 middle, bool north, flo
 	vec3 back = room_soft(room_sample(into,n,side,middle,deep),wide,vec2(.0031,.0030));
 	float most = max(back.r,max(back.g,back.b));
 	back *= 1.+DIM/(1.+most*7.);
+	// In the dark it finds shapes and no colours.
+	back = mix(vec3(dot(back,vec3(.27,.60,.13))),back,.22+.78*smoothstep(.012,.11,most));
 	// The tubes overhead are only a trace.
 	vec2 over = (world+into*((2.72-world.y)/max(into.y,.001))).xz;
 	float over_wall = over.y;
