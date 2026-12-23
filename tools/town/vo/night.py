@@ -65,6 +65,7 @@ SPELLING = {
     r"\bhon\b": "hun", "rabbit live": "rabbit liv", "used to it": "yoost to it",
     "made it in to": "made it in, to", "It says me": "It says, me",
     "I'm not lying": "I'm nott lying",  # He leans on that word.
+    "oh oh oh nine": "oh. Oh. Oh. Nine", "road's under all": "road's under, all",  # So that they can be counted.
 }
 # A few lines have a pace, a share of the melody, a register and a lowest note of their own, some also a note to end on.
 OWN = {
@@ -74,6 +75,7 @@ OWN = {
     "t_intro_light_0": (.95, .6, 1., -3.5),  # Plain and close. It also stands alone in silence, in the last scene.
     "t_intro_there_0": (.95, 1., 1.03, -3.5),  # He is pleased. So does this one.
     "t_owen_go_0": (.96, .8, 1., -5.),  # Calm. He takes his time over the first word.
+    "t_line_hold_4_0": (.9,),
     # Next door, low, to somebody who has come up behind them. Nobody is frightened.
     "t_room_owen_0": (.95, 1., 1., -5., 4.),  # He really wants to know.
     "t_room_alice_0": (1., 1., .97, -5.),  # Friendly, and quite clear in her head.
@@ -90,8 +92,11 @@ AIR = {"Dell": .035, "Sol": .05, "Lyle": .03}
 QUIET = {"t_intro_light_0", "t_intro_there_0"}
 # A smile draws the lips back, and the mouth gets a little shorter.
 SMILE = {"t_intro_there_0": 1.035}
+# Names, numbers and places that were misheard. Every sentence is read alone and ends with its last sound.
+CLEAR = {f"t_{key}" for key in """school_roll_7 tape_school_1 walk_owen_0 walk_ora_0 kit_first_0 kit_last_0 kit_second_1
+    court_2_0 count_five_0 school_find_2_0 line_hold_4_0 intro_first_2""".split()}
 # Seconds between two sentences, where a line has pauses of its own.
-RESTS = {"t_intro_room_1": (.30,), "t_owen_go_0": (1.05, .62, .80)}
+RESTS = {"t_intro_room_1": (.30,), "t_owen_go_0": (1.05, .62, .80), "t_kit_second_0": (.15, .15, .15, .42, .42, .42)}
 # Seconds between two sentences.
 PAUSE = {"Voice": .58, "Owen": .44, "Lyle": .42, "Alice": .36, "Tomas": .36}
 LEVEL = -16.5  # Of the speech itself, as in the recordings the game already has.
@@ -158,14 +163,16 @@ def read(studio, scene, line, words):
     who = line["speaker"]
     texts = re.split(r"(?<=[.?!]) ", words)
     asks = [wants_answer(line, text) for text in texts]
-    if not any(asks) and (who != "Voice" or len(texts) == 1):
+    clear, alone = line["id"] in CLEAR, line["id"] in CLEAR or line["id"] in RESTS
+    if not any(asks) and not alone and (who != "Voice" or len(texts) == 1):
         whole = studio.take(scene, dict(line, say=words))
         if len(stops(whole)) >= len(texts) - 1:
             return whole
     out = []
     rests = RESTS.get(line["id"], ()) + (PAUSE.get(who, .31),) * len(texts)
     for text, asking, rest in zip(texts, asks, rests):
-        x = question(studio, line, text) if asking else studio.take(scene, dict(line, say=text))
+        x = (question(studio, line, text) if asking else closed(studio, line, text) if clear
+             else studio.take(scene, dict(line, say=text)))
         start, end = edges(x)
         x = x[max(0, start - round(.03 * d.SR)):end + round(.05 * d.SR)]
         out += [x * d.ramp(np.arange(len(x)) / d.SR, .012, .045), d.zero(rest)]
@@ -182,12 +189,58 @@ def breathed(line):
     return line["speaker"] in ("Owen", "Woman") and line["delivery"] == "whisper"
 
 
-def question(studio, line, text):
-    """The reader lets a question fall. Before an "or" he has to stay up, and there he is cut off."""
+def timed(studio, line, text):
+    """The reading together with the moments at which its sounds begin and end."""
     _, speed, blend = actors.performance("c2_", line)
     voice = sum(studio.tts.voices[name] * share for name, share in blend.items())
+    x, _, sounds = studio.tts.create_timed(text, voice, speed=speed, lang="en-us", sentence_pause=0.)
+    return x.astype(float), sounds
+
+
+def closed(studio, line, text):
+    """One sentence that ends with its last sound. The reader likes to let a hiss or a hum follow, and swallows a t."""
+    x, sounds = timed(studio, line, text)
+    sounds = [sound for sound in sounds if sound.phoneme not in "ˈˌː.,?!… "]
+    first, last = sounds[0], sounds[-1]
+    t = np.arange(len(x)) / d.SR
+    pitch = pm.Sound(x, d.SR).to_pitch_ac(time_step=.005, pitch_floor=62., pitch_ceiling=480.)
+    sung = pitch.xs()[pitch.selected_array["frequency"] > 0]
+    if first.phoneme == "f":  # He hums it like a v. Air instead, and as much of it as survives the line.
+        level = loudness(d.band(x, 80, 1000))
+        vowel = t[np.argmax(level > .5 * level.max())]
+        front = np.interp(t, [vowel - .035, vowel + .005], [1., 0.])
+        lips = d.noise(t, 900, 7000) * d.shape(t, [0., max(.01, vowel - .11), vowel - .03, vowel + .01], [0., .4, 1., 0.])
+        x = x * (1. - front) + .4 * shade(x, [700., 1400.], [-50., 0.]) * front + .17 * level.max() * lips
+    if last.phoneme in "ptk":
+        level = loudness(x)
+        level[t > last.start] = 0.
+        peak = np.argmax(np.where(t > last.start - .22, level, 0.))
+        shut = t[peak + np.argmax(level[peak:] < .45 * level[peak])]  # The mark comes late, the vowel is over before it.
+        loud = np.sqrt(np.mean(x[(t > shut - .10) & (t < shut)]**2))
+        x = x[:round(shut * d.SR)] * np.interp(t[:round(shut * d.SR)], [shut - .014, shut], [1., 0.])
+        s = d.ticks(.075)
+        low, high, much = {"p": (450, 2300, .30), "t": (1900, 5200, .55), "k": (1300, 3600, .36)}[last.phoneme]
+        puff = d.noise(s, low, high) * np.exp(-s / .017) * d.ramp(s, .001, .03)
+        if line["speaker"] == "Voice":  # He never hisses.
+            low, high, much = 2300, 6200, .273
+        return np.concatenate((x, d.zero(.062), puff * much * loud))
+    if last.phoneme in "szʃʒfθ":
+        hiss = loudness(d.band(x, 1700, 8000))
+        peak = np.argmax(np.where(t > last.start - .16, hiss, 0.))
+        over = t[min(len(t) - 1, peak + np.argmax(np.append(hiss[peak:], 0.) < .3 * hiss[peak]))]
+        thin = shade(x, [350., 900.], [-50., 0.])
+        away = np.interp(t, [t[peak] - .02, t[peak] + .02], [0., 1.])
+        return (x * (1. - away) + thin * away) * np.interp(t, [over, over + .045], [1., 0.])
+    after = sung[-1] - .012
+    dull = shade(x, [700., 1700.], [0., -50.])
+    away = np.interp(t, [after, after + .016], [0., 1.])
+    return (x * (1. - away) + dull * away) * np.interp(t, [after + .03, after + .13], [1., 0.])
+
+
+def question(studio, line, text):
+    """The reader lets a question fall. Before an "or" he has to stay up, and there he is cut off."""
     for more in (", or what?", "... or what?"):
-        x, _, spoken = studio.tts.create_timed(text[:-1] + more, voice, speed=speed, lang="en-us", sentence_pause=0.)
+        x, spoken = timed(studio, line, text[:-1] + more)
         mark = [sound for sound in spoken if sound.phoneme in ",…."][-1]
         start, end = round((mark.start - .04) * d.SR), round((mark.end + .06) * d.SR)
         level = loudness(x) / np.percentile(loudness(x), 95)
@@ -403,7 +456,7 @@ def hall(x, delivery):
     x = d.band(x, 190, 3100, 2)
     if delivery == "here_left":
         return finish(wire.room(d.wet(x, .053, .30), 1.9, 1.3, 1700., .031), -21.)
-    x = wire.room(d.wet(x[::-1], .053, .30), 1.9, 1.3, 1700., .031)[::-1]
+    x = wire.room(d.wet(x[::-1], .053, .30), 1.9, .4, 1700., .031)[::-1]  # More echo, and nobody understands the word.
     t = np.arange(edges(x)[1] + round(.02 * d.SR)) / d.SR
     return finish(np.concatenate((x[:len(t)] * d.ramp(t, .5, .03), d.zero(.5))), -21.)  # And after it nothing at all.
 
@@ -443,7 +496,7 @@ def carry(scene, line, x):
 def made(line):
     key = line["id"]
     parts = [line, spoken(line), actors.ACTORS[line["speaker"]], *OWN.get(key, ()), *LEAN.get(key, ()),
-             *RESTS.get(key, ()), *(["quiet"] if key in QUIET else []), *([SMILE[key]] if key in SMILE else [])]
+             *RESTS.get(key, ()), *(["clear"] if key in CLEAR else []), *(["quiet"] if key in QUIET else []), *([SMILE[key]] if key in SMILE else [])]
     return hashlib.sha256(json.dumps(parts, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
