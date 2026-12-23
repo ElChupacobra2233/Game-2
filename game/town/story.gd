@@ -45,7 +45,7 @@ const MORNING := 25380.	# 06:50. At the end the hands run round to there
 const SWEEP := 12.	# in so many seconds,
 const QUIET := 3.	# and for so long nothing is heard but the clock.
 const STILL: Array[int] = [3,5,10,20,40,60,120]
-const UNASKED: Array[int] = [45,120]	# Seconds of silence after which he helps without being asked.
+const UNASKED: Array[int] = [30,75]	# Seconds of silence after which he helps without being asked.
 const SILENT: Array[String] = ["door","opened","shut","open","out"]	# But not in the last scene.
 const BREATH := .9	# From the end of one call to the next bell.
 const CALL_BACK := 2.4	# Until somebody she hung up on tries again.
@@ -64,7 +64,7 @@ const DEFAULTS := {
 	"power":true, "voice":"", "ending":"", "ending_id":"", "water":2.1,
 	# The night, for places and hub to read. The host writes place and seated.
 	"beat":"", "flags":{}, "place":"", "way":"", "seated":false, "pins":[], "aboard":[], "guests":[],
-	"sheet":[], "pad":[], "last_red":"", "voice_name":"KIT", "hands_free":false, "mains":true,
+	"sheet":[], "pad":[], "last_red":"", "voice_name":"", "hands_free":false, "mains":true,
 	"level":-1., "stood":0., "rain":-1.
 }
 const WORKS := {

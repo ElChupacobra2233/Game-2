@@ -28,7 +28,7 @@ extends "res://town/story.gd"
 ## Where the pin has to go for each place, what the screen says at the map and on
 ## the road, what she writes on the pad, and what he says when she cannot find it.
 const PLACES := {
-	"school":{"area":"School","who":["owen"],"pin":"Put a pin where Owen is.","to":"to Bellwether Elementary for Owen","waits":"Owen",
+	"school":{"area":"School","who":["owen"],"pin":"Put a pin in the school.","to":"to Bellwether Elementary for Owen","waits":"Owen",
 		"note":"Owen Marr, 7. Past the fish, under the sun. The water hums.",
 		"pins":["owen_pin_1","owen_pin_2","owen_pin_3"]},
 	"house":{"area":"Bench","who":["alice"],"pin":"Put a pin for Alice Dunn.","to":"to West Bench for Alice","waits":"Alice Dunn",
@@ -70,6 +70,8 @@ func _steps(list: String) -> Array:
 	match list:
 		"handover": return [
 			["ring","beige","intro_first","Answer the phone."],
+			# He has not said who he is. The screen takes the name that she gave him.
+			["set","voice_name","KIT"],
 			["offer",{"yes":"Yes. My first.","before":"I've done this before.","nothing":"Say nothing."},
 				{"yes":"intro_first_a","before":"intro_first_b","nothing":"intro_first_c"}],
 			["ask","intro_speaker","use:speaker","Press SPEAKER on the beige phone.",["intro_speaker_1","intro_speaker_2","intro_speaker_2"]],
@@ -86,9 +88,9 @@ func _steps(list: String) -> Array:
 			["note","Bus 7. Rail bell. Fire siren, twice. Apple bins."],
 			["say","intro_notyet"],
 			["drop"],
-			["ask","intro_wall","look:map|use:map","Look at the wall to your right."],
+			["ask","intro_wall","look:map|use:map","Look at the map on the wall to your right."],
 			["say","intro_map"],
-			["ask","intro_bridge","pin:Cider","Put a pin in his bridge. What was behind him?",
+			["ask","intro_bridge","pin:Cider","Put a pin in the driver's bridge: rail bell, fire siren, apples.",
 				["intro_bridge_1","intro_bridge_2","intro_bridge_3"],
 				{"pin:Quarry":"intro_quarry","pin:*":"intro_nowhere"}],
 			["clack",1],
@@ -105,41 +107,43 @@ func _steps(list: String) -> Array:
 			["flag","bus_saved"],
 			["say","bus_seen"],
 			["say","intro_nobody"],
-			["say","intro_rest"],
 			["mark"],
-			["ask","intro_stand","use:flashlight","Get up. Take the flashlight off the hook by the hall.",["intro_stand_1","intro_stand_2","intro_stand_2"]],
+			# Out there a phone rings, and nobody says a word about it.
+			["set","box","ringing"],
+			["wait",3],
+			["ask","intro_stand","use:flashlight|use:handset","Get up. Take the flashlight and the radio off the wall by the hall.",["intro_stand_1","intro_stand_2","intro_stand_2"]],
 			["set","torch",true],
+			["set","radio",true],
+			# She has a light in her hand, and then she needs it.
+			["set","mains",false],
 			["ask","intro_light","did:torch","Turn on your flashlight."],
 			["say","intro_there"],
-			["ask","intro_radio","use:handset","Take the hand radio off the wall beside the hook."],
-			["set","radio",true],
-			# The open line. sound.gd looks for the wait that follows this call, and lets the
-			# pipe knock behind him there.
-			["ask","","help","Call him on the radio."],
-			["wait",3],
-			["say","intro_loud"],
+			["say","intro_radio"],
 			["call","_again"],
 			["set","way","station>yard"],
-			["set","box","ringing"],
+			# The open line. sound.gd looks for the wait that follows this call, and lets the
+			# pipe knock behind him there.
+			["ask","","help|there:yard","Ask Kit what is ringing out there."],
 			["wait",3],
 			["say","yard_ring"],
 			["ask","intro_hall","there:yard","Go down the hall, turn the bolt and open the door.",["intro_hall_1","intro_hall_2","intro_hall_3"],
 				{"look:coat":"intro_coat","use:coat":"intro_coat"}],
+			["set","mains",true],
 			["mark"],
-			["ask","","place:box_lift","Follow the ringing to the phone booth and pick it up.",["yard_ring_1","yard_ring_2","yard_ring_3"],{"place:pipe":"yard_pipe"}],
+			["ask","","place:box_lift","Wade over to the ringing phone booth and pick up.",["yard_ring_1","yard_ring_2","yard_ring_3"],{"place:pipe":"yard_pipe"}],
 			["set","box","lifted"],
 			["ask","yard_lift","place:window_seen","Turn around. Look at your window.",[],{"place:pipe":"yard_pipe"}],
 			["ask","yard_seen","place:truck_key","Take the truck key out of the coin return.",[],{"place:pipe":"yard_pipe"}],
 			["set","truck_key",true],
 			["set","box",""],
 			["skip","pipe_fixed",2],
-			["ask","yard_ask","place:pipe","Push the loose pipe by the steps back into its clip.",["yard_ask_1","yard_ask_1","yard_ask_1"]],
+			["ask","yard_ask","place:pipe","Push the loose drainpipe by the steps back into its clip.",["yard_ask_1","yard_ask_1","yard_ask_1"]],
 			["say","yard_pipe"],
 			["wait",5],
 			["say","yard_keys"],
 			["until",17],
 			["ring","beige","cal_ten","Answer the phone.","",["yard_keys_1","yard_keys_2","yard_keys_3"]],
-			["offer",{"go":"I'll find him.","wait":"Stay where you are."},{"go":"cal_ten_a","wait":"cal_ten_a"}],
+			["offer",{"go":"I'll find him.","wait":"Stay where you are."},{"go":"cal_ten_a","wait":"cal_ten_a"},"","Answer Cal."],
 			["drop"],
 			["go","school"],
 		]
@@ -150,7 +154,7 @@ func _steps(list: String) -> Array:
 			["flag","school_called"],
 			["note",PLACES.school.note],
 			["say","owen_go"],
-			["offer",{"told":"Who told him to wait there?","way":"I'm on my way."},{"told":"owen_told","way":"owen_way"}],
+			["offer",{"told":"Who told him to wait there?","way":"I'm on my way."},{"told":"owen_told","way":"owen_way"},"","Answer Kit."],
 			["ask","owen_pin","pin:School|there:ride",PLACES.school.pin,PLACES.school.pins,{"pin:*":"pin_wrong"}],
 			["flag","school_pinned"],
 			["clack",1],
@@ -583,7 +587,7 @@ func _reply(replies: Dictionary, event: String) -> void:
 
 ## The bolt is shut. He says why, and only when it is true.
 func _not_yet() -> String:
-	if state.list=="handover": return "door_early"
+	if state.list=="handover": return "door_early" if state.box=="" else "intro_light" if state.torch else "intro_stand_2"
 	var step := _step()
 	if state.cut!="" or (not step.is_empty() and step[0]=="ring"): return "door_later"
 	return "desk_sheet_1" if state.list=="home" else ""
@@ -738,7 +742,7 @@ func goal() -> String:
 			# The map hangs indoors. Whoever is out already may just as well drive.
 			if state.list=="school" and state.place!="": return "Go out to the truck."
 			if step.size()>6: return "Answer him."
-			if step[2]=="pin:Cider" and has("bus_told"): return "Put a pin in his bridge: rail bell, fire siren, apples."
+			if step[2]=="pin:Cider" and has("bus_told"): return "Put a pin in the driver's bridge: rail bell, fire siren, apples."
 			return step[3]
 		"offer": return step[4] if step.size()>4 else "Answer him."
 	return ""

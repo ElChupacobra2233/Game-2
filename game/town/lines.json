@@ -23,7 +23,8 @@
 		{"id": "t_intro_speaker_2_0", "channel": "phone", "speaker": "Voice", "text": "The key marked SPEAKER. Under the numbers."}
 	],
 	"intro_room": [
-		{"id": "t_intro_room_0", "channel": "speaker", "speaker": "Voice", "text": "There. That's better. Now you can put me down."}
+		{"id": "t_intro_room_0", "channel": "speaker", "speaker": "Voice", "text": "There. That's better. Now you can put me down."},
+		{"id": "t_intro_room_1", "channel": "speaker", "speaker": "Voice", "text": "Don't mind the knocking. There's a pipe loose by the steps."}
 	],
 	"intro_sheet": [
 		{"id": "t_intro_sheet_0", "channel": "speaker", "speaker": "Voice", "text": "There's a sheet under the lamp. Put the date on it."}
@@ -33,7 +34,8 @@
 		{"id": "t_intro_lines_1", "channel": "speaker", "speaker": "Voice", "text": "Leave the last column. That gets filled in at the end."}
 	],
 	"intro_clock": [
-		{"id": "t_intro_clock_0", "channel": "speaker", "speaker": "Voice", "text": "Hear that? That's the clock. It doesn't run. It jumps when you've got something done."}
+		{"id": "t_intro_clock_0", "channel": "speaker", "speaker": "Voice", "text": "Hear that? That's the clock. It doesn't run. It jumps when you've got something done."},
+		{"id": "t_intro_clock_1", "channel": "speaker", "speaker": "Voice", "text": "So take your time. It's not going to get any later."}
 	],
 	"intro_red": [
 		{"id": "t_intro_red_0", "channel": "speaker", "speaker": "Voice", "text": "That's the red one. Pick it up and just listen. He can't hear you."}
@@ -41,17 +43,16 @@
 	"intro_notyet": [
 		{"id": "t_intro_notyet_0", "channel": "speaker", "speaker": "Voice", "text": "Put it down. Breathe."},
 		{"id": "t_intro_notyet_1", "channel": "speaker", "speaker": "Voice", "text": "He isn't dead. Not for another nine minutes. That phone is always nine minutes early."},
-		{"id": "t_intro_notyet_2", "channel": "speaker", "speaker": "Voice", "text": "And they only go when the clock goes."},
-		{"id": "t_intro_notyet_3", "channel": "speaker", "speaker": "Voice", "text": "Don't tell me what he said. Tell me what was behind him. You can play it again."}
+		{"id": "t_intro_notyet_2", "channel": "speaker", "speaker": "Voice", "text": "Never mind what he says. Listen to what's behind him. You can play it again."}
 	],
 	"intro_wall": [
 		{"id": "t_intro_wall_0", "channel": "speaker", "speaker": "Voice", "text": "Now. What's on the wall to your right?"}
 	],
 	"intro_map": [
-		{"id": "t_intro_map_0", "channel": "speaker", "speaker": "Voice", "text": "That's the one. The whole county. When somebody needs you, that's where you put the pin."}
+		{"id": "t_intro_map_0", "channel": "speaker", "speaker": "Voice", "text": "That's the whole county. When somebody needs you, that's where you put the pin."}
 	],
 	"intro_bridge": [
-		{"id": "t_intro_bridge_0", "channel": "speaker", "speaker": "Voice", "text": "One bridge in this county has all three. Put a pin in it. If you're stuck, ask me."}
+		{"id": "t_intro_bridge_0", "channel": "speaker", "speaker": "Voice", "text": "Three things behind him. One bridge in this county has all three. Put a pin in it. If you're stuck, ask me."}
 	],
 	"intro_bridge_1": [
 		{"id": "t_intro_bridge_1_0", "channel": "speaker", "speaker": "Voice", "text": "What rings when there's a train coming?"}
@@ -63,14 +64,16 @@
 		{"id": "t_intro_bridge_3_0", "channel": "speaker", "speaker": "Voice", "text": "Cider Bridge. Right next to the packing shed."}
 	],
 	"intro_quarry": [
-		{"id": "t_intro_quarry_0", "channel": "speaker", "speaker": "Voice", "text": "No tracks at Quarry. Play it again, if you like."}
+		{"id": "t_intro_quarry_0", "channel": "speaker", "speaker": "You", "text": "Quarry Bridge."},
+		{"id": "t_intro_quarry_1", "channel": "speaker", "speaker": "Voice", "text": "No tracks at Quarry. Play it again, if you like."}
 	],
 	"intro_nowhere": [
 		{"id": "t_intro_nowhere_0", "channel": "speaker", "speaker": "Voice", "text": "It's a bridge we want. Which one's closest to the tracks?"}
 	],
 	"intro_cider": [
-		{"id": "t_intro_cider_0", "channel": "speaker", "speaker": "Voice", "text": "Cider Bridge. That's it. Now tell him."},
-		{"id": "t_intro_cider_1", "channel": "speaker", "speaker": "Voice", "text": "He drives Bus 7. The numbers are in the green book."}
+		{"id": "t_intro_cider_0", "channel": "speaker", "speaker": "You", "text": "Cider Bridge."},
+		{"id": "t_intro_cider_1", "channel": "speaker", "speaker": "Voice", "text": "That's it. Now tell him."},
+		{"id": "t_intro_cider_2", "channel": "speaker", "speaker": "Voice", "text": "He drives Bus 7. The numbers are in the green book."}
 	],
 	"intro_cal_1": [
 		{"id": "t_intro_cal_1_0", "channel": "speaker", "speaker": "Voice", "text": "Who drives Bus 7?"}
@@ -89,14 +92,11 @@
 		{"id": "bus_saved_1", "channel": "radio", "speaker": "Cal", "text": "All nine aboard. All nine. I don't know who called it in, but you tell them thank you."}
 	],
 	"intro_nobody": [
-		{"id": "t_intro_nobody_0", "channel": "speaker", "speaker": "Voice", "text": "Nobody's ever going to know you did that. You get used to it."},
+		{"id": "t_intro_nobody_0", "channel": "speaker", "speaker": "Voice", "text": "Nobody's ever going to know you did that."},
 		{"id": "t_intro_nobody_1", "channel": "speaker", "speaker": "Voice", "text": "Everybody with a siren was on the far side when it went. This side's only got you."}
 	],
-	"intro_rest": [
-		{"id": "t_intro_rest_0", "channel": "speaker", "speaker": "Voice", "text": "So take your time. It's not going to get any later."}
-	],
 	"intro_stand": [
-		{"id": "t_intro_stand_0", "channel": "speaker", "speaker": "Voice", "text": "Get up. Stretch your legs. There's a flashlight on the hook by the hall."}
+		{"id": "t_intro_stand_0", "channel": "speaker", "speaker": "Voice", "text": "Get up. There's a flashlight and a radio on the wall by the hall. You'll want them both."}
 	],
 	"intro_stand_1": [
 		{"id": "t_intro_stand_1_0", "channel": "speaker", "speaker": "Voice", "text": "You can stand up, you know. The chair won't mind."}
@@ -105,16 +105,13 @@
 		{"id": "t_intro_stand_2_0", "channel": "speaker", "speaker": "Voice", "text": "On the wall, right where the hall starts."}
 	],
 	"intro_light": [
-		{"id": "t_intro_light_0", "channel": "speaker", "speaker": "Voice", "text": "Turn it on."}
+		{"id": "t_intro_light_0", "channel": "radio", "speaker": "Voice", "text": "Turn it on."}
 	],
 	"intro_there": [
-		{"id": "t_intro_there_0", "channel": "speaker", "speaker": "Voice", "text": "There you are."}
+		{"id": "t_intro_there_0", "channel": "radio", "speaker": "Voice", "text": "There you are."}
 	],
 	"intro_radio": [
-		{"id": "t_intro_radio_0", "channel": "speaker", "speaker": "Voice", "text": "Take the radio, too. When you're stuck out there, ask me. I'll tell you where to look."}
-	],
-	"intro_loud": [
-		{"id": "t_intro_loud_0", "channel": "radio", "speaker": "Voice", "text": "Loud and clear. If once won't do, ask again."}
+		{"id": "t_intro_radio_0", "channel": "radio", "speaker": "Voice", "text": "When you're stuck out there, ask me. I'll tell you where to look."}
 	],
 	"intro_coat": [
 		{"id": "t_intro_coat_0", "channel": "radio", "speaker": "Voice", "text": "Leave that one. It's spoken for."}
@@ -150,8 +147,7 @@
 		{"id": "t_yard_ring_3_0", "channel": "radio", "speaker": "Voice", "text": "The phone booth. Right off the steps and along the wall."}
 	],
 	"yard_lift": [
-		{"id": "t_yard_lift_0", "channel": "phone", "speaker": "Voice", "text": "That's all there is to it."},
-		{"id": "t_yard_lift_1", "channel": "phone", "speaker": "Voice", "text": "Now turn around. That's what you look like from out here."}
+		{"id": "t_yard_lift_0", "channel": "phone", "speaker": "Voice", "text": "Now turn around. That's what you look like from out here."}
 	],
 	"yard_seen": [
 		{"id": "t_yard_seen_0", "channel": "phone", "speaker": "Voice", "text": "Leave that lamp on. They can see it for miles."},
@@ -195,7 +191,7 @@
 		{"id": "t_owen_red_5", "channel": "red", "speaker": "", "text": "[The hum climbs. Something cracks. Then only water.]", "cue": "spark"}
 	],
 	"owen_go": [
-		{"id": "t_owen_go_0", "channel": "speaker", "speaker": "Voice", "text": "Well. You heard him. I'd go if I could."}
+		{"id": "t_owen_go_0", "channel": "speaker", "speaker": "Voice", "text": "Well. Nine minutes. Same as the bus. I'd go if I could."}
 	],
 	"owen_told": [
 		{"id": "t_owen_told_0", "channel": "speaker", "speaker": "Voice", "text": "Somebody who knew you'd come."}
@@ -219,7 +215,7 @@
 		{"id": "t_pin_wrong_0", "channel": "speaker", "speaker": "Voice", "text": "Nobody's waiting there. Play it again."}
 	],
 	"owen_drive": [
-		{"id": "t_owen_drive_0", "channel": "speaker", "speaker": "Voice", "text": "Don't you worry about the clock. It goes when you go."}
+		{"id": "t_owen_drive_0", "channel": "speaker", "speaker": "Voice", "text": "The truck's out there, under the light. And don't you worry about the clock. It goes when you go."}
 	],
 	"ride_first": [
 		{"id": "t_ride_first_0", "channel": "radio", "speaker": "Voice", "text": "Foot down, she goes. Foot off, she stops. Look where you want to turn."}
@@ -1012,9 +1008,9 @@
 		{"id": "t_out_kit_1", "channel": "radio", "speaker": "Kit", "text": "I never got to train anyone."}
 	],
 	"again_shut": [
-		{"id": "t_again_shut_0", "channel": "speaker", "speaker": "Voice", "text": "One more thing. If somebody knocks, leave it shut."}
+		{"id": "t_again_shut_0", "channel": "radio", "speaker": "Voice", "text": "One more thing. If somebody knocks, leave it shut."}
 	],
 	"again_open": [
-		{"id": "t_again_open_0", "channel": "speaker", "speaker": "Voice", "text": "One more thing. If somebody knocks, you open. That's what we're for."}
+		{"id": "t_again_open_0", "channel": "radio", "speaker": "Voice", "text": "One more thing. If somebody knocks, you open. That's what we're for."}
 	]
 }
