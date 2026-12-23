@@ -205,6 +205,11 @@ var open_town := false:		# Set by the host before it opens the map.
 		read_key = KEY_V if on else KEY_T
 		areas = TOWN_AREAS if on else MAP_PIN_AREAS
 		spots = TOWN_SPOTS if on else PIN_SPOTS
+var pins_wanted := true:	# Set by the host: without a place to look for nobody is told to click one.
+	set(on):
+		if on==pins_wanted: return
+		pins_wanted = on
+		if active=="map": hints()
 var transcripts:Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://art/transcripts.json"))
 var cursor := Vector2(640,345)
 var aim := Vector2(640,345)	# Of the flashlight, when nothing else is on.
@@ -846,10 +851,10 @@ func confine() -> void:
 func hints() -> void:
 	if use_pad:
 		instructions.text = ("LB/RB  Text size     Stick  Scroll" if reading else "LB/RB  Zoom     R  Pan")
-		if active=="map" and not reading: instructions.text += "     L  Aim    A  Pin"
+		if active=="map" and not reading and pins_wanted: instructions.text += "     L  Aim    A  Pin"
 	else:
 		instructions.text = ("+ / −  Text size      Wheel  Scroll" if reading else "Wheel  Zoom      Drag to pan")
-		if active=="map" and not reading: instructions.text += "      Click to pin"
+		if active=="map" and not reading and pins_wanted: instructions.text += "      Click to pin"
 	if active in PRINTS and (routing or AIM_MARKS.has(approach)):
 		var current:String = {"orchard":"Front steps","meter":"Office windows"}.get(approach,"No approach marked")
 		if routing and not reading:
