@@ -7,6 +7,8 @@ extends RefCounted
 const LANE := 1.75
 const CORNER := 12.		# metres a crossing takes out of each road that meets there
 const SEAM := 3.
+## Where the ring bends at a crossing it still is the main road.
+const MAIN := {"st":{"first":"home","home":"first"},"exchange":{"poles":"levee"}}
 const TOP := 13.9		# 50 km/h
 const KNOWN := 17.5		# on a road driven twice already
 const PULL := 2.6
@@ -17,6 +19,8 @@ const STAND := 9.		# in front of a barricade
 var roads := {}
 var links := {}			# node -> [[road, way]] leading away from it
 var closed := {}		# "road" -> metres from its beginning at which the water stands
+var shut := []			# side roads the truck does not turn into now
+var refused := false	# somebody looked into one of them
 var known := {}			# road -> times driven to its end
 var rail: PackedVector3Array
 var far: PackedFloat32Array
@@ -111,15 +115,29 @@ func choose(look: float, side: float) -> Array:
 	var node := goal_node()
 	var heading := _yaw(along(rail,far,far[-1])[1])
 	var want := heading+clampf(look,-1.9,1.9)
-	if absf(look)<.3: want = heading
 	if side!=0.: want = heading-signf(side)*1.5
+	elif absf(look)<.35:
+		# The main road goes on by itself, and so does one that lies straight ahead.
+		var on: String = MAIN.get(node,{}).get(road,"")
+		for link in links[node]:
+			if link[0]!=on: continue
+			return [on,link[1],angle_difference(heading,_yaw(beside(on,0. if link[1]>0 else length(on)).basis.z*-link[1]))]
+		want = heading
 	var best := []
 	var least := INF
+	var no := INF
 	for link in links[node]:
 		if link[0]==road: continue
 		var out: Vector3 = beside(link[0],_ends(link[0],node) if link[1]>0 else length(link[0])-_ends(link[0],node)).basis.z*-link[1]
 		var off := absf(angle_difference(want,_yaw(out)))
+		if link[0] in shut and link[1]>0:
+			no = minf(no,off)
+			continue
+		if side==0. and absf(look)<.35 and links[node].size()>2 and (off>.5 or closed.has(link[0])): continue
 		if off<least: least = off; best = [link[0],link[1],angle_difference(heading,_yaw(out))]
+	if (side!=0. or absf(look)>=.35) and no<least and no<1.:
+		refused = true
+		return []
 	return best
 
 ## How far one can still roll, and how fast at the end of it.
@@ -134,12 +152,29 @@ func _room() -> Vector2:
 	if links[goal_node()].size()<2: return Vector2(left-3.,0.)
 	return Vector2(left,_corner_speed())
 
+## Whether it stands at a crossing and does not know where to.
+func asks() -> bool:
+	return not corner and turning==0 and _next.is_empty() and links[goal_node()].size()>2 and far[-1]-s<30.
+
 var _bend := 0.
 var _next := []
 func _corner_speed() -> float:
-	if _next.is_empty(): return 4.
+	if _next.is_empty(): return 0.
 	var bend := absf(_next[2])
 	return 13. if bend<.25 else 8.5 if bend<.6 else 4.6
+
+## What the bends of the next metres allow.
+func _curve() -> float:
+	var most := 99.
+	var was: Vector3 = along(rail,far,s)[1]
+	for i in 6:
+		var d := s+(i+1)*7.
+		if d>far[-1]: break
+		var h: Vector3 = along(rail,far,d)[1]
+		var bend := Vector2(was.x,was.z).angle_to(Vector2(h.x,h.z))
+		was = h
+		if absf(bend)>.02: most = minf(most,sqrt(3.*7./absf(bend)+2.*2.4*i*7.))
+	return most
 
 func steer(forward: float, side: float, look: float, dt: float) -> void:
 	_next = [] if corner or turning>0 else choose(look,side)
@@ -151,6 +186,7 @@ func steer(forward: float, side: float, look: float, dt: float) -> void:
 	var most := KNOWN if known.get(road,0)>=2 else TOP
 	most = minf(most,sqrt(maxf(0.,room.y*room.y+2.*BRAKE*.6*maxf(0.,room.x))))
 	if room.x<=.05 and room.y==0.: most = 0.
+	most = minf(most,_curve())
 	if forward>0.:
 		speed = move_toward(speed,most*forward,dt*(PULL if speed<most else BRAKE*1.6))
 	elif forward<0. and speed<=.05:
@@ -179,7 +215,9 @@ func _roll(d: float) -> void:
 
 func _corner() -> void:
 	var next := _next if _next else choose(0.,0.)
-	if next.is_empty(): return
+	if next.is_empty():
+		s = far[-1]; speed = 0.
+		return
 	known[road] = known.get(road,0)+1
 	var over := s-far[-1]
 	var a: Array = along(rail,far,far[-1])

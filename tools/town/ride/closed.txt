@@ -1,0 +1,13 @@
+# tools/town/ride/ride.sh "yard>ride" --flags=sol_in,lyle_in,school_done,motel_done,cells_done,kit_done --script=$PWD/tools/town/ride/closed.txt
+# Every road that is shut late in the night, with nobody aboard: water and a barricade, and a way back.
+wet school
+shot 32_school_closed
+wet highway
+shot 33_highway_closed
+to house
+wet fire
+shot 34_fire_closed
+to exchange
+wet lane
+shot 35_lane_closed
+to yard

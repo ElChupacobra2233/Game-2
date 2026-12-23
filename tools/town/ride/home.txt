@@ -1,0 +1,15 @@
+# tools/town/ride/ride.sh "motel>ride" --flags=motel_called,motel_done --script=...
+# Home from Fire 2 with Ora. Sol waits under the lamp.
+board ora
+expect goal under the lamp
+drive 1
+past levee 146
+wait quiet
+wait 1
+expect flag sol_in
+expect goal back to the station
+shot 20_two
+use door
+to yard
+wait quiet
+shot 21_home

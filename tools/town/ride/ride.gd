@@ -5,7 +5,9 @@ extends "../walk.gd"
 ##	back S         hold S
 ##	turn           stop, look back, turn round in the road, look ahead
 ##	past ROAD M    drive until the truck is M metres along ROAD, then stop
+##	wet ROAD       drive down the closed ROAD, hold W: the truck must stand before the water
 ##	where          print it
+##	board WHO      somebody is in the truck
 
 func _do(command: String) -> void:
 	var word := command.get_slice(" ",0)
@@ -17,7 +19,9 @@ func _do(command: String) -> void:
 			await _hold(player.keys.forward,rest.get_slice(" ",0).to_float(),deg_to_rad(rest.get_slice(" ",1).to_float()) if " " in rest else 0.)
 		"back": await _hold(player.keys.backward,rest.to_float(),0.)
 		"turn": await _turn()
+		"wet": await _wet(rest)
 		"where": pass
+		"board": night.board(rest); town.place._seats()
 		_:
 			await super(command)
 			return
@@ -137,3 +141,15 @@ func _past(road: String, metres: float) -> void:
 		var b := _route(_d().goal_node(),_d().roads[road].to)
 		if _d().goal_node() in [end,_d().roads[road].to]: return road
 		return a[0] if _length(a)<=_length(b) else b[0]): fail("Never got to %s %.0f" % [road,metres])
+
+func _wet(road: String) -> void:
+	if not _d().closed.has(road):
+		fail(road+" is not closed")
+		return
+	var water: float = _d().closed[road]
+	await _past(road,water-25.)
+	await _hold(player.keys.forward,12.,0.)
+	await _halt()
+	var short: float = water-_d().where()
+	if _d().road!=road or short<0. or short>25.: fail("Water on %s at %.0f, the truck stands at %.0f on %s" % [road,water,_d().where(),_d().road])
+	else: print("WALK  %s: stands %.1f m before the water" % [road,short])

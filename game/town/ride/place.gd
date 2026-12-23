@@ -9,27 +9,29 @@ const Cab := preload("res://town/ride/cab.gd")
 const Roadside := preload("res://town/ride/roadside.gd")
 const PLAN := "res://town/ride/road.json"
 
-## Where one can get out: road, metres, the name on the sign, how near is near.
+## Where one can get out: road, metres, the name in the goal, how near is near.
 const STOPS := {
-	"yard":["lot",48.,"the station",20.],
-	"cells":["first",294.,"the sheriff's office",22.],
-	"school":["school",66.,"Bellwether Elementary",18.],
-	"motel":["packing",115.,"the packing sheds",24.],
-	"exchange":["levee",408.,"the old exchange",24.],
-	"kit":["lane",181.,"Kit's house",18.],
-	"house":["bench",436.,"the last house on West Bench",18.],
+	"yard":["lot",50.,"the station",20.],
+	"cells":["first",153.,"the sheriff's office",20.],
+	"school":["school",346.,"Bellwether Elementary",18.],
+	"motel":["fire",252.,"Fire 2",18.],
+	"exchange":["levee",380.,"the old exchange",24.],
+	"kit":["lane",200.,"the end of Kit's lane",18.],
+	"house":["bench",852.,"the last house on West Bench",18.],
 }
-## Which way the truck stands when one comes out of a place for the first time.
+## Which way the truck stands when one comes out of a place.
 const START := {
-	"yard":["lot",-1,44.],"school":["school",-1,30.],"cells":["first",-1,290.],"motel":["packing",1,108.],
-	"exchange":["levee",1,402.],"kit":["lane",-1,60.],"house":["bench",-1,430.],
+	"yard":["lot",-1,46.],"school":["school",-1,284.],"cells":["first",-1,150.],"motel":["fire",-1,205.],
+	"exchange":["levee",1,368.],"kit":["lane",-1,152.],"house":["bench",-1,842.],
 }
-## Water over a road: metres from its beginning, and the flags that bring it.
+## Water over a road and the flags that bring it. It stands near the place while
+## one comes from there, and near the crossing on every later trip.
 const FLOODS := {
-	"cider":[62.,[]],"school":[44.,["school_done"]],
-	"highway":[500.,["motel_done","cells_done"]],"lane":[118.,["kit_done"]],
+	"cider":["",100.,100.,""],"school":["school_done",63.,303.,"school"],
+	"fire":["motel_done",80.,226.,"motel"],"highway":["cells_done",80.,80.,""],
+	"lane":["kit_done",62.,172.,"kit"],
 }
-const WAITING := {"sol":["motel_done","motel"],"lyle":["kit_done","mailbox"]}
+const WAITING := {"sol":["motel_done"],"lyle":["kit_done"]}
 const PEOPLE := ["owen","alice","ora","sol","dell","lyle"]
 const ON_THE_WAY := {
 	"owen":["ride_owen","ride_owen_2"],"alice":["ride_alice"],"ora":["ride_ora"],
@@ -63,14 +65,14 @@ func build() -> void:
 	plan = JSON.parse_string(FileAccess.get_file_as_string(PLAN))
 	drive = Drive.new(plan.roads)
 	environment.background_mode = Environment.BG_COLOR
+	environment.sky = null
+	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	environment.ambient_light_color = Color("7d93ad")
 	environment.ambient_light_energy = .5
 	environment.fog_enabled = true
 	environment.fog_density = .008
 	environment.fog_light_color = Color("0c141c")
 	environment.background_color = Color("141b24")
-	for id in FLOODS:
-		if FLOODS[id][1].all(func(f: String) -> bool: return night.has(f)): drive.closed[id] = FLOODS[id][0]
 	side = Roadside.new(); add_child(side)
 	truck = Node3D.new(); add_child(truck)
 	cab = Cab.new(); truck.add_child(cab)
@@ -86,11 +88,14 @@ func enter(door: String) -> Dictionary:
 		if _came in ["yard","station"]: trips += 1; _came = "yard"
 		var start: Array = START.get(_came,START.yard)
 		var left: Dictionary = parked.get(_came,{})
-		if left and not drive.closed.has(left.road): drive.place(left.road,int(left.way),float(left.at))
+		if left and not night.has(_came+"_done"): drive.place(left.road,int(left.way),float(left.at))
 		else: drive.place(start[0],start[1],start[2])
 		_driven = 0.
 		if not door.ends_with("station>ride"): play("door")
 	_back = false
+	for id in FLOODS:
+		var flood: Array = FLOODS[id]
+		if flood[0]=="" or night.has(flood[0]): drive.closed[id] = flood[2] if _came==flood[3] else flood[1]
 	side.make(self)
 	dress(self)
 	_seats()
@@ -145,7 +150,7 @@ func _find_stop() -> void:
 	near = ""
 	for id in STOPS:
 		var stop: Array = STOPS[id]
-		if drive.closed.has(stop[0]) and id in ["school","kit"]: continue
+		if drive.closed.has(stop[0]) and stop[0]!="highway": continue
 		if spot(id).distance_to(drive.at)<stop[3]: near = id
 	named("door","Get out at "+STOPS[near][2] if near else "Get out (nothing here)")
 
@@ -157,6 +162,10 @@ func use(what: String) -> bool:
 			play("handle")
 			return true
 		var to := near
+		# One rescue at a time in the truck.
+		if aboard() and to!="yard":
+			_once("ride_home_first")
+			return true
 		parked[to] = {"road":drive.road,"way":drive.way,"at":drive.where()}
 		play("door")
 		town.go("ride>"+to)
@@ -168,6 +177,7 @@ func use(what: String) -> bool:
 func aboard() -> Array: return night.state.get("aboard",[])
 
 func _seats() -> void:
+	drive.shut = ["school","fire","lane","bench","cider"] if aboard() else []
 	var i := 0
 	for who in aboard():
 		cab.seat(self,who,i)
@@ -178,12 +188,12 @@ func waits(who: String) -> bool:
 	return night.has(WAITING[who][0]) and not night.has(who+"_in") and not who in aboard()
 
 func meeting_point(who: String) -> Vector3:
-	return drive.beside("packing",100.,-5.6).origin if who=="sol" else drive.beside("lane",16.,-4.6).origin
+	return drive.beside("levee",150.,5.4).origin if who=="sol" else drive.beside("lane",136. if _came=="kit" else 15.,-4.4).origin
 
 func _meet() -> void:
 	if _meeting: return
 	for who in WAITING:
-		if waits(who) and absf(drive.speed)<.6 and meeting_point(who).distance_to(drive.at)<24.:
+		if waits(who) and _driven>3. and absf(drive.speed)<.6 and meeting_point(who).distance_to(drive.at)<24.:
 			_meeting = who
 			night.say("sol_lamp" if who=="sol" else "lyle_lane")
 
@@ -214,23 +224,26 @@ func _talk() -> void:
 			if not said.has(lines[i]):
 				if _driven>70.+190.*i: _once(lines[i])
 				return
-	if riding: return
+	if riding:
+		if drive.refused: _once("ride_home_first")
+		drive.refused = false
+		return
 	if trips==1 and _came=="yard": _once("ride_first")
 	var on := drive.road
-	if on=="first" and drive.way>0 and drive.where()>200. and _calls("school"): _once("ride_school")
-	if on=="bench" and drive.way>0 and drive.where()>40. and _calls("house"): _once("ride_alice_out")
-	if on in ["packing","levee"] and _calls("motel") and spot("motel").distance_to(drive.at)<240.: _once("ride_ora_out")
-	if on=="first" and drive.way>0 and drive.where()>90. and _calls("cells"): _once("ride_dell_out")
-	if on in ["poles","orchard"] and _calls("kit"): _once("ride_kit_out")
+	if on=="first" and drive.way>0 and drive.where()>85. and _calls("school"): _once("ride_school")
+	if on=="bench" and drive.way>0 and drive.where()>560. and _calls("house"): _once("ride_alice_out")
+	if _calls("motel") and spot("motel").distance_to(drive.at)<(420. if on=="highway" else 300.): _once("ride_ora_out")
+	if on=="first" and drive.way>0 and drive.where()>30. and _calls("cells"): _once("ride_dell_out")
+	if on in ["poles","levee"] and _calls("kit"): _once("ride_kit_out")
 	if night.has("exchange_called") and _driven>30.: _once("ride_exchange_out")
-	if side.sedan and night.has("kit_called") and side.sedan.position.distance_to(drive.at)<14.: _once("car_near")
 
 func _calls(id: String) -> bool: return night.has(id+"_called") and not night.has(id+"_done")
 
 func goal() -> String:
 	if _meeting: return ""
+	if drive.asks(): return "Look left or right, and drive on."
 	for who in WAITING:
-		if waits(who) and _came in ["motel","kit"]: return "Stop for the man under the lamp." if who=="sol" else "Stop for the man with the lantern."
+		if waits(who) and (_came in ["motel","kit"] or aboard()): return "Stop for the man under the lamp." if who=="sol" else "Stop for the man with the lantern."
 	if aboard(): return "Drive back to the station."
 	for id in ["school","house","motel","cells","kit","exchange"]:
 		if _calls(id): return "Get out at "+STOPS[id][2]+"." if near==id else "Drive to "+STOPS[id][2]+"."

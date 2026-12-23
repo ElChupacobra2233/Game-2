@@ -1,0 +1,9 @@
+# tools/town/ride/ride.sh "kit>ride" --flags=sol_in,kit_done,school_done,motel_done,cells_done --script=...
+drive .3
+expect goal lantern
+shot 30_lyle
+past lane 138
+wait quiet
+expect flag lyle_in
+to yard
+wait quiet
