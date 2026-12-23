@@ -1,9 +1,9 @@
-# tools/town/ride/ride.sh "kit>ride" --flags=sol_in,kit_done,school_done,motel_done,cells_done --script=...
-drive .3
-expect goal lantern
-shot 30_lyle
-past lane 138
+# tools/town/ride/ride.sh "kit>ride" --flags=sol_in,kit_called,kit_done,school_done,motel_done,cells_done --script=tools/town/ride/lyle.txt
+# Down Kit's lane an old man with a lantern stands at the mailbox. Then home.
+obey
+shot 20_lyle
 wait quiet
+wait 1
 expect flag lyle_in
-to yard
-wait quiet
+obey
+expect place station

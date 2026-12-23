@@ -1,0 +1,17 @@
+# tools/town/ride/ride.sh "yard>ride" --flags=school_called --script=tools/town/ride/walk.txt
+# The first trip of the night by somebody who only does what the trainer says, and a save on the road.
+wait 1
+told ride_first_1
+shot 01_lot
+obey 9
+told way_right
+shot 02_our_road
+obey 14
+shot 03_past_the_sheriff
+save
+drive 2
+load
+obey
+shot 04_school
+use door
+expect place school

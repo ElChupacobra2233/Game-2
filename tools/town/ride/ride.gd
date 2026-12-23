@@ -7,6 +7,9 @@ extends "../walk.gd"
 ##	past ROAD M    drive until the truck is M metres along ROAD, then stop
 ##	wet ROAD       drive down the closed ROAD, hold W: the truck must stand before the water
 ##	where          print it
+##	obey [S]       do what the hints say and nothing else, until she stops at
+##	               somebody's by herself or is home. S: no longer than that
+##	told TEXT      the next hint must be this one
 ##	eyes DEG [DEG] look so far to the left and up, from the seat
 ##	board WHO      somebody is in the truck
 
@@ -22,14 +25,22 @@ func _do(command: String) -> void:
 		"turn": await _turn()
 		"wet": await _wet(rest)
 		"where": pass
+		"obey": await _obey(rest.to_float() if rest else 400.)
+		"told":
+			var got: Array = town.place.hints()
+			if not rest in got: fail("The hints are %s, not %s" % [got,rest])
+			return
 		"eyes":
 			player.face(deg_to_rad(rest.get_slice(" ",0).to_float()),deg_to_rad(rest.get_slice(" ",1).to_float()) if " " in rest else 0.)
 			await _wait(.1)
 			return
-		"board": night.board(rest); town.place._seats()
+		"board": night.board(rest); town.place._seats(); town.place._stops()
 		_:
 			await super(command)
 			return
+	if town.where!="ride":
+		print("      %-14s in the %s" % [command,town.where if town.where else "station"])
+		return
 	print("      %-14s %s %s %.0f m, %.1f m/s, near \"%s\", aboard %s" % [command,_d().road,"out" if _d().way>0 else "back",_d().where(),_d().speed,town.place.near,town.place.aboard()])
 
 func _d(): return town.place.drive
@@ -47,6 +58,29 @@ func _hold(key: Key, seconds: float, look: float) -> void:
 	_key(key,true)
 	await _wait(seconds)
 	_key(key,false)
+
+const LOOK := {"way_left":1.2,"way_right":-1.2,"way_on":0.,"way_back":2.7,"ride_first_1":1.2}
+
+func _obey(limit: float) -> void:
+	var t := 0.
+	var place = town.place
+	while t<limit and town.where=="ride" and town.place==place and not place._home:
+		if _d().halted and t>2.: break
+		var said: Array = place.hints()
+		var word: String = said[0] if said else ""
+		var back: bool = word=="way_back" and _d().turning==0
+		player.face(LOOK.get(word,0.) if _d().turning==0 else 0.,-.04)
+		_key(player.keys.forward,not (back and _d().speed>.3) and not (_d().speed<.05 and fmod(t,.8)<.1))
+		await _tick()
+		t += 1./60.
+	if place._home:
+		for i in 240:
+			await _tick()
+			if town.where!="ride": break
+	else: await _halt()
+	_key(player.keys.forward,false)
+	print("WALK  obeyed for %.0f s" % t)
+	if t>=limit and limit>=400.: fail("It leads nowhere")
 
 func _halt() -> void:
 	_key(player.keys.forward,false)
@@ -91,10 +125,13 @@ func _go_on(done: Callable, aim: Callable, limit := 400.) -> bool:
 		var look := 0.
 		var wanted: String = aim.call()
 		if wanted and not _d().corner:
-			for l in [0.,.8,-.8,1.6,-1.6]:
-				var n: Array = _d().choose(l,0.)
+			for l in [0.,1.2,-1.2]:
+				var n: Array = _d().pick(_d().road,_d().way,l)
 				if n and n[0]==wanted: look = l; break
 		player.face(look,-.04)
+		# Straight on at a crossing, and on from a place, take a second push.
+		if _d().speed<.02 and fmod(t,1.)<.05: _key(player.keys.forward,false)
+		elif fmod(t,1.)>.1: _key(player.keys.forward,true)
 		await _tick()
 		t += 1./60.
 	await _halt()
@@ -151,10 +188,18 @@ func _wet(road: String) -> void:
 	if not _d().closed.has(road):
 		fail(road+" is not closed")
 		return
-	var water: float = _d().closed[road]
-	await _past(road,water-25.)
-	await _hold(player.keys.forward,12.,0.)
-	await _halt()
+	var water: float = _d().closed[road].x
+	await _past(road,water-30.)
+	var most := 0.
+	_key(player.keys.forward,true)
+	for i in 900:
+		await _tick()
+		if _d().turning>0: break
+		most = maxf(most,_d().where())
+		if _d().speed<.05 and most>water-12.: _key(player.keys.forward,false); break
 	var short: float = water-_d().where()
-	if _d().road!=road or short<0. or short>25.: fail("Water on %s at %.0f, the truck stands at %.0f on %s" % [road,water,_d().where(),_d().road])
+	if _d().road!=road or short<5. or short>14.: fail("Water on %s at %.0f, the truck stands at %.0f on %s" % [road,water,_d().where(),_d().road])
 	else: print("WALK  %s: stands %.1f m before the water" % [road,short])
+	_key(player.keys.forward,false)
+	player.face(0.,-.04)
+	await _wait(.3)

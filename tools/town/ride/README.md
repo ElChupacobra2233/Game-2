@@ -1,0 +1,34 @@
+# The ride
+
+The truck and the ring road. Code in `game/town/ride/`, sounds in `game/sound/town/ride/`.
+
+| File | What it does |
+| --- | --- |
+| `road.py` | writes the ring after `game/art/map.png` |
+| `drive.gd` | the truck on its line: pedal, crossings, halts, water, and `guide()`, the way to any place |
+| `place.gd` | the place of the town: hints, people aboard, doors, sounds |
+| `roadside.gd` | roads, crossings, signs, floods, houses, poles, lamps, on the open-air kit |
+| `air.gd` | the kit with trees that keep off every road and no rain in the cab |
+| `cab.gd`, `cab/` | the cab and its glass; the model comes from `cab.py` |
+
+## Commands
+
+    tools/town/ride/ride.sh "yard>ride" "to school" "shot there"	# commands: top of ride.gd
+    SCREENS="60 61 62 63" WALK_SIZE=800x450 tools/town/ride/all.sh	# seven drives and the rules, needs those X displays
+    python tools/town/ride/cab.py [draft]	# numpy, scipy, Pillow, embreex
+    python tools/town/ride/sounds.py
+
+`drive_test.gd` asks for the way from every road to every goal with every state of the closed roads, and drives a part of them.
+
+## Cost
+
+Measured with `cost`: 99,000 to 132,000 triangles (147,000 with two aboard, before the last change of the woods), 32 to 89 draws, 239 MB of video memory with everything of the tool. Files 9.9 MB. A new piece of road is laid over several frames; before that the longest took 17 ms on this machine. The time after the change was not measured.
+
+## Limits
+
+- Everything was run on a software renderer. Nobody has driven it on a real graphics card or by hand.
+- Nobody has listened to the sounds.
+- The mirrors show a painted night, not what is behind.
+- The cab follows `car_truck.glb` in seats, windows, racks and colour. Its roof is about 11 cm higher.
+- Sol, Lyle and the shapes in the cab are stand-ins until `game/town/people/` is there.
+- The picking ladder is not built.

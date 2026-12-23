@@ -1,9 +1,10 @@
 extends Node3D
-## The county pickup, seen from behind its wheel. Local to the truck: it looks
+## The county's radio truck, seen from behind its wheel. Local to the truck: it looks
 ## along -z, stands on y 0, and its middle is the middle of the lane. The model
 ## comes out of tools/town/ride/cab.py, which works in the same axes, so every
 ## part that moves is turned round a point given here.
 
+const LAMP := Vector3(-.66,.80,-2.60)	# The one that still burns
 const EYE := Vector3(-.40,1.56,.12)
 const WHEEL := Vector3(-.40,1.150,-.300)
 const TILT := .62
@@ -16,7 +17,6 @@ const STROKE := 1.72
 const PERIOD := 1.5
 const GAUGES := {"Fuel":[Vector2(.075,.092),.30],"Temp":[Vector2(.075,.026),-.12],"Oil":[Vector2(.435,.092),.10],"Volts":[Vector2(.435,.026),-.05]}
 
-var lamp: SpotLight3D
 var riders := {}		# id -> the shape under the blanket
 var dome := 0.			# The lamp in the roof, 0 to 1
 var dials := 1.
@@ -27,7 +27,6 @@ var _parts := {}
 var _finish: ShaderMaterial
 var _panes: Array[ShaderMaterial] = []
 var _mirrors: Array[ShaderMaterial] = []
-var _shower: ShaderMaterial
 var _signals: Array[Node3D] = []
 var _radio: StandardMaterial3D
 var strokes := 0		# Wiper strokes and ticks of the signal so far, for the sounds
@@ -37,7 +36,6 @@ var _blink := 0.
 var _turn := 0.
 var _dial := 0.
 var _way := 0.
-var _gone := Vector3.ZERO
 var _breath := 0.
 
 func make(place) -> void:
@@ -51,7 +49,7 @@ func make(place) -> void:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		part.material_override = _finish
 	for who in ["Rider","Second","Child"]: _parts[who].visible = false
-	_glass(); _mirror(); _rain()
+	_glass(); _mirror()
 	# Arrows and the one small lamp of the county's set.
 	for side: float in [-1.,1.]:
 		var arrow: MeshInstance3D = place._ball(self,DIALS+Vector3(.255+side*.052,.134,.004),Vector3(.009,.006,.003),"online")
@@ -61,10 +59,6 @@ func make(place) -> void:
 	bead.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_radio = StandardMaterial3D.new(); _radio.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; _radio.albedo_color = Color(1.,.50,.12)
 	bead.material_override = _radio
-	lamp = SpotLight3D.new(); add_child(lamp)
-	lamp.position = Vector3(-.66,.80,-2.60); lamp.rotation.x = -.055
-	lamp.light_color = Color("ffe2b4"); lamp.light_energy = 26.; lamp.spot_range = 70.; lamp.spot_angle = 27.; lamp.spot_angle_attenuation = .7
-	lamp.spot_attenuation = .9; lamp.shadow_enabled = true; lamp.light_cull_mask = place.LAYER; lamp.shadow_bias = .06
 	place._soft(self,Vector3(-.80,1.09,-.30),Vector3(.12,.16,.26),"door")
 
 # Glass. ----------------------------------------------------------------------
@@ -106,9 +100,14 @@ func _glass() -> void:
 		_pane(func(u: float, v: float) -> Array:
 			var z := lerpf(lerpf(-.88,-.40,v),.44,u)
 			return [Vector3(side*lerpf(.852,.750,v),lerpf(1.285,1.905,v),z),Vector2(z,v*.62)],6,4)
+	# The hold: a pane on either side and the two doors at the back.
+	for side: float in [-1.,1.]:
+		_pane(func(u: float, v: float) -> Array:
+			var z := lerpf(.50,2.28,u)
+			return [Vector3(side*lerpf(.852,.768,v),lerpf(1.302,1.822,v),z),Vector2(z,v*.52)],6,3)
 	_pane(func(u: float, v: float) -> Array:
-		var x := lerpf(-.69,.69,u)*lerpf(1.,.955,v)
-		return [Vector3(x,lerpf(1.325,1.802,v),lerpf(.634,.588,v)),Vector2(x,v*.48)],6,3)
+		var x := lerpf(-.80,.80,u)*lerpf(1.,.955,v)
+		return [Vector3(x,lerpf(1.302,1.822,v),lerpf(2.345,2.320,v)),Vector2(x,v*.52)],6,3)
 
 func _mirror() -> void:
 	for each in [[Vector3(0.,1.798,-.352),.05,-.12,Vector2(.234,.050),.0118,Vector2(1.5,.32)],
@@ -122,19 +121,6 @@ func _mirror() -> void:
 		m.set_shader_parameter("glass",each[5])
 		node.material_override = m
 		_mirrors.append(m)
-
-func _rain() -> void:
-	var random := RandomNumberGenerator.new(); random.seed = 1004
-	var quad := QuadMesh.new(); quad.size = Vector2(2,2)
-	var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.use_custom_data = true; many.mesh = quad; many.instance_count = 1300
-	for i in many.instance_count:
-		many.set_instance_transform(i,Transform3D.IDENTITY)
-		many.set_instance_custom_data(i,Color(random.randf(),random.randf(),random.randf(),random.randf()))
-	var node := MultiMeshInstance3D.new(); node.multimesh = many; add_child(node)
-	node.custom_aabb = AABB(Vector3(-6,-1,-22),Vector3(12,8,22))
-	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_shower = ShaderMaterial.new(); _shower.shader = preload("res://town/ride/cab/shower.gdshader")
-	node.material_override = _shower
 
 # People. ---------------------------------------------------------------------
 
@@ -178,7 +164,6 @@ func frame(dt: float, speed: float, turn: float, blink: float, _wet: float) -> v
 	if blink!=0. and int(_blink/.72)!=was: ticks += 1
 	for i in 2: _signals[i].visible = blink==float(i*2-1) and fmod(_blink,.72)<.4
 	_way += speed*dt
-	_gone += Vector3(0.,0.,-speed*dt)
 	_finish.set_shader_parameter("body",body)
 	_finish.set_shader_parameter("dials",dials)
 	_finish.set_shader_parameter("dome",dome)
@@ -195,4 +180,3 @@ func frame(dt: float, speed: float, turn: float, blink: float, _wet: float) -> v
 	_panes[2].set_shader_parameter("fog",0. if riders.is_empty() else .55+.25*sin(_breath*1.35))
 	for m in _mirrors:
 		m.set_shader_parameter("way",_way); m.set_shader_parameter("behind",behind); m.set_shader_parameter("turn",clampf(turn*.1,-.4,.4))
-	_shower.set_shader_parameter("body",body); _shower.set_shader_parameter("gone",_gone); _shower.set_shader_parameter("pace",Vector3(0.,0.,-speed))

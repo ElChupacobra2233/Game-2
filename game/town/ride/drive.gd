@@ -1,24 +1,30 @@
 extends RefCounted
 ## The truck on its rails. The road steers: this keeps to the right lane, takes
-## the way the driver looks at a crossing, brakes for corners and for the end of
-## the road, and turns round where somebody stops and looks back. No picture in
-## here, so a test can drive the whole night in a second.
+## the way the driver looks at a crossing, stops there if he looks into none, pulls
+## in where somebody waits, turns round at the end of a road or where somebody
+## stops and looks back, and knows the way. No picture in here, so a test can
+## drive the whole night in a second.
 
 const LANE := 1.75
 const CORNER := 12.		# metres a crossing takes out of each road that meets there
 const SEAM := 3.
-## Where the ring bends at a crossing it still is the main road.
-const MAIN := {"st":{"first":"home","home":"first"},"exchange":{"poles":"levee"}}
 const TOP := 13.9		# 50 km/h
 const KNOWN := 17.5		# on a road driven twice already
 const PULL := 2.6
 const BRAKE := 4.2
 const BACK := 2.4
 const STAND := 9.		# in front of a barricade
+const GLANCE := .35		# radians: from here on somebody looks into another road
+const PULL_IN := 27.	# metres from the lane to a turnout
+const TURN := 120.		# what turning round counts, in metres, when the way is chosen
+const END := 1.			# seconds before she turns round at the end of a road
 
 var roads := {}
 var links := {}			# node -> [[road, way]] leading away from it
-var closed := {}		# "road" -> metres from its beginning at which the water stands
+var closed := {}		# "road" -> Vector2, the metres from its beginning between which the water stands
+var halts: Array[Dictionary] = []	# {id, road, at, bay, way}: she stops there by herself. bay is
+						# metres right of the middle, 0 to stop in the lane, way 0 for both ways.
+var halted := ""		# where she stands because of one of them
 var shut := []			# side roads the truck does not turn into now
 var refused := false	# somebody looked into one of them
 var known := {}			# road -> times driven to its end
@@ -36,6 +42,13 @@ var head := Vector3.FORWARD
 var odometer := 0.
 var _offset := Vector3.ZERO	# what is left of a turn, driven out over the next metres
 var _twist := 0.
+var _from := 0.			# metres of the road at which the rail begins and ends
+var _to := 0.
+var _skip := ""			# a halt that is behind her, or that somebody drives on from
+var _pulled := ""
+var _held_down := true	# forward was pressed in the last step
+var _straight := false	# pressed again at a crossing with a road straight ahead
+var _ended := 0.
 
 func _init(plan: Dictionary) -> void:
 	for id in plan:
@@ -87,12 +100,23 @@ func _lane(id: String, w: int) -> PackedVector3Array:
 
 func place(id: String, w: int, metres: float) -> void:
 	road = id; way = w; corner = false; turning = 0; speed = 0.; _offset = Vector3.ZERO; _twist = 0.
-	_take(_lane(id,w))
+	halted = ""; _pulled = ""; _straight = false; _ended = 0.
+	_whole_lane()
 	# The same share of the lane as of the road, so that where() gives it back.
-	var a := _ends(id,roads[id].from)
-	var share := inverse_lerp(a,length(id)-_ends(id,roads[id].to),metres)
-	s = clampf(share if w>0 else 1.-share,0.,1.)*far[-1]
+	s = clampf(inverse_lerp(_from,_to,metres),0.,1.)*far[-1]
 	_stand()
+
+## Stand beside the lane, so many metres to the right of the middle of the road.
+func aside(right: float) -> void:
+	_offset = beside(road,where(),right).origin-beside(road,where(),LANE*way).origin
+	_stand()
+
+func _whole_lane() -> void:
+	_take(_lane(road,way))
+	var a := _ends(road,roads[road].from)
+	var b := length(road)-_ends(road,roads[road].to)
+	_from = a if way>0 else b
+	_to = b if way>0 else a
 
 func _take(line: PackedVector3Array) -> void:
 	rail = line
@@ -100,45 +124,94 @@ func _take(line: PackedVector3Array) -> void:
 
 ## Metres from the beginning of the road. In a corner, where the corner leads.
 func where() -> float:
-	var r: Dictionary = roads[road]
+	if turning>0: return _held
 	if corner: return 0. if way>0 else length(road)
-	var share := s/far[-1]
-	if way<0: share = 1.-share
-	return lerpf(_ends(road,r.from),length(road)-_ends(road,r.to),share)
+	return lerpf(_from,_to,s/far[-1])
 
 func goal_node() -> String: return roads[road].to if way>0 else roads[road].from
 
 static func _yaw(v: Vector3) -> float: return atan2(-v.x,-v.z)
 
-## Where the driver would go next. look: radians left of straight ahead.
-func choose(look: float, side: float) -> Array:
-	var node := goal_node()
-	var heading := _yaw(along(rail,far,far[-1])[1])
-	var want := heading+clampf(look,-1.9,1.9)
-	if side!=0.: want = heading-signf(side)*1.5
-	elif absf(look)<.35:
-		# The main road goes on by itself, and so does one that lies straight ahead.
-		var on: String = MAIN.get(node,{}).get(road,"")
-		for link in links[node]:
-			if link[0]!=on: continue
-			return [on,link[1],angle_difference(heading,_yaw(beside(on,0. if link[1]>0 else length(on)).basis.z*-link[1]))]
-		want = heading
+## The roads that leave a crossing for whoever comes to it along this one: road,
+## way, radians to the left.
+func exits(id: String, w: int) -> Array:
+	var node: String = roads[id].to if w>0 else roads[id].from
+	var inside := _ends(id,node)
+	var heading := _yaw(-beside(id,length(id)-inside if w>0 else inside).basis.z*w)
+	var out := []
+	for link in links[node]:
+		if link[0]==id: continue
+		var d: float = _ends(link[0],node)
+		out.append([link[0],link[1],angle_difference(heading,_yaw(-beside(link[0],d if link[1]>0 else length(link[0])-d).basis.z*link[1]))])
+	return out
+
+## Which of them somebody means who looks so many radians to the left. [] if none.
+func pick(from_road: String, w: int, look: float) -> Array:
+	var want := 0. if absf(look)<GLANCE else signf(look)*clampf(absf(look),1.,1.9)
 	var best := []
 	var least := INF
-	var no := INF
-	for link in links[node]:
-		if link[0]==road: continue
-		var out: Vector3 = beside(link[0],_ends(link[0],node) if link[1]>0 else length(link[0])-_ends(link[0],node)).basis.z*-link[1]
-		var off := absf(angle_difference(want,_yaw(out)))
-		if link[0] in shut and link[1]>0:
-			no = minf(no,off)
-			continue
-		if side==0. and absf(look)<.35 and links[node].size()>2 and (off>.5 or closed.has(link[0])): continue
-		if off<least: least = off; best = [link[0],link[1],angle_difference(heading,_yaw(out))]
-	if (side!=0. or absf(look)>=.35) and no<least and no<1.:
+	for out in exits(from_road,w):
+		var off := absf(angle_difference(want,out[2]))
+		if want==0. and off>.5: continue
+		if want!=0. and out[2]*want<=0.: continue
+		if off<least: least = off; best = out
+	return best
+
+## Where the driver would go next. look: radians left of straight ahead.
+func choose(look: float, side: float) -> Array:
+	var best := pick(road,way,look if side==0. else -signf(side)*1.5)
+	if best and best[0] in shut and best[1]>0:
 		refused = true
 		return []
 	return best
+
+## What the driver would have to do to get there: the scene that says so, and the
+## metres. "" when no road leads there. Aim is a road and metres on it.
+func guide(to_road: String, at_: float) -> Array:
+	var here := where()
+	var on := _onward(road,way,here,to_road,at_)
+	var back := _onward(road,-way,here,to_road,at_)
+	if on[0]==INF and back[0]==INF: return ["",INF]
+	if back[0]+TURN<on[0]: return ["way_back",back[0]]
+	if on[1]=="": return ["way_on",on[0]]
+	return [_word(road,way,on[1]),on[0]]
+
+func _word(from_road: String, w: int, to_road: String) -> String:
+	var ahead := pick(from_road,w,0.)
+	if ahead and ahead[0]==to_road: return "way_on"
+	for out in exits(from_road,w):
+		if out[0]==to_road: return "way_left" if out[2]>0. else "way_right"
+	return ""
+
+## Metres from here to there without turning round, and the next road to take.
+func _onward(id: String, w: int, here: float, to_road: String, at_: float) -> Array:
+	if id==to_road and (at_-here)*w>=0. and _free(id,here,at_): return [absf(at_-here),""]
+	var end := length(id) if w>0 else 0.
+	if not _free(id,here,end): return [INF,""]
+	var cost := {[id,w]:absf(end-here)}
+	var first := {[id,w]:""}
+	var open := [[id,w]]
+	var best := INF
+	var next := ""
+	while open:
+		open.sort_custom(func(a,b) -> bool: return cost[a]<cost[b])
+		var now: Array = open.pop_front()
+		if cost[now]>=best: break
+		for link in links[roads[now[0]].to if now[1]>0 else roads[now[0]].from]:
+			if link[0]==now[0]: continue
+			var step: String = first[now] if first[now] else link[0]
+			var start := 0. if link[1]>0 else length(link[0])
+			if link[0]==to_road and _free(to_road,start,at_) and cost[now]+absf(at_-start)<best:
+				best = cost[now]+absf(at_-start); next = step
+			var key := [link[0],link[1]]
+			var sum: float = cost[now]+length(link[0])
+			if _free(link[0],0.,length(link[0])) and sum<cost.get(key,INF):
+				if not cost.has(key): open.append(key)
+				cost[key] = sum; first[key] = step
+	return [best,next]
+
+func _free(id: String, a: float, b: float) -> bool:
+	return not closed.has(id) or maxf(a,b)<closed[id].x or minf(a,b)>closed[id].y
 
 ## How far one can still roll, and how fast at the end of it.
 func _room() -> Vector2:
@@ -146,15 +219,70 @@ func _room() -> Vector2:
 	var left := far[-1]-s
 	if corner: return Vector2(left,TOP if absf(_bend)<.3 else 5.5+3.*float(absf(_bend)<.6))
 	if closed.has(road):
-		var c: float = closed[road]
-		var d := c-where() if way>0 else where()-c
-		if d>-1.: return Vector2(d-STAND,0.)
+		var c: Vector2 = closed[road]
+		var d := c.x-where() if way>0 else where()-c.y
+		if d>-1.: left = minf(left,d-STAND)
+		if d>-1. and left==d-STAND: return Vector2(left,0.)
+	var stop := _halt()
+	if stop: return Vector2(left if _pulled else (stop.at-where())*way,0.)
 	if links[goal_node()].size()<2: return Vector2(left-3.,0.)
 	return Vector2(left,_corner_speed())
 
+## The next place on this road where she stops by herself.
+func _halt() -> Dictionary:
+	var best := {}
+	for stop in halts:
+		if stop.road!=road or stop.id==_skip or stop.way!=0 and stop.way!=way or not _free(road,where(),stop.at): continue
+		var d: float = (stop.at-where())*way
+		if d>-.5 and (best.is_empty() or d<(best.at-where())*way): best = stop
+	return best
+
+## Leave the lane for the turnout, or come back to it.
+func _pull(from_d: float, to_d: float, a: float, b: float) -> void:
+	var line := PackedVector3Array()
+	var n := maxi(4,int(absf(to_d-from_d)/1.5))
+	for i in n+1:
+		var t := float(i)/n
+		line.append(beside(road,lerpf(from_d,to_d,t),lerpf(a,b,smoothstep(0.,1.,t))).origin)
+	if b==LANE*way:
+		# From there on the lane as it is.
+		var lane := _lane(road,way)
+		var lengths := measure(lane)
+		var last := (length(road)-_ends(road,roads[road].to) if way>0 else _ends(road,roads[road].from))
+		var d := to_d+3.*way
+		while (last-d)*way>0.:
+			line.append(beside(road,d,LANE*way).origin)
+			d += 3.*way
+		line.append(along(lane,lengths,lengths[-1])[0])
+		to_d = last
+	_take(line)
+	_from = from_d; _to = to_d; s = 0.
+	_offset = Vector3.ZERO
+
+func _pull_in() -> void:
+	var stop := _halt()
+	if _skip and stop.is_empty():
+		for each in halts:
+			if each.id==_skip and (each.road!=road or absf(each.at-where())>45.): _skip = ""
+	if stop.is_empty() or stop.bay==0. or _pulled or _offset.length()>.3: return
+	var d: float = (stop.at-where())*way
+	if d>PULL_IN or d<9.: return
+	_pull(where(),stop.at,LANE*way,stop.bay)
+	_pulled = stop.id
+
+## Out of a turnout, or on from where she was made to stop.
+func _go_on() -> void:
+	_skip = halted
+	halted = ""
+	if _pulled=="": return
+	_pulled = ""
+	var room: float = (length(road)-_ends(road,roads[road].to)-where() if way>0 else where()-_ends(road,roads[road].from))
+	for stop in halts:
+		if stop.id==_skip: _pull(where(),where()+way*minf(PULL_IN,maxf(4.,room-1.)),stop.bay,LANE*way)
+
 ## Whether it stands at a crossing and does not know where to.
 func asks() -> bool:
-	return not corner and turning==0 and _next.is_empty() and links[goal_node()].size()>2 and far[-1]-s<30.
+	return not corner and turning==0 and _halt().is_empty() and _next.is_empty() and links[goal_node()].size()>2 and far[-1]-s<4. and speed<.3
 
 var _bend := 0.
 var _next := []
@@ -177,15 +305,34 @@ func _curve() -> float:
 	return most
 
 func steer(forward: float, side: float, look: float, dt: float) -> void:
-	_next = [] if corner or turning>0 else choose(look,side)
-	if turning>0: return _manoeuvre(forward,dt)
+	var fresh := forward>0. and not _held_down
+	_held_down = forward>0.
+	if turning>0: _next = []; return _manoeuvre(forward,dt)
+	_next = [] if corner else choose(look,side)
+	if not corner: _pull_in()
+	if fresh and halted: _go_on()
+	# Nobody looks into a road: she stops, and goes straight on if told so again.
+	if _next and side==0. and absf(look)<GLANCE:
+		if fresh and speed<.3 and far[-1]-s<4.: _straight = true
+		if not _straight: _next = []
 	if forward>0. and speed<.4 and absf(look)>2.1 and (not corner or far[-1]<4.*SEAM):
 		_begin_turn(-1. if look<0. else 1.)
 		return
 	var room := _room()
 	var most := KNOWN if known.get(road,0)>=2 else TOP
 	most = minf(most,sqrt(maxf(0.,room.y*room.y+2.*BRAKE*.6*maxf(0.,room.x))))
-	if room.x<=.05 and room.y==0.: most = 0.
+	if room.x<=.05 and room.y==0.:
+		most = 0.
+		if not corner and speed<.1:
+			var stop := _halt()
+			if stop: halted = stop.id
+			elif links[goal_node()].size()<2 or closed.has(road) and far[-1]-s>4.:
+				# The end of a road, or water: a moment to look at it, and round.
+				_ended += dt if forward>0. else 0.
+				if _ended>END:
+					_ended = 0.
+					_begin_turn(1.)
+					return
 	most = minf(most,_curve())
 	if forward>0.:
 		speed = move_toward(speed,most*forward,dt*(PULL if speed<most else BRAKE*1.6))
@@ -207,7 +354,7 @@ func _roll(d: float) -> void:
 		if corner:
 			var over := s-far[-1]
 			corner = false
-			_take(_lane(road,way))
+			_whole_lane()
 			s = over
 		elif links[goal_node()].size()>1: _corner()
 		else: s = far[-1]
@@ -219,6 +366,7 @@ func _corner() -> void:
 		s = far[-1]; speed = 0.
 		return
 	known[road] = known.get(road,0)+1
+	_straight = false; _skip = ""; _pulled = ""; halted = ""
 	var over := s-far[-1]
 	var a: Array = along(rail,far,far[-1])
 	var lane := _lane(next[0],next[1])
@@ -242,7 +390,8 @@ const MOVES := [[1.,1.18],[-1.,.86],[1.,1.10]]	# way of rolling, radians turned
 const TIGHT := 5.6
 
 func _begin_turn(hand: float) -> void:
-	_hand = hand; turning = 1; speed = 0.; _held = where()
+	_held = where()
+	_hand = hand; turning = 1; speed = 0.
 	sign_ = -hand
 	_arc()
 

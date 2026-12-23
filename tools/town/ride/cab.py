@@ -1,6 +1,7 @@
-"""Builds the inside of the county pickup, seen from behind its wheel.
+"""Builds the inside of the county's radio truck, seen from behind its wheel.
 
-A bench-seat half ton of the middle eighties with 87,000 miles on it. Local to
+The truck of the lot (tools/storm/car_truck.py): two seats, glass all round, dead
+sets on racks behind, 87,000 miles. Local to
 the truck as game/town/ride/cab.gd has it: it looks along -z, +x is the
 passenger's side, y is metres over the road, the driver's eye is EYE.
 
@@ -389,24 +390,31 @@ def post(m,a,b,wide,deep,s):
     sheet_of(m,P,"steel",np.linspace(.02,.10,9),np.linspace(0,1,len(P)),to=c+inn)
 
 def bench(m):
-    """One seat from door to door. The driver's end has given way."""
+    """Two seats with a gap to climb through. The driver's has given way."""
     def give(P):
         x,y,z = P[...,0],P[...,1],P[...,2]
-        dip = .022*np.exp(-((x+.40)/.20)**2)+.010*np.exp(-((x-.42)/.22)**2)
-        crown = .012*np.cos(np.clip(x/.76,-1,1)*np.pi/2)
+        dip = .022*np.exp(-((x+.42)/.20)**2)+.010*np.exp(-((x-.42)/.22)**2)
+        crown = .014*np.cos(np.clip((np.abs(x)-.43)/.28,-1,1)*np.pi/2)
         return P+np.stack([0.*x,(crown-dip)*smooth(.30,-.10,z-.10),(dip)*smooth(1.0,1.15,y)],-1)
-    seat_ = fillet([(-.215,.66),(-.225,.86,.035),(-.200,.905,.045),(.33,.925,.05),(.40,.96,.05),(.475,1.34,.05),(.520,1.375,.03),(.565,1.33,.03),(.58,.9)],7)
-    sweep(m,seat_,-.752,.752,"seat",step=.034,v=(0.,1.),bow=give,to=[0,1.6,-.1])
-    for s in (-1.,1.): ends(m,fillet([(-.215,.66),(-.225,.86,.035),(-.200,.905,.045),(.33,.925,.05),(.40,.96,.05),(.475,1.34,.05),(.520,1.375,.03),(.565,1.33,.03),(.58,.9),(.50,.66)]),s*.752,"rubber",s)
+    seat_ = fillet([(-.215,.66),(-.225,.86,.035),(-.200,.905,.045),(.33,.925,.05),(.40,.96,.05),(.475,1.36,.05),(.520,1.395,.03),(.565,1.35,.03),(.58,.9)],7)
+    outline = fillet([(-.215,.66),(-.225,.86,.035),(-.200,.905,.045),(.33,.925,.05),(.40,.96,.05),(.475,1.36,.05),(.520,1.395,.03),(.565,1.35,.03),(.58,.9),(.50,.66)])
+    for s in (-1.,1.):
+        a,b = sorted((s*.15,s*.71))
+        sweep(m,seat_,a,b,"seat",step=.034,v=(0.,1.),u=(0.,.37) if s<0 else (.63,1.),bow=give,to=[0,1.6,-.1])
+        ends(m,outline,a,"rubber",-1.); ends(m,outline,b,"rubber",1.)
+        lean = AX(-.20)
+        m.slab((s*.43,1.500,.535),(.270,.150,.095),"cloth",axes=lean,bevel=.034)		# Head rest on two rods
+        for d in (-.06,.06): m.pipe([(s*.43+d,1.37,.515),(s*.43+d,1.45,.528)],.006,"chrome",6)
     # Belts: two straps, a buckle that lies on the seat.
     for s in (-1.,1.):
-        m.slab((s*.800,1.45,.415),(.046,.80,.0022),"cloth",axes=[[0,0,1.],[0,1,0],[-s,0,0]],bevel=.0006)
-    m.slab((.05,.944,.24),(.046,.200,.003),"cloth",axes=np.array([[.9,0,.43],[.43,0,-.9],[0,1,0]]),bevel=.001); m.slab((.10,.950,.14),(.044,.062,.012),"plastic",axes=np.array([[.9,0,.43],[.43,0,-.9],[0,1,0]]),bevel=.003)
+        m.slab((s*.772,1.57,.415),(.046,.62,.0022),"cloth",axes=[[0,0,1.],[-s*.157,.988,0],[-s*.988,-.157,0]],bevel=.0006)
+    m.slab((.25,.944,.24),(.046,.200,.003),"cloth",axes=np.array([[.9,0,.43],[.43,0,-.9],[0,1,0]]),bevel=.001); m.slab((.30,.950,.14),(.044,.062,.012),"plastic",axes=np.array([[.9,0,.43],[.43,0,-.9],[0,1,0]]),bevel=.003)
 
 def roof(m):
-    line = fillet([(-.405,1.898),(-.375,1.930,.02),(-.20,1.948,.10),(.30,1.950,.10),(.56,1.915,.06),(.640,1.83)])
+    line = fillet([(-.405,1.898),(-.375,1.930,.02),(-.20,1.948,.10),(.62,1.950)])
     def round_(P): return P-np.stack([0*P[...,0],.055*np.abs(P[...,0]/.76)**4,0*P[...,0]],-1)
     sweep(m,line,-.755,.755,"lining",step=.045,v=(1.,0.),bow=round_,to=[0,1.4,.1])
+    sweep(m,fillet([(.62,1.950),(2.20,1.940,.10),(2.31,1.90,.05),(2.35,1.83)]),-.755,.755,"lining",step=.07,v=(0.,1.),bow=round_,to=[0,1.4,1.4])
     header = fillet([(-.440,1.900),(-.392,1.872,.012),(-.350,1.905,.014),(-.330,1.935)])
     sweep(m,header,-.735,.735,"steel",v=(.80,1.),to=[0,1.5,.1])
     # Sun visors folded up; a letter stuck behind the driver's.
@@ -425,19 +433,36 @@ def roof(m):
     m.lay(p,k,fold_normals(p,k,f),"plastic",stock(.24))
 
 def back(m):
-    """The wall behind the seat with its window."""
-    P = np.array([[[x,y,.640-.030*(y-1.3)] for x in np.linspace(-.80,.80,24)] for y in np.linspace(.60,1.325,10)])
-    sheet_of(m,P,"steel",np.linspace(0,1,24),np.linspace(0,.9,10))
+    """The hold behind the seats: painted sheet to the sill, glass on three sides,
+    racks of dead sets, a coil of cable, and a folding seat for one more."""
+    zs = np.linspace(.60,2.36,int(26*FINE)+2)
     for s in (-1.,1.):
-        P = np.array([[[s*(.69+i*.055-.05*(y-1.3)),y,.640-.10*(y-1.3)-.012*i] for i in range(4)] for y in np.linspace(1.30,1.92,8)])
-        sheet_of(m,P,"steel",np.linspace(.5,.6,4),np.linspace(0,1,8))
-    P = np.array([[[x,y,.640-.10*(y-1.3)] for x in np.linspace(-.76,.76,20)] for y in np.linspace(1.80,1.93,3)])
-    sheet_of(m,P,"steel",np.linspace(0,1,20),np.linspace(.7,1,3))
-    for a,b in (((-.69,1.325,.634),(.69,1.325,.634)),((-.66,1.802,.588),(.66,1.802,.588)),((-.20,1.325,.632),(-.19,1.802,.588)),((.20,1.325,.632),(.19,1.802,.588)),((-.69,1.325,.634),(-.66,1.802,.588)),((.69,1.325,.634),(.66,1.802,.588))): m.pipe([a,b],.0085,"rubber",6)
+        for ys,v in ((np.linspace(.60,1.30,8),(0.,.8)),(np.linspace(1.82,1.93,3),(.8,1.))):
+            P = np.array([[[s*(.862-.165*max(0.,y-1.285)),y,z] for z in zs] for y in ys])
+            sheet_of(m,P,"steel",np.linspace(0,1,len(zs)),np.linspace(*v,len(ys)),to=[0.,1.4,1.4])
+        for z,wide in ((1.42,.060),(2.30,.090)): post(m,(s*.850,1.285,z),(s*.765,1.915,z),wide,.036,s)
+        for y,x in ((1.302,.852),(1.822,.768)): m.pipe([(s*x,y,.50),(s*x,y,2.28)],.0085,"rubber",6)
+    for ys,v in ((np.linspace(.60,1.30,8),(0.,.8)),(np.linspace(1.82,1.93,3),(.8,1.))):
+        P = np.array([[[x,y,2.36-.08*max(0.,y-1.285)] for x in np.linspace(-.86,.86,20)] for y in ys])
+        sheet_of(m,P,"steel",np.linspace(0,1,20),np.linspace(*v,len(ys)),to=[0.,1.4,1.])
+    m.slab((0.,1.56,2.335),(.085,.56,.030),"steel",bevel=.008)		# Where its two doors meet
+    for y in (1.302,1.822): m.pipe([(-.80,y,2.345),(.80,y,2.320)],.0085,"rubber",6)
+    m.slab((0.,1.075,1.72),(1.66,.030,1.22),"rubber",bevel=.006)
+    P = np.array([[[x,y,1.105] for x in np.linspace(-.83,.83,8)] for y in np.linspace(.58,1.075,4)])
+    sheet_of(m,P,"steel",np.linspace(0,1,8),np.linspace(0,.5,4),to=[0.,1.2,.0])
+    for x in (-.56,.56):
+        for k,y in enumerate((1.165,1.310)):
+            m.slab((x,y,1.52),(.44,.135,.36),"iron",bevel=.008); m.slab((x,y,1.338),(.425,.118,.006),"bezel",bevel=.002)
+            for i in range(4): m.pipe([(x-.15+i*.075,y-.022,1.336),(x-.15+i*.075,y-.022,1.318)],[.011,.009],"plastic",10)
+            m.slab((x-.10,y+.026,1.334),(.12,.034,.004),"chrome" if k else "plastic",bevel=.001)
+            for e in (-.200,.200): m.pipe([(x+e,y-.035,1.335),(x+e,y-.030,1.305),(x+e,y+.030,1.305),(x+e,y+.035,1.335)],.0045,"chrome",6)
+    a = np.linspace(0.,2.*np.pi,33)
+    for k in range(4): m.pipe(np.stack([np.cos(a)*.17+.02*k,np.full_like(a,1.10+.020*k),np.sin(a)*.17+1.95],-1),.011,"rubber",6,caps=False)
+    m.slab((0.,.905,.955),(.40,.055,.34),"seat",bevel=.018); m.slab((0.,1.14,1.150),(.40,.30,.045),"seat",axes=AX(-.12),bevel=.016)
 
 def floor(m):
-    P = np.array([[[x,.575+.10*np.exp(-(x/.17)**2)+.20*smooth(-.55,-.85,z),z] for x in np.linspace(-.80,.80,30)] for z in np.linspace(-.95,.0,14)])
-    sheet_of(m,P,"rubber",np.linspace(0,1,30),np.linspace(0,1,14))
+    P = np.array([[[x,.575+.10*np.exp(-(x/.17)**2)+.20*smooth(-.55,-.85,z),z] for x in np.linspace(-.84,.84,30)] for z in np.linspace(-.95,1.12,28)])
+    sheet_of(m,P,"rubber",np.linspace(0,1,30),np.linspace(0,1,28))
     for x,y,w,h in ((-.30,.70,.055,.13),(-.45,.76,.085,.055)): m.slab((x,y,-.62),(w,h,.012),"rubber",axes=AX(-.7),bevel=.003); m.pipe([(x,y,-.63),(x,y+.12,-.75)],.008,"iron",6)
 
 def outside(m):
@@ -460,10 +485,6 @@ def outside(m):
         p,k = skin(f,(min(s*.94,s*1.17),1.28,-.66),(max(s*.94,s*1.17),1.55,-.49),.0125/FINE**.5)
         m.lay(p,k,fold_normals(p,k,f),"chrome",stock(.24))
         m.pipe([(s*.880,1.245,-.56),(s*.985,1.275,-.575),(s*1.050,1.305,-.590)],.011,"chrome",8)
-        # The bed behind: rails and the tail gate.
-        m.pipe([(s*.80,1.265,.76),(s*.80,1.262,2.95)],.034,"hood",8,u=(.1,.9),v=(.2,.5))
-    m.pipe([(-.80,1.25,2.97),(.80,1.25,2.97)],.030,"hood",8,u=(.1,.9),v=(.2,.5))
-    m.slab((0.,1.17,.80),(1.52,.20,.34),"iron",bevel=.02)		# Tool box
     m.data = (0.,0.)
 
 def screen_at(x,y,out=0.):
@@ -551,9 +572,9 @@ def drape(at,size,yaw,seed,tall=1.00,wide=1.76,step=.021):
             g = slope_of(body,X[hit])
             X[hit] -= g*d[hit][:,None]
             O[hit] = X[hit]
-        for normal,off in (((0.,1.,0.),.938),((0.,.33,-.944),.33*.945-.944*.345),((-1.,0.,0.),-.795)):
+        for normal,off in (((0.,1.,0.),.938),((0.,.33,-.944),.33*.945-.944*(at[2]+.110+(.05 if at[2]>.5 else 0.))),((-1.,0.,0.),-.795)):
             w = np.asarray(normal); d = X@w-off
-            hit = (d<0.)&((X[:,2]>-.21)|(w[1]<.9))
+            hit = (d<0.)&((X[:,2]>at[2]-(.445 if at[2]<.5 else .15))|(w[1]<.9))
             X[hit] -= d[hit][:,None]*w; O[hit] = mix(O[hit],X[hit],.6)
     P = X.reshape(nv,nu,3)
     for _ in range(2):
@@ -587,7 +608,7 @@ def rider(m,made,at,size):
     q = put(p)
     m.lay(q,g,ends_normals(q,g,.2),"rubber",stock(.24)); m.tone = old
 
-RIDERS = {"Rider":((.470,.945,.235),.93,-.98,41),"Second":((.030,.945,.250),.90,-.45,77),"Child":((.500,.945,.215),.70,-1.08,12)}
+RIDERS = {"Rider":((.470,.945,.235),.93,-.98,41),"Second":((.000,.945,.930),.90,-.20,77),"Child":((.500,.945,.215),.70,-1.08,12)}
 
 
 def hang(name):

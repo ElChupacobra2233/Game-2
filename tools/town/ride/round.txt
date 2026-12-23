@@ -1,30 +1,11 @@
-# tools/town/ride/ride.sh "yard>ride" --flags=school_called --script=$PWD/tools/town/ride/round.txt
-# Round the ring past all seven places, both spurs, a turn, a save on the road, somebody aboard.
-expect goal Bellwether Elementary
+# tools/town/ride/ride.sh "yard>ride" --flags=exchange_key --script=tools/town/ride/round.txt
+# Past all seven places before their time, to our road again, and the exchange stays shut.
 to cells
-shot 02_cells
+shot 40_cells
 to school
-shot 01_school
-past highway 300
-shot 03_highway
-save
-drive 4
-load
 to motel
-shot 04_fire
-past levee 100
-shot 05_levee
+shot 41_fire_2
 to exchange
-shot 06_exchange
-to kit
-shot 07_kit
-past poles 300
-shot 08_poles
-turn
-past cider 85
-shot 09_cider
-back 3
-to yard
-shot 10_yard
-to house
-shot 11_house
+shot 42_exchange
+use door
+expect place ride

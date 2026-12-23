@@ -1,350 +1,534 @@
 extends Node3D
-## Everything beside the road, in gray. make() is called when the truck knows
-## which trip this is, frame() while it drives.
+## Everything beside the road. make() is called when the truck knows which trip
+## this is, frame() while it drives: the road is laid ahead of her and taken up
+## behind her, and the eight lamps of the place burn where she is.
 
-const Drive := preload("res://town/ride/drive.gd")
-const GREEN := Color("0d4a33")
-## Signs: road, metres, side, what is on them. They face whoever comes along way.
-const SIGNS := [
-	["lot",14.,-1,["←  SHERIFF","←  SCHOOL","OLD EXCHANGE  →"]],
-	["home",26.,1,["WEST BENCH RD  ↑","SHERIFF  →","HIGHWAY 14  →"]],
-	["first",348.,1,["←  BELLWETHER ELEMENTARY","CIDER BRIDGE  →","PINE REST  →"]],
-	["first",40.,-1,["←  DISPATCH","WEST BENCH RD  →"]],
-	["highway",44.,-1,["←  DISPATCH","SCHOOL  ↑"]],
-	["highway",735.,1,["←  FIRE 2","CIDER BRIDGE  ↑","APPLE PACKING  →"]],
-	["school",44.,-1,["HIGHWAY 14  ↑","DISPATCH  →"]],
-	["fire",44.,-1,["APPLE PACKING  ↑","OLD EXCHANGE  ↑","SHERIFF  →"]],
-	["levee",44.,-1,["FIRE 2  ↑","←  SHERIFF"]],
-	["levee",340.,1,["DISPATCH  →","←  NO OUTLET"]],
-	["poles",44.,-1,["←  FIRE 2","NO OUTLET  ↑"]],
-	["poles",688.,1,["DISPATCH","SHERIFF  ↑","WEST BENCH RD  ↑"]],
-	["bench",44.,-1,["←  SHERIFF","DISPATCH  ↑"]],
-	["bench",60.,1,["WEST BENCH RD","NO OUTLET"]],
-]
-## Dark porches, for the folded blankets: road, metres, side.
-const PORCHES := [["first",96.,-1],["poles",420.,1],["school",150.,-1],["first",236.,-1],["highway",640.,1],["bench",330.,1],["first",290.,1],["poles",150.,-1],["bench",120.,1],["levee",270.,-1]]
-const ORCHARDS := [["highway",110.,330.,-1],["school",24.,130.,1],["bench",70.,240.,-1],["poles",500.,640.,-1]]
-## The car in the other lane, by trip. It is gone when the truck comes back.
-const SEDAN := {1:["first",262.,-1],3:["poles",560.,1],5:["first",262.,-1],6:["poles",560.,1]}
+const Air := preload("res://town/ride/air.gd")
+const Things := preload("res://town/air/things.gd")
+const Batch := preload("res://storm/batch.gd")
+const MOUTH := 16.		# metres of each road that belong to the crossing
+const PATCH := 24.
+const NEAR := 170.
+const AHEAD := 165.
+const BEHIND := 60.
+const GREEN := Color(.05,.25,.12)
+const PAINT := Color(.85,.86,.82)
+## What a road is like. West Bench climbs, the lane is dirt, the levee has water on both sides.
+const KIND := {
+	"first":{"right":"bank"},"school":{"left":"bank","lines":1},"highway":{},"cider":{"left":"drop","right":"drop","bare":.6},
+	"fire":{"lines":1,"right":"drop"},"levee":{"left":"drop","bare":.15},"lane":{"lines":0,"edges":false,"mud":.8,"traffic":.3,"faded":1.},
+	"poles":{"right":"flat"},"home":{"lines":1,"left":"flat"},"bench":{"left":"bank","lines":1,"faded":.8},"lot":{"lines":0,"edges":false,"left":"flat","right":"flat","bare":.5},
+}
+## The name on a sign for each road that leaves a crossing: road, way.
+const NAMES := {
+	"first1":"BELLWETHER","first-1":"SHERIFF","school1":"ELEMENTARY","school-1":"HIGHWAY 14","highway1":"PINE REST","highway-1":"SHERIFF",
+	"cider1":"CIDER BRIDGE","cider-1":"HIGHWAY 14","fire1":"PINE REST","fire-1":"HIGHWAY 14","levee1":"OLD EXCHANGE","levee-1":"FIRE 2",
+	"lane1":"NO OUTLET","lane-1":"OLD EXCHANGE","poles1":"DISPATCH","poles-1":"OLD EXCHANGE","home1":"SHERIFF","home-1":"DISPATCH","bench1":"WEST BENCH","bench-1":"DISPATCH","lot1":"DISPATCH","lot-1":"",
+}
+## Nearer to it the same road says something more useful.
+const ALSO := {"turn>first":"SHERIFF","st>first":"SHERIFF","gate>home":"SHERIFF","gate>poles":"OLD EXCHANGE","st>home":"DISPATCH","low>levee":"APPLE PACKING","exchange>poles":"DISPATCH","turn>highway":"PINE REST"}
 
 var place
-var sedan: Node3D
+var air
+var roads := {}			# id -> [the kit's road, metres of ours at which it begins]
 var people := {}
-var _sedan_passed := false
-var _made := {}
+var lamps := []			# [at, colour, aim, shade, level, wide, beat]
+var level_ := {}		# closed road -> height of its water
+var _halos: Array[Node3D] = []
+var _burning := [-1,-1,-1,-1,-1,-1,-1,-1]
+var _dim := PackedFloat32Array([0.,0.,0.,0.,0.,0.,0.,0.])
+var _wait := 0.
+var _clock := 0.
+var _far: Array[Node3D] = []	# Hidden where she is not
+var _person_lamps := {}
+var _low: MeshInstance3D	# Fields as far as one sees, under the edge of the laid ground
+var _low_at := 1000.
+var _guides := {}		# [road, way] -> the board at the end of it
 
 func make(p) -> void:
 	place = p
-	_ground()
+	air = Air.new(); add_child(air); air.build(place)
+	air.haze(1.,.22,0.,1.2)
+	_keep_free()
 	for id in place.drive.roads: _road(id)
-	_water()
-	_floods()
-	_signs()
-	_trees()
-	_poles()
-	_houses()
+	for id in place.STOPS: _turnout(id)
+	for id in place.drive.closed: _water(id)
+	for node in place.drive.links:
+		if node!="cider": _crossing(node)
 	_stops()
-	_cider()
-	_ladder()
-	_car()
+	_poles()
+	if place.drive.closed.has("cider"): _cider()
 	for who in place.WAITING:
 		if place.waits(who): _person(who)
+	for i in 8:
+		air.lamp(i,Vector3(0.,-90.,0.),Vector3.ONE*.001,Vector3.DOWN,Vector2(-.03,.40),1.8)
+		_halos.append(air.get_node("Halo %d" % i))
+		place.lamp_level(i,0.)
+	var field := PlaneMesh.new(); field.size = Vector2(372.,372.); field.subdivide_width = 24; field.subdivide_depth = 24
+	_low = air._add(field,"Fields",air.plain(Color(.065,.07,.06),{"rough":.95,"rain":0.}))
+	_low.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_lay(1000)
+	while air.later: air.later.pop_front().call()
+	_choose()
+	for i in 8: _dim[i] = 1.
 
-func _add(mesh: Mesh, key: String, at := Transform3D.IDENTITY) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	node.transform = at
-	node.material_override = place._mat[key] if place._mat.has(key) else _paint(key)
-	add_child(node)
-	return node
+# Roads. ----------------------------------------------------------------------
 
-func _paint(key: String) -> StandardMaterial3D:
-	if not _made.has(key):
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(key)
-		m.roughness = .9
-		_made[key] = m
-	return _made[key]
-
-func _group(at: Transform3D) -> Node3D:
-	var node := Node3D.new(); node.transform = at; add_child(node)
-	return node
-
-## Height of the ground from the plan.
-func land(x: float, z: float) -> float:
-	var g: Dictionary = place.plan.ground
-	var u := clampf((x-g.at[0])/g.cell,0.,g.wide-.001); var v := clampf((z-g.at[1])/g.cell,0.,g.deep-.001)
-	var i := int(u); var j := int(v); var w := int(g.wide)+1
-	var h: Array = g.high
-	return lerpf(lerpf(h[j*w+i],h[j*w+i+1],u-i),lerpf(h[(j+1)*w+i],h[(j+1)*w+i+1],u-i),v-j)
-
-func _ground() -> void:
-	var g: Dictionary = place.plan.ground
-	var tool := SurfaceTool.new(); tool.begin(Mesh.PRIMITIVE_TRIANGLES); tool.set_smooth_group(0)
-	var w := int(g.wide)+1
-	for j in int(g.deep)+1:
-		for i in w: tool.add_vertex(Vector3(g.at[0]+i*g.cell,g.high[j*w+i],g.at[1]+j*g.cell))
-	for j in int(g.deep):
-		for i in int(g.wide):
-			var a := j*w+i
-			for k in [a,a+1,a+w,a+1,a+w+1,a+w]: tool.add_index(k)
-	tool.generate_normals()
-	_add(tool.commit(),"20261c")
-
-func _road(id: String) -> void:
-	var line: PackedVector3Array = place.drive.roads[id].line
-	var parts := {"2b2d2f":[[-3.5,0.],[3.5,0.]],"3d3830":[[-5.2,-.10],[-3.5,-.02],[3.5,-.02],[5.2,-.10]],"241f19":[[-11.,-1.25],[-5.2,-.10],[5.2,-.10],[11.,-1.25]]}
-	for key in parts:
-		var across: Array = parts[key]
-		var tool := SurfaceTool.new(); tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for i in line.size():
-			var way := (line[mini(i+1,line.size()-1)]-line[maxi(i-1,0)]).normalized()
-			var right := way.cross(Vector3.UP).normalized()
-			for c in across: tool.add_vertex(line[i]+right*c[0]+Vector3.UP*c[1])
-		var n := across.size()
-		for i in line.size()-1:
-			for k in n-1:
-				if key!="2b2d2f" and k==n/2-1: continue
-				var a := i*n+k
-				for v in [a,a+n,a+1,a+1,a+n,a+n+1]: tool.add_index(v)
-		tool.generate_normals()
-		_add(tool.commit(),key)
-	# The line in the middle.
-	var dashes := SurfaceTool.new(); dashes.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var d := 14.; var count := 0
-	while d<place.drive.length(id)-14.:
-		var a: Transform3D = place.drive.beside(id,d); var b: Transform3D = place.drive.beside(id,d+3.)
-		for p in [a*Vector3(-.06,.012,0),a*Vector3(.06,.012,0),b*Vector3(-.06,.012,0),b*Vector3(.06,.012,0)]: dashes.add_vertex(p)
-		for k in [0,2,1,1,2,3]: dashes.add_index(count*4+k)
-		count += 1; d += 12.
-	if count: dashes.generate_normals(); _add(dashes.commit(),"8a7a3c")
-
-func _water() -> void:
-	var plane := PlaneMesh.new(); plane.size = Vector2(2400,2400)
-	var m := _paint("07090b"); m.roughness = .08; m.metallic = .3
-	_add(plane,"07090b",Transform3D(Basis.IDENTITY,Vector3(-100.,-.95+.25*float(place.night.water),0.)))
-
-func _floods() -> void:
-	for id in place.drive.closed:
-		var at: Transform3D = place.drive.beside(id,place.drive.closed[id])
-		if id!="cider":
-			var plane := PlaneMesh.new(); plane.size = Vector2(80,40)
-			_add(plane,"07090b",Transform3D(at.basis,Vector3(at.origin.x,.32,at.origin.z)))
-		var ends: Array = [2.] if place._came!=place.FLOODS[id][3] or id=="cider" else [-2.]
-		for e: float in ends:
-			var bar := _group(place.drive.beside(id,place.drive.closed[id]-e))
-			for x: float in [-1.7,1.7]:
-				for y: float in [.55,.95]:
-					for k in 6: place._b(bar,Vector3(x-1.25+k*.5,y,0),Vector3(.5,.2,.03),"ivory" if k%2 else "jacket")
-				for s: float in [-1.2,1.2]: place._b(bar,Vector3(x+s,.55,.03),Vector3(.06,1.1,.06),"box")
-				place._ball(bar,Vector3(x,1.16,0),Vector3(.16,.16,.1),"amber")
-
-func _signs() -> void:
-	for s in SIGNS:
-		var way := int(s[2])
-		var at: Transform3D = place.drive.beside(s[0],s[1],way*6.6)
-		if way<0: at.basis = at.basis.rotated(Vector3.UP,PI)
-		var node := _group(at)
-		var tall: float = .32*s[3].size()+.16
-		place._b(node,Vector3(0,1.7+tall*.5,0),Vector3(2.9,tall,.02),"green")
-		for x: float in [-1.,1.]: place._b(node,Vector3(x,1.2,-.05),Vector3(.09,3.0,.07),"box")
-		for i in s[3].size():
-			var text := Label3D.new(); node.add_child(text)
-			text.text = s[3][i]; text.font_size = 96; text.pixel_size = .0022; text.shaded = true; text.outline_size = 0
-			text.modulate = Color("e6ebe2"); text.position = Vector3(0,1.7+tall-.24-.32*i,.02)
-
-func _clear(p: Vector3, room: float) -> bool:
+func _keep_free() -> void:
 	for id in place.drive.roads:
 		var line: PackedVector3Array = place.drive.roads[id].line
-		for i in range(0,line.size(),3):
-			if Vector2(line[i].x-p.x,line[i].z-p.z).length()<room+4.: return false
-	return true
-
-func _many(mesh: Mesh, key: String, spots: Array[Transform3D]) -> void:
-	var many := MultiMesh.new(); many.transform_format = MultiMesh.TRANSFORM_3D; many.mesh = mesh; many.instance_count = spots.size()
-	for i in spots.size(): many.set_instance_transform(i,spots[i])
-	var node := MultiMeshInstance3D.new(); node.multimesh = many; node.material_override = _paint(key); add_child(node)
-
-func _trees() -> void:
-	var random := RandomNumberGenerator.new(); random.seed = 1965
-	var firs: Array[Transform3D] = []; var apples: Array[Transform3D] = []
-	for id in ["first","highway","levee","bench","school","lane","fire","poles"]:
-		for i in int(place.drive.length(id)/6.):
-			for s: float in [-1.,1.]:
-				var p: Vector3 = place.drive.beside(id,i*6.+random.randf()*4.,s*random.randf_range(14.,44.)).origin
-				p.y = land(p.x,p.z)
-				if p.y<-1.6 or not _clear(p,9.) or _taken(p) or _in_orchard(p): continue
-				firs.append(Transform3D(Basis(Vector3.UP,random.randf()*TAU).scaled(Vector3.ONE*random.randf_range(.7,1.4)),p))
-	for o in ORCHARDS:
-		for row in 6:
-			var d: float = o[1]
-			while d<o[2]:
-				var p: Vector3 = place.drive.beside(o[0],d,o[3]*(12.+row*6.)).origin
-				p.y = land(p.x,p.z)
-				apples.append(Transform3D(Basis(Vector3.UP,random.randf()*TAU),p))
-				d += 6.6
-	var fir := CylinderMesh.new(); fir.top_radius = .05; fir.bottom_radius = 2.3; fir.height = 13.; fir.radial_segments = 7; fir.rings = 1
-	for i in firs.size(): firs[i].origin.y += 7.*firs[i].basis.y.length()
-	_many(fir,"0f1712",firs)
-	var crown := SphereMesh.new(); crown.radius = 1.7; crown.height = 2.6; crown.radial_segments = 8; crown.rings = 5
-	for i in apples.size(): apples[i].origin.y += 2.5
-	_many(crown,"1b2017",apples)
-	var trunk := CylinderMesh.new(); trunk.top_radius = .1; trunk.bottom_radius = .14; trunk.height = 1.8; trunk.radial_segments = 6
-	var stems: Array[Transform3D] = []
-	for a in apples: stems.append(a.translated(Vector3.DOWN*1.6))
-	_many(trunk,"2a231b",stems)
-
-func _in_orchard(p: Vector3) -> bool:
-	for o in ORCHARDS:
-		var at: Transform3D = place.drive.beside(o[0],(o[1]+o[2])*.5,o[3]*27.)
-		var q := at.affine_inverse()*p
-		if absf(q.x)<22. and absf(q.z)<(o[2]-o[1])*.5+5.: return true
-	return false
-
-func _taken(p: Vector3) -> bool:
+		for p in line: air.keep_free(p,7.)
 	for id in place.STOPS:
-		if place.spot(id).distance_to(p)<30.: return true
-	for h in PORCHES:
-		if place.drive.beside(h[0],h[1],h[2]*19.).origin.distance_to(p)<13.: return true
-	return false
+		var stop: Array = place.STOPS[id]
+		if stop[4]!=0.: air.keep_free(place.drive.beside(stop[0],stop[1],signf(stop[4])*14.).origin,17.)
+	air.keep_free(place.drive.beside("lot",45.).origin,24.)
+	air.keep_free(place.drive.beside("levee",150.,20.).origin,18.)
 
-func _poles() -> void:
-	# From the exchange along the road to the station. The last span is cut.
-	var tops: Array[Vector3] = []
-	for id in ["poles","home"]:
-		var d := 20. if id=="poles" else 10.
-		while d<place.drive.length(id)-6.:
-			var at: Transform3D = place.drive.beside(id,d,7.6)
-			var node := _group(at)
-			place._b(node,Vector3(0,3.8,0),Vector3(.24,9.4,.24),"strap")
-			place._b(node,Vector3(0,7.9,0),Vector3(2.2,.12,.1),"strap")
-			tops.append(at.origin+Vector3.UP*8.05)
-			d += 38.
-	for i in tops.size()-2: _wire(tops[i],tops[i+1],1.1)
-	var a := tops[-2]; var b := tops[-1]
-	_wire(a,Vector3(a.x-5.,-.6,a.z+1.5),.2)
-	_wire(b,Vector3(b.x+4.,-.6,b.z+1.),.3)
+func _trim(id: String) -> Vector2:
+	var r: Dictionary = place.drive.roads[id]
+	return Vector2(MOUTH,place.drive.length(id)-(MOUTH if id!="cider" else 0.))
 
-func _wire(a: Vector3, b: Vector3, sag: float) -> void:
+func _road(id: String) -> void:
+	var part := _trim(id)
+	var points := []
+	var n := maxi(1,int((part.y-part.x)/9.))
+	for i in n+1: points.append(place.drive.beside(id,lerpf(part.x,part.y,float(i)/n)).origin)
+	if points.size()<3: points.insert(1,(points[0]+points[-1])*.5)
+	var it = air.road(points,{"stream":true,"walked":false}.merged(KIND.get(id,{}),true))
+	it.name = "Road "+id
+	roads[id] = [it,part.x]
+
+## A point on the ground beside a road, as the kit has it.
+func ground(id: String, d: float, right: float) -> Vector3: return roads[id][0].beside(d-roads[id][1],right)
+
+## A bearing: what looks at whoever comes along (way 1 or -1).
+func facing(id: String, d: float, way := 1) -> float: return roads[id][0].facing(d-roads[id][1],way>0)
+
+func _turnout(id: String) -> void:
+	var stop: Array = place.STOPS[id]
+	if stop[4]==0.: return
+	var road = roads[stop[0]][0]
+	var d: float = stop[1]-roads[stop[0]][1]
+	road.turnout(d-13.,minf(road.length+6.,d+15.),road.RIGHT if stop[4]>0. else road.LEFT,6.5)
+
+## Which stretch of every road can be seen from here.
+func _lay(at_once := 1) -> void:
+	var drive = place.drive
+	var here: float = drive.where()
+	for id in roads:
+		var road = roads[id][0]
+		var off: float = roads[id][1]
+		var from := INF
+		var to := -INF
+		if id==drive.road:
+			from = here-(BEHIND if drive.way>0 else AHEAD)
+			to = here+(AHEAD if drive.way>0 else BEHIND)
+		else:
+			var r: Dictionary = drive.roads[id]
+			var size: float = drive.length(id)
+			var own: Dictionary = drive.roads[drive.road]
+			for end in [[own.from,here],[own.to,drive.length(drive.road)-here]]:
+				var rest: float = (AHEAD if (end[0]==own.to)==(drive.way>0) else BEHIND)-end[1]
+				if rest<=0.: continue
+				if r.from==end[0]: from = 0.; to = maxf(to,rest)
+				elif r.to==end[0]: from = minf(from,size-rest); to = size
+		if to>=from: road.show_from(from-off,to-off,at_once)
+		elif road.pieces:
+			for k in road.pieces: road.pieces[k].queue_free()
+			road.pieces.clear()
+
+# Crossings. ------------------------------------------------------------------
+
+func _crossing(node: String) -> void:
+	var arms := []
+	var middle := Vector3.ZERO
+	for link in place.drive.links[node]:
+		var r: Dictionary = place.drive.roads[link[0]]
+		middle = r.line[0] if link[1]>0 else r.line[-1]
+		var d: float = MOUTH if link[1]>0 else place.drive.length(link[0])-MOUTH
+		var there: Vector3 = place.drive.beside(link[0],d).origin
+		arms.append({"id":link[0],"way":link[1],"dir":Vector2(there.x-middle.x,there.z-middle.z).normalized(),"high":there.y})
+	var size := 35
+	var step := PATCH*2./(size-1)
+	var points := PackedVector3Array(); var uv := PackedVector2Array(); var uv2 := PackedVector2Array(); var tint := PackedColorArray()
+	var stuff := PackedFloat32Array(); var more := PackedFloat32Array(); var order := PackedInt32Array(); var inside := []
+	for j in size:
+		for i in size:
+			var p := Vector2(-PATCH+i*step,-PATCH+j*step)
+			var near := INF; var arm: Dictionary = arms[0]; var round_ := 0.
+			var over := false
+			for each in arms:
+				var along: float = maxf(0.,p.dot(each.dir))
+				var gap := p.distance_to(each.dir*along)
+				if gap<near: near = gap; arm = each
+				round_ += exp(-gap/2.2)
+				over = over or along>MOUTH+1.8 and gap<21.
+			var a := maxf(0.,-2.2*log(round_))		# Rounds the corners between two roads.
+			a = lerpf(a,near,smoothstep(MOUTH-7.,MOUTH-1.,p.dot(arm.dir)))
+			var road = roads[arm.id][0]
+			var right: float = arm.dir.x*p.y-arm.dir.y*p.x		# Right of whoever leaves the crossing.
+			var side: float = a*(1. if right>=0. else -1.)*arm.way
+			var past := clampf(p.dot(arm.dir)-MOUTH,0.,8.)
+			var d: float = past if arm.way>0 else float(road.length)-past
+			var high: float = lerpf(middle.y,arm.high,clampf(p.dot(arm.dir)/MOUTH,0.,1.))
+			points.append(Vector3(middle.x+p.x,high+road.section(side,d)-.012*smoothstep(MOUTH-2.,MOUTH,p.dot(arm.dir)),middle.z+p.y))
+			var s: Array = road._stuff(side,d)
+			uv.append(Vector2(side,p.dot(arm.dir))); uv2.append(Vector2.ZERO)
+			var tone := lerpf(1.,.72,smoothstep(4.4,6.,a))
+			tint.append(Color(tone,tone,tone*.96,lerpf(.7,.25,smoothstep(6.,16.,a))))
+			for n in 4: stuff.append(s[n])
+			more.append_array([s[4],s[5],s[6]*.6,1.])
+			inside.append(over)
+	for j in size-1:
+		for i in size-1:
+			var a := j*size+i
+			if inside[a] and inside[a+1] and inside[a+size] and inside[a+size+1]: continue
+			for n: int in [a,a+1,a+size,a+1,a+size+1,a+size]: order.append(n)
+	var arrays := []; arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points; arrays[Mesh.ARRAY_NORMAL] = _normals(points,size)
+	arrays[Mesh.ARRAY_TEX_UV] = uv; arrays[Mesh.ARRAY_TEX_UV2] = uv2; arrays[Mesh.ARRAY_COLOR] = tint
+	arrays[Mesh.ARRAY_CUSTOM0] = stuff; arrays[Mesh.ARRAY_CUSTOM1] = more; arrays[Mesh.ARRAY_INDEX] = order
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT | Mesh.ARRAY_CUSTOM_RGBA_FLOAT<<Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	var it := MeshInstance3D.new(); it.mesh = mesh; it.name = "Crossing "+node; it.layers = place.LAYER
+	it.material_override = roads[arms[0].id][0].material
+	add_child(it)
+	air.rain_on(mesh)
+	_far.append(it); it.set_meta("at",middle)
+	# Trees where no road leaves.
+	var parts := {}
+	var random := RandomNumberGenerator.new(); random.seed = hash(node)
+	for k in 360:
+		var p := Vector2.from_angle(random.randf()*TAU)*(random.randf_range(10.,30.) if k<150 else random.randf_range(30.,66.))
+		var foot := middle+Vector3(p.x,.1,p.y)
+		var own := false
+		for each in arms: own = own or p.dot(each.dir)>MOUTH and absf(p.cross(each.dir))<22.
+		if own or not air.free_at(foot): continue
+		air._plate(parts,(air.TIMBER if k%3 else air.BRUSH)[random.randi()%8],foot,random.randf_range(.7,1.15),.45)
+	air._plant(it,parts)
+	if arms.size()<2: return
+	for arm in arms: _guide_sign(node,arm,middle)
+
+func _normals(points: PackedVector3Array, size: int) -> PackedVector3Array:
+	var out := PackedVector3Array(); out.resize(points.size())
+	for j in size:
+		for i in size:
+			var x := points[j*size+mini(i+1,size-1)]-points[j*size+maxi(i-1,0)]
+			var z := points[mini(j+1,size-1)*size+i]-points[maxi(j-1,0)*size+i]
+			out[j*size+i] = z.cross(x).normalized()
+	return out
+
+## The board that whoever comes along this arm has in the light when she stops:
+## each road that goes on, and an arrow the way it goes. Arrows are worked out, not written.
+func _guide_sign(node: String, arm: Dictionary, middle: Vector3) -> void:
+	var rows := []
+	for out in place.drive.exits(arm.id,-arm.way):
+		var words: String = ALSO.get(node+">"+out[0],NAMES[out[0]+str(out[1])])
+		if words: rows.append([words,out[2]])
+	rows.sort_custom(func(a,b) -> bool: return a[1]>b[1])
+	# Ahead of her on the far side, as near to her line as there is no road.
+	var ahead := -Vector3(arm.dir.x,0.,arm.dir.y)
+	var right := ahead.cross(Vector3.UP)
+	var best := Vector3.INF
+	for out: float in [8.,9.5,11.,6.5]:
+		for side: float in [.6,-.8,2.2,-6.8,-7.8,6.6,7.6]:
+			var p := middle+ahead*out+right*side
+			var clear := true
+			for link in place.drive.links[node]:
+				var r: Dictionary = place.drive.roads[link[0]]
+				for k in 9:
+					var q: Vector3 = r.line[k if link[1]>0 else r.line.size()-1-k]
+					if Vector2(q.x-p.x,q.z-p.z).length()<5.6: clear = false
+			if clear: best = p; break
+		if best!=Vector3.INF: break
+	if best==Vector3.INF: return
+	var node3: Node3D = _board(rows)
+	add_child(node3)
+	node3.scale = Vector3.ONE*1.7
+	node3.position = best-Vector3.UP*.15
+	node3.rotation.y = atan2(-ahead.x+right.x*0.,-ahead.z)
+	node3.visible = false
+	_guides[[arm.id,-arm.way]] = node3
+
+func _board(rows: Array) -> Node3D:
+	var it := Node3D.new(); it.name = "Guide"
+	var wide := 2.7
+	var row := .36
+	var tall: float = rows.size()*row+.12
+	var low := 1.05
+	var wood := Batch.new()
+	for x: float in [-.95,.95]: wood.box(Vector3(x,(low+tall)*.5-.3,-.06),Vector3(.10,low+tall+.5,.10),Things.WOOD)
+	Things.add(air,it,wood.mesh(),"Posts",{"grain":1.,"rough":.85})
+	var board := Batch.new(); board.box(Vector3(0.,low+tall*.5,0.),Vector3(wide,tall,.012),GREEN)
+	Things.add(air,it,board.mesh(),"Board",{"film":420.,"rough":.45})
+	var tint := Things._linear(PAINT)
+	for i in rows.size():
+		var y := low+tall-.06-(i+.5)*row
+		var turn: float = rows[i][1]
+		var aside := absf(turn)>.5
+		var left := turn>.5
+		var text := TextMesh.new(); text.text = rows[i][0]; text.font = load(Things.BOLD); text.font_size = 64; text.depth = 0.
+		text.pixel_size = .0062
+		var room: float = wide-.72
+		var got: float = text.get_aabb().size.x
+		if got>room: text.pixel_size *= room/got
+		var words := Things.add(air,it,text,"Words",{"film":420.,"rough":.45,"tint":tint},Vector3(.24 if left or not aside else -.24,y,.0095))
+		words.layers = place.LAYER
+		var arrow := _arrow()
+		var a := Things.add(air,it,arrow,"Arrow",{"film":420.,"rough":.45,"tint":tint},Vector3((-1. if left or not aside else 1.)*(wide*.5-.27),y,.0095))
+		a.rotation.z = (PI/2. if left else -PI/2.) if aside else 0.
+	return it
+
+func _arrow() -> ArrayMesh:
 	var tool := SurfaceTool.new(); tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 13:
-		var p := a.lerp(b,i/12.)+Vector3.DOWN*sag*4.*(i/12.)*(1.-i/12.)
-		for k in 3: tool.add_vertex(p+Vector3(0,cos(k*TAU/3.),sin(k*TAU/3.))*.022)
-	for i in 12:
-		for k in 3:
-			var u := i*3+k; var v := i*3+(k+1)%3
-			for n in [u,v,u+3,v,v+3,u+3]: tool.add_index(n)
-	tool.generate_normals()
-	_add(tool.commit(),"0a0a0a")
+	var v := [Vector2(0.,.13),Vector2(.095,.0),Vector2(-.095,.0),Vector2(-.028,.02),Vector2(.028,.02),Vector2(.028,-.13),Vector2(-.028,-.13)]
+	for k: int in [0,1,2,3,4,5,3,5,6]:
+		tool.set_normal(Vector3.BACK); tool.add_vertex(Vector3(v[k].x,v[k].y,0.))
+	return tool.commit()
 
-func _house(node: Node3D, wide: float, deep: float, tall: float, key := "3a3d3c") -> void:
-	var box := BoxMesh.new(); box.size = Vector3(wide,tall+2.,deep)
-	var body := _add(box,key); body.reparent(node,false); body.position = Vector3(0,tall*.5-1.,-deep*.5)
-	var roof := PrismMesh.new(); roof.size = Vector3(deep+1.,tall*.55,wide+.8)
-	var top := _add(roof,"191b1c"); top.reparent(node,false)
-	top.transform = Transform3D(Basis(Vector3.UP,PI/2),Vector3(0,tall*1.27,-deep*.5))
+# Water over the road. --------------------------------------------------------
 
-func facing(id: String, d: float, off: float) -> Transform3D:
-	var at: Transform3D = place.drive.beside(id,d,off)
-	var road: Vector3 = place.drive.beside(id,d).origin
-	at.basis = Basis.looking_at(Vector3(at.origin.x-road.x,0.,at.origin.z-road.z).normalized())
-	return at
-
-func _houses() -> void:
-	for i in PORCHES.size():
-		var h: Array = PORCHES[i]
-		var node := _group(facing(h[0],h[1],h[2]*17.))
-		_house(node,8.5,7.,3.2)
-		place._b(node,Vector3(0,.32,1.1),Vector3(5.4,.12,2.2),"box")
-		for x: float in [-2.6,2.6]: place._b(node,Vector3(x,1.5,2.1),Vector3(.12,2.4,.12),"paint")
-		place._b(node,Vector3(0,2.75,1.1),Vector3(5.8,.1,2.4),"iron")
-		# One more on every trip.
-		if i<place.trips:
-			place._b(node,Vector3(1.1,.45,1.5),Vector3(.46,.14,.36),"enamel")
-			place._c(node,Vector3(1.1,.57,1.5),.042,.095,"ivory")
-
-func _stops() -> void:
-	var sheriff := _group(facing("first",153.,17.)); _house(sheriff,14.,9.,3.6,"4a3a33")
-	_lamp(sheriff,Vector3(0,3.2,.5),"3a6cff",0. if place.night.has("cells_done") else 2.4,16.)
-	var school := _group(facing("school",342.,-26.)); _house(school,44.,14.,4.4,"4d3830")
-	_lamp(school,Vector3(14.,3.,.6),"ffd9a0",1. if place._calls("school") else 0.,12.)
-	var fire := _group(facing("fire",244.,-18.)); _house(fire,16.,12.,4.8,"4a3430")
-	_lamp(fire,Vector3(5.,3.6,.5),"ffd9a0",1. if not place.night.has("motel_done") else 0.,12.)
-	# The packing sheds, west of the road, with the one lamp Sol stands under.
-	var sheds := _group(facing("levee",143.,24.))
-	for x: float in [-11.,9.]:
-		var part := _group(sheds.transform*Transform3D(Basis.IDENTITY,Vector3(x,0,0))); _house(part,18.,16.,5.4,"3b3530")
-	var post := _group(place.drive.beside("levee",152.,6.8))
-	place._b(post,Vector3(0,2.8,0),Vector3(.16,5.8,.16),"strap")
-	_lamp(post,Vector3(-.9,5.6,0),"ffb35a",3.2,17.)
-	var exchange := _group(facing("levee",380.,20.)); _house(exchange,13.,10.,4.2,"54423a")
-	var station := _group(Transform3D(Basis(Vector3.UP,PI),place.drive.beside("lot",52.).origin+Vector3(0,0,24)))
-	_house(station,15.,12.,3.4,"44484a")
-	_lamp(station,Vector3(2.,1.7,.6),"ffdca0",2.,13.)
-	place._b(station,Vector3(2.,1.7,.02),Vector3(1.5,1.,.05),"halftube")
-	var alice := _group(place.drive.beside("bench",852.).translated_local(Vector3(-2,0,-20))); _house(alice,9.,8.,5.6,"6a6d6a")
-	if not place.night.has("house_done"):
-		place._b(alice,Vector3(2.,4.1,.03),Vector3(.9,1.2,.05),"tube"); _lamp(alice,Vector3(2.,4.1,1.),"ffd9a0",1.6,14.)
-
-func _lamp(parent: Node3D, at: Vector3, tint: String, power: float, reach: float) -> void:
-	if power<=0.: return
-	var light: OmniLight3D = place._bulb(parent,at,tint,power,reach)
-	light.light_cull_mask = place.LAYER
-	var glass: MeshInstance3D = place._ball(parent,at,Vector3.ONE*.22,"tube")
-	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(tint)*2.
-	glass.material_override = m
+func _water(id: String) -> void:
+	var span: Vector2 = place.drive.closed[id]
+	var road = roads[id][0]
+	var off: float = roads[id][1]
+	var size: float = place.drive.length(id)
+	var ends := [[span.x,1]]
+	if span.y<size-1.: ends.append([span.y,-1])
+	for end in ends:
+		var d: float = end[0]
+		var way: int = end[1]
+		if id!="cider": road.dip(minf(d,d+76.*way)-off,maxf(d,d+76.*way)-off,1.5)
+		var edge: float = ground(id,d+5.*way,0.).y
+		level_[id] = edge
+		var pose: Transform3D = place.drive.beside(id,clampf(d+27.*way,0.,size))
+		var long := 72. if id!="cider" else 150.
+		if id=="cider": pose = place.drive.beside(id,d+66.)
+		var it: MeshInstance3D = air.pond(Rect2(-46.,-long*.5,92.,long),0.,Vector2.ZERO,{"murk":4.5 if id!="cider" else 2.4,"open":.75,"speed":.5 if id=="cider" else .15})
+		it.transform = Transform3D(pose.basis,Vector3(pose.origin.x,edge,pose.origin.z))
+		it.set_meta("at",pose.origin); _far.append(it)
+		var foot: float = d-2.5*way
+		for side: float in [-1.75,1.75]:
+			var bar: Node3D = air.barricade(ground(id,foot,side),facing(id,foot,way),2.5)
+			bar.set_meta("at",bar.position); _far.append(bar)
+		var turn := Basis(Vector3.UP,facing(id,foot,way))
+		_lamp(ground(id,foot,1.75*way)+turn*Vector3(.95,1.62,0.),Air.AMBER,Vector3.UP,Vector2(-1.4,-1.2),1.,1.4,1.1)
+		var sign_: Node3D = air.sign("road_closed" if id!="cider" else "high_water",ground(id,foot-2.*way,4.9*way),facing(id,foot,way))
+		sign_.set_meta("at",sign_.position); _far.append(sign_)
 
 func _cider() -> void:
-	# A yellow roof under the water, and light where the windows are.
-	var bus := _group(place.drive.beside("cider",136.,1.)); bus.position.y = -3.1; bus.rotate_object_local(Vector3.RIGHT,-.10); bus.rotate_object_local(Vector3.BACK,.12)
-	place._b(bus,Vector3(0,1.5,0),Vector3(2.4,2.1,9.),"jacket")
-	for i in 7: place._b(bus,Vector3(0,1.9,-3.6+i*1.2),Vector3(2.44,.5,.9),"amber")
+	# The roof of Bus 7, a hand below the water, and its lights still on.
+	var pose: Transform3D = place.drive.beside("cider",128.,1.)
+	var bus := Node3D.new(); bus.name = "Roof"; add_child(bus)
+	bus.transform = Transform3D(pose.basis,Vector3(pose.origin.x,level_.cider-2.95,pose.origin.z))
+	bus.rotate_object_local(Vector3.RIGHT,-.05); bus.rotate_object_local(Vector3.BACK,.10)
+	var tin := Batch.new()
+	tin.box(Vector3(0.,1.35,0.),Vector3(2.4,1.5,9.),Color(.75,.46,.04))
+	tin.box(Vector3(0.,2.62,0.),Vector3(2.28,.24,8.8),Color(.78,.50,.05))
+	for i in 8: tin.box(Vector3(0.,2.3,-4.2+i*1.2),Vector3(2.4,.42,.12),Color(.70,.43,.04))
+	Things.add(air,bus,tin.mesh(),"Tin",{"rough":.5})
+	var glow := Batch.new(); glow.box(Vector3(0.,2.3,0.),Vector3(2.3,.40,8.6),Color.WHITE)
+	Things.add(air,bus,glow.mesh(),"Windows",{"rough":.4,"tint":Vector3(1.,.62,.24),"glow":Vector3.ONE*.9})
+	bus.set_meta("at",bus.position); _far.append(bus)
 
-func _ladder() -> void:
-	# It stands at the sixth tree from the road, and one nearer on every trip.
-	var row := clampi(6-place.trips,0,5)
-	for o in ORCHARDS:
-		var at: Transform3D = facing(o[0],lerpf(o[1],o[2],.5),o[3]*(12.+row*6.))
-		at.origin.y = land(at.origin.x,at.origin.z)
-		_steps(_group(at.translated_local(Vector3(1.4,0,1.2))))
+# Lamps. ----------------------------------------------------------------------
 
-func _steps(node: Node3D) -> void:
-	for x: float in [-.3,.3]:
-		var leg: MeshInstance3D = place._b(node,Vector3(x,1.6,0),Vector3(.05,3.4,.07),"ivory"); leg.rotation.x = -.22
-	for i in 8: place._b(node,Vector3(0,.35+i*.38,.29-i*.085),Vector3(.62,.04,.06),"ivory")
+## A lamp of the town. The eight nearest burn. beat: seconds of a flasher, 0 for a steady one.
+func _lamp(at: Vector3, colour: Vector3, aim := Vector3.DOWN, shade := Vector2(-.03,.40), power := 1., wide := 1.8, beat := 0.) -> int:
+	lamps.append([at,colour*power,aim,shade,1.,wide,beat])
+	return lamps.size()-1
 
-func _car() -> void:
-	if not SEDAN.has(place.trips) or place._came!="yard" or place.said.get("sedan",0)==place.trips: return
-	var s: Array = SEDAN[place.trips]
-	var at: Transform3D = place.drive.beside(s[0],s[1],-1.8*s[2])
-	if s[2]>0: at.basis = at.basis.rotated(Vector3.UP,PI)
-	sedan = _group(at)
-	place._b(sedan,Vector3(0,.62,0),Vector3(1.85,.55,5.),"paint")
-	place._b(sedan,Vector3(0,1.42,.3),Vector3(1.5,.06,1.7),"paint")
-	for x: float in [-.72,.72]:
-		for z: float in [-.6,1.15]: place._b(sedan,Vector3(x,1.13,z),Vector3(.06,.58,.06),"paint")
-	_lamp(sedan,Vector3(0,1.34,.3),"ffd6a0",.8,4.)
+func _choose() -> void:
+	var from: Vector3 = place.drive.at+place.drive.head*30.
+	var order := range(lamps.size())
+	order.sort_custom(func(a,b) -> bool: return lamps[a][0].distance_squared_to(from)<lamps[b][0].distance_squared_to(from))
+	var wanted := order.filter(func(k) -> bool: return lamps[k][4]>0. and lamps[k][0].distance_to(from)<230.).slice(0,8)
+	for i in 8:
+		if _burning[i]>=0 and not _burning[i] in wanted: _burning[i] = -1; place.lamp_level(i,0.); _halos[i].visible = false
+	for k in wanted:
+		if k in _burning: continue
+		var i := _burning.find(-1)
+		if i<0: return
+		_burning[i] = k
+		_dim[i] = 0.
+		var it: Array = lamps[k]
+		place.lamp(i,it[0],it[1],it[2],it[3],1.,-1)
+		_halos[i].position = it[0]
+		_halos[i].visible = true
 
+# Fronts and poles. -----------------------------------------------------------
+
+## A dark outline: walls, a roof, and nothing one could make out.
+func _house(at: Transform3D, wide: float, deep: float, tall: float, colour: Color, pitch := .32) -> Node3D:
+	var it := Node3D.new(); it.name = "Outline"; it.transform = at; add_child(it)
+	var walls := Batch.new()
+	walls.box(Vector3(0.,tall*.5-.5,-deep*.5),Vector3(wide,tall+1.,deep),colour)
+	walls.box(Vector3(wide*.18,1.05,.02),Vector3(1.,2.1,.06),colour*.6)
+	for x: float in [-.32,-.10,.38]: walls.box(Vector3(wide*x,1.6,.01),Vector3(1.1,1.1,.04),Color(.02,.025,.03))
+	Things.add(air,it,walls.mesh(),"Walls",{"rough":.8,"grain":.6})
+	var top := PrismMesh.new(); top.size = Vector3(deep+1.2,deep*pitch,wide+1.)
+	var roof := Things.add(air,it,top,"Roof",{"rough":.75,"tint":Vector3(.022,.023,.025)},Vector3(0.,tall+deep*pitch*.5,-deep*.5))
+	roof.rotation.y = PI/2.
+	it.set_meta("at",at.origin); _far.append(it)
+	return it
+
+## Beside a road, looking at it.
+func _front(id: String, d: float, right: float) -> Transform3D:
+	var at: Transform3D = place.drive.beside(id,d,right)
+	var road: Vector3 = place.drive.beside(id,d).origin
+	return Transform3D(Basis.looking_at(Vector3(at.origin.x-road.x,0.,at.origin.z-road.z).normalized()),at.origin-Vector3.UP*.05)
+
+func _post(id: String, d: float, right: float, colour: Vector3, lit := true) -> void:
+	var foot := ground(id,d,right)
+	var turn: float = roads[id][0].across(d-roads[id][1],right)
+	var it: Node3D = air.pole(foot,turn,-1,colour,7.6)
+	Things.arm(air,it,6.,1.9)
+	it.set_meta("at",foot); _far.append(it)
+	if lit: _lamp(foot+Basis(Vector3.UP,turn)*Vector3(0.,6.05,1.9),colour)
+
+func _name(kind: String, id: String, d: float, right: float, way := 1) -> void:
+	var it: Node3D = air.sign(kind,ground(id,d,right),facing(id,d,way))
+	it.set_meta("at",it.position); _far.append(it)
+
+func _stops() -> void:
+	for id in place.STOPS:
+		var stop: Array = place.STOPS[id]
+		if stop[4]!=0.: _backdrop(stop[0],stop[1],signf(stop[4]))
+	_backdrop("levee",150.,1.)
+	var brick := Color(.17,.10,.08)
+	var board := Color(.20,.20,.18)
+	var gone := func(id: String) -> bool: return place.night.has(id+"_done")
+	var s: Dictionary = place.STOPS
+	var d: float = s.cells[1]
+	var sheriff := _house(_front("first",d+2.,21.),14.,9.,3.4,brick)
+	_name("sheriff","first",d-19.,6.4); _name("sheriff","first",d+22.,-6.4,-1)
+	if not gone.call("cells"): _lamp(sheriff.transform*Vector3(1.6,2.9,.7),Vector3(1.1,2.6,9.),Vector3(0.,-.6,.8),Vector2(-1.2,-1.),1.,1.6)
+	d = s.school[1]
+	_house(_front("school",d+3.,25.),44.,14.,4.2,brick,.1)
+	_name("school","school",d-21.,6.6)
+	_post("school",d+13.,13.2,Air.MERCURY,not gone.call("school"))
+	d = s.motel[1]
+	_house(_front("fire",d+4.,23.),16.,12.,4.8,brick,.16)
+	_name("FIRE 2","fire",d-20.,6.4)
+	_post("fire",d+13.,12.6,Air.MERCURY,not gone.call("motel"))
+	d = s.exchange[1]
+	_house(_front("poles",d+2.,-22.),13.,10.,4.4,brick,.12)
+	_name("OLD EXCHANGE","poles",d+21.,-6.4,-1); _name("OLD EXCHANGE","poles",d-19.,-6.4)
+	_post("poles",d-13.,-12.8,Air.SODIUM,place.night.has("exchange_called"))
+	d = s.kit[1]
+	_house(_front("lane",d+8.,17.),8.,7.,3.,board)
+	d = s.house[1]
+	var alice := _house(_front("bench",d+8.,18.),9.,8.,5.4,board,.45)
+	air.mailbox(ground("bench",d-13.,6.),roads["bench"][0].across(d-13.-roads["bench"][1],6.),"DUNN")
+	if not gone.call("house"):
+		var pane := QuadMesh.new(); pane.size = Vector2(.9,1.2)
+		Things.add(air,alice,pane,"Window",{"glow":Vector3.ONE*1.,"tint":Vector3(1.,.60,.26)},Vector3(2.2,4.,.03))
+		_lamp(alice.transform*Vector3(2.2,4.,.35),Air.BULB,Vector3(0.,-.2,1.),Vector2(-1.2,-1.),1.,1.2)
+	# The packing sheds and the one lamp there, where Sol will stand.
+	for x: float in [-13.,8.]: _house(_front("levee",150.+x,23.),18.,16.,5.4,Color(.14,.12,.10),.28)
+	_name("APPLE PACKING","levee",128.,6.4); _name("APPLE PACKING","levee",174.,-6.4,-1)
+	_post("levee",160.,7.6,Air.SODIUM)
+	# Our own lot: the building is a shape with one warm window.
+	var station := _house(Transform3D(Basis(Vector3.UP,PI),place.drive.beside("lot",52.).origin+Vector3(0.,-.05,16.)),15.,12.,3.4,Color(.22,.23,.23),.1)
+	var window := QuadMesh.new(); window.size = Vector2(1.7,1.1)
+	Things.add(air,station,window,"Window",{"glow":Vector3.ONE*1.2,"tint":Vector3(1.,.68,.36)},Vector3(2.4,1.7,.03))
+	_lamp(station.transform*Vector3(2.4,1.8,.5),Air.BULB*1.4,Vector3(0.,-.25,1.),Vector2(-1.2,-1.),1.,1.4)
+
+## Timber behind a clearing, so that no field of fog shows through it.
+func _backdrop(id: String, d: float, side: float) -> void:
+	var random := RandomNumberGenerator.new(); random.seed = hash(id)
+	var road = roads[id][0]
+	var parts := {}
+	for k in 130:
+		var along: float = d+random.randf_range(-52.,52.)
+		var out := random.randf_range(30.,52.)
+		var foot := ground(id,along,side*21.)
+		var way: Vector3 = road.at(along-roads[id][1]).basis.x*side
+		foot += Vector3(way.x,0.,way.z).normalized()*(out-21.)
+		if not air.free_at(foot): continue
+		air._plate(parts,(air.TIMBER if k%4 else air.THICKET)[random.randi()%(air.TIMBER if k%4 else air.THICKET).size()],foot,random.randf_range(.8,1.25),.25)
+	var it := Node3D.new(); it.name = "Backdrop "+id; add_child(it)
+	air._plant(it,parts)
+	it.set_meta("at",ground(id,d,side*20.)); _far.append(it)
+
+## From the exchange along the road to our lot. The last span is cut, and its end
+## hangs into the ditch, from the first trip on.
+func _poles() -> void:
+	var stand: Array[Node3D] = []
+	for id in ["poles","home"]:
+		var d := 26. if id=="poles" else 12.
+		while d<place.drive.length(id)-10.:
+			var foot := ground(id,d,7.8)
+			if absf(d-place.STOPS.exchange[1])>12. or id!="poles":
+				var it: Node3D = air.pole(foot,roads[id][0].facing(d-roads[id][1]))
+				it.set_meta("at",foot); _far.append(it); stand.append(it)
+			d += 38.
+	for i in stand.size()-1:
+		if stand[i].position.distance_to(stand[i+1].position)>95.: continue
+		var before: int = air.get_child_count()
+		if i<stand.size()-2: air.wires([stand[i],stand[i+1]],.6)
+		else:
+			# Cut. Three hold, the lowest hangs down on both sides.
+			for x: float in [-1.08,-.42,.42]: air.wire(stand[i].transform*Vector3(x,8.04,.14),stand[i+1].transform*Vector3(x,8.04,.14),.6)
+			var a: Vector3 = stand[i].transform*Vector3(1.08,8.04,.14); var b: Vector3 = stand[i+1].transform*Vector3(1.08,8.04,.14)
+			var low := a.lerp(b,.16); low.y = stand[i].position.y-.2
+			air.wire(a,low,.5,.02)
+			var other := b.lerp(a,.10); other.y = stand[i+1].position.y+.1
+			air.wire(b,other,.3,.02)
+			air.wire(low,low+(b-a).normalized()*3.+Vector3(0.,.05,.6),.05,.02)
+		for k in range(before,air.get_child_count()):
+			var it: Node3D = air.get_child(k)
+			it.set_meta("at",(stand[i].position+stand[i+1].position)*.5); _far.append(it)
+
+# People. ---------------------------------------------------------------------
+
+## Stand-ins until game/town/people is there.
 func _person(who: String) -> void:
-	var p: Vector3 = place.meeting_point(who)
-	var node := _group(Transform3D(Basis.IDENTITY,p))
+	var at: Transform3D = place.meeting_point(who)
+	var node := Node3D.new(); node.name = who; node.transform = at; add_child(node)
+	var coat := Batch.new()
+	coat.rod(Vector3(0.,.05,0.),Vector3(0.,1.42,0.),.24,Color(.05,.055,.05),14,.17)
+	coat.rod(Vector3(0.,1.42,0.),Vector3(0.,1.5,0.),.17,Color(.05,.055,.05),14,.08)
+	coat.rod(Vector3(0.,1.48,0.),Vector3(0.,1.76,0.),.10,Color(.06,.055,.05),14,.09)
+	coat.rod(Vector3(0.,1.66,0.),Vector3(0.,1.68,0.),.17,Color(.04,.04,.035),14,.17)
+	coat.rod(Vector3(0.,1.68,0.),Vector3(0.,1.80,0.),.105,Color(.04,.04,.035),14,.09)
+	if who=="sol": coat.box(Vector3(-.27,1.0,.06),Vector3(.12,.62,.34),Color(.30,.31,.30))
+	Things.add(air,node,coat.mesh(true),"Coat",{"rough":.8})
 	if who=="lyle":
-		place._b(node,Vector3(.9,.55,.6),Vector3(.1,1.1,.1),"box"); place._b(node,Vector3(.9,1.18,.6),Vector3(.2,.22,.48),"steel")
-	place._ball(node,Vector3(0,.75,0),Vector3(.5,1.55,.4),"seal")
-	place._ball(node,Vector3(0,1.62,0),Vector3(.2,.26,.22),"seal")
-	if who=="sol": place._b(node,Vector3(.3,1.0,.1),Vector3(.14,.5,.4),"enamel")
-	else:
-		_lamp(node,Vector3(-.36,.8,.2),"ffb765",1.3,8.)
+		var tin := Batch.new(); tin.box(Vector3(-.36,.72,.14),Vector3(.13,.22,.13),Color(.4,.3,.1))
+		Things.add(air,node,tin.mesh(),"Lantern",{"glow":Vector3.ONE*1.4,"tint":Vector3(1.,.55,.2)})
+		_person_lamps[who] = _lamp(at*Vector3(-.36,.9,.3),Air.BULB*.8,Vector3.DOWN,Vector2(-1.2,-1.),1.,1.)
+		var box: Node3D = air.mailbox(at*Vector3(1.1,0.,.2),at.basis.get_euler().y-PI/2.,"118")
+		box.set_meta("at",at.origin); _far.append(box)
 	people[who] = node
 
 func gone(who: String) -> void:
 	if people.has(who): people[who].queue_free(); people.erase(who)
+	if _person_lamps.has(who): lamps[_person_lamps[who]][4] = 0.; _choose()
 
-func frame(_dt: float) -> void:
-	if not sedan: return
-	# Once it is well behind and nobody looks, it has never been there.
-	var off: Vector3 = sedan.position-place.drive.at
-	if off.length()<20.: _sedan_passed = true
-	if _sedan_passed and off.length()>90. and off.normalized().dot(-place.player.camera.global_basis.z)<.2:
-		sedan.queue_free(); sedan = null
-		place.said["sedan"] = place.trips
+# Every frame. ----------------------------------------------------------------
+
+func frame(dt: float) -> void:
+	_clock += dt
+	if air.later.is_empty(): _lay()
+	else: air.later.pop_front().call()
+	_wait -= dt
+	var at: Vector3 = place.drive.at
+	if _wait<0.:
+		_wait = .3
+		_choose()
+		_low_at = INF
+		for id in place.drive.roads:
+			for p: Vector3 in place.drive.roads[id].line:
+				if Vector2(p.x-at.x,p.z-at.z).length()<186.: _low_at = minf(_low_at,p.y-4.1)
+		for it in _far:
+			if is_instance_valid(it): it.visible = it.get_meta("at").distance_to(at)<NEAR+(60. if it.get_meta("at").distance_to(at+place.drive.head*80.)<NEAR else 0.)
+		air.clearing(at+place.drive.head*20.,Vector2(170.,17.),atan2(-place.drive.head.z,place.drive.head.x))
+	_low.position = Vector3(at.x,_low_at if _clock<.4 else lerpf(_low.position.y,_low_at,minf(1.,dt*.6)),at.z)
+	# Only the board that is meant for her: the back or the edge of another misleads.
+	for key in _guides: _guides[key].visible = key[0]==place.drive.road and key[1]==place.drive.way and not place.drive.corner
+	for i in 8:
+		if _burning[i]<0: continue
+		_dim[i] = move_toward(_dim[i],1.,dt*1.5)
+		var beat: float = lamps[_burning[i]][6]
+		place.lamp_level(i,_dim[i]*(1. if beat==0. or fmod(_clock+i*.37,beat)<beat*.36 else 0.))

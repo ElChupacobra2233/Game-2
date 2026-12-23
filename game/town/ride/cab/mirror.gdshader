@@ -26,7 +26,7 @@ void fragment() {
 		// The lamps redden the spray and the next few metres, no more.
 		float near = smoothstep(0.,-.16,p.y);
 		float wet = .55+.45*ridge(p.x*60.+floor(way*1.3))*ridge(p.y*90.-way*4.);
-		c = vec3(.0014,.0018,.0022)+vec3(.030,.0022,.0012)*(1.+3.*stopping)*exp(-p.x*p.x*(26.-18.*near))*(.12+near)*wet;
+		c = vec3(.0014,.0018,.0022)+vec3(.0085,.0010,.0006)*(1.+3.*stopping)*exp(-p.x*p.x*(26.-18.*near))*(.12+near)*wet;
 	}
 	if (behind>0.) {
 		for (int i=0; i<2; i++) {

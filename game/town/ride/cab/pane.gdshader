@@ -3,9 +3,10 @@ render_mode unshaded,fog_disabled,cull_disabled,depth_draw_never;
 // Glass in the rain. Each drop is a small lens that shows the night upside down.
 // UV is the place on the pane in metres. The two wipers clear an arc each: a
 // point there is as wet as it is long since the blade went over it.
-#include "res://storm/night.gdshaderinc"
+#include "res://town/night_air.gdshaderinc"
 
 uniform sampler2D screen : hint_screen_texture,filter_linear,repeat_disable;
+uniform sampler2D depths : hint_depth_texture,filter_nearest,repeat_disable;
 uniform bool wiped = false;
 uniform float blade = 0.;		// Where the blades are, 0 at rest and 1 up
 uniform float beat = 0.;		// Share of the stroke, 0 to 1, up to .5 and back
@@ -76,8 +77,8 @@ void fragment() {
 		float r = length(p-(a<b ? foot_a : foot_b));
 		smear = age<9. ? exp(-age*3.4)*(noise(vec2(r*430.,beat*2.))-.42) : 0.;
 	}
-	vec3 near = beads(p,.0125,age,11.,2.6);
-	vec3 fine = beads(p+.37,.0056,age,57.,3.4);
+	vec3 near = beads(p,.0125,age,11.,11.);
+	vec3 fine = beads(p+.37,.0056,age,57.,15.);
 	vec3 big = age>9. ? beads(p*vec2(1.,.8),.021,age,91.,1.) : vec3(0.);
 	vec3 lens = big.z>0. ? big : (near.z>0. ? near : fine*vec3(1.,1.,.9));
 	// Runs, on the parts no blade reaches: they go down, and back with the wind.
@@ -98,8 +99,15 @@ void fragment() {
 		shift = -lens.xy*(.030+.085*l2)*vec2(VIEWPORT_SIZE.y/VIEWPORT_SIZE.x,-1.);
 		rim = smoothstep(.45,1.,l2);
 	}
-	shift += vec2(smear*.004,smear*.007);
-	vec3 view = night_linear(texture(screen,clamp(SCREEN_UV+shift,vec2(.002),vec2(.998))).rgb);
+	shift += vec2(smear*.0018,smear*.003);
+	vec2 seen = clamp(SCREEN_UV+shift,vec2(.002),vec2(.998));
+	vec3 view = night_linear(texture(screen,seen).rgb);
+	// The deck is drawn after what the drops look at, so it is put in here.
+	if (texture(depths,seen).r<.00012) {
+		vec4 far = INV_PROJECTION_MATRIX*vec4(seen*2.-1.,.5,1.);
+		vec3 ray = normalize(mat3(INV_VIEW_MATRIX)*(far.xyz/far.w));
+		view = air_eyes(night_deck(normalize(vec3(ray.x,max(ray.y,-.6*ray.y),ray.z)))+air_glare(CAMERA_POSITION_WORLD,CAMERA_POSITION_WORLD+ray*170.));
+	}
 	view *= 1.-.55*rim;
 	vec3 n = normalize(NORMAL);
 	// What a drop gathers from the lit road, and from any lamp that stands there.
@@ -110,6 +118,6 @@ void fragment() {
 	float edge = fog*exp(-dot(p-breath,p-breath)*46.)*(.75+.5*noise(p*70.));
 	view = mix(view,view*.35+vec3(.012,.0145,.0165)+glare*.02,clamp(edge,0.,.85));
 	// Where the glass is clear, what stands behind it stays as it is.
-	ALPHA = max(max(lens.z,clamp(abs(smear)*5.,0.,1.)),clamp(edge*3.,0.,1.));
+	ALPHA = max(max(lens.z,clamp(abs(smear)*1.4,0.,.5)),clamp(edge*3.,0.,1.));
 	ALBEDO = night_film_grain(view,FRAGCOORD.xy);
 }
