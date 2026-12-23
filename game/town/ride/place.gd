@@ -57,7 +57,17 @@ var _roll := 0.
 var _pitch := 0.
 var _was := 0.
 var _engine := -1
+var _idle := -1
 var _tyres := -1
+var _dirt := -1
+var _strokes := 0
+var _ticks := 0
+var _way := 0			# Which way she last rolled, for the gears
+var _braked := false
+var _since := 0.		# Seconds in the truck
+var _stir := 24.		# Until somebody moves under the blanket
+var _follow := 0.		# Lamps in the mirror
+var _lost := false
 var _meeting := ""
 
 var _sky: Sky
@@ -82,8 +92,12 @@ func build() -> void:
 	cab.make(self)
 	named("door","Get out")
 	_engine = loop("engine")
+	_idle = loop("engine_idle")
 	_tyres = loop("tyres")
+	_dirt = loop("gravel")
 	loop("rain_roof")
+	loop("heater")
+	loop("radio_bed")
 
 func enter(door: String) -> Dictionary:
 	_came = door.get_slice(WAY,0)
@@ -139,13 +153,48 @@ func frame(dt: float) -> void:
 	var turn: float = clampf(_bend()*2.6,-4.,4.) if drive.turning==0 else drive._hand*3.4*Drive.MOVES[drive.turning-1][0]
 	cab.frame(dt,drive.speed,turn,drive.sign_,.75)
 	cab.hour(_minutes())
+	_since += dt
+	cab.dome = clampf(2.8-_since,0.,1.)*(.92+.08*sin(_since*61.))
+	_behind(dt)
 	var v := clampf(absf(drive.speed)/16.,0.,1.)
-	level(_engine,lerpf(-14.,-5.,v))
-	level(_tyres,lerpf(-50.,-6.,sqrt(v)))
+	_noises(dt,v)
 	side.frame(dt)
 	_find_stop()
 	_talk()
 	_meet()
+
+func _noises(dt: float, v: float) -> void:
+	var dirt := drive.road=="lane"
+	level(_engine,lerpf(-46.,-5.,pow(v,.35)))
+	level(_idle,lerpf(-8.,-34.,pow(v,.5)))
+	level(_tyres,-60. if dirt else lerpf(-50.,-6.,sqrt(v)))
+	level(_dirt,lerpf(-50.,-7.,sqrt(v)) if dirt else -60.)
+	if cab.strokes!=_strokes: play("wiper",Vector3.INF,-7.)
+	if cab.ticks!=_ticks: play("signal",Vector3.INF,-5.)
+	_strokes = cab.strokes; _ticks = cab.ticks
+	var way := signi(int(drive.speed*4.))
+	if way!=0 and way!=_way:
+		if _way!=0 or _since>1.: play("gear",Vector3.INF,-4.)
+		_way = way
+	if absf(drive.speed)>5.: _braked = false
+	elif absf(drive.speed)<1.4 and not _braked and _driven>12.:
+		_braked = true
+		play("splash" if _in_water() else "brake",Vector3.INF,-7.)
+	if aboard():
+		_stir -= dt
+		if _stir<0.:
+			_stir = randf_range(26.,52.)
+			play("blanket",Vector3.INF,-3.)
+
+func _in_water() -> bool: return drive.closed.has(drive.road) and absf(drive.closed[drive.road]-drive.where())<14.
+
+## On every second trip a pair of lamps hangs in the mirror. It keeps its
+## distance, and there is nothing on the road for whoever turns round.
+func _behind(dt: float) -> void:
+	var there := trips%2==0 and trips>0 and _driven>140. and not _lost
+	if absf(_look)>1.9: _lost = _follow>.05 or _lost
+	_follow = 0. if _lost else move_toward(_follow,1. if there else 0.,dt*.02)
+	cab.behind = _follow
 
 func _minutes() -> float: return 1427.+floorf(float(night.state.get("time",0.))/60.)
 

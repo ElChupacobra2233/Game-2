@@ -1,0 +1,14 @@
+{
+	"made_by": "tools/town/poles/sounds.py",
+	"format": "mono, 24000 Hz, Ogg Vorbis, synthesized, no recordings",
+	"files": {
+		"water.ogg": "Loop. Slow low noise for the moving flood, some thirty thousand drops with their bubbles, gulps at the fence wire, laps at a post.",
+		"wires.ogg": "Loop. Twelve wires as narrow wandering noise that beats in pairs, a pole as sounding board, and three stretches in which nine throats without words come through the wind.",
+		"wade_1.ogg": "One step in shin deep water: boot out, push of the shin, closing air, sole on asphalt.",
+		"wade_2.ogg": "The same step slower, with grass dragging at the ankle.",
+		"wade_3.ogg": "A deeper, heavier step with two low gulps of air.",
+		"wade_4.ogg": "A short step on a stone that turns, and the small wave after it.",
+		"pole.ogg": "Stick-slip of thick timber through low wood modes, wet clay at its foot, slack taken up by the wires.",
+		"ring_far.ogg": "Two gongs struck twenty times a second, twice for two seconds and once cut short, dulled by a wall and a long way over water."
+	}
+}

@@ -7,6 +7,7 @@ extends "../walk.gd"
 ##	past ROAD M    drive until the truck is M metres along ROAD, then stop
 ##	wet ROAD       drive down the closed ROAD, hold W: the truck must stand before the water
 ##	where          print it
+##	eyes DEG [DEG] look so far to the left and up, from the seat
 ##	board WHO      somebody is in the truck
 
 func _do(command: String) -> void:
@@ -21,6 +22,10 @@ func _do(command: String) -> void:
 		"turn": await _turn()
 		"wet": await _wet(rest)
 		"where": pass
+		"eyes":
+			player.face(deg_to_rad(rest.get_slice(" ",0).to_float()),deg_to_rad(rest.get_slice(" ",1).to_float()) if " " in rest else 0.)
+			await _wait(.1)
+			return
 		"board": night.board(rest); town.place._seats()
 		_:
 			await super(command)
