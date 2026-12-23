@@ -37,7 +37,7 @@ float ring(vec2 x, float t) {
 }
 
 void fragment() {
-	vec3 red = vec3(.62,.150,.098)*mains;	// Wet concrete gives back less of it than paint.
+	vec3 red = vec3(.50,.205,.150)*mains;	// Wet concrete gives back less of it than paint.
 	vec3 to = LAMP-p;
 	float far = length(to);
 	float reach = through_door(p)/(far*far);
@@ -56,10 +56,10 @@ void fragment() {
 				slope += vec2(dFdx(h),dFdy(h))*.55;
 				hits += h;
 			}
-			float pool = step_ ? smoothstep(.42,.60,wide.z+.15*dirt.z) : 1.;
+			float pool = step_ ? smoothstep(.30,.75,wide.z+.10*dirt.z) : 1.;
 			vec3 n = normalize(vec3(slope.x*pool+(dirt.x-.5)*.10*(1.-pool),1.,slope.y*pool+(dirt.y-.5)*.10*(1.-pool)));
-			vec3 stone = step_ ? vec3(.085,.080,.072)*(.6+.8*dirt.z)*mix(1.,.5,pool) : vec3(.004);
-			colour = stone*red*reach*max(dot(n,to/far),0.)*3.4;
+			vec3 stone = step_ ? vec3(.085,.083,.078)*(.75+.5*dirt.z)*mix(1.,.72,pool) : vec3(.004);
+			colour = stone*red*reach*max(dot(n,to/far),0.)*2.6;
 			vec3 half_ = normalize(view+to/far);
 			float facing = pow(1.-max(dot(view,n),0.),5.);
 			colour += red*reach*(.04+.9*facing)*pow(max(dot(n,half_),0.),step_ ? mix(40.,420.,pool) : 300.)*mix(1.0,4.5,pool);

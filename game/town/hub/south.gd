@@ -154,7 +154,8 @@ func _plain(parent: Node3D, mesh: Mesh, layer: float) -> MeshInstance3D:
 	made.set_shader_parameter("rain",Threshold.PLATES.rain)
 	made.set_shader_parameter("grit",hub.GRIT)
 	made.set_shader_parameter("layer",layer)
-	made.render_priority = 6-int(layer)
+	# The dark first, then the rain from the farthest sheet to the nearest.
+	made.render_priority = 0 if layer<.5 else 6-int(layer)
 	part.material_override = made
 	parent.add_child(part)
 	_outside.append(made)
