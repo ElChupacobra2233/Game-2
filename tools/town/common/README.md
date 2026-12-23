@@ -158,8 +158,9 @@ heard and how far the speech stands above the rain.
     bash tools/town/common/hear.sh FOLDER intro
 
 plays a part of the night and leaves `FOLDER/intro.mp3`, with everything that is heard: she
-sits, gets up, walks down the hall and across the lot. `intro` goes from the first ring to the end
-of Owen's call, `school` from there on. `FOLDER/intro.json` says when what begins: lines, goals,
+sits, gets up, walks down the hall and across the lot. `intro` goes from the first ring until
+she knows where the truck is, `first` is the same in the version that ends at the south door,
+`school` goes on from there. `FOLDER/intro.json` says when what begins: lines, goals,
 answers, what is in print and where she stands (all kinds are listed on top of hear.gd). The
 rooms are missing, a place that is not built is its echo, its rain and its telephone. Then
 `hear.py` tells what somebody would notice in it: silence, clicks, loops, hiss, a line that

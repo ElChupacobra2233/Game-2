@@ -351,6 +351,23 @@ func _called() -> void:
 	check(not _heard().any(func(each): return each[0]=="booth_ring_door"),"Two peals become one")
 	_pass(.4)
 	check(_heard().any(func(each): return each[0]=="booth_ring_door"),"It has not rung when he speaks of it")
+	# In the first part nothing rings out there, he says nothing, and the light comes back.
+	var first := {"list":"handover","radio":true,"open_line":false,"box":""}
+	_again(HOME.merged({"power":false,"lights":false}))
+	_be(HOME.merged({"power":false,"lights":false}),first)
+	_heard()
+	first.open_line = true
+	knocks.clear()
+	_be(HOME.merged({"power":false,"lights":false}),first)
+	_pass(3.)
+	check(_all("his").size()==2 and not _heard().any(func(each): return each[0]=="booth_ring_door"),"The open line without a telephone outside: %s" % [knocks])
+	first.open_line = false
+	_be(HOME.merged({"power":true,"lights":true}),first)
+	var switch: Array = ear.get_children().filter(func(each): return each.get_meta("transient","")=="breaker")
+	check(switch.size()==1,"The light comes back without a sound, or with two")
+	for each in switch: each.free()
+	_pass(1.5)
+	for id in ["hum","transformer","tubes"]: check(ear._tracks[id].volume_linear>.05,"The light is there again, and no %s" % id)
 
 ## "Don't mind the knocking." There has to be some, and nobody may miss it: in the pauses
 ## of his two sentences, as loud as after he has thanked her.
@@ -407,6 +424,19 @@ func _dark() -> void:
 	check(ear._motor<=0.,"The fan turns on without a current")
 	_pass(3.)
 	check(ear._duck>.9 and ear._tracks.roof.volume_linear>.05,"The rain does not come back: %.2f" % ear._duck)
+	# The telephone outside would ring into the silence. It waits until the rain is there again.
+	for before in [.3,2.,5.7]:
+		_again(lit)
+		var rings: Dictionary = {"list":"handover","box":"ringing"}
+		_be(lit,rings)
+		_pass(before)
+		_heard()
+		_be(dark,rings)
+		_pass(1.9)
+		check(count.call("booth_ring_door")==0,"The lights go out, and it rings into the silence (%.1f)" % before)
+		_pass(1.2)
+		check(count.call("booth_ring_door")==1,"The rain is back, and it does not ring (%.1f)" % before)
+	_again(dark)
 	# She is out in the yard when it comes back, and nobody hears that out there.
 	_be(YARD.merged({"power":false,"lights":false}))
 	_pass(1.)

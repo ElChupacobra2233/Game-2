@@ -215,6 +215,11 @@ class Scene:
             said = [row for row in rows if not self.rows.get(row[0], {}).get("text", "[").startswith("[")]
             print(f"  lines: {len(said)} heard, {min(r[2] for r in said):.1f} to {max(r[2] for r in said):.1f} LUFS while somebody speaks, at the least {min(r[3] for r in said):.1f} dB above the rest")
 
+    def ringing(self, which):
+        """From when to when a telephone rings: "rings" on the desk, "booth" in the yard."""
+        turns = [(t, what) for t, kind, what in self.marks if kind == which] + [(len(self.x)/self.rate, "")]
+        return [(a, b) for (a, what), (b, _) in zip(turns, turns[1:]) if what]
+
     def knocks(self):
         """The pipe behind him, where he says nothing: how loud it is on the line, and how far it
         stands out of everything else in the third of an octave in which it is heard best."""
@@ -224,6 +229,9 @@ class Scene:
         spans = sorted((a, b, id) for id, a, b in self.spans())
         struck = [t for t, kind, _ in self.marks if kind == "pipe"]
         calls = [t for t, kind, what in self.marks if kind == "opens"]
+        # A bell is no rain. What knocks under it is not judged, and nothing is judged by it.
+        over = self.ringing("rings") + [(t, t + 3.) for t, kind, _ in self.marks if kind == "peal"]
+        over += [(t - .05, t + .5) for t, kind, what in self.marks if kind == "effect" and what == "clack"]
         mono = self.x.mean(axis=1).astype(np.float64)
         thirds = [signal.butter(3, [f*2**(-1/6), f*2**(1/6)], "bandpass", fs=rate, output="sos") for f in 250*2**(np.arange(11)/3)]
         for t, kind, what in self.marks:
@@ -238,10 +246,11 @@ class Scene:
             loud = 10*np.log10(max(1e-12, float((line[at:at + round(.15*rate)]**2).mean())))
             # What is heard before it and after it while nobody speaks and nothing else knocks.
             on = t + at/rate
-            alone = [a for a in np.r_[np.arange(on - 1.8, on - .16, .13), np.arange(on + .9, on + 2.2, .13)]
-                     if a > .1 and not any(x - .05 < a + .13 and a < y + .1 for x, y, _ in spans) and not any(p - .05 < a + .13 and a < p + .9 for p in struck if p != t)]
+            alone = [a for a in np.r_[np.arange(on - 1.8, on - .16, .05), np.arange(on + .9, on + 2.2, .05)]
+                     if a > .1 and not any(x < a + .13 and a < y for x, y in over)
+                     and not any(x - .05 < a + .13 and a < y + .1 for x, y, _ in spans) and not any(p - .05 < a + .13 and a < p + .9 for p in struck if p != t)]
             out = None
-            if len(alone) > 3 and on + 2.4 < len(mono)/rate:
+            if len(alone) > 3 and on + 2.4 < len(mono)/rate and not any(x < on + .2 and on < y for x, y in over):
                 first = max(0., on - 2.)
                 x = mono[round(first*rate):round((on + 2.4)*rate)]
                 out = 0.
@@ -251,7 +260,7 @@ class Scene:
                     out = max(out, 10*np.log10(mean(on)/max(1e-14, float(np.percentile([mean(a) for a in alone], 70)))))
             last = max(((b, id) for _, b, id in spans if b <= t), default=(0., ""))
             scene = last[1].removeprefix("t_").rpartition("_")[0]
-            called = [c for c in calls if last[0] < c <= t]
+            called = [c for c in calls if last[0] <= c <= t]  # It opens with the end of his last word.
             channel = "radio" if called else self.rows.get(last[1], {}).get("channel", "?")
             where = "the open line" if called else f"after {scene}" if scene in LOUD else "after a sentence"
             if where == "after a sentence" and t - last[0] > 6.:
@@ -283,9 +292,7 @@ class Scene:
         n = self.rate//20
         course = ndimage.uniform_filter1d(level(self.x, n), 5)
         bells = [(t - .2, t + 1.5) for t, kind, what in self.marks if kind == "mains"]  # That is what it is there for.
-        for each in ("rings", "booth"):  # Between two peals it is quiet.
-            turns = [(t, what) for t, kind, what in self.marks if kind == each] + [(len(self.x)/self.rate, "")]
-            bells += [(a, b) for (a, what), (b, _) in zip(turns, turns[1:]) if what]
+        bells += self.ringing("rings") + self.ringing("booth")  # Between two peals it is quiet.
         k = 0
         while k < len(course) - 24:
             before, after = np.median(course[max(0, k-14):k+1]), np.median(course[k+4:k+24])

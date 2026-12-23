@@ -431,6 +431,7 @@ const PEAL := 6.	# Two seconds of bell, four of rain.
 const BELLS := [["booth_ring",1.,11.,1.,5000.,-8.],["booth_ring_door",.30,2.9,.30,1600.,-15.]]
 const SOON := 1.05	# It rings into the open line as soon as he has knocked once,
 const APART := 3.2	# but never so soon after the last time that two peals become one.
+const LATER := 2.1	# After the lights have gone out the rain is there again by then.
 var ringing := false	# The story says so,
 var _ours := true	# and the yard does not do it itself.
 var _peal := 0.
@@ -493,10 +494,12 @@ func _ring(i: int) -> float:
 
 # The mains fail. -------------------------------------------------------------
 
-## A hand of iron falls back on its stop, and everything that hummed is gone.
+## A hand of iron falls back on its stop, and everything that hummed is gone. The rain comes
+## back first, and then the telephone in the yard. It does not ring into the silence.
 func lights_out(at: Vector3) -> void:
 	var clunk := strike(load(COMMON % "mains_out"),at,1.,5.5)
 	if clunk is AudioStreamPlayer3D: clunk.max_db = 4.	# For once as loud as somebody who speaks.
+	_peal = maxf(LATER,_peal-PEAL+APART)
 
 # In the dark between two places. ---------------------------------------------
 
