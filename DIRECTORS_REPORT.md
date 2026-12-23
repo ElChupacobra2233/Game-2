@@ -2,7 +2,7 @@
 
 Private development review • High Water Hotline • Godot 4.7.2
 
-State: `f269165`. This part covers the work after `56bc8e0`, done on the private branch `claude/upbeat-keller-rjg9zf`, which starts from `development` there. Operation First Impression, the older report, follows below.
+State: `a80e83a`. This part covers the work after `56bc8e0`, done on the private branch `claude/upbeat-keller-rjg9zf`, which starts from `development` there. Operation First Impression, the older report, follows below.
 
 ## What I need from you
 
@@ -65,7 +65,7 @@ None of it is explained. The camera is never taken from the player.
 
 ## Evidence
 
-| Check of `f269165` | Standalone | Extended |
+| Check of `a80e83a` | Standalone | Extended |
 | --- | --- | --- |
 | Stages passed | 183 of 183 | 231 of 231 |
 | Linux and Windows archives, audit | Passed. 0 failures, 178 captions checked | Passed. 0 failures, 693 captions checked |

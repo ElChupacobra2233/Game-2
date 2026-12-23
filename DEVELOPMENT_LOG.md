@@ -162,3 +162,13 @@ These changes are in the archives of `f269165`.
 - Let the pencil keep its distance from the paper under the new, longer thumb, too. The probe of the desk map had ended nine millimetres short of it.
 - Closed the program cleanly when the window goes while the shaders are being prepared.
 - Added `photo_pad`, which marks the photograph with a controller.
+
+## After the archives of `f269165`
+
+These changes are in the archives of `a80e83a`.
+
+- Kept the dialling finger raised over its key for up to .6 seconds. It had left the picture after every digit and shot back in for the next one, which looked like a flicker.
+- Widened the shadow behind the sound clue, so that it can be read over the lit exit sign.
+- Named everything in the settings that "hands" switches.
+- Took the minute of film again with the new hands. `tools/trailer/shots.gd` draws any part of it, so that machines can share it. The encoder converts and tags BT.709. With the old matrix the red telephone had come out orange.
+- Let machines share the stages of a build with `HWH_QA_PART`. `tools/package.py --tested` exports a commit whose stages passed elsewhere, and `--imported` takes over an import cache.

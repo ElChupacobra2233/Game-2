@@ -1,6 +1,6 @@
 # Development handoff
 
-State: `f269165`, on the private branch `claude/upbeat-keller-rjg9zf`. It starts from `development` at `56bc8e0`. Every stage passed there, both pairs of archives were audited, and all four programs ran from them. [The archive check](docs/qa/package-audit.md) has the hashes.
+State: `a80e83a`, on the private branch `claude/upbeat-keller-rjg9zf`. It starts from `development` at `56bc8e0`. Every stage passed there, both pairs of archives were audited, and all four programs ran from them. [The archive check](docs/qa/package-audit.md) has the hashes.
 
 ## Read first
 
@@ -11,6 +11,7 @@ State: `f269165`, on the private branch `claude/upbeat-keller-rjg9zf`. It starts
 ```sh
 tools/qa/machine.sh                                 # engine, templates, Xvfb, Wine, first import
 HWH_QA_JOBS=4 HWH_QA_TIMEOUT=14400 tools/qa/verify.sh
+HWH_QA_PART=2/4 tools/qa/verify.sh                  # a quarter of the table, to share it among machines
 python3 tools/qa/stages.py --list
 python3 tools/qa/stages.py --jobs 4 shift names_host
 python3 tools/qa/stages.py --jobs 4 --like desk
@@ -24,7 +25,7 @@ A stage passes if it exits with 0 and its log in `build/qa` has no error text. `
 
 ## Package, audit, launch
 
-`tools/package.py` runs every stage in a clean copy of the commit before it exports. Commands, hashes and the scripted launch stand in [the archive check](docs/qa/package-audit.md). Unpack every archive into its own empty folder.
+`tools/package.py` runs every stage in a clean copy of the commit before it exports. With `--tested` it leaves them out, for a commit whose stages have passed on other machines. Commands, hashes and the scripted launch stand in [the archive check](docs/qa/package-audit.md). Unpack every archive into its own empty folder.
 
 ## Art and light
 

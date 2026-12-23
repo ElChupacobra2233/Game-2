@@ -4,13 +4,13 @@
 
 This section covers the work after `56bc8e0`, 22 and 23 December 2026. No human has played this version or listened to it. A script gave every input, a processor drew every picture, and most runs were headless.
 
-A stage is one test process. It passes if it ends with exit code 0 and its log has no error text. At `f269165` the table in `tools/qa/verify.sh` holds 183 stages for Standalone and 231 for Extended.
+A stage is one test process. It passes if it ends with exit code 0 and its log has no error text. At `a80e83a` the table in `tools/qa/verify.sh` holds 183 stages for Standalone and 231 for Extended.
 
 ### The final commit
 
-| Check of `f269165` | Standalone | Extended |
+| Check of `a80e83a` | Standalone | Extended |
 | --- | --- | --- |
-| Stages passed | 183 of 183 | 231 of 231 |
+| Stages passed, shared among eight machines | 183 of 183 | 231 of 231 |
 | Linux and Windows archives, audit | Passed. 0 failures, 178 captions checked | Passed. 0 failures, 693 captions checked |
 | Linux program, played by script | 21 of 21 pictures, closed by itself, exit code 0 | 22 of 22 pictures, closed by itself, exit code 0 |
 | Windows program under Wine, played by script | 21 of 21 pictures, closed by itself, exit code 0 | 22 of 22 pictures, closed by itself, exit code 0 |
@@ -18,7 +18,7 @@ A stage is one test process. It passes if it ends with exit code 0 and its log h
 | Textures of one finish, against a card with sixteen units | At most 13 of 13, blended 9 of 9, at `59e8819` | The same count covers both |
 | Other limits of real cards, checked without one | No shader asked for after the title in a scripted night, `fed92da` | The same |
 
-Hashes and commands stand in [the archive check](docs/qa/package-audit.md).
+The same checks passed at `f269165`, where one machine ran every stage in the clean folder of each build. Three scripts of the game changed after it: the dialling finger, the shadow behind the sound clue and one hint in the settings. The nights below were not played again. Hashes and commands stand in [the archive check](docs/qa/package-audit.md).
 
 ### Nights played by script
 
@@ -34,6 +34,7 @@ Played at `fed92da`. The hands, the wall clock beside the figure in the window, 
 | The whole longer night once more at `f269165`, with keyboard and controller, with physical and with flat controls | All seven endings in each of the four runs. The script had walked into the line-room door, which has stood half closed once after work at the board since `f94d9b8d`. It now goes round the leaf |
 | One night of each length at `f269165`, played on a display with a picture every 25 seconds and at every new view | 105 and 179 pictures, all looked at, most of them on contact sheets. 297 and 883 checks without a failure, no error in the log. The longer night is joined from two runs of one route, because the first ran out of memory at 03:26 |
 | The hands switched off and on in the settings while dialling, talking, reaching, hanging up, at the radio and with the pencil on the map | 136 checks. Nothing stays behind and nothing appears twice |
+| The minute of film, 1,440 frames at 1280 × 720 | Drawn by five machines from the running game at `f269165`, the dialling at `ee84e59`. A script found every frame whole and large steps only at cuts and at the quick reach for a telephone. The dial tones fall within .03 seconds of the keys |
 
 The longer nights skipped the quiet stretches between calls. What a second night takes over from the first was not played.
 
