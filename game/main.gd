@@ -337,6 +337,7 @@ func _apply() -> void:
 	player.field = prefs.field
 	dialogue.prefs = prefs
 	director.vigil.on = prefs.pace
+	director.mirrors = prefs.reflections
 	shift.passes = prefs.pace
 	environment.tonemap_exposure = prefs.brightness*Atmosphere.EXPOSURE
 	sound.levels(prefs.master,prefs.ambience,prefs.speech,prefs.effects)
@@ -390,6 +391,7 @@ func _sync(dt:=0.) -> void:
 	elif shift.state.seen.has("knocked") and shift.state.get("door_reply","")=="" and shift.ending=="":
 		state.threshold_age=maxf(0.,shift.time-float(shift.state.knock_eta))
 	state.boots = 0. if closing.running else director.boots
+	state.behind = 0. if closing.running or mode=="title" else director.behind
 	hud.company = director.last.shows(state.threshold_age) and director.last.faced(player.camera)
 	state.hurried = haste>1.
 	state.clock_heard = director.vigil.ran

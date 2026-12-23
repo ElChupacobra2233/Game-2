@@ -118,6 +118,7 @@ func run() -> void:
 	_two_readers(preload("res://sim/shift.gd").new())
 	_beside_the_glass(preload("res://sim/shift.gd").new())
 	_on_the_step(preload("res://sim/shift.gd").new())
+	_in_the_window(preload("res://sim/shift.gd").new())
 	print("Director ",total," checks, ",failed," failures")
 	quit(int(failed>0))
 
@@ -235,5 +236,113 @@ func _on_the_step(shift) -> void:
 	check(late.boots==0. and not late.memory.has("boots"),"They make way for somebody at the glass")
 	late.step(1.,shift,eye)
 	check(late.boots==0.,"And do not come after him")
+	check(fired.is_empty(),"No sound goes with it, and no caption")
+	eye.queue_free()
+
+## Somebody at the pane of the south door, but only as the window at the desk shows it.
+func _in_the_window(shift) -> void:
+	var Director := preload("res://director.gd")
+	var director := Director.new()
+	fired.clear()
+	director.sound.connect(func(id): fired.append(id))
+	director.caption.connect(func(id): fired.append(id))
+	var eye := Camera3D.new()
+	root.add_child(eye)
+	eye.fov = 44.5
+	var seat := Vector3(0.,1.015,1.095)
+	var out := func(): eye.look_at_from_position(seat,seat+Vector3(0.,-.061,-.998))
+	var down := func(): eye.look_at_from_position(seat,Vector3(-.4,.75,.1))
+	var round_ := func(): eye.look_at_from_position(seat,Vector3(0.,1.3,7.9))
+	var look := func(director,seconds:float,modal:=""):
+		for i in roundi(seconds*10.): director.glimpse(.1,shift,eye,modal)
+	var gone := func(director)->bool: return director.behind==0. and director.stood<0.
+	out.call()
+	check(director.last.unseen(eye,Director.WICKET),"From the chair the real pane is behind her")
+	shift.power=false
+	shift.state.changed=1
+	shift.horror=1
+	look.call(director,60.)
+	check(gone.call(director),"Nobody before the wet prints have come in")
+	shift.horror=4
+	look.call(director,60.)
+	check(gone.call(director),"Nobody once the night has gone further")
+	shift.horror=2
+	director.mirrors=false
+	look.call(director,60.)
+	check(gone.call(director) and director.outlook==0.,"Nobody without reflections in the windows")
+	director.mirrors=true
+	down.call()
+	look.call(director,60.)
+	check(gone.call(director) and director.outlook==0.,"Nobody while the pane is not in the window before her")
+	eye.look_at_from_position(Vector3(1.6,1.5,2.),Vector3(1.4,1.4,-3.))
+	look.call(director,60.)
+	check(gone.call(director),"Nobody where the wall hides the hall from the window")
+	out.call()
+	look.call(director,5.)
+	check(gone.call(director) and director.outlook>4.,"She has it before her for a while first")
+	shift.ringing="red"
+	look.call(director,5.)
+	shift.ringing=""
+	look.call(director,3.5)
+	check(gone.call(director),"Not within a few seconds of a bell")
+	director.memory.hold=2.
+	look.call(director,1.)
+	director.memory.hold=0.
+	look.call(director,3.5)
+	check(gone.call(director),"Nor of anything else")
+	look.call(director,.8)
+	check(director.behind>0. and director.behind<.5 and not director.memory.has("behind"),"Then it grows dark there")
+	look.call(director,1.)
+	check(director.behind==1. and director.memory.has("behind"),"Within a second")
+	check(director.memory.hold>9.,"Other cues wait until it is over")
+	look.call(director,4.)
+	check(director.behind==1.,"It stays for some seconds")
+	look.call(director,5.)
+	check(gone.call(director),"And goes by itself")
+	director.memory.hold=0.
+	look.call(director,200.)
+	check(gone.call(director),"Once")
+	var loaded := Director.new()
+	loaded.restore(director.memory)
+	loaded.memory.hold=0.
+	for i in 900: loaded.glimpse(.1,shift,eye)
+	check(loaded.behind==0.,"A saved night remembers that too")
+	# She turns round at once.
+	director = Director.new()
+	look.call(director,7.5)
+	check(director.behind==1.,"Another night")
+	round_.call()
+	look.call(director,.1)
+	check(gone.call(director),"The real pane is empty")
+	# It came while she was reading.
+	director = Director.new()
+	out.call()
+	look.call(director,20.,"notes")
+	check(director.behind==1. and not director.memory.has("behind"),"Behind a page it waits")
+	shift.ringing="red"
+	look.call(director,.1,"notes")
+	check(gone.call(director) and not director.memory.has("behind"),"Not if a bell makes her look up")
+	shift.ringing=""
+	look.call(director,20.,"notes")
+	look.call(director,.1)
+	check(director.behind==1.,"It is there when she looks up")
+	look.call(director,9.)
+	check(gone.call(director) and director.memory.has("behind"),"And has gone after some seconds")
+	# By lamplight it takes its time.
+	director = Director.new()
+	shift.power=true
+	look.call(director,60.)
+	check(gone.call(director) and director.outlook>4.,"With the lamps on it takes longer")
+	look.call(director,26.)
+	check(director.behind>0.,"But it comes")
+	shift.state.seen.knocked=shift.time
+	look.call(director,.1)
+	check(gone.call(director),"It makes way for somebody at the glass")
+	director.memory.erase("behind")
+	look.call(director,200.)
+	check(gone.call(director),"And does not come after him")
+	shift.state.seen.erase("knocked")
+	director.glimpse(9.,shift,null,"peephole")
+	check(gone.call(director),"Nor while she has her eye to the glass")
 	check(fired.is_empty(),"No sound goes with it, and no caption")
 	eye.queue_free()

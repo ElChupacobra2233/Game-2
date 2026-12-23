@@ -12,6 +12,8 @@ const HALL := preload("res://world/hall.gd").TRACED
 ## the west and to the floor. If it were plumb, the post in the middle would stand
 ## before the mirrored door of whoever sits at the desk.
 const SAGGED := Vector3(-.0523,-.0270,1.)
+const NORTH := Vector3(-.46,1.501,-1.7)
+const LIGHTS := [Vector2(-2.08,-1.05),Vector2(-1.,.025),Vector2(.075,1.16)]
 ## Whoever has sat still for so long gets one finer picture. It costs nothing
 ## until she moves again, or until her eyes have got used to another light.
 const REST := .35
@@ -119,6 +121,22 @@ func invalidate() -> void:
 ## Where a place in the room stands for whoever looks into the glass.
 func twin(place: Vector3) -> Vector3:
 	return place-2.*plumb*(place-center).dot(plumb)
+
+## Whether an eye has a place in the south hall before it in the windows at the
+## desk: past the posts, and through the door of the room.
+static func shows(cam: Camera3D, place: Vector3) -> bool:
+	if not cam: return false
+	var n := SAGGED.normalized()
+	var image := place-2.*n*(place-NORTH).dot(n)
+	var eye := cam.global_position
+	if eye.z<=NORTH.z or not cam.is_position_in_frustum(image): return false
+	var on := eye.lerp(image,(NORTH.z-eye.z)/(image.z-eye.z))
+	if absf(on.y-NORTH.y)>.55: return false
+	var clear := false
+	for light: Vector2 in LIGHTS: clear = clear or (on.x>light.x+.11 and on.x<light.y-.11)
+	if not clear or eye.z>=4.: return clear
+	var jamb := on.lerp(place,(4.-on.z)/(place.z-on.z))
+	return absf(jamb.x)<.8 and jamb.y<2.2
 
 func _seen(cam: Camera3D) -> bool:
 	var p := cam.global_position

@@ -3,6 +3,7 @@ extends RefCounted
 signal sound(id:String)
 signal caption(text:String)
 const Patrol := preload("res://storm/patrol.gd")
+const Glass := preload("res://storm/pane.gd")
 ## Seconds of the shift that a sound which can wait keeps clear of the next
 ## thing to happen by itself.
 const CLEAR := 12.
@@ -10,6 +11,16 @@ const LEANS := 3.4
 ## The light under the south door, and how long she looks before she has seen it.
 const GAP := AABB(Vector3(-.47,.0,7.9),Vector3(.94,.06,.1))
 const SEEN := .8
+## The pane of the south door with a hand's breadth round it. How long she has it
+## in the window at the desk before it changes: by battery, and with the lamps on
+## so many times longer. It never follows closely on a bell or on anything else.
+const WICKET := AABB(Vector3(-.62,1.,7.8),Vector3(1.24,1.2,.3))
+const PATIENCE := 6.
+const LAMPLIT := 14.
+const SETTLED := 4.
+const STANDS := 8.5
+## Over anything else that is open she cannot see the window.
+const LOOKS_UP := ["","call","dial","radio","window"]
 var memory := {}
 var routine := preload("res://afterimage/routine.gd").new()
 var at_clock:=0.0
@@ -28,6 +39,11 @@ var register := 0.0
 var leaning := 0.0	# How long she has looked past them.
 var boots := 0.0	# How much of the light under the door they take away.
 var minded := 0.0	# How long she has looked at that.
+var mirrors := true	# The windows show the room at all.
+var behind := 0.0	# How much of that pane somebody takes, but only in the window.
+var stood := -1.0	# For how long now.
+var outlook := 0.0	# How long she has had the empty pane in the window,
+var gazing := 0.0	# and how long just now, with nothing else going on.
 var watching := Vector3.ZERO
 
 func _init() -> void:
@@ -60,6 +76,10 @@ func restore(data:Dictionary={}) -> void:
 	leaning = 0
 	boots = 0
 	minded = 0
+	behind = 0
+	stood = -1
+	outlook = 0
+	gazing = 0
 
 ## Something in the room that has to be seen or heard at its own speed.
 func occupied()->bool:
@@ -145,6 +165,39 @@ func step(dt:float,shift,camera:Camera3D) -> void:
 		if hidden and (memory.has("boots") or not empty): boots=0.
 	elif hidden and empty and not memory.has("boots") and memory.hold<=0. and not occupied(): boots=1.
 
+## The window at the desk shows what is behind her, as far as the pane of the
+## south door. Once a night somebody stands there, but only in the window: the
+## slope of a shoulder takes the lower two thirds of that small square. It comes
+## while she has it before her, soonest without the lamps, or behind the page she
+## is reading, where it waits until she looks up. It has gone after some seconds,
+## and at once when the real pane comes near her view. That one is empty and wet.
+## Nothing tells of it.
+func glimpse(dt:float,shift,camera:Camera3D,modal:="",hushed:=false) -> void:
+	var shown:bool=mirrors and Glass.shows(camera,last.PANE)
+	var up:bool=modal in LOOKS_UP
+	var empty:bool=mirrors and last.unseen(camera,WICKET) and not shift.state.seen.has("knocked") and \
+			shift.ending=="" and shift.horror>=2 and shift.horror<4 and shift.state.changed>0
+	var peace:bool=shift.ringing=="" and memory.hold<=0. and not hushed and not occupied()
+	var met:=memory.has("behind")
+	if stood>=0.:
+		if up or met: stood+=dt
+		elif peace: stood=1.
+		else: stood=STANDS
+		if not empty or stood>=STANDS:
+			stood=-1.
+			behind=0.
+			gazing=0.
+			return
+		behind=smoothstep(0.,1.,stood)*(1.-smoothstep(STANDS-1.,STANDS,stood))
+		if up and shown and stood>=SEEN and not met:
+			memory.behind=true
+			postpone(24.)
+		return
+	gazing=gazing+dt if shown and empty and peace and not met else 0.
+	if gazing<=0.: return
+	outlook+=dt/(LAMPLIT if shift.power else 1.)
+	if outlook>=PATIENCE and gazing>=SETTLED and undisturbed(shift): stood=0.
+
 ## Whether she can see a place in the south hall from where she is.
 func _in_the_hall(camera:Camera3D,place:Vector3) -> bool:
 	if not camera or not camera.is_position_in_frustum(place): return false
@@ -171,6 +224,7 @@ func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool,occup
 	# door all the same, and nothing there may move meanwhile.
 	var eye:Camera3D=null if modal in ["peephole","strike"] else player.camera
 	step(dt,shift,eye)
+	glimpse(dt,shift,eye,modal,muted)
 	if not shift.state.get("campaign",false):
 		last.frame(dt,shift,eye,not speech and not occupied and not muted and shift.ringing=="" and not pair.playing)
 	if other:

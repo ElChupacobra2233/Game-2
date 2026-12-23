@@ -197,6 +197,18 @@ vec2 screen(vec2 at, vec2 here, float depth) {
 
 float within(float d, float s) { return smoothstep(-s,s,d); }
 
+// Metres to the outline of whoever sits at the desk, from where her eyes are: a
+// headset, a neck, the slope of the shoulders.
+float outline(vec2 p) {
+	float a = abs(p.x);
+	float head = (length(p/vec2(.074,.116))-1.)*.082;
+	float cups = length(vec2(a-.082,(p.y+.014)*.74))-.027;
+	float band = max(abs(length(p/vec2(.087,.133))-1.)*.1-.006,-p.y);
+	float neck = max(a-.050,p.y+.05);
+	float body = max((p.y+.136+.30*a+.55*smoothstep(.155,.235,a))*.9,a-.236);
+	return min(min(min(head,cups),band),min(neck,body));
+}
+
 // The room as the glass gives it back. What burns in there is far brighter than
 // what it shines on, and an eye used to the dark has the two closer together.
 vec3 behind(vec3 into, vec3 eye, vec3 n, vec3 side, vec3 middle, bool north, float dist, float px, inout vec3 light) {
@@ -210,30 +222,50 @@ vec3 behind(vec3 into, vec3 eye, vec3 n, vec3 side, vec3 middle, bool north, flo
 	// Of the eye's own blur a part is kept, as with the water.
 	float loose = max(PUPIL*.5*abs(far*power-1.)*SOFTENED,bare*.6);
 	vec2 wide = max(vec2(loose*run/(run+deep))/sheet_size,vec2(.62)/vec2(textureSize(room,0)));
-	vec3 back = room_soft(room_sample(into,n,side,middle,deep),wide,vec2(.0019,.0024));
+	vec3 back = room_soft(room_sample(into,n,side,middle,deep),wide,vec2(.0031,.0030));
 	float most = max(back.r,max(back.g,back.b));
 	back *= 1.+DIM/(1.+most*7.);
 	// The tubes overhead are only a trace.
 	vec2 over = (world+into*((2.80-world.y)/max(into.y,.001))).xz;
 	over = min(abs(over-vec2(.617,.865)),abs(over-vec2(-1.85,2.575)))-vec2(.62,.19);
-	back *= 1.-.88*step(.001,into.y)*smoothstep(.22,.0,max(over.x,over.y));
+	back *= 1.-.93*step(.001,into.y)*smoothstep(.22,.0,max(over.x,over.y));
 	if (!north) return back;
 
 	// The hall is black. In it stands the pane of the south door, and that is cold.
 	vec2 pane = (world+into*((7.977-world.z)/into.z)).xy-vec2(0.,1.604);
-	float soft_ = loose*1.3+.02;
-	float cold = within(.391-abs(pane.x),soft_)*within(.392-abs(pane.y),soft_)*ahead;
+	float brim = loose*1.3+.02;
+	float cold = within(.391-abs(pane.x),brim)*within(.392-abs(pane.y),brim)*ahead;
 	back *= 1.-.72*ahead*(1.-cold);
 	light *= 1.-.40*ahead*(1.-cold);
 	// A shoulder takes the lower two thirds of it, and the light over that goes on.
 	if (visitor>0.) {
 		float slope = .150-.055*smoothstep(-.39,-.02,pane.x)-.150*smoothstep(-.02,.24,pane.x)-.65*smoothstep(.20,.37,pane.x);
-		float stands = within(slope-pane.y,soft_*.7+.012)*cold*visitor;
+		float stands = within(slope-pane.y,brim*.7+.012)*cold*visitor;
 		back *= 1.-.93*stands;
 		light *= 1.-.40*stands;
 	}
-	// Whoever looks out sits in her own light. Of her there is the outline.
+	// Under the door lies a crack of what light there is outside, and the wet
+	// tiles before it have some of that.
+	vec2 foot = (world+into*((7.93-world.z)/into.z)).xy;
+	float lies = foot.y-.008;
+	float crack = exp(-lies*lies/(brim*brim*.5))+.16*exp(min(0.,lies)*9.)*step(lies,0.);
+	crack *= within(.53-abs(foot.x),brim)*ahead;
+	back += mix(vec3(.17,.25,.36),vec3(1.05,.56,.20),street_power)*crack;
+
+	// Whoever looks out sits in her own light. Of her there is an outline, twice,
+	// with an edge from the lamp, one from the screen and one from the exit.
 	vec2 me = (world+into*((eye.z-world.z)/into.z)-eye).xy;
+	float near = smoothstep(.7,2.,run);
+	brim = max(loose*.6,bare)*.8+.004;
+	float d = outline(me);
+	float there = .66*within(-d,brim)+.34*within(-outline(me-vec2(.014,.006)),brim);
+	float edge = there*exp(min(0.,d)*(d>-.05 ? 46. : 60.));
+	back *= 1.-.90*there;
+	light *= 1.-.36*there*near;
+	float turn = me.x/.1;
+	vec3 lit = task_light ? vec3(.62,.34,.13)*smoothstep(-.2,1.1,turn) : vec3(0.);
+	lit += vec3(.17,.085,.018)*smoothstep(.0,-1.2,turn)+vec3(.12,.020,.012)*smoothstep(-.20,.10,me.y);
+	back += lit*edge*near;
 	return back;
 }
 
