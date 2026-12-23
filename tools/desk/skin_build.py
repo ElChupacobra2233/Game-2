@@ -89,6 +89,16 @@ def webbing(p, faces, rounds=22):
 	return part/part.sum(1, keepdims=True)
 
 
+def eased(p, start, faces, rounds=25):
+	"""The web of the thumb hangs in a curve from one digit to the other. Bent
+	with the two alone it meets the thumb in a square notch."""
+	x, y, z = start.T
+	w = ramp(52., 64., x)*ramp(100., 90., x)*ramp(-44., -34., y)*ramp(16., 6., y)*ramp(-70., -60., z)*ramp(-14., -24., z)
+	m = stiffness(faces, len(p))+identity(len(p))
+	for _ in range(rounds): p = p+(.6*w)[:, None]*(m@p-p)
+	return p
+
+
 def by_nails(p):
 	"""1 where skin at rest lies on a nail or in the folds round it. It cannot give."""
 	who, s, y, z = nearest(p)
@@ -373,6 +383,7 @@ def make(name):
 	p, n, su, sv, u, v = carried(p0, n0, pose, arm, part)
 	before, even = normals(p, f), p.copy()
 	hard = by_nails(p0) if hold.firm else np.zeros(len(p0))
+	if name == "pencil": p = eased(p, p0, f)
 	p = part_ways(p, p0, f, flesh, hard)
 	if hold.solid is not None: p = yield_to(p, n, flesh, hold.solid, hard)
 	p = unfold(p, n, f, hold.solid)
