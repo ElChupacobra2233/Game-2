@@ -56,12 +56,12 @@ stays. If you would rather press than hold, turn off Hold buttons down
 under Look & movement.
 
 The clock runs while you talk and read. Pause the game to stop it. The
-computer replays calls, compares versions and waits for reports. Moving,
-Back or a ringing phone ends the wait. You can let it ring. With nobody in
-danger you can also sit still. The clock on the wall then runs ahead to
-whatever comes next, and any movement stops it. Accessibility can turn
-this off. Noises from the desk while you are away from it belong to the
-night.
+CRT terminal replays calls and compares versions. Its row Wait for the
+next incident lets time pass until something needs you. Moving, Back or a
+ringing phone ends the wait. You can let it ring. With nobody in danger
+you can also sit still. The clock on the wall then runs ahead to whatever
+comes next, and any movement stops it. Accessibility can turn this off.
+Noises from the desk while you are away from it belong to the night.
 
 On a slow computer the 3D resolution goes down by itself and comes back
 when there is room. Settings, Picture has fixed values too. If the picture

@@ -3,7 +3,7 @@ const VERBS := {
 	"strike":"Entry contact plate","watch":"Inspect monitor",
 	"timecard":"Check time card","ticket":"Inspect claim ticket",
 	"dub":"Review county dub","patch":"Emergency tie lines","manual":"Field binder","telemetry":"Spillway selector",
-	"red":"Red telephone","beige":"Beige telephone","crt":"Dispatch terminal",
+	"red":"Red telephone","beige":"Beige telephone","crt":"CRT terminal",
 	"radio":"VHF radio","lamp":"Desk lamp","fan":"Desk fan","directory":"Telephone directory",
 	"notes":"Write a note","names":"Shift log","photo":"Inspect photograph","tape":"Play handover tape",
 	"drawer":"Desk drawer","clock":"Check time","door":"Front door","peephole":"Look through",

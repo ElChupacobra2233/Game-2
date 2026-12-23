@@ -19,15 +19,16 @@ Switchboard     Choose a source and a destination. A destination takes
 Spillway        Pick 1–4 and confirm with E or SET. On a controller,
                 use the D-pad to select and A to set.
 Video           Open county links at the CRT. Use 1–4 or LB and RB.
-Standby         Waiting on unresolved work may cost lives. Read the
-                warning before accepting. Escape returns to the desk.
+Waiting         Time that passes over unfinished work may cost lives.
+                Read the warning before accepting. Escape returns to the
+                desk.
 
 More callers than in the opening put the receiver down without hanging up.
 You can stay on the line and listen.
 
 After the first three incidents nothing sounds when your work takes
-effect. A beep means that somebody is in danger. The computer marks a
-changed tape with * and plays both versions.
+effect. A beep means that somebody is in danger. The CRT marks a changed
+tape with * and plays both versions.
 
 On a live return test, play either line on the telephone or at the CRT.
 The taps and the pause are also in print. Keep the source on the recorder

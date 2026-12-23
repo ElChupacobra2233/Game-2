@@ -1305,9 +1305,9 @@ func _radio_options(channel: String) -> Dictionary:
     match channel:
         "155.7":
             if time < BUS:
-                menu["checkin"] = "Check in with Sheriff Vega"
                 if _seen("checkin"):
                     menu["vega_report"] = "Ask about Kit's shift"
+                menu["checkin"] = "Check in with Sheriff Vega"
             elif _active("bus") and not _bus_safe():
                 var point: String = MAP_POINTS[state.pin]
                 menu["intercept"] = "Intercept Bus 7 • %s [2 min]" % point
@@ -1841,6 +1841,9 @@ func act(id: String) -> void:
                     state.filing = false
                     state.warmup = true
                     _choice(id, "Pine Rest   /   3 available rooms filed.")
+                    # Nobody should still be told to count again.
+                    if _seen("suite_occupied"):
+                        alert.emit("Room count filed.")
                     effect.emit("beep")
             "skip_request":
                 if time < SELF:

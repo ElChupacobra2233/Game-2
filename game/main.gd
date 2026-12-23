@@ -1137,8 +1137,8 @@ func _command(id:String) -> void:
 				menu.storage_notice("Could not recover the previous shift. Check save storage and try again.")
 				return
 			if not _progress(extended).is_empty():
-				var which := "extended shift" if extended else "demo shift"
-				menu.confirm("campaign_new" if extended else "new","Start over? This replaces the "+which+" autosave, manual save and retry point.","Begin new shift")
+				var which := "extended shift " if extended else ("demo " if _campaign_ready() else "")
+				menu.confirm("campaign_new" if extended else "new","Start over? This replaces the "+which+"autosave, manual save and retry point.","Begin new shift")
 			else: begin({},extended)
 		"yes|campaign_new","yes|new":
 			if _confirming(id): begin({},id=="yes|campaign_new")
