@@ -1,19 +1,23 @@
 HIGH WATER HOTLINE
 {edition}   /   private development build
 
-Extract the entire archive. Keep the executable and HighWaterHotline.pck
-in the same directory. Run {executable}. Linux may need execute permission.
-No engine install, account, network connection or microphone is required.
+Extract the entire archive and keep the executable and
+HighWaterHotline.pck in the same directory. Run {executable}. Linux may
+need execute permission. No engine, account, network connection or
+microphone is required.
 
 Headphones recommended. The story involves flooding, children in peril,
-implied deaths and medical distress. Reduced flashing is in Settings.
+implied deaths and medical distress. Reduce flashes, in Settings under
+Accessibility, softens lightning and flickering lamps.
 
-Play the cassette behind the red phone, next to the coffee cup.
-Move to stand up. Look left for the directory. The survey on the desk
-and the wall map on your right share pins.
-Press Tab to review your task and notes, even while a line is open.
-Voices keeps the last 250 entries. Timed return tests appear in the log
-after you finish the sound or advance the caption.
+The first start takes longer while the game prepares itself for your
+graphics card. Any key skips that, but the picture may then stop for a
+moment when something new comes into view.
+
+Play the cassette behind the red phone, next to the coffee cup. Move to
+stand up. Look left for the directory. The survey on the desk and the wall
+map on your right share pins. The shift log has your task and your notes,
+even while a line is open. Voices keeps the last 250 entries.
 
 WASD       Walk                      Mouse       Look
 E / click  Use or pick up            Right hold  Look closer
@@ -26,42 +30,49 @@ Map click  Set or lift a pin         Tab         Shift log
 C          Sit or stand at desk      Q           Road card on the map
 Arrows     Trace a route on the map
 
-Use a four-digit number and CALL on the beige telephone. On the two-way
-radio, choose a channel with 1–4 or the knob, then select a request.
-Settings can switch the instrument panels to larger buttons. You can mark
-a landmark on an incident photograph just as you would mark the map.
-Once you have found a document, look for it again in the log. If a record
-changes, its earlier version may still be there. Look for the punch clock
-in the hall to check your time card.
+On a controller
 
-The first start takes longer while the game prepares itself for your
-graphics card. Any key skips that, but the picture may then stop for a
-moment when something new comes into view.
+Sticks     Walk and look             A           Use or pick up
+B          Back, hang up or pause    L trigger   Look closer
+Y          Flashlight, read a paper  R stick in  Turn around
+X          Skip current clip         L stick in  Lower viewpoint
+View       Shift log                 D-pad down  Sit or stand at desk
+Menu       Pause and saves           LB / RB     Erase and call, tune, zoom
 
-On a slow computer the 3D resolution goes down by itself. If the picture
-still stutters, open Settings, Picture. Turn off Detailed reflections first,
-then Edge smoothing, Dynamic shadows and Window reflections.
+Dial four digits and CALL on the beige telephone. On the two-way radio,
+choose a channel with 1–4 or the knob, then select a request. Settings can
+switch the panels to larger buttons. Mark a landmark on a photograph just
+as you would mark the map. Documents you have found stay in the log. If a
+record changes, its earlier version may still be there. Timed line tests
+are listed once you have heard or read them. The punch clock in the hall
+has your time card.
 
-Use the computer to replay a call, compare versions or wait for a report.
-Standby lets field reports finish. Move or press Esc to end standby.
-A ringing phone ends it too. You can let it ring.
-With nobody in danger you can also sit still and the night passes.
-The clock runs during conversations and while you examine papers. Pause
-the game to stop it.
+Some callers put the receiver down without hanging up. You can stay on the
+line and listen. Use or Back puts yours down.
 
-Retry returns to the latest incident or chapter handover. Once a night
-has ended, the title offers the same step back as Last decision. The
-autosave, manual save and retry point stay on this computer. If an
-autosave is damaged, Continue checks the other saves for that shift. New
-shift asks before replacing progress. Cancel keeps your night intact. An
-interrupted sentence restarts from the beginning when you restore a save.
+Some names in the log can be crossed out by hand. Hold Use, Enter or the
+left mouse button on the row. The line ends where you let go, and it
+stays. If you would rather press than hold, turn off Hold buttons down
+under Look & movement.
 
-Controller   Left stick to walk, right stick to look, A to interact, B to
-back out. Press View for notes, Menu to pause, Y for your light and X to
-skip a line or the closing scene. In the log, use the right stick to scroll.
-On a phone the D-pad moves between keys. A presses a key. LB erases and
-RB calls. On the radio LB and RB tune the channel. Use the left trigger to
-look closer and click the right stick to turn around.
+The clock runs while you talk and read. Pause the game to stop it. The
+computer replays calls, compares versions and waits for reports. Moving,
+Back or a ringing phone ends the wait. You can let it ring. With nobody in
+danger you can also sit still. The clock on the wall then runs ahead to
+whatever comes next, and any movement stops it. Accessibility can turn
+this off. Noises from the desk while you are away from it belong to the
+night.
+
+On a slow computer the 3D resolution goes down by itself and comes back
+when there is room. Settings, Picture has fixed values too. If the picture
+still stutters, turn off Detailed reflections under Picture and Depth of
+field under Look & movement, then Edge smoothing and Dynamic shadows. Leave
+Window reflections on as long as you can.
+
+Retry returns to the latest incident or chapter handover. Once a night has
+ended, the title offers the same step back as Last decision. All saves
+stay on this computer. If an autosave is damaged, Continue checks the
+others for that shift. A sentence cut off by a save starts again.
 
 This is a work of fiction. The voice performances are temporary synthetic
 reads. The fictional photographs include AI-generated images.
