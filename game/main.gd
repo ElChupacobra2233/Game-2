@@ -815,7 +815,8 @@ func _store_view() -> Dictionary:
 
 ## Which night a file belongs to: false the short one, true the extended one,
 ## "town" the one that leaves the station.
-func _edition() -> Variant: return "town" if open_town else full_shift
+## Which night the saves belong to. On the title it is the one that is offered.
+func _edition() -> Variant: return "town" if open_town or (not in_game and host.leads()) else full_shift
 
 func _slot(slot:String,extended:Variant=null) -> String:
 	var which:Variant = _edition() if extended==null else extended
@@ -1079,6 +1080,7 @@ func _front_menu() -> void:
 	front.choose()
 	menu.in_hall = front.hall
 	if host.leads():
+		menu.open_town = true
 		menu.night(_open_night())
 		return
 	var saved := _progress(false)

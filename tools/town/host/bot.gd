@@ -1,0 +1,284 @@
+extends SceneTree
+## Plays the night in the real game: looks at the step the story is in and does
+## with keys, feet and eyes what it waits for. Tells where a player would be stuck.
+##
+##	UNTIL=home		stops when this list of steps begins
+##	ENDING=shut		what she does at the door: shut, open or out
+##	SAVES=1			saves and loads at every step, and everything has to be the same
+##	KEEPS=1			keeps a save of every step for shots.gd
+##	HWH_PLAIN_PLACES=1	gray rooms with a box for each thing the story waits for
+var g
+var night
+var log_ := []
+var fails := 0
+var seen_goal := ""
+var until := "zz"
+func _init(): run.call_deferred()
+func note(t): print("%6.1f  " % (Time.get_ticks_msec()/1000.),t)
+var _shots := 0
+func fail(t):
+	fails += 1
+	print("FAIL    ",t)
+func frames(n):
+	for i in n: await process_frame
+func secs(s):
+	var t := Time.get_ticks_msec()+int(s*1000.)
+	while Time.get_ticks_msec()<t: await process_frame
+func key(code: Key):
+	for down in [true,false]:
+		var e := InputEventKey.new()
+		e.physical_keycode = code
+		e.keycode = code
+		e.pressed = down
+		Input.parse_input_event(e)
+		await process_frame
+func aim(at: Vector3):
+	var from: Vector3 = g.player.camera.global_position
+	var d := at-from
+	g.player.face(atan2(-d.x,-d.z),atan2(d.y,Vector2(d.x,d.z).length()))
+func find(id: String) -> Node3D:
+	for node in g.world.find_children("*","CollisionObject3D",true,false):
+		if node.get_meta("action","")==id and node.is_visible_in_tree(): return node
+	return null
+## Stand somewhere from which the thing can be used, look at it, press E.
+func reach(id: String) -> bool:
+	if g.player.target==id: return true
+	var node := find(id)
+	if not node: return false
+	var at := node.global_position
+	for shape in node.find_children("*","CollisionShape3D",true,false): at = shape.global_position
+	aim(at)
+	await frames(4)
+	if g.player.target==id: return true
+	if g.player.seated:
+		g.player.get_up()
+		await secs(1.3)
+	for radius in [.75,1.05,1.35]:
+		for i in 12:
+			var angle := TAU*i/12.
+			var foot := Vector3(at.x+sin(angle)*radius,g.player.position.y,at.z+cos(angle)*radius)
+			if not g.player.can_stand(foot) if g.player.has_method("can_stand") else false: continue
+			var before = g.player.position
+			g.player.position = foot
+			await frames(3)
+			if g.player.position.distance_to(foot)>.15: continue
+			aim(at)
+			await frames(3)
+			if g.player.target==id: return true
+			g.player.position = before
+	return false
+func use(id: String):
+	if await reach(id): await key(KEY_E)
+	else:
+		fail("cannot reach "+id)
+		g.use(id)
+	await frames(4)
+func quiet(most := 60.):
+	## Skip everything that is said.
+	var t := 0.
+	while (g.dialogue.busy() or night.jumping() or g.town.travelling) and t<most:
+		if g.dialogue.busy(): g.dialogue.skip()
+		await process_frame
+		t += g.get_process_delta_time()
+func run():
+	g = load("res://main.tscn").instantiate(); root.add_child(g)
+	while not g.ui_ready: await process_frame
+	until = OS.get_environment("UNTIL") if OS.get_environment("UNTIL")!="" else "zz"
+	g._command("night")
+	night = g.shift
+	await secs(1.)
+	var stuck := 0
+	var last := ""
+	while g.in_game and night.ending=="":
+		keep()
+		await quiet()
+		var step: Array = night._step() if night.state.list!="" else []
+		var here := "%s:%s" % [night.state.list,night.state.step]
+		if g.host.goal()!=seen_goal:
+			seen_goal = g.host.goal()
+			note("GOAL    "+seen_goal)
+		var now := "%s %s %s %s" % [here,night.state.place,night.state.aboard,g.host.goal()]
+		if now==last: stuck += 1
+		else: stuck = 0
+		last = now
+		if stuck>=(40 if step and step[0]=="wait" else 6):
+			fail("nothing goes on at "+here)
+			break
+		if night.state.list==until: break
+		if OS.get_environment("SAVES")!="" and here!=_saved: await save_and_load(here)
+		note("%s %s   at %s  %s" % [here,str(step).left(110),night.state.place if night.state.place else "station",g.clock_text()])
+		await act(step)
+		await frames(6)
+	note("end: list %s step %s place %s ending %s stuck %d fails %d" % [night.state.list,night.state.step,night.state.place,night.ending,stuck,fails])
+	if night.ending!="":
+		await secs(4.5)
+		note("after the end: mode %s menu %s" % [g.mode,str(g.menu.actions.map(func(b): return b.get_meta("command","")))])
+	note("seconds each place took: "+str(g.town.took))
+	g._shut()
+	await create_timer(2.).timeout
+## KEEPS=1: a save at the beginning of every step, for shots.gd to photograph.
+var _kept := []
+func keep():
+	if OS.get_environment("KEEPS")=="" or g.town.travelling: return
+	var here := "%s:%s" % [night.state.list,night.state.step]
+	var name_ := "%s@%s" % [here,night.state.place]
+	if night.state.list=="": name_ += "/"+g.host.goal()
+	for each in _kept:
+		if each.name==name_: return
+	var slot := "step%02d" % _kept.size()
+	if not g._save(slot): return
+	_kept.append({"slot":slot,"name":name_,"step":night._step() if night.state.list!="" else [],"goal":g.host.goal(),"at":g.town.where})
+	FileAccess.open("user://steps.json",FileAccess.WRITE).store_string(JSON.stringify(_kept,"\t"))
+
+## SAVES=1: everything has to be the same after a load, at every step.
+var _saved := ""
+func save_and_load(here: String):
+	_saved = here
+	if g.town.travelling: return
+	var before := [night.state.duplicate(true),g.town.where,g.player.position,night.goal(),night.ringing]
+	if not g._save("manual"):
+		fail("could not save at "+here)
+		return
+	await frames(3)
+	g._load_slot("manual")
+	night = g.shift
+	await frames(8)
+	for key_ in before[0]:
+		if night.state.get(key_)!=before[0][key_] and key_ not in ["stood","water","seated","door_reply"]:
+			fail("after a load at %s %s is %s and was %s" % [here,key_,str(night.state.get(key_)).left(80),str(before[0][key_]).left(80)])
+	if g.town.where!=before[1]: fail("after a load at %s she is at %s and was at %s" % [here,g.town.where,before[1]])
+	if g.player.position.distance_to(before[2])>.05: fail("after a load at %s she stands %.2f m away" % [here,g.player.position.distance_to(before[2])])
+	if night.goal()!=before[3]: fail("after a load at %s the goal is '%s' and was '%s'" % [here,night.goal(),before[3]])
+func act(step: Array):
+	if night.offered:
+		await key(KEY_1)
+		return
+	if step.is_empty():
+		await town()
+		return
+	match step[0]:
+		"ring": await answer(step[1])
+		"ask": await wish(step[2])
+		"call": await at_the_door(step[1])
+		_: await secs(.4)
+
+## ENDING=shut, open or out.
+func at_the_door(what: String):
+	var ending := OS.get_environment("ENDING") if OS.get_environment("ENDING")!="" else "shut"
+	match what:
+		"_knock":
+			if ending=="shut": await turn_away()
+			else: await use("bolt")
+		"_opened":
+			if ending=="open": await turn_away()
+			else: await use("door")
+			await secs(1.6)
+		"_in_the_wall": await use("cord")
+		_: await secs(.4)
+func turn_away():
+	if g.player.seated:
+		g.player.get_up()
+		await secs(1.3)
+	for z in [6.4,5.,3.]:
+		g.player.position = Vector3(0,.005,z)
+		g.player.face(0.,0.)
+		await secs(.4)
+func answer(line: String):
+	if g.town.away() and line in ["red","beige"]: await use(home_way())
+	else: await use(line)
+func home_way() -> String:
+	for way in g.town.place.ways:
+		if way.id.ends_with(">station"): return way.id
+	return ""
+func wish(event: String):
+	var first := event.get_slice("|",0)
+	var what := first.get_slice(":",1)
+	match first.get_slice(":",0):
+		"use": await use(what)
+		"look":
+			var node := find(what)
+			for each in event.split("|"):
+				if not node and each.begins_with("look:"):
+					what = each.trim_prefix("look:")
+					node = find(what)
+			if not node:
+				fail("nothing to look at called "+what)
+				g.host.tell(first)
+				return
+			if g.player.seated and what in ["map","glass","door"]:
+				g.player.get_up()
+				await secs(1.3)
+			aim(node.global_position)
+			await secs(1.)
+		"pin":
+			g.use("map")
+			await frames(5)
+			if not g.documents.reading: g._panel_command("read")
+			await frames(3)
+			g._panel_command("pin|"+what)
+			await frames(5)
+			g._close()
+		"dial":
+			g.use("beige")
+			await frames(3)
+			for d in what: g._digit(d)
+			g._digit("CALL")
+		"did":
+			match what:
+				"torch": await key(KEY_F)
+				"sit": g.player.take_seat()
+				"turn_away":
+					g.player.position = Vector3(0,.005,3.6)
+					g.player.face(0.,0.)
+					await secs(.5)
+				_: await secs(1.)
+		"help": await key(KEY_T)
+		"there":
+			if g.town.where=="": await use("door")
+			else: await town()
+		"home": await town()
+		"place": await steps(what)
+		"say": await key(KEY_1)
+		_: await secs(1.)
+## In a gray room there is a box for each word.
+func steps(word: String):
+	if not g.town.place:
+		await use("door")
+		return
+	await use(word)
+	await secs(.3)
+func town():
+	if g.town.away():
+		var place = g.town.place
+		if place.has_method("open_steps") and place.open_steps():
+			await use(place.open_steps()[0])
+			return
+		var want := "station"
+		if g.town.where=="ride":
+			var waiting: Array = night._open_calls()
+			if waiting and not night.state.aboard: want = waiting[0]
+		elif g.town.where=="yard" and night._open_calls() and not night.state.aboard:
+			want = "ride"
+			if "motel" in night._open_calls() and not night.has("bottle_full"):
+				await use("bottle_full")
+				return
+		elif g.town.where!="yard" and g.town.where!="poles": want = "ride"
+		for way in place.ways:
+			if way.id.get_slice(">",1).get_slice(":",0)==want:
+				await use(way.id)
+				await secs(1.4)
+				return
+		for way in place.ways:
+			await use(way.id)
+			await secs(1.4)
+			return
+	elif night._unpinned(): await wish("pin:"+night.PLACES[night._unpinned()[0]].area.get_slice("|",0))
+	elif night.state.way!="" and (night._open_calls() or night.state.queue.is_empty()):
+		await use("door")
+		await secs(1.4)
+	elif night.state.queue:
+		if g.player.seated: g.player.get_up()
+		await secs(1.2)
+		g.player.take_seat()
+		await secs(.6)
+	else: await secs(1.)

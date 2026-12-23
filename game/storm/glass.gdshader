@@ -36,6 +36,7 @@ uniform vec4 reserve = vec4(.0);
 uniform vec3 stop_left = vec3(6.58,.10,-28.53);	// tail lamps of the car in the lot
 uniform vec3 stop_right = vec3(7.84,.10,-29.58);
 uniform float exposure = 1.0815;	// What the picture behind the pane has been given.
+uniform float dawn = 0.;	// The last morning: nothing behind the glass but gray fog.
 
 const float LAMP = .6;		// focus.gdshader leaves out what is brighter
 const float PLATE = 1.3653;	// metres the maps cover each way
@@ -462,6 +463,7 @@ void fragment() {
 	light += veil(lamps,ray)*(pale+.5*breath)+outside*(.42*pale+.40*breath)+inside_*(.55*pale+.20*breath);
 	float paint = 1.-smoothstep(0.,.001+.0018*grit.b+px*sqrt(smear)*.7,rim);
 	light = mix(light,inside_*.25,paint);
+	light = mix(light,vec3(.205,.226,.240)*(.70+.30*smoothstep(-.3,.4,ray.y))*(1.-.30*cover)*(1.-.45*dust),dawn*(1.-paint));
 
 	light = night_eyes(light);
 
@@ -485,7 +487,7 @@ void fragment() {
 	} else {
 		// Rain and mist are not in the copy of the picture. They still have to
 		// come through where the glass is dry.
-		float hide = clamp(cover+.08,0.,1.);
+		float hide = clamp(cover+.08+dawn,0.,1.);
 		vec3 plain = night_film(seen);
 		ALBEDO = max(vec3(0.),(night_film(light)-plain*(1.-hide))/hide);
 		ALPHA = hide;

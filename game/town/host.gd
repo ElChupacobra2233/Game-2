@@ -87,6 +87,7 @@ func bind(owner) -> void:
 
 ## The station has its hub only in this night.
 func show(on: bool) -> void:
+	if main.storm.has_method("empty_lot"): main.storm.empty_lot(on)
 	for each: Node3D in [hub,plain]:
 		if not each: continue
 		each.visible = on
@@ -276,6 +277,8 @@ func state(out: Dictionary) -> void:
 		var room: Dictionary = town.place.inside(town.place.here())
 		out.grounds = town.place.grounds()
 		out.echo = .12 if town.place.drives() else room.get("echo",-1.)
+	if main.shift.has_method("second_hand"): out.second_hand = main.shift.second_hand()
+	if "dawn" in main.shift: out.dawn = main.shift.dawn
 	out.threshold_age = _glass
 	out.bolt_turn = -.5*PI*smoothstep(0.,1.,_bolt)
 
@@ -562,5 +565,5 @@ func picture(dt: float) -> void:
 	if main.items.receiver!="" and at!="speaker": at = ""
 	var ringing: String = main.shift.ringing if not town.away() and main.items.receiver!=main.shift.ringing else ""
 	hud.night_frame(dt,{"id":at,"word":word(at),"fresh":fresh(at),"receiver":main.items.receiver,"ringing":ringing,
-		"goal":goal(),"guide":main.prefs.guide,"stay":main.prefs.stay,"asked":asked,"free":free,"modal":main.modal,
+		"goal":goal(),"keys":main.shift.keys() if main.shift.has_method("keys") else [],"guide":main.prefs.guide,"stay":main.prefs.stay,"asked":asked,"free":free,"modal":main.modal,
 		"answers":answers(),"picked":picked,"speaking":main.dialogue.busy(),"shape":player.target_shape,"dark":town.shade})

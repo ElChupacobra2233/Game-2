@@ -369,8 +369,11 @@ static func valid(data: Variant) -> bool:
 
 # Sounds of a place. ----------------------------------------------------------
 
+## The place's own, or the one that every place may use.
 static func sound_path(from: String, sound_id: String) -> String:
-	return "res://sound/town/%s/%s.ogg" % [from,sound_id]
+	var own := "res://sound/town/%s/%s.ogg" % [from,sound_id]
+	var shared := "res://sound/town/common/%s.ogg" % sound_id
+	return shared if not ResourceLoader.exists(own) and ResourceLoader.exists(shared) else own
 
 func _known(from: String, sound_id: String) -> bool:
 	var path := sound_path(from,sound_id)

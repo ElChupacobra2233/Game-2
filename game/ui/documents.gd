@@ -946,7 +946,8 @@ func journal(notes:String,history:Array,objective:String,time:String,typing:bool
 			bar.add_theme_stylebox_override(state,rub)
 	# Nothing to press is on the page. It all stands on the pad below the book.
 	journal_write=button(self,"write_notes","Write",Rect2(115,622,76,31),box,17,true)
-	var copy := button(self,"review|duty","Duty form",Rect2(199,622,106,31),box,17,true)
+	# Nobody hands in a duty form in the night that leaves the station.
+	if not open_town: button(self,"review|duty","Duty form",Rect2(199,622,106,31),box,17,true)
 	journal_time = label(self,"DISPATCH   /   "+time,Rect2(330,622,250,31),16,CREAM if plain else PALE,MONO,HORIZONTAL_ALIGNMENT_CENTER)
 	journal_toggle = button(self,"listen_log","Voices",Rect2(668,622,104,31),box,17,true)
 	button(self,"notes_smaller","A−",Rect2(812,622,50,31),box,18,true)
