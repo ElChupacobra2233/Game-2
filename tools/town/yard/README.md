@@ -30,3 +30,10 @@ the box at the very end. `STATION=1` puts the real rooms behind the windows.
 - `whole.gd` plays it inside the whole game without a picture; nobody has seen it there.
 - The figure at the desk is the dispatcher of the old night.
 - Truck, sedan and posts end at y -.47. The water never falls below that.
+
+## The whole night
+
+`ENDING=shut|open|out tools/town/yard/bot.sh` plays the new night from the first call to its end with the real
+yard in it, headless, in about four minutes. `SAVES=1` saves and loads at every step. The rest is
+`tools/town/host/bot.gd`; only what the real yard asks for (walk to the box, open the shed, choose the bottle) is
+in `bot.gd` here.
