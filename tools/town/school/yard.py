@@ -38,7 +38,7 @@ def ground():
     cracks = np.clip(.45+.22*cloud(1.2, 13), 0, 1)*drive*(1-.6*road)
     stuff = np.dstack([cracks, gravel, mud, grass])
     # Water stands in the lot where it has sunk, in the wheel tracks and along the walk.
-    pool = .43+.030*cloud(2.8, 14)+.018*cloud(.8, 15)
+    pool = .462+.034*cloud(2.8, 14)+.022*cloud(.8, 15)
     track = np.exp(-((np.abs(z-19.2)-.8)/.28)**2)*patch(2, 26, 15, 23)+np.exp(-((np.abs(np.abs(z-27.5)-1.7)-.75)/.3)**2)*road
     pool += .045*track+.05*patch(6, 14, 11, 16, 2.2)+.045*patch(-4, 3, 10, 14, 1.6)+.05*beds
     pool = np.where(path > .5, np.minimum(pool, .40), pool)

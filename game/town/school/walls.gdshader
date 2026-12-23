@@ -5,6 +5,7 @@ render_mode fog_disabled;
 // round every corner. kind 0 wall, 1 floor, 2 ceiling,
 // 3 the brick outside, a sheet of tools/kit.
 #include "res://town/school/inside.gdshaderinc"
+#include "res://town/school/age.gdshaderinc"
 uniform int kind = 0;
 uniform sampler2D tone : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D shape : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -12,12 +13,6 @@ uniform vec3 origin = vec3(-700.,0.,-100.);
 uniform float ground = -.54;
 
 void vertex() { INSIDE_VERTEX }
-
-float cloud(vec2 p) {
-	vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f);
-	vec4 h = fract(sin(vec4(dot(i,vec2(127.1,311.7)),dot(i+vec2(1.,0.),vec2(127.1,311.7)),dot(i+vec2(0.,1.),vec2(127.1,311.7)),dot(i+1.,vec2(127.1,311.7))))*43758.5);
-	return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);
-}
 
 void fragment() {
 	vec3 at = air_point-origin;
@@ -47,11 +42,15 @@ void fragment() {
 	if (kind==3) {
 		vec2 lie = level ? at.xz : vec2(dot(at,right),-at.y);
 		vec4 b = texture(tone,lie/1.016); vec4 r = texture(shape,lie/1.016);
-		// Soot under the ledge, damp from the ground up, and no two loads of brick alike.
-		float damp = smoothstep(.95,.0,at.y+.35*cloud(lie*1.3));
-		c = night_linear(b.rgb)*(.72+.5*cloud(lie*.7+3.))*mix(vec3(1.),vec3(.46,.45,.42),damp);
-		c *= 1.-.35*smoothstep(.5,.0,3.2-at.y)*cloud(vec2(lie.x*5.,1.));
-		slope = (r.rg-.5)*2.; s.b = mix(b.a,.42,damp);
+		// Thirty winters: no two loads of brick alike, soot and rain down from the ledge
+		// and from both ends of every sill, moss and splashed mud from the ground up.
+		vec3 old = age(at,level);
+		c = night_linear(b.rgb)*(.62+.60*cloud(lie*.7+3.))*(.86+.28*cloud(lie*vec2(4.6,14.)));
+		c = mix(c,vec3(dot(c,vec3(.34)))*vec3(.50,.50,.47),old.x);
+		c = mix(c,vec3(.020,.022,.013),old.y*.8);
+		float damp = max(old.y,old.z);
+		c *= 1.-.45*old.z;
+		slope = (r.rg-.5)*2.; s.b = mix(b.a,.30,damp);
 	}
 	n = normalize(n-right*slope.x-up*slope.y);
 	INSIDE(n,c,clamp(s.b,.07,1.),0.,vec3(0.))

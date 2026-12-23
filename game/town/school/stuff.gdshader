@@ -4,11 +4,13 @@ render_mode fog_disabled, cull_disabled;
 // COLOR, what it is made of from a sheet of tools/town/school/stuffs.py that is
 // laid on along the sides of the thing.
 #include "res://town/school/inside.gdshaderinc"
+#include "res://town/school/age.gdshaderinc"
 uniform sampler2D tone : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D shape : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool dressed = false;
 uniform vec3 metres = vec3(1.);		// Size of the sheet along x, y and z.
 uniform vec3 dye = vec3(1.);		// Over the paint, linear.
+uniform bool aged = false;			// Stone of the front.
 uniform float rough = .5;
 uniform float metal = 0.;
 uniform vec3 glow = vec3(0.);
@@ -23,6 +25,15 @@ void fragment() {
 	vec3 c = night_linear(clamp(COLOR.rgb,0.,1.));
 	c *= dye;
 	float r = rough;
+	if (aged) {
+		vec3 at = air_point-vec3(-700.,0.,-100.);
+		vec3 old = age(at,abs(n.y)>.6);
+		float along = at.x+at.z;
+		c *= .62+.40*cloud(vec2(along*1.1,at.y*1.6))+.16*cloud(vec2(along*21.,at.y*21.));
+		c = mix(c,c*vec3(.30,.30,.28),clamp(old.x+.55*smoothstep(.62,.9,cloud(vec2(along*12.,at.y*.8))),0.,.85));
+		c = mix(c,vec3(.022,.024,.014),old.y*.75);
+		r = mix(r,.34,old.z*.7);
+	}
 	if (dressed) {
 		vec3 a = abs(own);
 		vec3 q = still/metres;

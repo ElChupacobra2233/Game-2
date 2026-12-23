@@ -224,7 +224,7 @@ def outside():
         f.add("stone", box(3.2, .11, .22, .008).move(0, -.765, .08).shade(STONE), box(3.2, .20, .06, .004).move(0, .81, .01).shade(STONE))
         f.add("pane", block(2.88, 1.40, .004).move(0, 0, .012).shade((.02, .026, .032)))
         for i in range(4):
-            d = [(.42, .40, .75, .38), (.40, .95, .42, .30)][k][i]; f.add("cloth", block(.66, d, .002).move(-1.0875+.725*i, .69-d/2, .0145).shade((.42, .37, .25)))
+            d = [(.42, .40, .75, .38), (.40, .95, .42, .30)][k][i]; f.add("cloth", block(.66, d, .002).move(-1.0875+.725*i, .69-d/2, .0145).shade((.25+.03*i, .22+.025*i, .15+.015*i)))
     sash(Fixture("sash"), 2.8, 1.3, 4, -.02)		# In the hole of the kindergarten. The river has the glass.
     f = Fixture("coping"); f.add("stone", box(24.5, .10, .36, .01).move(0, .05, 0).shade(STONE)); f = Fixture("coping_side"); f.add("stone", box(8.7, .09, .34, .01).move(0, .045, 0).shade(STONE))
     f = Fixture("spout"); f.add("metal", tube([(0, 0, .06), (0, 3.0, .06)], .045, n=8).shade((.30, .31, .30)), box(.16, .16, .13, .01).move(0, 2.95, .065).shade((.30, .31, .30)), *[box(.13, .03, .012, .002).move(0, y, .01).shade((.25, .26, .25)) for y in (.6, 1.9)])

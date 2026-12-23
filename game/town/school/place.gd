@@ -244,7 +244,8 @@ func frame(dt: float) -> void:
 	if _flare<9.:
 		_flare += dt
 		lamp_level(1,.12+.5*absf(sin(_flare*47.)) if _flare>4.55 and _flare<4.95 else 1.)
-	if carried and last and at.x>16.6 and not night.busy(): _farewell()
+	# Whoever runs is outside before the last word is said.
+	if carried and last and (at.x>16.6 or not within) and not night.busy(): _farewell()
 	_still += dt
 	if _still>IDLE:
 		_still = 0.; _nudge()
@@ -403,6 +404,7 @@ func _stock(kind: String, baked: bool) -> ShaderMaterial:
 			m.set_shader_parameter("dressed",true)
 			m.set_shader_parameter("metres",WIDE.get(kind,Vector3.ONE*.5))
 			for part in ["tone","shape"]: m.set_shader_parameter(part,load("res://town/school/%s_%s.webp" % [STUFF[kind],part]))
+		if kind=="stone": m.set_shader_parameter("aged",true)
 		# Wet cloth. By flashlight he is hardly more than a shape.
 		if kind=="fleece": m.set_shader_parameter("dye",Vector3(.20,.055,.055))
 		if kind=="denim": m.set_shader_parameter("dye",Vector3(.16,.16,.18))
