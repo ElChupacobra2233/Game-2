@@ -38,6 +38,10 @@ Screen door slaps, platter breaks, fifth stair cries, handle turns, half a table
     ... close.txt      # every thing from near
     ... alice.txt      # her door, the hem on the stair
     ... yard.txt       # outside
+    ... wrong.txt      # somebody who does everything wrong, with loads on the stair
+    ... cost.txt       # triangles from the seven worst spots outside
+    ... moments.txt    # platter, receiver, toes, boots; WALK_SIZE=1600x900. The hem is in alice.txt
+    tools/town/house/hear.sh       # every line in the rain, then what is wrong with it
 
 `WALK_SIZE=640x360 LP_NUM_THREADS=4` in front makes them finish in about half a minute.
 
@@ -55,7 +59,7 @@ Synthesized, mono, 24 kHz. Levels and spectra are measured. **Nobody has listene
     python tools/town/house/sheets_of.py      # beaded boards, floor boards. Notes two colours in tools/kit/means.json
     python tools/town/house/set.py            # the rooms, with the furniture of things.py
     python tools/kit/light.py house --draft               # curtain closed
-    python tools/kit/light.py house --draft --state b     # curtain drawn: the headlight comes in
+    python tools/kit/light.py house --draft --state b     # curtain drawn: the headlight comes in. NOT at the same time, they share a folder
     python tools/town/house/outside.py        # outside.glb on the open-air kit
 
 Each room is a node of its own (`kitchen`, `kitchen_trim`, ...). `_sort()` in `place.gd` draws only what can be seen.
