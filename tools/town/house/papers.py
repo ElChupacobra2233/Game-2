@@ -17,6 +17,7 @@ OUT = ROOT/"game/town/house"
 TYPE = "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf"
 HAND = str(ROOT/"tools/map/fonts/Caveat.ttf")
 rng = np.random.default_rng(810)
+START = rng.bit_generator.state
 
 
 def cloud(w, h, sizes=(8, 20, 60, 180)):
@@ -214,6 +215,11 @@ def photographs():
 
 if __name__ == "__main__":
     save(chart_front(), "chart_front.png", (864, 1120))
+    # The same sheet for the corkboard at the station, beside the other papers with 10:52.
+    BOARD = Path(__file__).resolve().parents[3]/"game/town/papers"
+    BOARD.mkdir(parents=True, exist_ok=True)
+    rng.bit_generator.state = START			# Paper and ink exactly as on the icebox.
+    Image.fromarray(np.clip(chart_front(), 0, 255).astype("u1")).convert("RGB").resize((1296, 1680), Image.LANCZOS).save(BOARD/"chart.png", optimize=True)
     save(np.concatenate([label("white"), label("yellow")], 0), "labels.png", (512, 768))
     save(glaze(), "platter.png")
     save(photographs(), "photographs.png")
