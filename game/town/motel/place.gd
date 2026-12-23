@@ -469,7 +469,8 @@ func _show() -> void:
 	_block(_set_here,not _s.beside and _s.stage!="over")
 	# The wind that opens the door puts the lamp out.
 	var lit: bool = _s.stage not in ["stands","gone","along","back","over"]
-	six.light.level(0,1. if lit else .2)
+	# It comes back a little on the empty bed, so that one sees it is made.
+	six.light.level(0,1. if lit else .2 if _s.stage=="stands" else .5)
 	lamp_level(3,1. if lit else 0.)
 	var now := "gone" if _s.stage in ["gone","along","back","over"] else "night"
 	if six.state!=now: six.show_state(now)
