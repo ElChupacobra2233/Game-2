@@ -6,8 +6,8 @@ extends "press.gd"
 func _init() -> void:
 	model = preload("res://desk/skin_tap.glb")
 	pose = "tap"
-	wrist = Vector3(.1344,.1022,-.0143)
-	arm = Vector3(.89,.454,.0)
+	wrist = Vector3(.1509,.0735,-.0052)
+	arm = Vector3(.94,.34,.0)
 
 func lean(elbow: Vector3) -> void:
 	var rest := _along(arm)

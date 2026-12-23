@@ -198,6 +198,7 @@ def bones(p, pose):
 	back, and the skin between the knuckles of a fist sinks."""
 	who, s, y, z = nearest(p)
 	out = np.zeros((len(p), 3))
+	strain = getattr(pose, "strain", None)
 	for i, d in enumerate(DIGITS):
 		m = np.flatnonzero((who == i) & (y > 0.) & (s > -16.))
 		if not len(m): continue
@@ -211,10 +212,34 @@ def bones(p, pose):
 			rise += ramp(20., 78., f[3])*(1.05*bell((np.abs(a)-4.7)/2.6)+.25*bell(a/2.4))*bell(u/4.4)
 			t = s[m]/w-1.
 			rise += ramp(28., 80., f[0])*(1.2*bell(t/7.)*bell(z[m]/5.2)-.9*bell((t-1.)/8.)*bell((np.abs(z[m])-9.6)/3.))
+			if strain: rise += (.4+.6*ramp(12., 34., f[0]))*(1.7*bell(t/6.5)*bell(z[m]/4.8)-2.1*bell((t-.5)/8.)*bell((np.abs(z[m])-9.6)/3.4))
 		u = (s[m]-d.joints[2])/w
 		rise += ramp(16., 66., f[4])*.5*(bell((np.abs(a)-3.7)/2.4)+.55*bell(a/2.4))*bell(u/3.3)
 		way = unit(y[m, None]*d.d+z[m, None]*d.b)
 		out[m] = (rise*w*SCALE*ramp(0., 3.5, y[m]))[:, None]*way
+	return out+strung(p, strain) if strain else out
+
+
+# How far the cords of the four fingers stand out of the back of a hand that
+# holds one of them stretched, in millimetres.
+STRAIN = dict(tap=(1.5, .85, .8, .6))
+
+
+def strung(p, pull):
+	"""The cords on the back of the hand, the furrows between them, and the
+	shafts of the fingers, leaner than their joints."""
+	x, y, z = (p/SCALE).T
+	bell = lambda x: np.exp(-x*x)
+	off, tall = zip(*[hand.run_past(x, z, line, 0.) for line in hand.CORDS[:4]])
+	rise = sum(k*t/.66*bell(r/2.2) for r, t, k in zip(off, tall, pull))
+	for a, b in zip(off, off[1:]): rise = rise-1.1*bell((a-b)/8.)*ramp(34., 58., x)*ramp(100., 84., x)
+	out = (rise*ramp(1., 7., y)*(x < 104.)*SCALE)[:, None]*[0., 1., 0.]
+	who, s, y, z = nearest(p)
+	for i, d in enumerate(DIGITS[:4]):
+		m = np.flatnonzero((who == i) & (s > 4.))
+		a, b, c = d.joints[:3]+[0., 0., 0.]
+		thin = bell((s[m]-.5*b)/(.27*b))+.7*bell((s[m]-.52*(b+c))/(.24*(c-b)))
+		out[m] -= ((.75 if i == 0 else .5)*thin*ramp(4., 12., s[m])*SCALE)[:, None]*unit(y[m, None]*d.d+z[m, None]*d.b)
 	return out
 
 
@@ -429,6 +454,7 @@ def make(name):
 	p0, f, n0 = r["p"], r["f"], r["n"]
 	flesh = Flesh(f, len(p0))
 	pose = holds.load(name)
+	pose.strain = STRAIN.get(name)
 	hold = holds.HOLDS[name]()
 	arm = holds.SLEEVE[name][1]
 	part = webbing(p0, f)
