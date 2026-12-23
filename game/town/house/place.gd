@@ -334,6 +334,7 @@ func _names() -> void:
 
 # ---------------------------------------------------------------- coming and going
 
+## "ride>house" is the only way here: she stands in the light of the truck.
 func enter(_way: String) -> Dictionary:
 	_settle()
 	return {"at":Vector3(0,0,13.6),"yaw":0.,"pitch":.03}
