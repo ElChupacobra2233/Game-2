@@ -4,8 +4,8 @@ render_mode diffuse_lambert, specular_schlick_ggx, ambient_light_disabled;
 // surroundings a point sees, and in alpha how exposed it is.
 #include "res://world/torch.gdshaderinc"
 // What of the flashlight arrives in rooms this pale, and where its brightness bends.
-const float TORCH_GAIN = .95;
-const float TORCH_BEND = 1.15;
+const float TORCH_GAIN = 3.4;
+const float TORCH_BEND = 1.3;
 uniform float sky = 0.;		// Only for what stands in the open: the night on every upper edge.
 varying vec3 there;
 uniform vec3 tint : source_color = vec3(.5);
@@ -177,7 +177,7 @@ void fragment() {
 	SPECULAR = kind==5 || kind==12 ? .12 : .5;
 	// Light that has been round the room, traced by bounce.py.
 	vec3 up = normalize(out_there);
-	EMISSION = base*(ambient*COLOR.rgb+UV2.x*bulb+UV2.y*blue+torch_return(there,up)*TORCH_GAIN*COLOR.rgb
+	EMISSION = base*(ambient*COLOR.rgb+UV2.x*bulb+UV2.y*blue+torch_return(there,up)*min(TORCH_GAIN,1.)*COLOR.rgb
 		+sky*(max(up.y,0.)+(kind==9 ? .10+.55*smoothstep(1.75,2.06,at.y)*smoothstep(.2,.7,broad.r+near.r*.4) : 0.))*vec3(.55,.70,1.));
 }
 

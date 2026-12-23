@@ -388,6 +388,7 @@ func _things() -> void:
 	_fixture(reel,"reel")
 	_parts.cable = _at(self,LOOSE,.6,true)
 	_fixture(_parts.cable,"cable")
+	for it: MeshInstance3D in _parts.cable.find_children("*","MeshInstance3D",true,false): it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# So near to the eye the beam goes past it. What the hand throws back does not.
 	_parts.near = _bulb(_parts.cable,Vector3(-.09,.10,.05),"ffe9c8",0.,.45,false)
 	_parts.cable_hit = _soft(self,REEL+Vector3(.08,.12,.05),Vector3(.5,.34,.5),"cable")
@@ -652,6 +653,9 @@ func _hide(feet: Vector3) -> void:
 	if out!=_far[0].visible:
 		for it: Node3D in _far: it.visible = out
 		_parts.blue.visible = out
+	# The storm builds its rain when it is ready, so ask every time.
+	var rain: Node3D = air.get_node_or_null("Rain")
+	if rain: rain.visible = out and feet.z>-5.4
 	_parts.bulb.visible = feet.z<.4 or _door>0. and feet.z<4.
 	var down := feet.z<-2.4
 	if down!=_deep[0].visible:

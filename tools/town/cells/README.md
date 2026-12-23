@@ -29,9 +29,10 @@ eye (`WALK_SIZE=960x540`), `cost` for the budget.
 
 | from | triangles of 160,000 | draws of 500 |
 |---|---|---|
-| truck | 153,991 | 425 |
-| office by the door | 153,991 | 404 to 604 |
-| key board, front door open | 206,809 | 620 |
-| corridor | 170,038 | 357 |
+| truck | 153,991 | 424 |
+| office by the door | 153,991 | 587 |
+| key board, front door open | 206,809 | 600 |
+| corridor | 149,838 | 359 |
 
-20,200 of them are the rain of the open-air kit, about 34,000 the truck. The key board and the corridor are over the line in triangles, the office and the key board in draws.
+20,200 of them are the rain of the open-air kit, about 34,000 the truck. `_hide` in `place.gd` takes away what stands round two corners. The office is over
+the line in draws, the key board in both, as long as the front door is open.

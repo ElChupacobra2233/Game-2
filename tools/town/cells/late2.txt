@@ -76,10 +76,13 @@ go 1.1,-4.3
 go 1.4,-2.6
 wait quiet
 go 1.45,-1.6
+look .55,1.1,-1.75
+shot g05
 use cable
 wait 1.5
 shot g06
 wait 6
+shot g07
 go 1.45,-.6
 use front
 wait 1.2
