@@ -83,6 +83,9 @@ func exercise_scene()->void:
 	game.shift.act("hangup")
 	game.dialogue.clear()
 	check(game.shift.state.changed>0 and game.shift.horror>=2,"Rescue established")
+	# Boots seen under the south door take the turn for the next 24 seconds. That
+	# is right in a night, and director_test.gd covers it. Here they have been.
+	game.director.memory.boots=true
 	if not await walk(.02,3.57): return
 	if not await walk(-.85,3.54): return
 	await glance(Vector3(.3,.1,.97))
