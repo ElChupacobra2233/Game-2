@@ -350,7 +350,7 @@ func _apply() -> void:
 	console.dead_zone=prefs.dead_zone
 	console.plain=prefs.contrast
 	console.steady=prefs.flash_reduce
-	hud.controls(Keys.names(prefs.keys_map),prefs.contrast,prefs.stay)
+	hud.controls(Keys.names(prefs.keys_map),prefs.contrast,prefs.stay,int(prefs.caption_size))
 
 	player.sensitivity = prefs.sensitivity
 	player.invert = prefs.invert
@@ -364,6 +364,7 @@ func _apply() -> void:
 	shift.passes = prefs.pace
 	environment.tonemap_exposure = prefs.brightness*Atmosphere.EXPOSURE
 	town.expose(environment.tonemap_exposure)
+	town.calm = prefs.flash_reduce
 	sound.levels(prefs.master,prefs.ambience,prefs.speech,prefs.effects)
 	vignette.set_shader_parameter("amount",0.021 if prefs.grain else 0.0)
 	vignette.set_shader_parameter("soft",0. if prefs.contrast else 1.)
@@ -498,6 +499,7 @@ func _sync(dt:=0.) -> void:
 	if modal=="remote" and is_instance_valid(relay): relay.sync(shift.state.merged({"time":shift.time},true))
 	if mode=="title": front.stage(state)
 	player.tether = items.receiver!=""
+	player.lets_go = not open_town
 	player.lead = player.LONG if items.receiver=="red" else player.SHORT
 	if open_town: host.state(state)
 	# From the yard one looks into the room. Out in the town nobody does.
@@ -1443,11 +1445,15 @@ func _input(event:InputEvent) -> void:
 	hud.use_pad = gamepad
 	documents.use_pad = gamepad
 	if ticket: ticket.use_pad=gamepad
-	if open_town: host.stir()
+	# A worn stick trembles, and that is nothing the player does.
+	if open_town and (event.is_pressed() or (event is InputEventJoypadMotion and absf(event.axis_value)>maxf(.32,prefs.dead_zone))): host.stir()
 	if mode!="play" and menu.intercept(event):
 		get_viewport().set_input_as_handled()
 		return
 	if mode=="play" and event is InputEventMouseMotion and modal=="":
+		return
+	if mode=="play" and open_town and shift.ending=="" and host.over(event):
+		get_viewport().set_input_as_handled()
 		return
 	if mode=="play" and shift.ending=="" and modal=="notes" and documents.note_input(event):
 		get_viewport().set_input_as_handled()
@@ -1489,7 +1495,7 @@ func _input(event:InputEvent) -> void:
 	if event is InputEventJoypadButton: pad = event.button_index
 	if event is InputEventMouseButton: mouse = event.button_index
 	var action:Variant=prefs.keys_map.find_key(Keys.physical(event)) if event is InputEventKey else null
-	if modal=="map" and key in [KEY_Q,KEY_LEFT,KEY_RIGHT]: action=null
+	if modal=="map" and not open_town and key in [KEY_Q,KEY_LEFT,KEY_RIGHT]: action=null
 	if modal in Documents.SHEETS and (key==documents.read_key or (key in [KEY_LEFT,KEY_RIGHT,KEY_Q,KEY_X] and (modal in Documents.BINDER or modal in Documents.EVIDENCE))):
 		action=null
 	var cancel := key==KEY_ESCAPE or pad==JOY_BUTTON_B
@@ -1514,8 +1520,11 @@ func _input(event:InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	var typing:bool = modal=="notes" and is_instance_valid(documents.editor) and documents.editor.has_focus()
-	if cancel or (mouse==MOUSE_BUTTON_RIGHT and (modal!="" or items.receiver!="")):
+	# In the night that leaves the station the right button looks closer, also with a
+	# receiver at the ear. It puts papers away, and never hangs up on anybody.
+	if cancel or (mouse==MOUSE_BUTTON_RIGHT and (modal!="" or (items.receiver!="" and not open_town))):
 		if modal!="" or items.receiver!="": _close()
+		elif open_town and host.lets_go(): pass
 		else: _pause()
 	elif modal=="notes" and pad in [JOY_BUTTON_LEFT_SHOULDER,JOY_BUTTON_RIGHT_SHOULDER]:
 		documents.journal_zoom(2 if pad==JOY_BUTTON_RIGHT_SHOULDER else -2)
