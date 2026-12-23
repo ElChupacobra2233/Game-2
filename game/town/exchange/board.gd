@@ -1,8 +1,7 @@
 extends Node3D
 ## The cord board of twelve positions and what lies on it. Only the seventh has
-## light. The models come from tools/town/exchange/board_set.py.
+## light. The models come from tools/town/exchange/set.py.
 
-const Stocks := preload("res://town/exchange/stocks.gd")
 const CHILD := 6
 const WEST := 2.6
 const POSITION := .56
@@ -24,7 +23,6 @@ const RESTING := .073	# Of that, the length of plug and tip.
 var place
 var child_done := false
 var jacks: Array[Vector3] = []
-var _models := {}
 var _lamps: Array[MeshInstance3D] = []
 var _glow: StandardMaterial3D
 var _cord: MeshInstance3D
@@ -44,29 +42,17 @@ func jack(index: int) -> Vector3: return jacks[index]
 
 func build(owner_) -> void:
 	place = owner_
-	var still := []	# What never moves.
-	_models = Stocks.open("res://town/exchange/board.glb")
-	for each in JSON.parse_string(FileAccess.get_file_as_string("res://town/exchange/jacks.json")).jacks:
-		jacks.append(Vector3(each[0],each[1],each[2]))
-	for i in 12:
-		_stand(still,"lit" if i==CHILD else "bay%d" % ((i*2+i/3)%3),Vector3(WEST+POSITION*(i+.5),0.,FACE))
-	_stand(still,"ends",Vector3(0.,0.,FACE))
-	_stand(still,"backdoor",Vector3(WEST+POSITION*7.+.02,0.,FACE-.335))
-	_stand(still,"rose",KEY)
-	_stand(still,"lamp",Vector3(MIDDLE,2.05,-4.45))
-	_stand(still,"bulb",Vector3(MIDDLE,2.05,-4.45))
-	_stand(still,"leavings",Vector3(MIDDLE,SHELF,FACE))
-	_chairs(still)
-	Stocks.merge(self,still)
+	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://town/exchange/jacks.json"))
+	for each in plan.jacks: jacks.append(Vector3(each[0],each[1],each[2]))
+	for each in plan.chairs: place._hit(self,Vector3(each[0],.42,each[1]),Vector3(.36,.84,.36))
 	var length := POSITION*12.+.05
 	place._hit(self,Vector3(5.96,TOP*.5,FACE-.15),Vector3(length,TOP,.3))
 	place._hit(self,Vector3(5.96,SHELF-.09,FACE+.235),Vector3(length,.18,DEEP))
 	place._hit(self,Vector3(5.96,.35,FACE+.08),Vector3(length,.7,.16))
 	_lights()
-	_plug = place._at(self,HOLE,0.,true)
-	_make_plug()
+	_plug = _part("plug")
 	_cord = MeshInstance3D.new()
-	_cord.material_override = Stocks.material("wine")
+	_cord.material_override = _loose({"kind":"part"})
 	add_child(_cord)
 	_head = _moving("headset",HEADSET,Vector3(.24,.07,.24),"headset",Vector3(0.,.02,0.))
 	_key = _moving("key",KEY,Vector3(.055,.06,.07),"valley_key",Vector3(0.,0.,.03))
@@ -74,38 +60,20 @@ func build(owner_) -> void:
 	_cut = _moving("cut",CUT,Vector3(.045,.22,.05),"cut_cord",Vector3(0.,-.09,.02))
 	_sheet = _leaf("sheet",SHEET,Vector2(.216,.279))
 	_photo = _leaf("photo65",PHOTO,Vector2(.203,.152))
-	_plate()
-	_pencil()
+	for i in CHILD: _names.append(_part("pencil%d" % i))
 
-func _stand(still: Array, title: String, at: Vector3, yaw := 0.) -> void:
-	still.append([_models[title],Transform3D(Basis(Vector3.UP,yaw),at)])
+## A part of the set that moves. It is traced where it lies.
+func _part(title: String) -> Node3D: return place.set_.find_child(title,true,false)
 
-func _place(title: String, at: Vector3) -> Node3D:
-	var node := Node3D.new()
-	node.name = title.capitalize()
-	node.position = at
-	add_child(node)
-	Stocks.put(node,_models[title])
-	return node
+func _loose(what: Dictionary) -> ShaderMaterial:
+	var stock: ShaderMaterial = place.light.make("cord",what)
+	stock.set_shader_parameter("place_loose",1.)
+	return stock
 
-func _moving(title: String, at: Vector3, size: Vector3, action: String, middle: Vector3) -> Node3D:
-	var node := _place(title,at)
+func _moving(title: String, _at: Vector3, size: Vector3, action: String, middle: Vector3) -> Node3D:
+	var node := _part(title)
 	place._soft(node,middle,size,action)
 	return node
-
-## Eleven stand where eleven women have pushed them. One was pushed back.
-func _chairs(still: Array) -> void:
-	var dice := RandomNumberGenerator.new()
-	dice.seed = 1965
-	for i in 12:
-		var at := Vector3(WEST+POSITION*(i+.5)+dice.randf_range(-.02,.02),0.,-4.12+dice.randf_range(-.015,.02))
-		var yaw := dice.randf_range(-7.,7.)
-		if i==CHILD:
-			at = Vector3(6.72,0.,-3.30)
-			yaw = -128.
-		elif i in [0,9]: continue
-		_stand(still,"chair",at,deg_to_rad(yaw))
-		place._hit(self,at+Vector3(0.,.42,.02),Vector3(.36,.84,.36))
 
 func _lights() -> void:
 	_glow = StandardMaterial3D.new()
@@ -128,29 +96,6 @@ func _lights() -> void:
 		place._soft(self,jacks[i]+Vector3(0.,.008,.008),Vector3(.046,.048,.03),"jack_%d" % (i+1))
 		place.named("jack_%d" % (i+1),"DISPATCH" if i==CHILD else "Lamp")
 
-func _make_plug() -> void:
-	var parts := [["phenol",[[0.,.0],[.0062,.0],[.0062,.003],[.0053,.006],[.0053,.037],[.0046,.041],[.003,.0412]]],
-		["brass",[[.0033,.040],[.0033,.058],[.0024,.0586],[.0024,.0602],[.0033,.0612],[.0022,.0668],[0.,.0684]]]]
-	for part in parts:
-		var tool := SurfaceTool.new()
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		tool.set_smooth_group(0)
-		tool.set_color(Color.WHITE)
-		for i in 12:
-			var a := TAU*i/12.
-			var b := TAU*(i+1)/12.
-			for j in part[1].size()-1:
-				var low: Array = part[1][j]
-				var high: Array = part[1][j+1]
-				var quad := [Vector3(sin(a)*low[0],low[1],cos(a)*low[0]),Vector3(sin(b)*low[0],low[1],cos(b)*low[0]),
-					Vector3(sin(b)*high[0],high[1],cos(b)*high[0]),Vector3(sin(a)*high[0],high[1],cos(a)*high[0])]
-				for k in [0,2,1,0,3,2]: tool.add_vertex(quad[k])
-		tool.generate_normals()
-		var item := MeshInstance3D.new()
-		item.mesh = tool.commit()
-		item.material_override = Stocks.material(part[0])
-		_plug.add_child(item)
-
 func _leaf(id: String, at: Vector3, size: Vector2) -> Node3D:
 	var node: Node3D = place._at(self,at,0.,true)
 	node.rotation.x = -PI/2.
@@ -159,40 +104,17 @@ func _leaf(id: String, at: Vector3, size: Vector2) -> Node3D:
 	var quad := QuadMesh.new()
 	quad.size = size
 	face.mesh = quad
-	var stock := StandardMaterial3D.new()
-	stock.roughness = .9 if id=="sheet" else .32
-	stock.cull_mode = BaseMaterial3D.CULL_DISABLED
-	if ResourceLoader.exists(path): stock.albedo_texture = load(path)
-	stock.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var stock := ShaderMaterial.new()
+	stock.shader = load("res://town/exchange/paper.gdshader")
+	stock.set_shader_parameter("rough",.9 if id=="sheet" else .30)
+	if ResourceLoader.exists(path): stock.set_shader_parameter("page",load(path))
+	place.light.materials.append(stock)
+	place.light._tell(stock)
+	stock.set_shader_parameter("place_loose",1.)
 	face.material_override = stock
 	node.add_child(face)
 	place._soft(node,Vector3.ZERO,Vector3(size.x,size.y,.012),id)
 	return node
-
-## The player's own pencil on the strip over the lamp.
-func _pencil() -> void:
-	var words := {"tomas":"Ríos","pete":"Ames","wesley":"Du","joe":"Lim","manny":"Romero","glen":"Yates"}
-	for i in CHILD:
-		var word := Label3D.new()
-		word.text = words[place.CALLERS[i]]
-		word.pixel_size = .00016
-		word.font_size = 64
-		word.outline_size = 0
-		word.modulate = Color("2b2a2c")
-		var side := MIDDLE+(.125 if jacks[i].x>MIDDLE else -.125)
-		word.position = Vector3(clampf(jacks[i].x,side-.090,side+.090),jacks[i].y+.0318,jacks[i].z-.0005)
-		add_child(word)
-		_names.append(word)
-
-func _plate() -> void:
-	var label := Label3D.new()
-	label.text = "ALL VALLEY\nNOT WHILE A LINE IS HELD.\nCLEAR IN ORDER RECEIVED."
-	label.pixel_size = .0003
-	label.font_size = 24
-	label.modulate = Color("d9cda5")
-	label.outline_size = 0
-	label.position = KEY+Vector3(-.09,0.,.002)
-	add_child(label)
 
 ## Something that wants to be looked at moves for a moment.
 func nudge(what: String) -> void: _nudged[what] = 1.6
@@ -269,6 +191,7 @@ func _tube(path: PackedVector3Array, radius: float) -> ArrayMesh:
 	var points := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colours := PackedColorArray()
+	var stuff := PackedVector2Array()
 	var index := PackedInt32Array()
 	for i in path.size():
 		var way := (path[mini(i+1,path.size()-1)]-path[maxi(i-1,0)]).normalized()
@@ -278,7 +201,8 @@ func _tube(path: PackedVector3Array, radius: float) -> ArrayMesh:
 			var n := x*cos(TAU*j/SIDES)+y*sin(TAU*j/SIDES)
 			points.append(path[i]+n*radius)
 			normals.append(n)
-			colours.append(Color.WHITE)
+			colours.append(Color("4a1511"))
+			stuff.append(Vector2(.82,5.))
 			if i and j:
 				var k := points.size()-1
 				index.append_array([k,k-1,k-SIDES-1,k-1,k-SIDES-2,k-SIDES-1])
@@ -287,6 +211,8 @@ func _tube(path: PackedVector3Array, radius: float) -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = points
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colours
+	arrays[Mesh.ARRAY_TEX_UV] = stuff
+	arrays[Mesh.ARRAY_TEX_UV2] = stuff
 	arrays[Mesh.ARRAY_INDEX] = index
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)

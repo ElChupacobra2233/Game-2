@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cp75ldlvd5kys"
-path="res://.godot/imported/board.glb-4945a67f14bbb04df18c1b64a30c17cf.scn"
+uid="uid://i4s06tsn3r1l"
+path="res://.godot/imported/set.glb-37cdebfd55232e73ad69039767ae928e.scn"
 
 [deps]
 
-source_file="res://town/exchange/board.glb"
-dest_files=["res://.godot/imported/board.glb-4945a67f14bbb04df18c1b64a30c17cf.scn"]
+source_file="res://town/exchange/set.glb"
+dest_files=["res://.godot/imported/set.glb-37cdebfd55232e73ad69039767ae928e.scn"]
 
 [params]
 
@@ -21,8 +21,8 @@ array_mesh/deduplicate_surfaces=true
 nodes/apply_root_scale=true
 nodes/root_scale=1.0
 nodes/import_as_skeleton_bones=false
-nodes/use_name_suffixes=true
-nodes/use_node_type_suffixes=true
+nodes/use_name_suffixes=false
+nodes/use_node_type_suffixes=false
 meshes/ensure_tangents=false
 meshes/generate_lods=false
 meshes/create_shadow_meshes=false

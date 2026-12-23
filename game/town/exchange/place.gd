@@ -12,6 +12,7 @@ extends "res://town/place.gd"
 ##	  └[door]┴─ window ─ window ─┘ z 0
 ##	   steps       lot, water
 
+const PlaceLight := preload("res://town/place_light.gd")
 const Shell := preload("res://town/exchange/shell.gd")
 const Board := preload("res://town/exchange/board.gd")
 const Valley := preload("res://town/exchange/valley.gd")
@@ -28,7 +29,9 @@ const SILENCE := 16.	# After the child has said "Okay." The longest of the night
 
 var shell		# Walls, doors, coats, clock, lamp.
 var board		# Cords, lamps, sheet, key.
-var valley		# Roofs, lights, sirens.
+var valley		# Black wet glass, sirens, six small lights.
+var light		# What the pendant lamp does in both rooms, traced.
+var set_: Node3D
 
 var cleared := 0	# Men who have been told and unplugged, in order.
 var plugged := -1	# The jack the cord is in, or -1.
@@ -50,6 +53,12 @@ var _waiting := ""	# The scene that has to end before anything else can happen.
 
 func build() -> void:
 	_palette()
+	light = PlaceLight.new(self,"res://town/exchange")
+	set_ = (load("res://town/exchange/set.glb") as PackedScene).instantiate()
+	add_child(set_)
+	light.dress(set_)
+	for stock: ShaderMaterial in light.materials:
+		if stock.resource_name=="print": stock.set_shader_parameter("atlas",load("res://town/exchange/papers/prints.png"))
 	shell = Shell.new()
 	shell.name = "Shell"
 	add_child(shell)
@@ -112,6 +121,8 @@ func play(sound_id: String, at := Vector3.INF, gain := 0.) -> void:
 
 ## From the last word of the child until the key clicks.
 func silent() -> bool: return _quiet>=0. and not freed
+
+func part(title: String) -> Node3D: return set_.find_child(title,true,false)
 
 func called() -> bool: return night.has("exchange_called")
 func done() -> bool: return night.has("exchange_done")
@@ -353,6 +364,8 @@ func _next() -> String:
 
 func _show() -> void:
 	_hush()
+	light.level(0,1. if called() else .36)
+	light.level(1,1. if called() and not turned else 0.)
 	shell.show_state()
 	board.show_state()
 	valley.show_state()
@@ -379,4 +392,4 @@ func restore(data: Dictionary) -> void:
 
 func leave() -> void:
 	night.offer({})
-	board.Stocks.close()
+	light.close()
