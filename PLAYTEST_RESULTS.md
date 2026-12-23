@@ -32,6 +32,8 @@ Played at `fed92da`. The hands, the wall clock beside the figure in the window, 
 | 261 saves of `56bc8e0` and 263 of `a6768c9` | All load. 39 were played on, and all reached their report |
 | One night of each length with "Hold buttons down" off, and one with all 14 keys changed | No fault |
 | The whole longer night once more at `f269165`, with keyboard and controller, with physical and with flat controls | All seven endings in each of the four runs. The script had walked into the line-room door, which has stood half closed once after work at the board since `f94d9b8d`. It now goes round the leaf |
+| One night of each length at `f269165`, played on a display with a picture every 25 seconds and at every new view | 105 and 179 pictures, all looked at, most of them on contact sheets. 297 and 883 checks without a failure, no error in the log. The longer night is joined from two runs of one route, because the first ran out of memory at 03:26 |
+| The hands switched off and on in the settings while dialling, talking, reaching, hanging up, at the radio and with the pencil on the map | 136 checks. Nothing stays behind and nothing appears twice |
 
 The longer nights skipped the quiet stretches between calls. What a second night takes over from the first was not played.
 
