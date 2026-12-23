@@ -315,7 +315,7 @@ func _on_the_way() -> void:
 		_heard()
 		ear.aboard = 0
 		var dark: float = ear.travel(way)
-		check(dark>.9 and dark<4.2,"%s is black for %.1f s" % [way,dark])
+		check(dark>.9 and dark<4.4,"%s is black for %.1f s" % [way,dark])
 		var names := []
 		for i in roundi((dark+1.)/STEP):
 			# The place that is left is gone in the same moment.
@@ -324,6 +324,20 @@ func _on_the_way() -> void:
 			for each in _heard(): names.append(each[0])
 		check(names.size()>=2 and names.any(func(each): return each.left(5) in ["water","concr","tile0","tile1","tile2","tile3"]),"%s sounds like %s" % [way,names])
 		check(("bolt" in names)==("station" in way),"%s and the bolt: %s" % [way,names])
+
+	# Two people get in, and neither of them through the other one's door.
+	for way in ["station>ride","ride>school"]:
+		_again(HOME)
+		ear.there.hush()
+		ear.aboard = 1
+		var dark: float = ear.travel(way)
+		check(dark<4.6,"%s with somebody aboard is black for %.1f s" % [way,dark])
+		var doors: Array = ear.there._on_the_way.filter(func(row): return row[1].get_file()=="door.ogg")
+		check(doors.size()==2 and doors[0][3]=="shoulder" and doors[1][3]=="seat" and doors[1][2]<doors[0][2],"The doors of the truck: %s" % [doors])
+		check(ear.there._on_the_way.any(func(row): return "engine" in row[1]),"%s and no engine" % way)
+		for row in ear.there._on_the_way: check(ResourceLoader.exists(row[1]),"%s is missing" % row[1])
+	ear.there.hush()
+	ear.aboard = 0
 
 func _silence() -> void:
 	var there: Node = ear.there

@@ -556,6 +556,82 @@ def lock_turn():
     return hall(x, .5, .12)
 
 
+# The truck --------------------------------------------------------------------------------
+# Only what is heard in the dark between two places. The drive itself belongs to the ride.
+
+def engine(rpm, load, rough=.2):
+    """Eight cylinders, no two of them alike, and an exhaust that ends under the floor."""
+    t = np.arange(len(rpm))/d.SR
+    fires = np.flatnonzero(np.diff(np.floor(np.cumsum(rpm)/60*4/d.SR)) > 0)
+    own = [1., .78, .93, .70, .97, .83, .88, .64]
+    k = d.ticks(.15)
+    beats = []
+    for _ in range(5):
+        beat = d.wave(k, 57*(1. + .4*np.exp(-60*k)))*np.exp(-k*31) + .6*d.wave(k, d.random(112, 121))*np.exp(-k*42)
+        beats.append((beat + .34*d.noise(k, 170, 1100)*np.exp(-k*64))*d.ramp(k, .0015, .03))
+    x = d.zero(len(rpm)/d.SR + .2)
+    for n, i in enumerate(fires):
+        d.add(x, beats[n % 5], i/d.SR + d.random(0., .0022), own[n % 8]*load[i]*d.random(1. - rough, 1. + rough))
+    x[:len(t)] += .045*d.noise(t, 160, 1500)*load*rpm/900.  # Fan and tappets.
+    return x
+
+
+def crank(x, at, seconds, first, last, strength=.30):
+    """The starter pulls the engine over one compression after another."""
+    struck(x, at, .34, [176, 402, 1290, 2210], .020, 260, 3800, 150., .2)
+    t = d.ticks(seconds)
+    push = .5 - .5*np.cos(2*np.pi*np.cumsum(d.shape(t, [0., seconds], [first, last]))/d.SR)
+    pitch = 236*(1. - .27*push)*d.shape(t, [0., .06, seconds], [.3, 1., 1.05])
+    whine = sum(np.sin(2*np.pi*np.cumsum(pitch*n)/d.SR + n)/n**.75 for n in (1, 2, 3, 5, 7))
+    whine = d.band(whine*(.5 + .5*push) + d.noise(t, 260, 1900)*(.3 + .5*push), 150, 2300)
+    whine += 1.6*push**5*d.noise(t, 45, 170)
+    d.add(x, whine*d.ramp(t, .012, .05), at + .02, strength)
+
+
+@sound("door", "the door of an old county truck: the button, the hinge, rain on the tin while it is open, the slam, the glass shakes in it", None, -5.)
+def truck_door():
+    x = d.zero(1.7)
+    struck(x, .01, .40, [330, 760, 1490, 2310], .014, 500, 5200, 190.)
+    struck(x, .055, .30, [205, 480, 1130], .03, 260, 3000, 110.)
+    hinge(x, .10, .42, .085, 148, 236)
+    for _ in range(52):
+        struck(x, d.random(.08, .73), .045*d.random(.25, 1.), np.array([410, 930, 1720, 2950])*d.random(.7, 1.4), .007, 700, 6500, 380.)
+    struck(x, .74, 1., [64, 97, 158, 246, 402, 655], .060, 90, 2100, 62., .85)
+    struck(x, .752, .40, [520, 1180, 1960, 3240], .018, 800, 6000, 170.)
+    for n in range(6):
+        struck(x, .79 + .022*n + d.random(0., .006), .15*.74**n, [880, 1730, 2600], .008, 700, 4800, 260.)
+    return hall(x, .16, .16, 1800.)
+
+
+@sound("engine_start", "a tired starter turns, gives up, turns again, and the engine catches, runs up and settles", None, -6.)
+def engine_start():
+    x = d.zero(5.2)
+    crank(x, .0, .62, 5.6, 7.4)
+    struck(x, .64, .10, [610, 1370, 2450], .03, 500, 4200, 90.)
+    crank(x, .86, .84, 6.0, 9.0)
+    t = d.ticks(3.7)
+    rpm = d.shape(t, [0., .16, .30, .62, 1.05, 1.7, 2.3, 3.7], [210, 420, 330, 1480, 1160, 800, 690, 690])
+    load = d.shape(t, [0., .10, .26, .60, 1.05, 1.7, 2.3, 3.7], [0., .8, .55, 1.15, .72, .60, .56, .56])*d.ramp(t, .02, 1.5)
+    d.add(x, engine(rpm*d.contour(t, 5., .97, 1.03), load, .34), 1.42, .62)
+    return hall(x, .2, .18, 1500.)
+
+
+@sound("engine_off", "the key: the engine runs on for a breath, shakes the truck and is gone; the hot pipe ticks in the rain", None, -7.)
+def engine_off():
+    x = d.zero(5.)
+    t = d.ticks(1.06)
+    rpm = d.shape(t, [0., .30, .52, .80, 1.06], [690, 690, 470, 250, 90])
+    load = d.shape(t, [0., .30, .34, .70, .98, 1.06], [.56, .56, .38, .62, .46, 0.])*d.ramp(t, .03, .02)
+    d.add(x, engine(rpm, load, .3), 0., .62)
+    struck(x, .295, .20, [940, 1880, 3150], .010, 900, 6200, 300.)
+    for at, strength in [(.93, .75), (1.07, .46), (1.19, .22)]:  # On its springs.
+        struck(x, at, strength, [34, 51, 88, 143], .075, 40, 420, 40., .5)
+    struck(x, 1.10, .07, [310, 640, 1450], .03, 300, 2600, 90.)
+    for at, strength in [(1.72, .085), (2.36, .060), (3.31, .070), (4.42, .045)]:
+        struck(x, at, strength, np.array([2380, 3910, 5230])*d.random(.94, 1.04), .013, 1800, 7000, 420.)
+    return hall(x, .2, .16, 1600.)
+
+
 # Far off, and small things -----------------------------------------------------------
 
 def over_water(x, lo, hi, seconds=2.6, level=.5):

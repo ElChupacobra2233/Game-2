@@ -289,7 +289,7 @@ func drain() -> void:
 	await tree.process_frame
 
 func _exit_tree() -> void:
-	for channel in ["held", "cans", "shoulder", "horn", "wall", "set", "there", "sky", "wire", "speech", "room", "weather", "output"]:
+	for channel in ["seat", "held", "cans", "shoulder", "horn", "wall", "set", "there", "sky", "wire", "speech", "room", "weather", "output"]:
 		if _buses.has(channel) and _index(channel) > 0:
 			AudioServer.remove_bus(_index(channel))
 	_buses.clear()

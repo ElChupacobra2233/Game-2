@@ -90,7 +90,7 @@ func setup(owner_) -> void:
 func _make() -> void:
 	if _made or not ear._buses.has("speech"): return
 	_made = true
-	for row in [["sky","weather"],["there","speech"],["set","there"],["wall","there"],["horn","there"],["shoulder","there"],["cans","speech"],["held","speech"]]:
+	for row in [["sky","weather"],["there","speech"],["set","there"],["wall","there"],["horn","there"],["shoulder","there"],["cans","speech"],["held","speech"],["seat","there"]]:
 		ear._add_bus(row[0],row[1])
 	_roof.cutoff_hz = 20000.
 	_put("sky",_roof)
@@ -111,7 +111,7 @@ func _make() -> void:
 	slap.tap2_level_db = -19.
 	slap.tap2_pan = .4
 	_put("horn",slap)
-	for each in [["shoulder",-.24],["cans",-.30],["held",.36]]:
+	for each in [["shoulder",-.24],["cans",-.30],["held",.36],["seat",.46]]:
 		var side := AudioEffectPanner.new()
 		side.pan = each[1]
 		_put(each[0],side)
@@ -391,11 +391,11 @@ func travel(way: String) -> float:
 	var t := 0.
 	if from=="station":
 		_then(t,"bolt",.5)
-		t = _boots(1.05,"wet",3 if to=="ride" else 2)
+		t = _boots(1.05,"wet",2)
 	elif from=="ride":
 		_then(0.,"ride/engine_off",.5)
-		_then(.55,"ride/door",.55)
-		t = _boots(1.15,"wet",2)
+		_truck_door(.95)
+		t = _boots(1.85,"wet",1 if to=="station" else 2)
 	elif from=="yard" and to=="station": t = _boots(.05,"wet",2)
 	else: t = _boots(.05,"hard",2)
 	if to=="station":
@@ -403,21 +403,26 @@ func travel(way: String) -> float:
 		_then(t,"bolt",.42)
 		t += .5
 	elif to=="ride":
-		_then(t,"ride/door",.55)
-		if ear.aboard>0: _then(t+.75,"ride/door",.38)
-		t += 1.3 if ear.aboard>0 else .7
+		t = _truck_door(t)
 		_then(t,"ride/engine_start",.5)
 		t += .6
 	return t
+
+## Hers on the left, and whoever sits beside her pulls the other one shut.
+func _truck_door(t: float) -> float:
+	_then(t,"ride/door",.55,"shoulder")
+	if ear.aboard>0: _then(t+.55,"ride/door",.40,"seat",.965)
+	return t+(1.7 if ear.aboard>0 else 1.15)
 
 func _boots(from: float, on: String, count: int) -> float:
 	for i in count: _then(from+i*STEPS[on][1]*randf_range(.96,1.05),"step/%s%d" % [STEPS[on][0],randi_range(0,TAKES-1)],.30)
 	return from+count*STEPS[on][1]
 
-## A sound of the truck is only there when its builder has made it.
-func _then(seconds: float, id: String, gain: float) -> void:
-	var path := "res://sound/town/%s.ogg" % id if id.begins_with("ride/") else COMMON % id
-	if ResourceLoader.exists(path): _on_the_way.append([seconds,path,gain])
+## The truck's own sounds come first, if its builder has made them.
+func _then(seconds: float, id: String, gain: float, on := "", pitch := 1.) -> void:
+	var path := "res://sound/town/%s.ogg" % id
+	if not id.begins_with("ride/") or not ResourceLoader.exists(path): path = COMMON % id.trim_prefix("ride/")
+	_on_the_way.append([seconds,path,gain,on,pitch])
 
 ## Far off, for somebody at the window: the bell of the crossing, the siren twice,
 ## and then the bridge goes. Nine seconds, or whatever the story gives it.
@@ -455,7 +460,8 @@ func frame(dt: float) -> void:
 		row[0] -= minf(dt,.1)
 		if row[0]<=0.:
 			_on_the_way.erase(row)
-			strike(load(row[1]),Vector3.INF,row[2])
+			var player := strike(load(row[1]),Vector3.INF,row[2],3.,row[4])
+			if player and row[3]!="": player.bus = bus(row[3])
 	for row in _due.duplicate():
 		row[0] -= dt
 		if row[0]<=0.:
