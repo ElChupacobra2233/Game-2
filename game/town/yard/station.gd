@@ -16,13 +16,14 @@ const TOP := Vector3(-1.78,2.86,8.25)
 const CLIP := Vector3(-1.78,1.02,8.25)
 const PICTURES := ["clap","clap_relief","block","block_relief","board","board_relief","sheet","relief","drops","light","sky","age"]
 const STOP := .034		# The lips of the clip hold it off the wall, in radians.
-const WIDEST := .15
+const WIDEST := .25
 const PULL := 7.6		# Gravity over the length of a pipe hung at its end, 3 g / 2 l.
 
 var door: MeshInstance3D
 var pane: MeshInstance3D
 var pipe: MeshInstance3D
 var finish := ShaderMaterial.new()
+var _tin: ShaderMaterial	# Of the loose pipe.
 var _twins: Array[Array] = []
 var _storm: Node
 var _level := INF
@@ -32,6 +33,8 @@ var _speed := 0.
 var _gust := 0.
 var _next := 1.5
 var _hit := 0.
+var led := false	# The knock is given from outside.
+var _struck := 0.
 
 func build(place: Node3D) -> void:
 	finish.shader = load("res://town/yard/station.gdshader")
@@ -48,12 +51,17 @@ func build(place: Node3D) -> void:
 		match String(part.name):
 			"SouthDoor": door = part
 			"SouthPane": pane = part
-			"LoosePipe": pipe = part
+			"LoosePipe":
+				pipe = part
+				_tin = finish.duplicate()
+				_tin.set_shader_parameter("gleam",1.)
+				part.material_override = _tin
 		if part==pane or part==door: continue		# The landing hides them from the water.
 		var twin := MeshInstance3D.new()
 		twin.name = part.name+"Reflection"
 		twin.mesh = part.mesh
 		_dress(twin)
+		if part==pipe: twin.material_override = _tin
 		twin.layers = part.layers
 		place.add_child(twin)
 		_twins.append([twin,part])
@@ -88,15 +96,34 @@ func frame(dt: float, fixed: bool) -> void:
 	pipe.basis = Basis(Vector3.RIGHT,-_swing)*Basis(Vector3.BACK,side)
 	_raise(_storm.flood_level() if _storm else _level)
 
+## The common pipe has just knocked.
+func strike() -> void:
+	_struck = .12
+	_gust = 0.
+
 ## A length of tin on one screw. Gusts draw it off the wall, its weight brings it
 ## back, and the lips of the clip stop it.
 func _blow(dt: float) -> void:
+	if led:
+		# The wind holds it off the wall, a little more in every gust. Then it lets go.
+		_gust += dt
+		var out := .06+.17*smoothstep(.25,2.8,_gust)+.022*sin(_age*2.1)+.012*sin(_age*5.3)
+		if _struck>0.:
+			_struck -= dt
+			_swing = maxf(STOP,_swing-4.8*dt)
+			if _swing<=STOP: _struck = minf(_struck,.0)
+			_speed = .55
+			return
+		# It bounces once, and the wind has it again.
+		_speed += ((out-_swing)*22.-3.2*_speed)*dt
+		_swing = clampf(_swing+_speed*dt,STOP,WIDEST)
+		return
 	_next -= dt
 	if _next<=0.:
 		_gust = randf_range(.45,1.)
 		_next = randf_range(2.2,6.5)
 	_gust = move_toward(_gust,0.,dt*.8)
-	var wind := _gust*_gust*1.5+.16+.10*sin(_age*3.1)*sin(_age*1.27)
+	var wind := _gust*_gust*2.7+.16+.10*sin(_age*3.1)*sin(_age*1.27)
 	_speed += (wind-PULL*sin(_swing)-.45*_speed)*dt
 	_swing += _speed*dt
 	if _swing>WIDEST:

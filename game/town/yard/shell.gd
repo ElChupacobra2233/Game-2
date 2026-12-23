@@ -18,7 +18,12 @@ func build(owner) -> void:
 	sitter.build(owner)
 	station = load("res://town/yard/station.gd").new()
 	station.build(owner)
-	station.knocked.connect(_struck)
+	# In the game the common pipe keeps the time, and this one follows it. In a
+	# tool there is no such pipe, and it knocks as the wind throws it.
+	var common: Variant = owner.town.sound.pipe if owner.town.sound else null
+	if common: common.struck.connect(_beat)
+	else: station.knocked.connect(_struck)
+	station.led = common!=null
 	# The hub brings the leaf, its pane and the hall behind them.
 	var hub: bool = ResourceLoader.exists("res://town/hub/hub.gd")
 	for part: MeshInstance3D in [station.door,station.pane]: part.visible = not hub
@@ -38,6 +43,9 @@ func frame(dt: float, fixed: bool, open: float, looking: bool) -> void:
 	sitter.frame(dt,looking)
 	station.frame(dt,fixed)
 	shed.frame(dt,open)
+
+func _beat(which: String, _at: Vector3) -> void:
+	if which=="real": station.strike()
 
 ## Tin on tin, as hard as the wind has thrown it.
 func _struck(strength: float) -> void:

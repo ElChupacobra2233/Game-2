@@ -32,6 +32,7 @@ const HIGH := Vector2(11.4,14.98)
 var place
 var booth_leaf: StaticBody3D
 var shed_leaf: StaticBody3D
+var truck: StaticBody3D
 
 func _box(low: Vector3, high: Vector3, action := "") -> StaticBody3D:
 	# Put in its place before it enters the tree. Physics would have it at the
@@ -112,7 +113,7 @@ func _booth() -> void:
 	booth_leaf = _box(Vector3(-7.13,PAD,.74),Vector3(-7.06,b.y,1.70),"booth_door")
 
 func _things() -> void:
-	var truck := StaticBody3D.new()
+	truck = StaticBody3D.new()
 	truck.name = "Radio truck"
 	place.add_child(truck)
 	truck.transform = Transform3D(Basis(Vector3.UP,TRUCK_YAW),TRUCK)

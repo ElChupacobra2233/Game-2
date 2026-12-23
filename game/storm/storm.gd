@@ -8,6 +8,7 @@ signal witnessed
 const Room = preload("res://world/room.gd")
 const Batch = preload("res://storm/batch.gd")
 const Lamps = preload("res://storm/lamps.gd")
+const Flood := preload("res://storm/flood.gd")
 const County = preload("res://storm/county.gd")
 const Patrol = preload("res://storm/patrol.gd")
 const Pane = preload("res://storm/pane.gd")
@@ -102,6 +103,8 @@ var _background_clear := true
 var _visit := {}
 var _dawn_to := 0.
 var _dawn_rate := INF
+var _truck: Array = []	# The county truck and what the flood shows of it.
+var _taken := false
 var _far: RefCounted	# The lamps beyond the river. Not there until somebody asks.
 
 func _ready() -> void:
@@ -123,7 +126,9 @@ func _ready() -> void:
 	_mirror(twigs).material_override = _orchard
 	row.free()
 	_parking_lot()
+	var before := _scenery.get_child_count()
 	_vehicle()
+	_truck = _scenery.get_children().slice(before)
 	var reserve := County.new()
 	var others := _scenery.get_child_count()
 	var lamps := reserve.build(self)
@@ -156,6 +161,8 @@ func empty_lot(on: bool) -> void:
 	_empty = on
 	for node in _reserve: node.visible = not on
 	_yard.booth._shell.set_shader_parameter("cleared",on)
+	if not on: truck_taken(false)
+	far_side(on)	# From 23:47 on the lamps of the bridge burn over there.
 	for s: float in [-1.,1.]:
 		var lamp: Vector3 = Vector3(0.,-90.,0.) if on else County.frame()*(County.STOP*Vector3(s,1.,1.))
 		var side := "stop_left" if s>0. else "stop_right"
@@ -302,7 +309,7 @@ func _ease_witness(delta: float) -> void:
 func _rain() -> void:
 	_spray = preload("res://storm/rainfall.gd").new().build(self)
 	_caller.wet(self,_spray,[[SIGHTING,.178],[WATCHER,.29]])
-	preload("res://storm/flood.gd").fill(self)
+	Flood.fill(self)
 
 func _windows() -> void:
 	_glass = _weather("glass")
@@ -555,6 +562,23 @@ func rain_round(at: Vector4) -> void: _spray.set_shader_parameter("round_her",at
 func bridge_goes(seconds: float) -> void:
 	far_side(true)
 	_far.fall(seconds)
+
+## The night that leaves the station: what its flags say about the yard and the far
+## bank is so at once, whether she has just done it or loads it. Costs nothing when
+## it is asked every frame. empty_lot() begins and ends such a night.
+func tonight(flags: Dictionary) -> void:
+	truck_taken(flags.has("exchange_called"))
+	var lit: bool = not flags.has("bus_saved")
+	# While the bridge goes nobody touches its lamps.
+	if _far and _far.age>=0.: return
+	if lit!=(_far!=null and _far.burns()): far_side(lit)
+
+## The water has taken the truck on her way to the exchange.
+func truck_taken(on: bool) -> void:
+	if on==_taken: return
+	_taken = on
+	for node in _truck: node.visible = not on
+	Flood.shade_truck(_water,not on)
 
 ## The far bank as a loaded night finds it: its lamps lit, or dark for good.
 func far_side(on: bool) -> void:

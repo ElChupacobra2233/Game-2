@@ -1,6 +1,6 @@
 extends "res://town/place.gd"
 ## The real ground round the station, at the world's own origin: the south steps,
-## the west wall, call box 0188, the lot with the truck, and the medics' shed.
+## the west wall, phone booth 0188, the lot with the truck, and the medics' shed.
 ## The storm (storm/storm.gd) stays what is seen here. This adds the ground, the
 ## outside of the station, the inside of the shed, and what can be done.
 ##
@@ -36,6 +36,8 @@ var _hangs := false		# She has walked off, and it hangs on its cord.
 var _gaze := 0.
 var _seen := false		# Her own window, since the box was lifted.
 var _still := 0.
+var _cab: Area3D
+var _cab_at := Vector3.ZERO
 var _with := ""			# The full bottle: "" in the rack, "arms", "down", "gone" with the truck.
 var _down := Vector3.ZERO	# Where she has set it down.
 var _knocked := 0		# Which bottle was knocked on last.
@@ -64,10 +66,11 @@ func build() -> void:
 	named("bottle_down","Oxygen bottle")
 	exit(self,Vector3(0.,1.,8.24),Vector3(1.,2.1,.3),"yard>station")
 	var truck := Transform3D(Basis(Vector3.UP,Ground.TRUCK_YAW),Ground.TRUCK)
-	var cab := exit(self,truck*Vector3(1.06,1.05,.40),Vector3(.24,1.2,1.2),"yard>ride",false)
-	cab.basis = truck.basis
+	_cab = exit(self,truck*Vector3(1.06,1.05,.40),Vector3(.24,1.2,1.2),"yard>ride",false)
+	_cab.basis = truck.basis
+	_cab_at = _cab.position
 	named("receiver","Receiver")
-	named("booth_door","Call box 0188")
+	named("booth_door","Phone booth 0188")
 	named("coin","Coin return")
 	named("downspout","Loose downspout")
 	named("shed_door","Medics' shed")
@@ -76,6 +79,7 @@ func build() -> void:
 	named("yard>station","South door")
 	room((Ground.SHED_LOW+Ground.SHED_HIGH)*.5,Ground.SHED_HIGH-Ground.SHED_LOW+Vector3(0.,.4,0.),.3)
 	mouth("door",Vector3(.12,1.38,7.86))	# Dell, close behind it.
+	mouth("pipe",shell.CLIP)
 	loop("rain")
 	loop("eaves",Vector3(-3.9,2.8,3.),9.)
 	loop("shed_roof",Vector3(-3.8,2.4,13.),4.)
@@ -219,6 +223,7 @@ func frame(dt: float) -> void:
 	_wade(dt)
 	_phone(dt)
 	_look(dt)
+	if weather.has_method("tonight"): weather.tonight(night.state.get("flags",{}))
 	if _carries() and player.torch.visible: _set_down()
 	shell.frame(dt,_state("pipe_fixed",false),_shed,_sees_desk())
 	_still += dt
@@ -307,7 +312,14 @@ func _leaves() -> void:
 	shut.call(ground.booth_leaf,_door_to<.5)
 	ground.shed_stands(_shed_to>.5)
 
+## The water took it on the way to the exchange. She comes home on foot.
+func _truck() -> void:
+	var gone: bool = night.has("exchange_called")
+	ground.truck.position = Ground.TRUCK+(Vector3.DOWN*60. if gone else Vector3.ZERO)
+	_cab.position = _cab_at+(Vector3.DOWN*60. if gone else Vector3.ZERO)
+
 func _show() -> void:
+	_truck()
 	_leaves()
 	shell.show(night.has("bottle_full"),_state("finale",""))
 	shell.put(_with=="down",_down)

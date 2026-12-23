@@ -9,7 +9,7 @@ extends RefCounted
 ## of the time between the first and the last.
 const ROW := [
 	Vector3(-4.35,.92,.0), Vector3(-2.75,.58,.10), Vector3(-.85,1.,.26),
-	Vector3(3.35,.86,.40), Vector3(5.05,1.,.51), Vector3(6.45,.50,.60),
+	Vector3(3.35,.86,.40), Vector3(5.05,1.,.51),
 	Vector3(8.75,.94,.77), Vector3(10.25,.72,.86), Vector3(12.65,1.,1.)]
 const EYE := preload("res://duty/view.gd").EYE
 const AWAY := 150.		# In front of the sheet that carries the valley.
@@ -46,6 +46,9 @@ func stand(on: bool) -> void:
 	_hush()
 	lit.fill(1. if on else 0.)
 	_show()
+
+## Whether they burn, as a whole. Halfway through its fall it still counts.
+func burns() -> bool: return age>=0. or lit[0]>.5
 
 func fall(seconds: float) -> void:
 	stand(true)
