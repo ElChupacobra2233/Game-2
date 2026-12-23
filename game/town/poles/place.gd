@@ -15,10 +15,13 @@ const HOME := Vector3(-101.,1.55,-3.4)
 var _window: OmniLight3D
 var _heard := {}
 
+var _sky: Sky
+
 func build() -> void:
 	_palette()
 	environment.background_mode = Environment.BG_COLOR
 	environment.background_color = Color("141b24")
+	_sky = environment.sky	# Held: let go here, the renderer leaks its reflection maps.
 	environment.sky = null
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	environment.ambient_light_color = Color("7d93ad")

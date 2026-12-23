@@ -60,11 +60,14 @@ var _engine := -1
 var _tyres := -1
 var _meeting := ""
 
+var _sky: Sky
+
 func build() -> void:
 	_palette()
 	plan = JSON.parse_string(FileAccess.get_file_as_string(PLAN))
 	drive = Drive.new(plan.roads)
 	environment.background_mode = Environment.BG_COLOR
+	_sky = environment.sky	# Held: let go here, the renderer leaks its reflection maps.
 	environment.sky = null
 	environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	environment.ambient_light_color = Color("7d93ad")
