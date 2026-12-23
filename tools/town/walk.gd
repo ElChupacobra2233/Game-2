@@ -107,7 +107,7 @@ func run() -> void:
 		_end()
 		return
 	print("WALK  built in %.1f s, the player stands at %s" % [(Time.get_ticks_msec()-before)/1000.,_where(player.global_position)])
-	if town.goal()=="": fail("goal() is empty")
+	if town.goal()=="": print("WALK  goal() is empty here, the night puts its own")
 	elif not quiet: print("WALK  goal: ",town.goal())
 	for command in commands:
 		steps += 1
@@ -572,7 +572,7 @@ class Ear extends Logger:
 
 ## A night that only remembers and prints. It answers to everything a place asks.
 class Stub extends RefCounted:
-	var state := {"flags":{},"place":"","time":60.,"power":true}
+	var state := {"flags":{},"place":"","time":60.,"power":true,"aboard":[],"beat":"free"}
 	var water := .3
 	var offered := {}
 	var hands_free := false
@@ -622,3 +622,6 @@ class Stub extends RefCounted:
 		state.power = on
 		print("LIGHT ","on" if on else "off")
 	func tell(word: String) -> void: print("TELL  ",word)
+	func board(who: String) -> void:
+		if who not in state.aboard: state.aboard.append(who)
+		print("ABOARD ",", ".join(state.aboard))
