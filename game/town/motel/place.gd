@@ -14,6 +14,11 @@ extends "res://town/place.gd"
 
 const OpenAir := preload("res://town/open_air.gd")
 const SIX := "res://town/motel/room_six.gd"
+## Who draws what: walkway.gd the river, both banks, the walkway, Fire 2, the
+## plank and the bottle. court.gd the motel, its keys, its door six and the fir.
+## Everything to stand on or to use stays in this file. As long as one of them is
+## missing, its part is gray boxes.
+const LOOKS := {"walkway":"res://town/motel/walkway.gd","court":"res://town/motel/court.gd"}
 
 const NEAR := 19.			# Where the walkway begins, and with minus where it ends.
 const WIDE := 1.1
@@ -113,10 +118,29 @@ func _slab(p: Vector3, size: Vector3, colour: String, walked := "", rough := .85
 	it.material_override = _paint(colour,rough)
 	add_child(it)
 	it.position = p
+	it.visible = _looks.get(_part)==null
 	if stop:
 		var body := _hit(self,p,size)
 		if walked: surface(body,walked)
 	return it
+
+## The look of one part, or null while it is gray.
+var _looks := {}
+var _part := ""
+func _dressed_by(part: String) -> bool:
+	_part = part
+	if not _looks.has(part):
+		_looks[part] = load(LOOKS[part]).new() if ResourceLoader.exists(LOOKS[part]) else null
+		if _looks[part]:
+			add_child(_looks[part])
+			_looks[part].build(self,air)
+	return _looks[part]!=null
+
+## A thing that moves: its own model, or false for the gray one.
+func _thing(part: String, name_: String, on: Node3D) -> bool:
+	if not _dressed_by(part): return false
+	on.add_child(_looks[part].thing(name_))
+	return true
 
 var _paints := {}
 func _paint(colour: String, rough := .85) -> ShaderMaterial:
@@ -125,22 +149,24 @@ func _paint(colour: String, rough := .85) -> ShaderMaterial:
 	return _paints[key]
 
 func _banks() -> void:
+	var done := _dressed_by("walkway")
 	for side: float in [1.,-1.]:
 		var near_ := NEAR*side
 		var deep := 14. if side>0. else 28.
 		var it := _slab(Vector3(0.,-.5,near_+side*deep*.5),Vector3(44.,1.,deep),"595850","asphalt")
-		air.rain_on(it.mesh,it.transform)
+		if not done: air.rain_on(it.mesh,it.transform)
 		# The edge over the water, open where the walkway comes in.
 		for half: float in [-1.,1.]:
 			_slab(Vector3(half*(11.+WIDE*.25),.45,near_+side*.2),Vector3(22.-WIDE*.5,.08,.08),"6a6f6c","",.6,false)
 			_hit(self,Vector3(half*(11.+WIDE*.25),1.,near_+side*.2),Vector3(22.-WIDE*.5,2.,.3))
-	air.pond(Rect2(-90.,-NEAR-1.,180.,NEAR*2.+2.),RIVER,Vector2(1.5,.1),{"murk":5.})
+	if not done: air.pond(Rect2(-90.,-NEAR-1.,180.,NEAR*2.+2.),RIVER,Vector2(1.5,.1),{"murk":5.})
 	# Nobody walks out of the sides of the picture.
 	for x: float in [-1.,1.]:
 		_hit(self,Vector3(x*18.6,1.5,-27.),Vector3(.3,3.,17.))
 		_hit(self,Vector3(x*17.2,1.5,FACE-.1),Vector3(3.4,3.,.2))
 		_hit(self,Vector3(x*(10. if x<0. else 4.6),1.5,25.),Vector3(.3,3.,13.))
 	_hit(self,Vector3(0.,1.5,30.6),Vector3(20.,3.,.3))
+	if done: return
 	air.timber([Vector3(-40.,0.,-42.),Vector3(40.,0.,-42.)],16.)
 	air.timber([Vector3(-21.,0.,-21.),Vector3(-21.,0.,-42.)],14.)
 	air.timber([Vector3(21.,0.,-42.),Vector3(21.,0.,-21.)],14.)
@@ -148,6 +174,7 @@ func _banks() -> void:
 	air.timber([Vector3(30.,0.,40.),Vector3(-30.,0.,40.)],12.)
 
 func _walkway() -> void:
+	var done := _dressed_by("walkway")
 	# The water pipe, and what is bolted on top of it.
 	var pipe := MeshInstance3D.new()
 	var tube := CylinderMesh.new()
@@ -159,16 +186,18 @@ func _walkway() -> void:
 	add_child(pipe)
 	pipe.position = Vector3(0.,-.5,0.)
 	pipe.rotation.x = PI*.5
+	pipe.visible = not done
 	for each: Array in [[NEAR,GAP.x],[GAP.y,-NEAR]]:
 		var from: float = each[0]
 		var to: float = each[1]
 		var it := _slab(Vector3(0.,-.04,(from+to)*.5),Vector3(WIDE,.08,from-to),"4b4f4b","iron",.6)
-		air.rain_on(it.mesh,it.transform)
+		if not done: air.rain_on(it.mesh,it.transform)
 	for x: float in [-1.,1.]:
 		_hit(self,Vector3(x*(WIDE*.5+.04),1.,0.),Vector3(.08,2.2,NEAR*2.))
 		for k in 13:
 			_slab(Vector3(x*WIDE*.5,.5,NEAR-1.-k*3.),Vector3(.05,1.05,.05),"5d625e","",.6,false)
-		for y: float in [.55,1.]: air.wire(Vector3(x*WIDE*.5,y,NEAR),Vector3(x*WIDE*.5,y,-NEAR),.02,.014)
+		if not done:
+			for y: float in [.55,1.]: air.wire(Vector3(x*WIDE*.5,y,NEAR),Vector3(x*WIDE*.5,y,-NEAR),.02,.014)
 	# The gap. Its stop lets one foot over it.
 	_gap_stop = _hit(self,Vector3(0.,1.,(GAP.x+GAP.y)*.5-.02),Vector3(WIDE,2.,GAP.x-GAP.y-.12))
 	_gap_floor = surface(_hit(self,Vector3(0.,-.02,(GAP.x+GAP.y)*.5),Vector3(WIDE,.04,GAP.x-GAP.y+.1)),"wood")
@@ -180,7 +209,7 @@ func _walkway() -> void:
 	shape.size = Vector3(.46,.045,1.9)
 	wood.mesh = shape
 	wood.material_override = _paint("7d6a4e",.9)
-	_board.add_child(wood)
+	if not _thing("walkway","plank",_board): _board.add_child(wood)
 	_soft(_board,Vector3(0.,.03,0.),Vector3(.46,.12,1.9),"plank")
 	named("plank","Loose plank")
 	# Before its hour, and without a bottle, a chain hangs across.
@@ -192,11 +221,12 @@ func _walkway() -> void:
 	links.mesh = bar
 	links.material_override = _paint("6d6a60",.5)
 	links.position = Vector3(0.,.8,NEAR)
-	_chain.add_child(links)
+	if not _thing("walkway","chain",_chain): _chain.add_child(links)
 	_chain_stop = _hit(self,Vector3(0.,1.,NEAR+.05),Vector3(WIDE,2.,.12),"chain")
 	named("chain","Chain")
 
 func _fire_house() -> void:
+	_dressed_by("walkway")
 	# Fire 2 has a door for its engine on both sides. Both are up.
 	_slab(Vector3(9.4,2.,20.8),Vector3(9.,4.,.25),"6e5a50")
 	_slab(Vector3(9.4,2.,32.),Vector3(9.,4.,.25),"6e5a50")
@@ -208,6 +238,7 @@ func _fire_house() -> void:
 	_slab(Vector3(4.8,3.2,22.),Vector3(.12,.18,.12),"5a1a14","",.3,false)
 
 func _motel() -> void:
+	var done := _dressed_by("court")
 	var left := DOORS[0]-PITCH*.5 as float
 	var right := DOORS[7]+PITCH*.5 as float
 	# Downstairs in pieces, with a hole for door six.
@@ -233,7 +264,7 @@ func _motel() -> void:
 	_slab(Vector3(.6,UPPER+.95,FACE+1.45),Vector3(right-left+3.2,.05,.05),"5c605c","",.6,false)
 	for x: float in DOORS:
 		_hit(self,Vector3(x,1.02,FACE+.03),Vector3(.88,2.03,.08),"door%d" % (DOORS.find(x)+1)) if absf(x-DOOR6.x)>.1 else null
-		_label(str(DOORS.find(x)+1),Vector3(x,1.62,FACE+.052),.0022)
+		if not done: _label(str(DOORS.find(x)+1),Vector3(x,1.62,FACE+.052),.0022)
 		named("door%d" % (DOORS.find(x)+1),"Door %d" % (DOORS.find(x)+1))
 	# The iron stair. A chain hangs before it: guests only.
 	for k in 14: _slab(STAIR+Vector3(.75,.2+k*.2,3.-k*.24),Vector3(1.,.04,.26),"4f5552","",.6,false)
@@ -255,8 +286,9 @@ func _label(text: String, p: Vector3, size: float, turn := 0.) -> Label3D:
 	return label
 
 func _keys() -> void:
+	var done := _dressed_by("court")
 	_slab(BOARD,Vector3(.62,.5,.03),"5d4632","",.7)
-	_label("COURT  1 TO 8",BOARD+Vector3(0.,.2,.02),.0007)
+	if not done: _label("COURT  1 TO 8",BOARD+Vector3(0.,.2,.02),.0007)
 	for i in HOOKS.size():
 		var n: int = HOOKS[i]
 		var at := BOARD+Vector3(-.225+(i%4)*.15,.06-.22*int(i/4.),.03)
@@ -266,10 +298,11 @@ func _keys() -> void:
 		shape.size = Vector3(.05,.09,.008)
 		fob.mesh = shape
 		fob.material_override = _paint("3d6b52",.4)
-		tag.add_child(fob)
-		var digit := _label(str(n),Vector3.ZERO,.0007)
-		digit.reparent(tag,false)
-		digit.position = Vector3(0.,0.,.006)
+		if not _thing("court","key%d" % n,tag):
+			tag.add_child(fob)
+			var digit := _label(str(n),Vector3.ZERO,.0007)
+			digit.reparent(tag,false)
+			digit.position = Vector3(0.,0.,.006)
 		var id_ := "key%d" % n
 		_soft(tag,Vector3.ZERO,Vector3(.12,.16,.06),id_)
 		named(id_,"Key, %d" % n)
@@ -283,7 +316,7 @@ func _door_six() -> void:
 	wood.mesh = shape
 	wood.material_override = _paint("47604f",.6)
 	wood.position = Vector3(.44,LEAF.y*.5,0.)
-	_leaf.add_child(wood)
+	if not _thing("court","leaf",_leaf): _leaf.add_child(wood)
 	_leaf_shut = _hit(self,DOOR6+Vector3(0.,1.02,-.06),Vector3(.9,2.03,.08),"door6")
 	var held := _soft(_leaf,Vector3(.7,1.,0.),Vector3(.36,.5,.2),"door6")
 	held.name = "Leaf"
@@ -320,6 +353,8 @@ func _bottle_made() -> void:
 	body.mesh = tube
 	body.position.y = .36
 	body.material_override = _paint("2f7a4c",.35)
+	var done := _thing("walkway","bottle",_bottle)
+	body.visible = not done
 	_bottle.add_child(body)
 	var neck := MeshInstance3D.new()
 	var thin := CylinderMesh.new()
@@ -329,12 +364,14 @@ func _bottle_made() -> void:
 	neck.mesh = thin
 	neck.position.y = .8
 	neck.material_override = _paint("a08a4e",.4)
+	neck.visible = not done
 	_bottle.add_child(neck)
 	var stop_ := _hit(_bottle,Vector3(0.,.44,0.),Vector3(.18,.88,.18),"bottle")
 	stop_.name = "Bottle"
 	named("bottle","Oxygen bottle")
 
 func _lights() -> void:
+	var done := _dressed_by("court")
 	air.lamp(0,FIR,Vector3(.5,3.4,1.3),Vector3.DOWN,Vector2(-1.4,-1.2),2.6)
 	air.lamp(1,Vector3(-8.4,2.5,FACE+.9),air.BULB*.7,Vector3.DOWN,Vector2(-.1,.3),.9)
 	air.lamp(2,Vector3(.4,2.5,FACE+.3),air.TUBE*.35,Vector3.DOWN,Vector2(-.1,.3),.9)
@@ -345,7 +382,7 @@ func _lights() -> void:
 	for k in 4:
 		var wide := 1.5-k*.34
 		_slab(FIR+Vector3(0.,-.65+k*.42,0.),Vector3(wide,.05,.04),"2f6b46","",.4,false)
-	_label("PINE REST",FIR+Vector3(0.,-1.05,.08),.003).rotation.y = 0.
+	if not done: _label("PINE REST",FIR+Vector3(0.,-1.05,.08),.003)
 
 # Coming and going. -----------------------------------------------------------
 
@@ -875,7 +912,7 @@ func _blink() -> void:
 	var on := 1. if t<1.7 else 0.
 	if fmod(_clock,13.)<.5: on = 1. if sin(_clock*61.)>.2 else .25
 	lamp_level(0,on)
-	lamp_level(3,1. if _s.stage in ["gone","along","back","over"] or not _s.open else 1.)
+	if _looks.get("court"): _looks.court.fir(on)
 
 ## Somebody who only stands there hears where to go on.
 func _nudge() -> void:
