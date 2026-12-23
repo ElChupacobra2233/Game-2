@@ -331,6 +331,7 @@ STRIPS = ["FIR BEND", "DISPATCH", "MILL ORCHARDS", "LOWER ORCHARDS", "PACKING CO
 NAMES = ["J. PARR", "R. ROWE", "M. LINDGREN", "D. OAKES", "E. TVEIT", "B. HALVORSEN", "L. PRUITT", "V. STROUD", "G. KOSKI", "N. BRANDT", "I. SEVERN", "H. MCCABE"]
 key = lambda text: "".join(c if c.isalnum() else "_" for c in text.lower()).strip("_").replace("__", "_")
 WANT = {"key_plate": (512, 288), "tag_0009": (160, 196), "card": (440, 312)}
+WANT |= {"dial": (360, 360), "clock_plate": (288, 72)}
 WANT |= {f"strip_{key(t)}": (330, 46) for t in STRIPS}
 WANT |= {f"fir_{i}": (54, 46) for i in range(1, 7)}
 WANT |= {f"name_{key(t.split()[-1])}": (290, 116) for t in NAMES}
@@ -432,6 +433,39 @@ def strip(text, i):
     grey = smooth(.5, .8, noise(w, h, 120, 590+i))*.12
     page *= (1-grey-.25*np.exp(-border(w, h)/2.5))[..., None]
     return page, np.ones((h, w))
+
+
+def dial():
+    """White enamel gone yellow: a clock that others are set by, so every minute has its line."""
+    w, h = WANT["dial"]
+    z = 4
+    im = Image.new("L", (w*z, h*z), 0); d = ImageDraw.Draw(im)
+    m, r = w*z/2, w*z/2
+    turn = lambda a, k: (m+k*r*sin(a), m-k*r*cos(a))
+    for i in range(60):
+        a = i*pi/30
+        d.line([turn(a, .94), turn(a, .84 if i % 5 == 0 else .895)], 255, int(z*(3.4 if i % 5 == 0 else 1.2)))
+    for k in (.945, .89): d.ellipse((m-k*r, m-k*r, m+k*r, m+k*r), outline=255, width=int(z*.9))
+    f = face(SERIF, int(43*z))
+    for i in range(1, 13):
+        x, y = turn(i*pi/6, .685)
+        d.text((x, y), str(i), 255, f, anchor="mm")
+    spaced(d, m, m+.36*r, "MASTER CLOCK", face(SANS, 9*z), 2*z)
+    mask = np.asarray(im.resize((w, h), Image.LANCZOS), float)/255
+    n = noise(w, h, 120, 701)
+    page = np.ones((h, w, 3))*rgb("d8cfb4")*(1+.10*(n-.5))[..., None]
+    b, a = np.mgrid[0:h, 0:w]
+    far = np.hypot(a+.5-w/2, b+.5-h/2)/(w/2)
+    page *= 1-(.30*smooth(.78, 1.02, far)*(.6+.8*noise(w, h, 40, 702)))[..., None]*np.array([.7, .9, 1.2])
+    page = stroke(page, mask, "1c1a18", .94)
+    return page, np.ones((h, w))
+
+
+def clock_plate():
+    w, h = WANT["clock_plate"]
+    mask = engrave(w, h, [("BELLWETHER TELEPHONE", w/2, 32, 15, 2.6, "m"), ("ALL CLOCKS FOLLOW THIS ONE", w/2, 54, 10, 1.7, "m")], .2, 711)
+    page = np.ones((h, w, 3))*rgb("8f7642")*(1+.3*(noise(w, h, 60, 712)-.5))[..., None]
+    return stroke(page, mask, "1c1712", .9), np.ones((h, w))
 
 
 def number(i, name, size, black=False):
@@ -551,6 +585,7 @@ def prints():
         x0, x1, y0, y1 = x-3, x+w+3, y-3, y+h+3
         sheet[y0:y1, x0:x1, :3] = np.pad(sheet[y:y+h, x:x+w, :3], ((3, 3), (3, 3), (0, 0)), "edge")
     put("key_plate", key_plate()); put("tag_0009", tag()); put("card", card())
+    put("dial", dial()); put("clock_plate", clock_plate())
     for i, t in enumerate(STRIPS): put("strip_"+key(t), strip(t, i))
     for i in range(1, 7): put(f"fir_{i}", number(i, f"fir_{i}", 27))
     for i in range(1, 13): put(f"position_{i}", number(i, f"position_{i}", 40))

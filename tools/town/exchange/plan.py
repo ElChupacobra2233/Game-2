@@ -14,7 +14,7 @@ CELL = .10
 # One pendant over the seventh position. Its shade is part of the model.
 # The wet windows give a very weak cool light, enough to count the stools: group 1.
 LAMPS = [ball((6.24, 2.035, -4.45), .029, (2.0, 1.32, .66), group=0)]
-LAMPS += [pane((2.79+2.4*i, 1.25, -6.14), (2.1, 0, 0), (0, 1.65, 0), (.030, .044, .062), group=1) for i in range(3)]
+LAMPS += [pane((2.79+2.4*i, 1.25, -6.14), (2.1, 0, 0), (0, 1.65, 0), (.10, .15, .21), group=1) for i in range(3)]
 
 
 def wear(p, n, contact):

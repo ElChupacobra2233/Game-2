@@ -92,7 +92,8 @@ if __name__ == "__main__":
     import house_set
     import wardrobe
     everyone = [f"name_{n}" for n in ("koski", "oakes", "tveit", "halvorsen", "pruitt", "stroud", "lindgren", "parr", "rowe", "brandt", "severn", "mccabe")]
-    for make in house_set.ALL: make(shop) if make is not house_set.cards else make(shop, lambda i: cell(everyone[i]))
+    given = {house_set.cards: lambda: house_set.cards(shop, lambda i: cell(everyone[i])), house_set.clock: lambda: house_set.clock(shop, cell("dial"), cell("clock_plate"))}
+    for make in house_set.ALL: given.get(make, lambda: make(shop))()
     wardrobe.coats(shop); wardrobe.raincoat(shop)
     switchboard()
     shop.export()
