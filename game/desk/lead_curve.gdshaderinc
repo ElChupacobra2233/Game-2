@@ -103,9 +103,11 @@ vec3 pull(float t, vec3 baseline) {
 	float rest = red ? .77286 : .76931;
 	// The final path to the socket is allowed to leave the desk.
 	p.y += max(0.,rest-p.y)*support*(1.-smoothstep(.88,1.,t));
-	float casing = 1.-smoothstep(.103,.174,abs(p.x-(red?.314:-.686)));
-	float below = 1.-smoothstep(.847,.939,p.y);
-	p.z += max(0.,(red?.493:.065)-p.z)*casing*below*smoothstep(.18,.46,t)*(1.-smoothstep(.72,1.,t))*open;
+	if (!red) {
+		float casing = 1.-smoothstep(.103,.174,abs(p.x+.686));
+		float below = 1.-smoothstep(.847,.939,p.y);
+		p.z += max(0.,.065-p.z)*casing*below*smoothstep(.18,.46,t)*(1.-smoothstep(.72,1.,t))*open;
+	}
 	if (p.x>-.23 && p.y<1.07 && p.z<.46) {
 		vec2 d = p.xz-rim.xz;
 		float front = smoothstep(-.369,-.158,d.y)*(1.-smoothstep(.082,.284,abs(d.x)));
@@ -114,18 +116,16 @@ vec3 pull(float t, vec3 baseline) {
 		float lip = 1.-smoothstep(.081,.124,length(p.xz-rim.xz));
 		p.y += max(0.,rim.y+.024-p.y)*lip*(1.-smoothstep(.962,1.,t));
 	}
-	// On a diagonal pickup the slack can run across the dial.
-	// Bridge the sloped face and both cradle horns, then release at
-	// the far edge. Preserve the stationary portion beside the jack.
-	if (red && t>.045 && t<.995 && p.y<.904) {
+	// The red flex comes out of the right side of its set. Where the way to
+	// the receiver leads through the housing it slides round the front right
+	// corner. Well above the sloped face it is free. At rest it lies clear.
+	if (red && t>.045 && t<.995 && p.y<.93) {
 		vec3 local = transpose(align)*(p-jack)+entry;
-		float edge = max(abs(local.x)-.095,abs(local.z-.010)-.120);
-		float span = mix(.106,.046,smoothstep(.0,.069,local.z));
-		float touch = (1.-smoothstep(.013,span,edge))*smoothstep(.0007,.0032,length(p.xz-baseline.xz));
-		touch *= smoothstep(.045,.099,t)*(1.-smoothstep(.943,.995,t));
-		float across = 1.-smoothstep(.053,.092,abs(local.x));
-		float top = clamp(.106-.471*local.z,.047,.115)+.015+across*.009;
-		p.y += max(.0,top-local.y)*touch;
+		float above = local.y-clamp(.106-.471*local.z,.047,.115);
+		float aside = max(0.,min(.112-local.x,.147-local.z))*(1.-smoothstep(.016,.051,above));
+		aside *= smoothstep(-.170,-.112,local.x)*smoothstep(-.190,-.128,local.z);
+		aside *= smoothstep(.045,.099,t)*(1.-smoothstep(.943,.995,t));
+		p += align*vec3(aside,0.,aside);
 	}
 	if (p.x<.04 && p.y<.86 && p.z>-.04 && t>.025 && t<.99) {
 		float paper = fold_at(p.xz).x-(red?0.:.0037);

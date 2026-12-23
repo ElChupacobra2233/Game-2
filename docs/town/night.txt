@@ -4,6 +4,7 @@
 #                           loudspeaker (a building's public address), intercom
 # Speaker: words
 # Speaker (whisper|tired|urgent|panic|relief|grief): words
+# Speaker (tone) [channel]: words    one line that comes from elsewhere than its scene
 # [a sound, as the caption prints it] | cue
 #
 # Voice is the trainer. His caption reads KIT until the real Kit has called, and nothing after that.
@@ -322,7 +323,7 @@ Owen (whisper): He said to keep my eyes shut till we're outside.
 == school_everybody | loudspeaker
 Voice: Is that everybody?
 [A long way down the dark hall, a child.] “Here.” | here_last
-Owen (whisper): That's not anybody.
+Owen (whisper) [local]: That's not anybody.
 
 == ride_owen | local
 Owen (whisper): He said if I was quiet, I'd be first.

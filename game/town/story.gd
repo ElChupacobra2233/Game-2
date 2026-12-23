@@ -172,6 +172,9 @@ func goal() -> String: return ""
 ## Up to three scenes: he asks back, names the spot, says it outright. "" is silence.
 func hints() -> Array: return []
 
+## The keys that stand small under the goal while they are new: "help", "replay".
+func keys() -> Array: return []
+
 ## The scene that key R plays.
 func tape() -> String: return state.last_red
 
@@ -289,7 +292,8 @@ func cue_of(id: String) -> String: return _rows.get(id,{}).get("cue","")
 ## What a line is heard through, "" for old recordings.
 func channel_of(id: String) -> String:
 	for entry in works.saying:
-		if id in takes(entry.scene): return _channel(entry.scene)
+		for row in _clips.get(entry.scene,[]):
+			if row.id==id: return row.get("channel",_channel(entry.scene))
 	return _rows.get(id,{}).get("channel","")
 
 func _channel(scene: String) -> String: return _clips[scene][0].get("channel","") if knows(scene) else ""
@@ -405,6 +409,7 @@ func help() -> bool:
 
 ## The place is asked first. An empty answer lets the night's own stand.
 func _hint(asked: bool) -> bool:
+	_for_this_goal()
 	var there = host.get("town") if host!=null and state.place else null
 	var scenes: Array = there.hints() if there else []
 	if scenes.is_empty(): scenes = hints()

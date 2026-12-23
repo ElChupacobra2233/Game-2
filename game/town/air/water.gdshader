@@ -25,7 +25,7 @@ void vertex() {
 vec2 chop(vec2 q, float scale, float now) {
 	vec4 a = texture(weather,q*scale+vec2(.03,-.11)*now);
 	vec4 b = texture(weather,q.yx*scale*1.7+vec2(.17,.05)*now);
-	return a.rg+b.gr-1.;
+	return a.ba+b.ab-1.;
 }
 
 // What the lamps down there leave in the silt along a line of sight: way is the
@@ -100,7 +100,7 @@ void fragment() {
 	ray.y = max(abs(ray.y),.004);
 	mat4 lens = PROJECTION_MATRIX*VIEW_MATRIX;
 	mat4 back = INV_VIEW_MATRIX*INV_PROJECTION_MATRIX;
-	vec4 found = air_meet(p,normalize(ray),eye,lens,back,air_noise(FRAGCOORD.xy)+.5);
+	vec4 found = air_meet(p,normalize(ray),eye,lens,back,.08+.5*r_*r_);
 	vec3 sky = mix(air_deck(p,ray)*open,found.rgb,found.a);
 	AirLit lit = air_lamps(p,n,v,r_,vec3(.02),vec4(1.));
 	// The bed, bent a little by the waves, and how much water lies over it.
@@ -122,9 +122,9 @@ void fragment() {
 	vec3 seen = body*(1.-fresnel)+sky*fresnel+lit.gloss;
 	// Foam in rags where it breaks, and a line of it along the bank.
 	vec2 rag = mix(texture(weather,one*.9).rg,texture(weather,two*.9).rg,w);
-	float torn = mix(texture(weather,one*4.3).b,texture(weather,two*4.3).b,w);
-	float foam = smoothstep(.62,.85,rag.r*.65+torn*.45+broken*.42-.12)*smoothstep(.05,.5,broken+.25*COLOR.r);
-	foam = max(foam,(1.-smoothstep(.0,.035,under))*smoothstep(.45,.6,torn)*.6);
+	float torn = mix(texture(weather,one*4.3).g,texture(weather,two*4.3).g,w);
+	float foam = smoothstep(.62,.85,rag.r*.65+torn*.45+broken*.42-.19)*smoothstep(.05,.5,broken+.25*COLOR.r);
+	foam = max(foam,(1.-smoothstep(.0,.035,under))*smoothstep(.55,.72,torn)*.6);
 	seen = mix(seen,vec3(.33,.31,.26)*fill,clamp(foam,0.,1.)*.75);
 	seen += fill*(.10*min(1.,white));
 	AIR_HAND(n,seen,mix(silt*(1.-pass),vec3(.33,.31,.26),foam*.7),vec3(.02),r_,0.)

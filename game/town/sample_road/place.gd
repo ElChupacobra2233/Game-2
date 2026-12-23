@@ -18,7 +18,9 @@ func build() -> void:
 	air.mailbox(road.beside(44.,-6.4),road.across(44.,-6.4),"FITCH  118")
 	air.sign("cider_bridge",road.beside(58.,4.9),road.facing(58.))
 	air.sign("high_water",road.beside(78.,-4.9),road.facing(78.))
-	air.barricade(road.beside(96.,1.6),road.facing(96.),2.4,1)
+	air.barricade(road.beside(96.,1.6),road.facing(96.),2.44,1)
+	# With the road on its right hand.
+	air.rail([84.,82.,80.,78.,76.,74.,72.,70.].map(func(d: float) -> Vector3: return road.beside(d,4.7)))
 	air.tree("fir",road.beside(26.,-6.8),.8)
 	var posts := []
 	for i in 9: posts.append(road.beside(6.+i*2.6,-9.))

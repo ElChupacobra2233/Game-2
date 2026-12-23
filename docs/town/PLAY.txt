@@ -1,0 +1,54 @@
+HIGH WATER HOTLINE
+Private development build
+
+Extract the entire archive and keep the executable and
+HighWaterHotline.pck in the same directory. Run {executable}. Linux may
+need execute permission. No engine, account, network connection or
+microphone is required.
+
+Headphones recommended. The story involves flooding, a child in danger,
+implied deaths and medical distress. Reduce flashes, in Settings under
+Accessibility, softens lightning and flickering lamps.
+
+The first start takes longer while the game prepares itself for your
+graphics card. Any key skips that, but the picture may then stop for a
+moment when something new comes into view. The first drive to a new place
+can stay black for some seconds for the same reason.
+
+Pick up the telephone. What to do next stands in the upper left corner.
+The clock only moves when you have got something done, so take your time.
+
+WASD       Walk                      Mouse       Look
+E / click  Use, pick up, put down    Right hold  Look closer
+Shift      Hurry, outside            Ctrl        Lower viewpoint
+1-4        Answer                    T           Ask him
+R          Hear the call again       F           Flashlight
+C          Sit or stand at the desk  Space       Skip current line
+Tab        What to do next           Esc         Hang up, back or pause
+Map click  Set or lift a pin         Wheel       Zoom paper
+F5 / F9    Quick save / restore      Left drag   Pan paper
+
+On a controller
+
+Sticks     Walk and look             A           Use, pick up, put down
+B          Hang up or back           L trigger   Look closer
+Y          Flashlight                D-pad up    Ask him
+X          Skip current line         D-pad left  Hear the call again
+View       What to do next           D-pad down  Sit or stand at the desk
+Menu       Pause and saves           LB / RB     Erase and call, zoom
+
+Dial four digits and CALL on the beige telephone. All the numbers are in
+the green book. Keys can be changed in Settings.
+
+On a slow computer the 3D resolution goes down by itself and comes back
+when there is room. Settings, Picture has fixed values too. If the picture
+still stutters, turn off Detailed reflections under Picture and Depth of
+field under Look & movement, then Edge smoothing and Dynamic shadows.
+
+All saves stay on this computer. If an autosave is damaged, Continue
+checks the others. A sentence cut off by a save starts again, and a call
+that was open rings once more.
+
+This is a work of fiction. The voice performances are temporary synthetic
+reads. The fictional photographs include AI-generated images.
+This build is for private evaluation. Please do not redistribute it.

@@ -14,7 +14,7 @@ shed, and what can be done.
 | `game/sound/town/yard/` | from `sounds.py`, needs the package `soundfile` |
 
 In `storm.gd` for whoever is outside: `visit()` (box, door, receiver), `tread()` (rings round the legs),
-`rain_round()`, `empty_lot()` (no other car, no cup in the box; by itself as soon as the state has `place`),
+`rain_round()`, `empty_lot(on)` (no other car, no cup in the box; the host calls it),
 `bridge_goes(seconds)`, `far_side(on)`. `dawn(level, seconds)` exists and nobody uses it.
 
 ## Walks

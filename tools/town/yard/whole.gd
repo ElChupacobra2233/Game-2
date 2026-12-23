@@ -55,7 +55,7 @@ func run() -> void:
 	game.host.go("station>yard")
 	check(await until(func() -> bool: return town.where=="yard" and not town.travelling),"The door leads out")
 	check(await until(func() -> bool: return "call box" in goal()),"Answer the call box")
-	check(game.storm._alone,"No other car stands in the lot")
+	check(game.storm._empty,"No other car stands in the lot")
 	town.use("booth_door")
 	await stand(Vector3(-7.5,-.21,1.22),Vector3(-8.0,.9,1.35))
 	town.use("receiver")

@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""All stages of the night in the town that need no picture, one after the other.
+
+    python3 tools/town/qa/run.py              all of them, five to ten minutes
+    python3 tools/town/qa/run.py NAME ...     these
+    python3 tools/town/qa/run.py --list       names and commands
+
+A stage passes with exit code 0 and no error text in its log, as in tools/qa/stages.py.
+Each has a profile of its own and leaves its log in build/qa/town. Import the project
+first. The stage with a picture is tools/town/qa/first_look.sh.
+"""
+import os
+import pathlib
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parents[3]
+GODOT = [os.environ.get("GODOT", "godot"), "--headless", "--path", "game", "-s"]
+FAULT = re.compile(r"SCRIPT ERROR:|ERROR:|[Ll]eaked at exit|Missing station sound|No recorded take|Unknown station effect")
+STAGES = {
+    "notes": [sys.executable, "tools/town/qa/notes.py"],
+    "lines": [sys.executable, "tools/town/lines.py", "--check"],
+    "engine": [*GODOT, "../tools/town/test_story.gd"],
+    "night": [*GODOT, "../tools/town/qa/night.gd"],
+    "story": [sys.executable, "tools/town/qa/story.py"],  # After the night, which says what is heard.
+    "direction": [*GODOT, "../tools/town/qa/moments.gd", "--", "direction"],
+    "time": [*GODOT, "../tools/town/qa/moments.gd", "--", "time"],
+    "travel": [*GODOT, "../tools/town/qa/travel.gd"],
+    "warm": [*GODOT, "../tools/town/qa/warm.gd"],
+    "pins": [*GODOT, "../tools/map/town_pins.gd"],
+}
+
+
+def main():
+    if "--list" in sys.argv:
+        for name, call in STAGES.items():
+            print(f"{name:12}{' '.join(call)}")
+        return 0
+    unknown = [name for name in sys.argv[1:] if name not in STAGES]
+    if unknown:
+        sys.exit("unknown stages: " + " ".join(unknown))
+    logs = ROOT / "build/qa/town"
+    logs.mkdir(parents=True, exist_ok=True)
+    failed, ran = [], 0
+    for name in sys.argv[1:] or STAGES:
+        if name == "notes" and not (ROOT / ".git").exists():
+            print(f"{name:12}only in a checkout, not run")
+            continue
+        ran += 1
+        home, start = pathlib.Path(tempfile.mkdtemp(prefix="hwh-")), time.monotonic()
+        env = dict(os.environ)
+        env.pop("HWH_OLD_NIGHTS", None)
+        for kind in ("data", "config", "cache"):
+            (home / kind).mkdir()
+            env["XDG_" + kind.upper() + "_HOME"] = str(home / kind)
+        log = logs / (name + ".log")
+        with log.open("wb") as out:
+            try:
+                code = subprocess.run(STAGES[name], cwd=ROOT, env=env, stdout=out, stderr=subprocess.STDOUT, timeout=900).returncode
+            except subprocess.TimeoutExpired:
+                code = 124
+        shutil.rmtree(home, ignore_errors=True)
+        lines = [line for line in log.read_text(errors="replace").splitlines() if line.strip()]
+        faults = [line for line in lines if FAULT.search(line)]
+        good = code == 0 and not faults
+        print(f"{name:12}{'PASS' if good else 'FAIL'}  {time.monotonic() - start:4.0f} s   {lines[-1].strip()[:150] if lines else ''}", flush=True)
+        if not good:
+            failed.append(name)
+            for line in (faults[:4] or lines[-8:-1]):
+                print("      " + line[:200], flush=True)
+    print(f"TOWN  {'NOT OK: ' + ' '.join(failed) if failed else 'ok'}  {ran - len(failed)} of {ran} stages passed")
+    return 1 if failed or not ran else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

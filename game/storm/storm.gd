@@ -31,6 +31,10 @@ var _lamps: Array[OmniLight3D] = []
 var _bulbs: Array[MeshInstance3D] = []
 var _shimmer: Array[ShaderMaterial] = []
 var _twins := {}	# What the flood mirrors, and the height it stands at.
+var _reserve: Array = []	# The car of the old night, with its reflection and its light in the mist.
+var _empty := false
+var _dawn := 0.
+var _morning: OmniLight3D	# What the fog outside gives to the room.
 var _coats: Array[ShaderMaterial] = []
 var _patrol := Patrol.new()
 var _yard := preload("res://storm/yard.gd").new()
@@ -96,8 +100,6 @@ var _background_clear := true
 ## What somebody who walks about out here does with it, while she is out here:
 ## "flood" 0..1, "ring", and "door" and "receiver" of the call box. Empty else.
 var _visit := {}
-var _reserve: Array[Node]	# The car in the lot, her twin in the flood and her lamps.
-var _alone := false
 var _dawn_to := 0.
 var _dawn_rate := INF
 var _far: RefCounted	# The lamps beyond the river. Not there until somebody asks.
@@ -122,10 +124,10 @@ func _ready() -> void:
 	row.free()
 	_parking_lot()
 	_vehicle()
-	var already := find_children("*","Node3D",true,false)
 	var reserve := County.new()
+	var others := _scenery.get_child_count()
 	var lamps := reserve.build(self)
-	_reserve = find_children("*","Node3D",true,false).filter(func(part: Node) -> bool: return part not in already)
+	_reserve = _scenery.get_children().slice(others)
 	_yard.build(self)
 	_lot.build(self)
 	_spill = _lot.drift
@@ -137,6 +139,28 @@ func _ready() -> void:
 	_lightning.light_negative = false
 	_lightning.omni_attenuation = .82
 	sync({})
+
+## The hands run round to ten to seven, and the panes turn from black to gray.
+func _break_of_day(dawn: float) -> void:
+	if dawn==_dawn: return
+	_dawn = dawn
+	for pane: ShaderMaterial in [_glass,_side_glass]: pane.set_shader_parameter("dawn",dawn)
+	if not _morning: _morning = _light("Morning",Vector3(-.46,1.75,-1.35),Color("#b9c9d2"),0.,7.5)
+	_morning.visible = dawn>0.
+	_morning.light_energy = .85*dawn
+
+## In the night that leaves the station the car of the old one is not in the lot,
+## and its lamps are neither in the water nor in the rain on the glass.
+func empty_lot(on: bool) -> void:
+	if on==_empty: return
+	_empty = on
+	for node in _reserve: node.visible = not on
+	_yard.booth._shell.set_shader_parameter("cleared",on)
+	for s: float in [-1.,1.]:
+		var lamp: Vector3 = Vector3(0.,-90.,0.) if on else County.frame()*(County.STOP*Vector3(s,1.,1.))
+		var side := "stop_left" if s>0. else "stop_right"
+		_glass.set_shader_parameter(side,lamp)
+		_water.set_shader_parameter(side,lamp)
 
 func _rand(low: float, high: float) -> float:
 	return _rng.randf_range(low, high)
@@ -400,8 +424,6 @@ func sync(state: Dictionary) -> void:
 	var rewound := now < _mission_time - 1.
 	if rewound:
 		reset_timeline()
-	# The night that leaves the station (town/host.gd) has a place, and no car but ours.
-	empty_lot(state.has("place"))
 	_hurried = state.get("hurried",false)
 	if _hurried and not rewound:
 		_ahead += now-_mission_time
@@ -445,6 +467,7 @@ func sync(state: Dictionary) -> void:
 
 	# Inputs arrive every game frame. Only mutate render objects when a perceptible
 	# change occurs. The small quantization also avoids noise near exact save times.
+	_break_of_day(snappedf(float(state.get("dawn",0.)),.004))
 	var intensity := snappedf(clampf(float(state.get("rain",.63)),.0,1.),.001)
 	if _storm != intensity:
 		_storm = intensity
@@ -508,16 +531,6 @@ func visit(with: Dictionary) -> void:
 	_night()
 
 func flood_level() -> float: return _water_level
-
-## The reserve car is not there, nor her lamps on the water and in the drops.
-func empty_lot(on: bool) -> void:
-	if on==_alone: return
-	_alone = on
-	for part in _reserve: part.visible = not on
-	_yard.booth._shell.set_shader_parameter("cleared",on)
-	for s: float in [-1.,1.]:
-		var lamp: Vector3 = County.frame()*(County.STOP*Vector3(s,1.,1.))+Vector3.DOWN*(900. if on else 0.)
-		for mat: ShaderMaterial in [_glass,_water]: mat.set_shader_parameter("stop_left" if s>0. else "stop_right",lamp)
 
 ## First gray light, 0 to 1, over so many seconds. Holds until it is called again.
 func dawn(level: float, over := 0.) -> void:

@@ -61,6 +61,24 @@ def sky(zenith, horizon, group=0, ground=(0., 0., 0.)):
     return {"kind": "sky", "zenith": zenith, "horizon": horizon, "ground": ground, "group": group}
 
 
+def through(lamp, corner, a, b, mask=None):
+    """Only what passes the opening at corner, a wide and b high, counts: the light of a door
+    that the game opens and shuts. mask: how much of it is free, rows from below, 0 to 1,
+    for somebody who stands in it."""
+    return dict(lamp, gate=(np.asarray(corner, float), np.asarray(a, float), np.asarray(b, float), mask))
+
+
+def outline(mesh, corner, a, b, size=(48, 112)):
+    """The mask of a mesh that stands in an opening, 0 where it hides the light."""
+    from PIL import ImageDraw
+    corner, a, b = (np.asarray(v, float) for v in (corner, a, b))
+    x, y = (mesh.p-corner)@a/(a@a)*size[0]*4, (mesh.p-corner)@b/(b@b)*size[1]*4
+    im = Image.new("L", (size[0]*4, size[1]*4), 255)
+    draw = ImageDraw.Draw(im)
+    for t in mesh.t: draw.polygon([(x[i], y[i]) for i in t], fill=0)
+    return np.asarray(im.resize(size, Image.BOX), "f4")/255.
+
+
 def _spots(lamp, share):
     """Points of a lamp, with weight and, where they have one, the side they shine to."""
     k = max(4, int(round(lamp["samples"]*share)))
@@ -240,6 +258,12 @@ class Room:
             if lamp["kind"] == "rod":
                 axis = np.asarray(lamp["b"], float)-np.asarray(lamp["a"], float); axis = mi.Vector3f((axis/np.linalg.norm(axis)).tolist())
             g = lamp["group"]*3
+            gate = lamp.get("gate")
+            if gate:
+                gc, gu, gv, mask = gate
+                gn = np.cross(gu, gv); gn /= np.linalg.norm(gn)
+                su, sv = (gu/(gu@gu)).tolist(), (gv/(gv@gv)).tolist()
+                if mask is not None: free_ = mi.Float(np.ascontiguousarray(mask, "f4").ravel())
             for s in range(0, n, block):
                 p = mi.Point3f(points[s:s+block].T.astype("f4"))
                 nn = None if normals is None else mi.Normal3f(normals[s:s+block].T.astype("f4"))
@@ -265,6 +289,16 @@ class Room:
                         x = dr.clip((-dr.dot(way, d)-lamp["shade"][0])/(lamp["shade"][1]-lamp["shade"][0]), 0, 1)
                         out = out*x*x*(3-2*x)
                     fall = fall*out
+                    if gate:
+                        way_ = (mi.Point3f(gc.tolist())-o)
+                        depth = dr.dot(way_, mi.Vector3f(gn.tolist()))/dr.dot(d, mi.Vector3f(gn.tolist()))
+                        x_ = d*depth-way_
+                        a_, b_ = dr.dot(x_, mi.Vector3f(su)), dr.dot(x_, mi.Vector3f(sv))
+                        inside_ = (depth > 0) & (depth < far) & (a_ > 0) & (a_ < 1) & (b_ > 0) & (b_ < 1)
+                        fall = dr.select(inside_, fall, 0)
+                        if mask is not None:
+                            h_, w_ = mask.shape
+                            fall = fall*dr.gather(mi.Float, free_, mi.UInt32(dr.clip(b_*h_, 0, h_-1))*w_+mi.UInt32(dr.clip(a_*w_, 0, w_-1)), inside_)
                     alive = fall > 0
                     free = alive & ~self.scene.ray_test(mi.Ray3f(mi.Point3f(o), mi.Vector3f(d), far-.004, 0., []), alive)
                     got = dr.select(free, fall, 0)
@@ -409,6 +443,7 @@ def plan_of(place):
 def bake(place, dose, threads=2, state="", out=None):
     start = time.time()
     plan = plan_of(place)
+    plan.STATE = state
     lamps = plan.lamps(state) if callable(getattr(plan, "lamps", None)) else plan.LAMPS
     with np.load(ROOT/"build/town"/place/"model.npz") as z: model = {k: z[k] for k in z.files}
     states = [str(s) for s in model["states"]]
@@ -513,6 +548,39 @@ def _wear(plan, places, model, touch, buried):
     return out
 
 
+def rewear(place, state=""):
+    """Only the wear of the plan again, over light that is there already: seconds."""
+    global mi
+    import mitsuba as mi
+    mi.set_variant("scalar_rgb")
+    start = time.time()
+    plan = plan_of(place)
+    plan.STATE = state
+    folder = ROOT/"game/town"/place/("light"+("_"+state if state else ""))
+    with np.load(ROOT/"build/town"/place/"model.npz") as z: model = {k: z[k] for k in z.files}
+    if f'MODEL := "{model["digest"]}"' not in (folder/"numbers.gd").read_text(): raise SystemExit("this light belongs to another model: trace it")
+    states = [str(s) for s in model["states"]]
+    places = Places(model, 2, states.index(state) if state in states else 0)
+    marks = np.asarray(Image.open(folder/"marks.png"), "f4")/255
+    high = marks.shape[0]//4
+    table = np.array(mi.Bitmap(str(folder/"corners.exr")).convert(mi.Bitmap.PixelFormat.RGBA, mi.Struct.Type.Float32, False)).astype("f4")
+    c = table.reshape(-1, 5, 4)
+    # Whoever is not seen comes last and may have changed since.
+    n = min(len(model["points"]), len(c))
+    near = np.ones((len(model["points"]), 1), "f4")
+    near[:n] = c[:n, 3, 2:3]
+    touch = _back(places, marks[2*high:3*high][..., 2:3].repeat(2, 0).repeat(2, 1), near)[:, 0]
+    sheet, corner = places.spread(_wear(plan, places, model, touch, np.zeros(len(touch), bool)))
+    marks[3*high:] = (sheet[0::2, 0::2]+sheet[1::2, 0::2]+sheet[0::2, 1::2]+sheet[1::2, 1::2])/4
+    c[:n, 4] = corner[:n]
+    desk = ROOT/"build/town"/place/"writing"
+    desk.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(np.clip(marks*255+.5, 0, 255).astype("u1")).save(desk/"marks.png", compress_level=6)
+    mi.Bitmap(table).convert(mi.Bitmap.PixelFormat.RGBA, mi.Struct.Type.Float16, False).write(str(desk/"corners.exr"))
+    for name in ("marks.png", "corners.exr"): (desk/name).replace(folder/name)
+    print(f"wear of {folder.relative_to(ROOT)} in {time.time()-start:.1f} s")
+
+
 SHARP, SATIN, DULL = (0, 0, 256), (256, 0, 128), (256, 128, 64)
 
 
@@ -606,7 +674,7 @@ def picture_sidecar(path, mode=2, mip=False, slices=None):
     else:
         text = TEXTURE.format(importer="texture", type="CompressedTexture2D", uid="\n"+uid if uid else "", res=res, mode=mode, mip="true" if mip else "false", more="compress/normal_map=0\ncompress/channel_pack=0\n", rest=FLAT)
     strip = lambda t: [l for l in t.splitlines() if l.split("=")[0] in ("importer", "compress/mode", "mipmaps/generate", "slices/horizontal", "slices/vertical", "source_file")]
-    if strip(old) != strip(text): side.write_text(text)
+    if strip(old) != strip(text) or "valid=false" in old: side.write_text(text)
 
 
 def _slices(block, columns=8):
@@ -621,7 +689,10 @@ def _slices(block, columns=8):
 
 
 def _write(folder, place, plan, model, room, lamps, sheet, corner, mark_sheet, mark_corner, wear_sheet, wear_corner, block, cells, low, high, picture, eye, dose):
+    # Every file is made elsewhere and moved, so that an import never sees half a picture.
     folder.mkdir(parents=True, exist_ok=True)
+    desk = ROOT/"build/town"/place/"writing"
+    desk.mkdir(parents=True, exist_ok=True)
     G = room.groups
     h, w = sheet.shape[:2]
     all_ = np.concatenate([sheet.reshape(-1, G, 3), corner.reshape(-1, G, 3)])
@@ -630,7 +701,7 @@ def _write(folder, place, plan, model, room, lamps, sheet, corner, mark_sheet, m
     face_scale = np.array([top(luma[:, g], .9997) for g in range(G)]+[1e-6]*(4-G))
     faces = np.zeros((h, w, 4), "u1")
     for g in range(G): faces[..., g] = encode(sheet.reshape(h, w, G, 3)[:, :, g]@LUMA, face_scale[g], g)
-    save = lambda name, a, **kw: (Image.fromarray(a).save(folder/name, optimize=True), picture_sidecar(folder/name, **kw))
+    save = lambda name, a, **kw: (Image.fromarray(a).save(desk/name, compress_level=6), picture_sidecar(folder/name, **kw), (desk/name).replace(folder/name))
     save("faces.png", faces, mode=0)
     # Colours, shares and wear change slowly. Half the size will do.
     half = lambda a: (a[0::2, 0::2]+a[1::2, 0::2]+a[0::2, 1::2]+a[1::2, 1::2])/4
@@ -650,8 +721,9 @@ def _write(folder, place, plan, model, room, lamps, sheet, corner, mark_sheet, m
     table = np.zeros((rows*across, 5, 4), "f4")
     table[:n] = c
     image = table.reshape(rows, across*5, 4)
-    mi.Bitmap(image, mi.Bitmap.PixelFormat.RGBA).convert(mi.Bitmap.PixelFormat.RGBA, mi.Struct.Type.Float16, False).write(str(folder/"corners.exr"))
+    mi.Bitmap(image, mi.Bitmap.PixelFormat.RGBA).convert(mi.Bitmap.PixelFormat.RGBA, mi.Struct.Type.Float16, False).write(str(desk/"corners.exr"))
     picture_sidecar(folder/"corners.exr", mode=3)
+    (desk/"corners.exr").replace(folder/"corners.exr")
     # The volume: lean and mean of the groups side by side.
     nx, ny, nz = cells
     mean, lean = block[..., :3*G].reshape(nx, ny, nz, G, 3), block[..., 3*G:].reshape(nx, ny, nz, G, 3)
@@ -714,6 +786,8 @@ if __name__ == "__main__":
     ask = argparse.ArgumentParser()
     ask.add_argument("place"); ask.add_argument("--draft", action="store_true"); ask.add_argument("--middle", action="store_true")
     ask.add_argument("--state", default=""); ask.add_argument("--threads", type=int, default=2)
+    ask.add_argument("--wear", action="store_true", help="only grime, damp and wear again")
     a = ask.parse_args()
+    if a.wear: raise SystemExit(rewear(a.place, a.state))
     dose = dict(DRAFT if a.draft else MIDDLE if a.middle else FINE, name="draft" if a.draft else "middle" if a.middle else "fine")
     bake(a.place, dose, a.threads, a.state)

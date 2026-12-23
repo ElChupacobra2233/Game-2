@@ -1,4 +1,249 @@
 {
+ "blanket_lay": {
+  "made": "folded wool is put down on canvas",
+  "loop": false,
+  "seconds": 0.669
+ },
+ "blanket_unfold": {
+  "made": "a heavy wool blanket: taken up, opened twice in the air, laid down",
+  "loop": false,
+  "seconds": 2.6
+ },
+ "bolt": {
+  "made": "the bolt of the south door: a square bar of iron leaves its staple, runs the length of a hand and stops",
+  "loop": false,
+  "seconds": 1.235
+ },
+ "bridge_bell": {
+  "made": "the bell of a rail crossing a kilometre away, fourteen strokes, the wind takes two of them",
+  "loop": false,
+  "seconds": 9.037
+ },
+ "bridge_crash": {
+  "made": "timber and rails that go one after the other for four seconds, and then only the river",
+  "loop": false,
+  "seconds": 8.98
+ },
+ "chair_far": {
+  "made": "a small steel chair on lino, at the other end of the corridor",
+  "loop": false,
+  "seconds": 2.532
+ },
+ "chair_right": {
+  "made": "another one, behind a classroom door",
+  "loop": false,
+  "seconds": 1.771
+ },
+ "chair_up": {
+  "made": "another one, on the floor above",
+  "loop": false,
+  "seconds": 1.967
+ },
+ "clack_far0": {
+  "made": "tools/audio/town.py clack, through two walls: no edge, more of the case, and the corridor after it",
+  "loop": false,
+  "seconds": 0.875
+ },
+ "clack_far1": {
+  "made": "tools/audio/town.py clack, through two walls: no edge, more of the case, and the corridor after it",
+  "loop": false,
+  "seconds": 0.87
+ },
+ "clack_far2": {
+  "made": "tools/audio/town.py clack, through two walls: no edge, more of the case, and the corridor after it",
+  "loop": false,
+  "seconds": 0.868
+ },
+ "clack_town0": {
+  "made": "the same clack from across the water: a low knock and its return from the hills",
+  "loop": false,
+  "seconds": 2.451
+ },
+ "clack_town1": {
+  "made": "the same clack from across the water: a low knock and its return from the hills",
+  "loop": false,
+  "seconds": 2.483
+ },
+ "clack_town2": {
+  "made": "the same clack from across the water: a low knock and its return from the hills",
+  "loop": false,
+  "seconds": 2.482
+ },
+ "cup_down": {
+  "made": "a china cup is set down upside down on wool, its rim first",
+  "loop": false,
+  "seconds": 0.327
+ },
+ "door": {
+  "made": "the door of an old county truck: the button, the hinge, rain on the tin while it is open, the slam, the glass shakes in it",
+  "loop": false,
+  "seconds": 1.172
+ },
+ "door_iron_open": {
+  "made": "a lever the length of a hand, a steel leaf that comes away from its frame, a dry hinge",
+  "loop": false,
+  "seconds": 2.13
+ },
+ "door_iron_shut": {
+  "made": "a steel leaf falls into its frame, the lever drops, the building answers",
+  "loop": false,
+  "seconds": 1.939
+ },
+ "door_push": {
+  "made": "the bar of a school door, two leaves that give, air behind them",
+  "loop": false,
+  "seconds": 1.896
+ },
+ "door_school_shut": {
+  "made": "two leaves swing past each other and come to rest in a long corridor",
+  "loop": false,
+  "seconds": 1.968
+ },
+ "door_screen_open": {
+  "made": "a light screen door against its spring",
+  "loop": false,
+  "seconds": 1.023
+ },
+ "door_screen_shut": {
+  "made": "the spring pulls it back: a slap, and two smaller ones",
+  "loop": false,
+  "seconds": 0.458
+ },
+ "door_wood_open": {
+  "made": "a thumb latch, a panel door that comes off its stop, one hinge that wants oil",
+  "loop": false,
+  "seconds": 1.111
+ },
+ "door_wood_shut": {
+  "made": "the panel meets the stop, the latch falls in, the frame rattles once",
+  "loop": false,
+  "seconds": 0.807
+ },
+ "engine_dead": {
+  "made": "the same starter and no engine: it turns, turns slower, and then there is only the click of the relay",
+  "loop": false,
+  "seconds": 3.076
+ },
+ "engine_off": {
+  "made": "the key: the engine runs on for a breath, shakes the truck and is gone; the hot pipe ticks in the rain",
+  "loop": false,
+  "seconds": 4.524
+ },
+ "engine_start": {
+  "made": "a tired starter turns, gives up, turns again, and the engine catches, runs up and settles",
+  "loop": false,
+  "seconds": 5.186
+ },
+ "gate": {
+  "made": "a gate of bars rolls along its rail and runs into the wall",
+  "loop": false,
+  "seconds": 3.292
+ },
+ "gutter": {
+  "made": "a gutter that runs full: gulps of air in a tin channel",
+  "loop": true,
+  "seconds": 24.0
+ },
+ "line/breath_old": {
+  "made": "beige line: an old woman breathes twice, close to the mouthpiece",
+  "loop": false,
+  "seconds": 4.7
+ },
+ "line/cells": {
+  "made": "red line: a barred door rolls and strikes its stop, then the next one, then the third, each nearer",
+  "loop": false,
+  "seconds": 5.9
+ },
+ "line/chain": {
+  "made": "red line: a door chain is pushed along its rail, falls out and swings against the wood",
+  "loop": false,
+  "seconds": 2.1
+ },
+ "line/chair": {
+  "made": "red line: a kitchen chair is pushed back over boards",
+  "loop": false,
+  "seconds": 1.8
+ },
+ "line/cup": {
+  "made": "red line: a wall heater ticks, somebody lifts a cup, turns it over and sets it down on its rim",
+  "loop": false,
+  "seconds": 4.4
+ },
+ "line/drown": {
+  "made": "beige line: water comes into the cable, two gulps, and the line is dead",
+  "loop": false,
+  "seconds": 2.17
+ },
+ "line/hall_water": {
+  "made": "red line: water in an empty hall, thirty metres long",
+  "loop": false,
+  "seconds": 3.4
+ },
+ "line/hammer": {
+  "made": "red line: a bed iron on a water pipe, five times, and water that comes down steps",
+  "loop": false,
+  "seconds": 4.1
+ },
+ "line/handle": {
+  "made": "red line: a door knob is turned slowly as far as it goes, and held there",
+  "loop": false,
+  "seconds": 2.0
+ },
+ "line/hum": {
+  "made": "red line: water in the switch room, a transformer below it",
+  "loop": false,
+  "seconds": 3.6
+ },
+ "line/kitchen": {
+  "made": "red line: a gate squeaks and falls to, a stove is lit, a pencil writes six words",
+  "loop": false,
+  "seconds": 5.2
+ },
+ "line/knocks_soft": {
+  "made": "red line: three knocks with one knuckle on a cottage door, heard from upstairs",
+  "loop": false,
+  "seconds": 2.4
+ },
+ "line/platter": {
+  "made": "red line: a heavy platter on a kitchen floor, one shard that turns round until it lies",
+  "loop": false,
+  "seconds": 2.5
+ },
+ "line/screen": {
+  "made": "red line: a screen door slaps, two rooms away",
+  "loop": false,
+  "seconds": 1.9
+ },
+ "line/spark": {
+  "made": "red line: the hum climbs, one arc and two small ones, then only water",
+  "loop": false,
+  "seconds": 4.3
+ },
+ "line/stair": {
+  "made": "red line: one step of a stair cries under a foot, and again when the foot leaves it",
+  "loop": false,
+  "seconds": 2.2
+ },
+ "line/stair_up": {
+  "made": "red line: a step cries, and then the next one, higher and nearer",
+  "loop": false,
+  "seconds": 3.6
+ },
+ "line/under": {
+  "made": "red line: a cell full of water, and something that knocks slowly behind a wet blanket",
+  "loop": false,
+  "seconds": 4.6
+ },
+ "line/valley": {
+  "made": "red line: everybody who has called tonight speaks at once; the water comes, and one after another stops in the middle of a word",
+  "loop": false,
+  "seconds": 8.2
+ },
+ "lock_turn": {
+  "made": "a key goes in tooth by tooth and turns once",
+  "loop": false,
+  "seconds": 0.962
+ },
  "pipe_loudspeaker": {
   "made": "field/downspout.ogg, a tenth of a second late, through the loudspeaker filter of his voice",
   "loop": false,
@@ -38,5 +283,130 @@
   "made": "field/downspout.ogg, a tenth of a second late, through the speaker filter of his voice",
   "loop": false,
   "seconds": 1.392
+ },
+ "radio_key": {
+  "made": "her thumb on the key of the radio: a rubber cap, a contact, the carrier opens for a moment",
+  "loop": false,
+  "seconds": 0.328
+ },
+ "radio_off": {
+  "made": "the key comes up, and the carrier falls shut",
+  "loop": false,
+  "seconds": 0.171
+ },
+ "rain_car": {
+  "made": "the roof of a car from inside: thin steel over a small closed room, no treble",
+  "loop": true,
+  "seconds": 24.0
+ },
+ "rain_forest": {
+  "made": "drops on leaves, heavier ones that fall from them, and slow wind in the crowns",
+  "loop": true,
+  "seconds": 24.0
+ },
+ "rain_gallery": {
+  "made": "a covered walk along a courtyard: rain in the yard and its return from the far wall, iron overhead",
+  "loop": true,
+  "seconds": 24.0
+ },
+ "rain_in_cells": {
+  "made": "the same rain through half a metre of concrete: only its weight is left, and a pipe in the wall that carries it down",
+  "loop": true,
+  "seconds": 24.0
+ },
+ "rain_in_kitchen": {
+  "made": "the same rain from inside a small house: roof boards, one window, the walls take the rest",
+  "loop": true,
+  "seconds": 24.0
+ },
+ "rain_in_school": {
+  "made": "the same rain from a long corridor: a wide flat roof far above, and the corridor that carries it",
+  "loop": true,
+  "seconds": 24.0
+ },
+ "rain_open": {
+  "made": "drops on wet ground and into puddles over a wide soft wash; gives way where speech is",
+  "loop": true,
+  "seconds": 24.0
+ },
+ "rain_porch": {
+  "made": "a tin roof close overhead, open rain beyond its edge, a row of drops along the gutter",
+  "loop": true,
+  "seconds": 24.0
+ },
+ "siren_rise": {
+  "made": "a fire siren with one motor: it winds up, holds, and runs down, a kilometre away",
+  "loop": false,
+  "seconds": 9.963
+ },
+ "spout": {
+  "made": "a pipe that empties into deep water: a steady pour, bubbles below it",
+  "loop": true,
+  "seconds": 24.0
+ },
+ "step/deep0": {
+  "made": "to the knee: no edge at all, a long push, more air, and the water runs after the leg",
+  "loop": false,
+  "seconds": 1.265
+ },
+ "step/deep1": {
+  "made": "to the knee: no edge at all, a long push, more air, and the water runs after the leg",
+  "loop": false,
+  "seconds": 1.233
+ },
+ "step/deep2": {
+  "made": "to the knee: no edge at all, a long push, more air, and the water runs after the leg",
+  "loop": false,
+  "seconds": 1.122
+ },
+ "step/deep3": {
+  "made": "to the knee: no edge at all, a long push, more air, and the water runs after the leg",
+  "loop": false,
+  "seconds": 1.108
+ },
+ "twitch0": {
+  "made": "three light knocks of a pawl that does not let go, and the coil behind it",
+  "loop": false,
+  "seconds": 0.223
+ },
+ "twitch1": {
+  "made": "three light knocks of a pawl that does not let go, and the coil behind it",
+  "loop": false,
+  "seconds": 0.216
+ },
+ "twitch2": {
+  "made": "three light knocks of a pawl that does not let go, and the coil behind it",
+  "loop": false,
+  "seconds": 0.224
+ },
+ "valley_siren0": {
+  "made": "siren 1 of the valley, 0.7 kilometres away",
+  "loop": false,
+  "seconds": 10.945
+ },
+ "valley_siren1": {
+  "made": "siren 2 of the valley, 1.4 kilometres away",
+  "loop": false,
+  "seconds": 11.414
+ },
+ "valley_siren2": {
+  "made": "siren 3 of the valley, 2.3 kilometres away",
+  "loop": false,
+  "seconds": 12.03
+ },
+ "valley_siren3": {
+  "made": "siren 4 of the valley, 3.6 kilometres away",
+  "loop": false,
+  "seconds": 12.347
+ },
+ "valley_siren4": {
+  "made": "siren 5 of the valley, 5.2 kilometres away",
+  "loop": false,
+  "seconds": 12.649
+ },
+ "valley_siren5": {
+  "made": "siren 6 of the valley, 7.5 kilometres away",
+  "loop": false,
+  "seconds": 13.257
  }
 }

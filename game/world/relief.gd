@@ -322,10 +322,12 @@ const HEEL:=Vector3(.047,.027,.063)
 const LOG:=5.02
 
 # As the speaker turns up to the ear, the palm rolls around the handle.
-# Its longitudinal contact stays on the bridge between the two cups.
+# Its longitudinal contact stays on the bridge between the two cups. The red
+# receiver lies on its set the other way round, so the right hand rolls like
+# the left one in a mirror.
 func clasp(side:float,amount:float)->Basis:
-	var angle:float=-1.24 if side<0. else -1.85
-	return Basis(Vector3.UP,angle*amount)
+	var angle:float=-1.24*amount if side<0. else PI+1.292*amount
+	return Basis(Vector3.UP,angle)
 
 func socket(side:float,amount:float)->Vector3:
 	var at:=Vector3(-.005,.037,.078) if side<0. else Vector3(.005,.038,.079)

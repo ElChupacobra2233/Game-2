@@ -60,6 +60,9 @@ var near := 0.
 var quiet_goal:Label
 var front_goal:Label
 var answer_box:Control
+var key_row:Control	# Small keys under the goal line, for as long as she does not know them.
+var _row_shows := "none"
+var _row_y := 0.
 var _answers := {}
 var _picked := -2
 var _pad_answers := false
@@ -126,9 +129,12 @@ func _ready() -> void:
 	for each in [quiet_goal,front_goal]:
 		shadow(each)
 		each.modulate.a = 0.
-	answer_box = Control.new()
-	answer_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(answer_box)
+	key_row = Control.new()
+	key_row.modulate.a = 0.
+	for each in [key_row,Control.new()]:
+		each.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(each)
+		answer_box = each
 
 func on_plate(entry,enabled:bool)->void:
 	plate.visible=enabled
@@ -294,6 +300,36 @@ func _goal_line(dt:float,text:String,stays:bool,ahead:bool,clear_:bool) -> void:
 	solid_back.visible = solid_back.get_meta("enabled",false) and maxf(quiet_goal.modulate.a,front_goal.modulate.a)>.05
 	solid_back.modulate.a = maxf(quiet_goal.modulate.a,front_goal.modulate.a)
 
+const KEY_WORDS := {"help":"Ask him","replay":"Hear the call again","light":"Flashlight"}
+
+## The keys that are new to her stand under the goal, as they are on the keyboard
+## or on the controller.
+func _key_hints(dt:float,ids:Array) -> void:
+	var shows := "%s %s %s" % [ids,use_pad,keys.turn]
+	if shows!=_row_shows:
+		_row_shows = shows
+		for child in key_row.get_children(): child.queue_free()
+		var x := 0.
+		for id in ids:
+			var sign := with_keys("{%s}" % id).replace("D-pad up","↑").replace("D-pad left","←")
+			var wide := maxf(22.,MONO.get_string_size(sign,HORIZONTAL_ALIGNMENT_LEFT,-1,14).x+12.)
+			var cap := card(key_row,Rect2(x,0,wide,22),Color("22302fee"),3,2)
+			label(cap,sign,Rect2(0,1,wide,20),14,AMBER,MONO,HORIZONTAL_ALIGNMENT_CENTER)
+			var words:String = KEY_WORDS[id]
+			var long := BODY.get_string_size(words,HORIZONTAL_ALIGNMENT_LEFT,-1,15).x+6.
+			shadow(label(key_row,words,Rect2(x+wide+8.,0,long,22),15,CREAM,BODY))
+			x += wide+long+26.
+	# Below whichever of the two lines can still be seen. It goes down at once and
+	# comes up only when the large one is gone.
+	var under := lines_end(front_goal if front_goal.modulate.a>.02 else quiet_goal)+8.
+	_row_y = under if under>_row_y or key_row.modulate.a<=0. else move_toward(_row_y,under,dt*220.)
+	key_row.position = Vector2(CORNER.x+1.,roundf(_row_y))
+	key_row.modulate.a = 0. if ids.is_empty() else maxf(quiet_goal.modulate.a,front_goal.modulate.a)*.92
+
+## Where the last line of a goal ends. The lines stand in the middle of their box.
+static func lines_end(goal:Label) -> float:
+	return goal.position.y+(goal.size.y+goal.get_line_count()*goal.get_line_height())*.5
+
 ## A short list low on the picture. She can still look round while she thinks.
 func _answer_rows(list:Dictionary,picked:int) -> void:
 	if list!=_answers or picked!=_picked or use_pad!=_pad_answers:
@@ -323,6 +359,7 @@ func night_frame(dt:float,d:Dictionary) -> void:
 	var clear_:bool = d.dark<.4 and (d.free or d.modal in ["atlas","window","dial"])
 	objective.visible = false
 	_goal_line(dt,d.goal,d.guide,d.asked>0.,clear_)
+	_key_hints(dt,d.keys)
 	_answer_rows(d.answers if d.dark<.4 else {},d.picked)
 	if d.free:
 		if not caption_bg.visible: intro_timer = maxf(0.,intro_timer-dt)
@@ -350,7 +387,10 @@ func night_frame(dt:float,d:Dictionary) -> void:
 	hint.text = "L  Move     R  Look     A  Use" if use_pad else "%s  Move     Mouse  Look     %s or click  Use" % [keys.walk,keys.use]
 	hook.visible = d.free and d.dark<.4
 	var skip:String = "X  Skip" if use_pad else keys.skip+"  Skip"
-	if d.receiver!="": hook.text = ("B  Hang up" if use_pad else keys.use+"  Hang up")+("   "+skip if d.speaking else "")
+	if d.receiver!="":
+		# Nothing about hanging up while something else can be used, and never the same key.
+		var down:String = "" if d.word!="" else ("B  Hang up" if use_pad else "Esc  Hang up")
+		hook.text = down+("   " if down!="" and d.speaking else "")+(skip if d.speaking else "")
 	else: hook.text = skip if caption_bg.visible else ""
 	if caption_bg.visible: place_caption()
 	if prompt_bg.visible and d.id in ["notes","photo"]: _beside_paper(d.shape,d.speaking)

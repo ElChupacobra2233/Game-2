@@ -1,10 +1,8 @@
 """Boots on the ground of the town, and the clocks that jump. Made like field.py, from nothing.
 
-python3 tools/audio/town.py [NAME ...]     writes game/sound/town/step/*.ogg and game/sound/town/clack*.ogg
+Recipes only. tools/town/common/make.py writes the files.
 """
 from __future__ import annotations
-
-import argparse
 
 import dsp as d
 import equipment
@@ -161,22 +159,3 @@ def clack(index):
     case = d.modes(t, [193, 287, 446, 702], .074, .006, .4)
     d.add(x, case*d.ramp(t, .002, .1), .055, .24)
     return d.wet(d.band(x, 90, 8600), .017, .13)
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("only", nargs="*")
-    opts = parser.parse_args()
-    out = d.RES / "town"
-    for kind, (build, rms) in SURFACES.items():
-        if opts.only and kind not in opts.only:
-            continue
-        for i in range(TAKES):
-            d.seed(f"town_{kind}{i}")
-            d.write(out / "step" / f"{kind}{i}.ogg", d.master(build(), rms, peak=-5.))
-        print(kind, flush=True)
-    if not opts.only or "clack" in opts.only:
-        for i in range(3):
-            d.seed(f"town_clack{i}")
-            d.write(out / f"clack{i}.ogg", d.master(clack(i), -20.5, peak=-3.))
-        print("clack", flush=True)
