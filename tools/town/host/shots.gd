@@ -11,7 +11,7 @@ extends "bot.gd"
 const NAMES := {"ring:intro_first":"first_ring","offer:yes":"answer_him","use:speaker":"speaker_key","look:map":"wall_map",
 	"use:sheet":"sheet_under_the_lamp","ring:bus_river":"red_phone","pin:Cider":"find_the_bridge","dial:2174":"call_bus_7",
 	"offer:which":"warn_him","look:window":"look_out","use:flashlight":"flashlight_by_the_hall","did:torch":"turn_on_the_light",
-	"help":"call_him","there:yard":"front_door","place:box_lift":"yard_call_box",
+	"there:yard":"front_door","place:box_lift":"yard_call_box",
 	"place:window_seen":"your_window","place:truck_key":"coin_return","place:pipe":"loose_pipe","ring:cal_ten":"phone_rings_inside",
 	"offer:go":"what_to_tell_cal","ring:owen_red":"red_phone_again","offer:way":"after_owen_has_called","pin:School":"first_pin",
 	"look:glass":"look_at_the_door","call:_knock":"he_knocks","call:_run_clock":"the_morning","use:door":"open_the_door"}
@@ -21,8 +21,7 @@ const MORE := {
 	"ring:intro_first":[["clock_2347",Vector3(1.528,.005,-.8),Vector3(1.528,1.6,-1.6)]],
 	"ring:bus_river":[["clock_0003",Vector3(1.528,.005,-.8),Vector3(1.528,1.6,-1.6)]],
 	"did:torch":[["lights_out",Vector3(-.2,.005,5.1),Vector3(.15,.95,0.)],["the_exit_sign",Vector3(0.,.005,3.6),Vector3(0.,1.5,8.)]],
-	"help":[["light_in_the_hall",Vector3(0.,.005,3.6),Vector3(0.,1.1,8.)]],
-	"there:yard":[["coat_in_the_beam",Vector3(.45,.005,4.35),"coat"],["yellow_coat",Vector3(.3,.005,5.1),"coat"]]}
+	"there:yard":[["light_in_the_hall",Vector3(0.,.005,3.6),Vector3(0.,1.1,8.)],["coat_in_the_beam",Vector3(.45,.005,4.35),"coat"],["yellow_coat",Vector3(.3,.005,5.1),"coat"]]}
 ## Who speaks into her ear when she uses this at that moment. Only for PLAIN.
 const LISTENS := {"ring:bus_river":["red_listening","red"],"place:box_lift":["booth_listening","box_lift"],"ring:cal_ten":["cal_listening","beige"]}
 ## The answers of an offer may stand in any order.
