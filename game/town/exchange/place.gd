@@ -22,7 +22,8 @@ const MEN := ["tomas","pete","wesley","joe","manny","glen"]
 const CALLERS := ["wesley","glen","tomas","manny","pete","joe"]
 const CHILD := 6	# The lamp of 14 West Bench.
 const COMING := {"coming":"Somebody's coming.","out":"Get out of there.","nobody":"Nobody came."}
-const LAST := {"coming":"Somebody's coming.","me":"I'm coming."}
+const LAST := {"coming":"Somebody's coming."}	# There is nothing else to say to a child.
+const DARK := 7.	# Seconds in which the board is dark before the last lamp.
 
 var shell		# Walls, doors, coats, clock, lamp.
 var board		# Cords, lamps, sheet, key.
@@ -37,6 +38,8 @@ var opened := false
 var aside := false	# The sheet no longer covers the photograph.
 var turned := false
 var sung := false	# The sirens have been heard to the end.
+var ringing := false	# The last lamp has come on.
+var _dark := 0.
 var _still := 0.
 var _waiting := ""	# The scene that has to end before anything else can happen.
 
@@ -71,12 +74,12 @@ func build() -> void:
 
 const WINDOW := Vector3(6.24,2.1,-6.2)
 var _holding: Array[int] = []	# One faint open line for each man, in their order.
+var _room := []		# The hum of the building and the rain on the panes.
 var _dripping := -1
 var _awake := -1
 
 func _sounds() -> void:
-	loop("hall_tone",Vector3(4.,1.5,-3.),14.,-8.)
-	loop("rain_window",WINDOW,9.,-6.)
+	_room = [loop("hall_tone",Vector3(4.,1.5,-3.),14.,-8.),loop("rain_window",WINDOW,9.,-6.)]
 	loop("flood_lot",Vector3(2.,-.4,7.),16.,-4.)
 	loop("lamp_buzz",shell.LAMP,4.,-12.)
 	_dripping = loop("drip",shell.RAINCOAT,7.)
@@ -87,6 +90,9 @@ func _hush() -> void:
 	for i in mini(cleared,6):
 		if _holding[i]>=0: stop(_holding[i])
 		_holding[i] = -1
+	var alone := cleared==6 and not turned
+	level(_room[0],-26. if alone else -8.)
+	level(_room[1],-20. if alone else -6.)
 	if turned and _dripping>=0:
 		stop(_dripping)
 		_dripping = -1
@@ -171,7 +177,7 @@ func looked(what: String) -> void:
 
 func _jack(index: int) -> bool:
 	if index<0 or index>CHILD: return false
-	if index==CHILD and cleared<6: return true
+	if index==CHILD and not ringing: return true
 	if _waiting: return true
 	if plugged==index:
 		_pull()
@@ -211,7 +217,6 @@ func _answer(word: String) -> bool:
 	night.offer({})
 	if plugged==CHILD:
 		told = true
-		if word=="me": night.flag("exchange_said_me")
 		_say("line_seven_a")
 	elif word=="coming" and CALLERS[plugged]==MEN[cleared]:
 		told = true
@@ -220,8 +225,8 @@ func _answer(word: String) -> bool:
 		# The right words to the wrong man. The board knows who called before him.
 		play("buzzer",board.jack(plugged))
 		board.nudge("sheet")
-		_say("line_hold")
-	else: _say("line_hold")
+		_say("line_hold_%d" % (MEN.find(CALLERS[plugged])+1))
+	else: _say("line_hold_%d" % (MEN.find(CALLERS[plugged])+1))
 	_show()
 	return true
 
@@ -239,7 +244,6 @@ func _pull() -> void:
 		cleared += 1
 		night.tell("line_%d" % cleared)
 		night.clack(1)
-		if cleared==6: play("lamp_on",board.jack(CHILD))
 	_show()
 
 func _unplug(loud: bool) -> void:
@@ -255,6 +259,7 @@ func _turn_key() -> void:
 	if not board.child_done:
 		play("key_stuck",board.KEY)
 		board.nudge("plate")
+		if cleared==6 and not ringing: _dark = maxf(_dark,DARK-1.6)
 		return
 	turned = true
 	headset = false
@@ -283,6 +288,7 @@ func goal() -> String:
 	if board.child_done: return "Turn the brass key."
 	if not headset: return "Put on the headset."
 	if plugged>=0 and told: return "Pull the cord."
+	if cleared==6 and not ringing: return "The board is dark. Try the key."
 	if cleared==6: return "Answer the last lamp."
 	if plugged<0: return "Clear the six lines in the order they called."
 	return "Tell him somebody's coming." if CALLERS[plugged]==MEN[cleared] else "Somebody called before him. Look at the sheet."
@@ -293,6 +299,13 @@ func hints() -> Array:
 
 func frame(dt: float) -> void:
 	_still += dt
+	# Six are gone. It gets very quiet, and then somebody else is there.
+	if cleared==6 and not ringing:
+		_dark += dt
+		if _dark>=DARK:
+			ringing = true
+			play("lamp_on",board.jack(CHILD))
+			_show()
 	shell.frame(dt)
 	board.frame(dt)
 	valley.frame(dt)
@@ -311,7 +324,7 @@ func frame(dt: float) -> void:
 func _next() -> String:
 	if board.child_done: return "key"
 	if not headset: return "headset"
-	if cleared==6: return "child"
+	if ringing: return "child"
 	return "sheet"
 
 func _show() -> void:
@@ -321,13 +334,14 @@ func _show() -> void:
 	valley.show_state()
 
 func dump() -> Dictionary:
-	return {"aside":aside,"child":board.child_done,"cleared":cleared,"opened":opened,"sung":sung,"turned":turned}
+	return {"aside":aside,"child":board.child_done,"cleared":cleared,"opened":opened,"ringing":ringing,"sung":sung,"turned":turned}
 
 func restore(data: Dictionary) -> void:
 	cleared = clampi(int(data.get("cleared",0)),0,6)
 	opened = bool(data.get("opened",false))
 	aside = bool(data.get("aside",false))
 	board.child_done = bool(data.get("child",false))
+	ringing = bool(data.get("ringing",false))
 	turned = bool(data.get("turned",false))
 	sung = bool(data.get("sung",false)) or done()
 	if turned:

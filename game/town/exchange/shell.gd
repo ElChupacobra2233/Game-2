@@ -7,8 +7,12 @@ const RAINCOAT := Vector3(-.88,1.25,-.42)
 const CLOCK := Vector3(10.1,1.75,-2.6)
 const LAMP := Vector3(6.24,2.05,-4.45)
 const ROOF := 3.5
+const TRUCK := Vector3(3.4,GROUND+.55,11.4)
+const OpenAir := preload("res://town/open_air.gd")
 
 var place
+var air
+var road
 var leaf: Node3D		# The door that opens.
 var _bar: StaticBody3D
 var _swing := 0.
@@ -25,15 +29,13 @@ func build(owner_) -> void:
 	_coats()
 	_clock()
 	_lamp = place._bulb(self,LAMP-Vector3(0.,.12,0.),"ffcf8a",2.2,7.,true)
-	place._bulb(self,Vector3(2.,3.2,6.),"8fa6c0",.9,18.)
 
 func _wall(low: Vector3, high: Vector3, stock := "khaki") -> void:
 	place._b(self,(low+high)*.5,high-low,stock)
 	place._hit(self,(low+high)*.5,high-low)
 
 func _ground() -> void:
-	place.surface(place._hit(self,Vector3(2.,GROUND-.2,7.),Vector3(19.,.4,14.)),"water")
-	place._b(self,Vector3(2.,GROUND-.2,7.),Vector3(60.,.4,40.),"arch")
+	_outdoors()
 	for edge: Array in [[Vector3(-7.8,0.,-.2),Vector3(-7.6,2.,14.)],[Vector3(11.2,0.,-.2),Vector3(11.4,2.,14.)],
 			[Vector3(-7.8,0.,14.),Vector3(11.4,2.,14.2)],[Vector3(-7.8,0.,-.4),Vector3(-1.23,2.,-.2)],[Vector3(10.4,0.,-.4),Vector3(11.4,2.,-.2)]]:
 		place._hit(self,(edge[0]+edge[1])*.5+Vector3(0.,-.4,0.),edge[1]-edge[0]+Vector3(0.,2.,0.))
@@ -48,7 +50,30 @@ func _ground() -> void:
 	place._hit(self,Vector3(1.03,.4,.45),Vector3(.05,1.,.9))
 	for z: float in [.12,.80]: place._c(self,Vector3(1.03,.1-.2*z,z),.018,1.5+.2*z,"iron")
 	place._c(self,Vector3(1.03,.85,.46),.018,.72,"iron",true)
-	_water = place._b(self,Vector3(2.,0.,20.),Vector3(60.,.004,40.),"bottle")
+
+## The lot, the county road past it, the river that has come up over both.
+func _outdoors() -> void:
+	air = OpenAir.new()
+	add_child(air)
+	air.build(place)
+	road = air.road([Vector3(44.,GROUND,15.),Vector3(12.,GROUND,13.4),Vector3(-14.,GROUND,13.4),Vector3(-52.,GROUND,17.)],{"left":"flat","right":"flat","lines":1,"faded":.6,"timber":false})
+	road.turnout(24.,60.,road.RIGHT,14.,"gravel")
+	place.surface(place._hit(self,Vector3(2.,GROUND-.2,7.),Vector3(19.,.4,14.4)),"water")
+	_water = air.pond(Rect2(-150.,-4.,300.,150.),0.,Vector2(-.35,.12),{"murk":2.6})
+	air.roof(Vector3(4.6,3.5,-3.2),Vector2(12.4,7.2))
+	air.haze(1.,.35,GROUND,1.6)
+	air.clearing(Vector3(0.,0.,10.),Vector2(80.,30.),0.)
+	var poles := []
+	for at: Vector3 in [Vector3(30.,GROUND,8.6),Vector3(-6.4,GROUND,9.4),Vector3(-36.,GROUND,11.4)]: poles.append(air.pole(at,0.,2 if at.x==-36. else -1))
+	air.wires(poles)
+	air.timber([Vector3(60.,GROUND,24.),Vector3(-60.,GROUND,26.)],14.)
+	# What grows beside the building closes the gap to the slope behind it.
+	for side: Array in [[-60.,-2.2],[10.6,70.]]:
+		var line := [Vector3(side[0],GROUND,-4.4),Vector3(side[1],GROUND,-4.4)]
+		air.brush(line,3.)
+		air.timber(line,12.)
+	# One good headlight, as he said. It looks at the doors until the water has it.
+	air.lamp(0,TRUCK+Vector3(-.62,.32,-2.45),air.LOW_BEAM,Vector3(-.12,-.03,-1.),Vector2(.2,.9),1.5)
 
 func _walls() -> void:
 	# Floors.
@@ -138,6 +163,9 @@ func show_state() -> void:
 		leaf.rotation.y = -_swing
 	var risen: float = .3 if place.turned else .025*place.cleared
 	_water.position.y = -.40+risen
+	# The lamp of the pole on the way home, and the last of the truck.
+	place.lamp_level(2,1. if place.turned else 0.)
+	place.lamp_level(0,.0 if place.turned else 1.)
 	# Somebody has taken it by the time the sirens go.
 	_coat.visible = not place.turned
 	_lamp.light_energy = 2.2 if place.called() else .8

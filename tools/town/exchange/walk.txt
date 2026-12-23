@@ -81,8 +81,11 @@ wait quiet
 say coming
 wait quiet
 use jack_2
-expect goal last lamp
+expect goal dark
+use jack_7
 use valley_key
+wait 3
+expect goal last lamp
 use jack_7
 wait quiet
 shot seven

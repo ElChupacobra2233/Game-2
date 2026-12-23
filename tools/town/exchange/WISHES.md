@@ -1,8 +1,7 @@
 # Wishes of the exchange to the others
 
 **Lines and voices** (`docs/town/night.txt`, `lines.json`)
-- `line_hold` is Glen's, but whoever is told the wrong thing says it. Please record it five times more: `line_hold_tomas`, `line_hold_pete`, `line_hold_wesley`, `line_hold_joe`, `line_hold_manny`, all with the text `I'll hold.` The place takes them when they exist and Glen's until then.
-- Answers on the screen, for the voice of the player if the player is to be heard: `Somebody's coming.` `Get out of there.` `Nobody came.` and for the child `Somebody's coming.` `I'm coming.` After the last one the flag `exchange_said_me` is set. Nothing depends on it.
+- Answers on the screen, if the player is to be heard: `Somebody's coming.` `Get out of there.` `Nobody came.`
 
 **Hub**
 - The sheet of 1965 and the player's own have to be the same form. Mine will have the columns NO. / TIME / NAME / WHERE / HANDED OVER TO. The generator is `tools/town/exchange/papers.py`; please take the layout from there or tell me yours.

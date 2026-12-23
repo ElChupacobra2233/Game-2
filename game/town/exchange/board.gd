@@ -214,7 +214,7 @@ func _follow(node: Node3D, id: String, rest: Vector3, turn: float, dt: float) ->
 
 func _burn() -> void:
 	for i in 7:
-		var lit: bool = place.cleared==6 and not child_done if i==CHILD else not place._gone(i)
+		var lit: bool = place.ringing and not child_done if i==CHILD else not place._gone(i)
 		# The lamp of whoever is on the cord is out until the cord is pulled.
 		if place.plugged==i: lit = false
 		if i==CHILD: lit = lit and fmod(_time,1.1)<.8
