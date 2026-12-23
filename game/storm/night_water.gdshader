@@ -547,11 +547,12 @@ void fragment() {
 	// Water climbs a hair up whatever stands in it, and that edge finds a lamp or
 	// the sky wherever it is.
 	// It shows where a ripple leans it towards the eye, and is gone beside that.
-	// Three millimetres of it are less than a pixel from a few steps on.
+	// Three millimetres of it are less than a pixel from a few steps on. What it
+	// climbs hides the sky beyond, and of the sky overhead it returns very little.
 	vec2 front = normalize(v.xz);
 	float wag = .5+.5*sin(dot(p.xz,vec2(83.,-59.))-3.1*TIME+2.6*sin(dot(p.xz,vec2(29.,43.))+1.7*TIME));
 	rim *= clamp(.08+1.15*wag*wag-6.*dot(tips,front),0.,1.6)*min(1.,.0032*focal/far);
-	seen += max(rim,0.)*(night_deck(normalize(vec3(-v.x,.22,-v.z)))*.24+max(level_*.5+east*front.x+south*front.y,vec3(0.))*.17+PANES*(pane*.12));
+	seen += max(rim,0.)*(night_deck(normalize(vec3(.4*v.x,1.,.4*v.z)))*.08+max(level_*.5+east*front.x+south*front.y,vec3(0.))*.17+PANES*(pane*.12));
 	seen = mix(seen,BARK*light+night_deck(reflect(-v,up))*.02,clamp(litter*.9,0.,.9));
 	// Warm lamps on brown water. What is left of them in the dark is grey.
 	float warm = max(gate,(1.-smoothstep(-6.,-3.6,p.x))*smoothstep(-9.,-5.,p.z));
