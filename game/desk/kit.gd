@@ -18,6 +18,7 @@ const THICKNESS := .000018
 const LEADER := .0048
 
 var window := ShaderMaterial.new()
+var lid := ShaderMaterial.new()
 var _keys: Array[MeshInstance3D] = []
 var _travel := PackedFloat32Array([0.,0.,0.])
 var _reels: Array[MeshInstance3D] = []
@@ -43,6 +44,8 @@ var _safe := false
 
 func _init() -> void:
 	window.shader = preload("res://desk/kit_window.gdshader")
+	lid.shader = preload("res://desk/kit_door.gdshader")
+	lid.set_shader_parameter("touch",preload("res://desk/touch.png"))
 	# The seven performances vary in length. The capstan runs at one speed
 	# through the sentences and through the recorded spaces between them.
 	for i in SECTIONS:

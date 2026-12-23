@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import finishes
 from pathlib import Path
-from model import objects,origins,ROOT
+from model import objects,origins,panes,ROOT
 from PIL import Image,ImageDraw
 from scipy.ndimage import gaussian_filter
 
@@ -53,6 +53,7 @@ def bake():
     offset=0
     for node,mats in objects.items():
         for mat,items in mats.items():
+            if mat in panes: continue
             for i,(pos,normal,colors,uv,triangles) in enumerate(items):
                 groups.append((node,mat,items,i))
                 # Match the real stowed scale. Baking an unscaled receiver

@@ -17,6 +17,8 @@ var _lit := false
 var _wind := Vector2.ZERO
 var _mist := ShaderMaterial.new()
 var brew := ShaderMaterial.new()
+## The mug stands in the varnish as well.
+var wood: ShaderMaterial
 
 func _init() -> void:
 	brew.shader = preload("res://desk/brew.gdshader")
@@ -45,6 +47,8 @@ func _place() -> void:
 	_cup.position = SECOND if _second else _home
 	_cup.rotation.y = -2.69 if _second else .0
 	position = _cup.position+Vector3(0.,.0818+PLUME.y*.5,.046)
+	if wood!=null:
+		wood.set_shader_parameter("desk_cup",Vector2(_cup.position.x,_cup.position.z))
 	# Include the handle in a soft exclusion radius for a side pickup.
 	rim = _cup.position+_cup.basis*Vector3(.019,.115,.006)
 

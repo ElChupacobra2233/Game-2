@@ -4,12 +4,12 @@ extends MeshInstance3D
 const LEAD := preload("res://desk/receiver_lead.gdshader")
 const PATHS := preload("res://desk/lead_paths.png")
 const FOLDS := preload("res://desk/lead_folds.png")
-const SIDES := 6
+const SIDES := 8
 const INTERVALS := 96 # Keep in step with the shader's inverse table.
 const STEPS := INTERVALS*3
 const FIXED_SPAN := .11
 const REST_WEIGHT := .07
-const LOOPS := Vector2(.05,.845) # Where the coil has a radius along the path.
+const LOOPS := Vector2(.045,.872) # Where the coil has a radius along the path.
 const SHADE := preload("res://desk/lead_contact.gdshader")
 
 static var _paper := PackedInt32Array()

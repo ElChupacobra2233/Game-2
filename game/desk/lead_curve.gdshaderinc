@@ -30,7 +30,7 @@ vec3 station_at(ivec2 index) {
 // rubber has turned over, so that it winds the other way from there on.
 // telephone.py lays the resting leads by the same law.
 const vec3 OPEN[8] = vec3[8](
-	vec3(.212,.011,.34),vec3(.548,.020,.80),vec3(.668,.008,.42),vec3(.782,.013,.56),
+	vec3(.212,.011,.34),vec3(.548,.020,.80),vec3(.640,.008,.42),vec3(.725,.011,.36),
 	vec3(.180,.011,.40),vec3(.420,.020,.76),vec3(.590,.010,.38),vec3(.735,.013,.50));
 const float HAIRPIN = 2.6;
 

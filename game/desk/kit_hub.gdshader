@@ -15,10 +15,6 @@ varying vec3 face;
 
 void vertex() {
 	radial = vec2(dot(VERTEX,across),dot(VERTEX,cross(across,shaft)));
-	// As each tooth sweeps past, integrate the raised lip back into the
-	// spinning rim. Keep the stationary housing and absolute hub depth.
-	float high = max(dot(VERTEX,shaft)-.00239,.0);
-	VERTEX -= shaft*high*.87*smoothstep(.17,1.04,arc);
 	face = mat3(MODELVIEW_MATRIX)*shaft;
 	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
@@ -37,8 +33,8 @@ void fragment() {
 	float r = length(radial);
 	float angle = atan(radial.x,radial.y+.0000001);
 	float turn = smoothstep(.17,.62,arc);
-	float rim = smoothstep(.00845,.00903,r);
-	float teeth = exposed(angle,.0033/max(.0059,r),TAU/6.);
+	float rim = smoothstep(.0077,.0081,r);
+	float teeth = exposed(angle,.0024/max(.0051,r),TAU/6.);
 	float paint = exposed(angle-witness,.375,TAU);
 	float pips = exposed(angle-witness-PI+.132,.127,TAU)
 		+ exposed(angle-witness-PI-.132,.127,TAU);
@@ -47,11 +43,11 @@ void fragment() {
 	vec3 bone = vec3(.546,.489,.385);
 	vec3 mark = vec3(.401,.113,.081);
 	vec3 band = mix(base,bone,rim);
-	band = mix(band,mark,paint*smoothstep(.00915,.0094,r));
-	band = mix(band,vec3(.133,.127,.111),pips*(1.-smoothstep(.00044,.00083,abs(r-.01074))));
-	band = mix(band,vec3(.610,.569,.480),teeth*smoothstep(.0059,.00638,r)
-		*(1.-smoothstep(.01037,.01098,r)));
+	band = mix(band,mark,paint*smoothstep(.0080,.0083,r));
+	band = mix(band,vec3(.133,.127,.111),pips*(1.-smoothstep(.00044,.00083,abs(r-.0092))));
+	band = mix(band,vec3(.610,.569,.480),teeth*smoothstep(.0051,.0054,r)
+		*(1.-smoothstep(.0078,.0081,r)));
 	vec4 surface = texture(wear,UV);
-	NORMAL = normalize(mix(NORMAL,face,turn*(1.-smoothstep(.0112,.0119,r))));
+	NORMAL = normalize(mix(NORMAL,face,turn*(1.-smoothstep(.0098,.0104,r))));
 	ROOM_SURFACE(room_linear(mix(COLOR.rgb,band,turn)*surface.rgb),mix(.93,.69,rim)*surface.a,0.,1.,vec3(0.))
 }

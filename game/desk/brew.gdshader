@@ -1,27 +1,32 @@
 shader_type spatial;
 #define ROOM_OWN_VERTEX
-#include "res://world/room_light.gdshaderinc"
+#define DESK_CUP
+#define DESK_PANES .20
+#define DESK_VEIL 0.
+#include "res://desk/desk_light.gdshaderinc"
 
 uniform float phase = 0.;
 uniform vec2 wind = vec2(0.);
-varying vec2 local;
 
 void vertex() {
-	local = VERTEX.xz;
 	room_position = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	room_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL);
+	desk_brim = (MODEL_MATRIX*vec4(VERTEX.x,0.,VERTEX.z,0.)).xz/DESK_BRIM;
 }
 
 void fragment() {
-	// The coffee climbs the glaze in a shallow meniscus. Short ripples travel
-	// ahead of the fan and pull reflections out of line.
-	vec2 p = local/.0445;
-	float edge = smoothstep(.868,1.,length(p));
+	// Black but for a brown rim, where it is thin over the glaze. It climbs that
+	// in the last three millimetres, and there alone it can show the lamp.
+	float out_here = length(desk_brim);
+	float gap = max(0.,1.-out_here)*DESK_BRIM;
+	float climb = 1.25*exp(-gap/.0013);
 	vec2 ripple = vec2(
 		sin(room_position.z*340.+room_position.x*53.-phase*4.1),
 		sin(room_position.x*211.+room_position.z*168.-phase*3.3));
-	vec3 up = (MODEL_MATRIX*vec4(-p.x*edge*.31,1.,-p.y*edge*.31,.0)).xyz;
+	vec3 up = vec3(0.,1.,0.);
+	up.xz -= desk_brim/max(out_here,.01)*climb;
 	up.xz += ripple*.0076*length(wind);
 	NORMAL = mat3(VIEW_MATRIX)*normalize(up);
-	ROOM_SURFACE(mix(vec3(.010,.0035,.0012),vec3(.05,.018,.006),edge),.10,0.,.8,vec3(0.))
+	DeskTouch marks = DeskTouch(0.,0.,vec3(0.),vec3(1.,0.,0.),vec3(0.,1.,0.));
+	DESK_SURFACE(mix(vec3(.0050,.0020,.0009),vec3(.060,.022,.007),exp(-gap/.0016)),.07,0.,.9,vec3(0.),marks,0.,0.,.0)
 }

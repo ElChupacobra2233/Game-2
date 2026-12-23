@@ -460,6 +460,135 @@ def transport_key(x,j):
                 for dx in [-.003,.003]:
                     block((dx,0,0),(.0034,.00042,.0098),ink)
 
+def outline(w,d,r,n=6):
+    """The points round a plate with round corners, and the way out at each."""
+    a=(np.linspace(0,pi*.5,n)[None,:]+np.arange(4)[:,None]*pi*.5).ravel()
+    out=np.stack((np.cos(a),np.sin(a)),-1)
+    return np.repeat([[1,1],[-1,1],[-1,-1],[1,-1]],n,axis=0)*(np.array([w,d])*.5-r)+r*out,out
+
+def between(p,q,n,base,uv=None):
+    """The faces between two loops that have the same points."""
+    m=len(p)
+    faces=joins(2,m)
+    v,n=np.vstack((p,q)),np.vstack((n,n))
+    turned=np.sum(np.cross(v[faces[:,1]]-v[faces[:,0]],v[faces[:,2]]-v[faces[:,0]])*n[faces[:,0]],axis=1)<0
+    faces[turned]=faces[turned,::-1]
+    surface(v,n,faces,base,uv)
+
+def moulding(profile,base,n=6):
+    """A frame swept round a plate. The profile gives width, depth, corner and
+    height, and its faces look to the left of the way outside, up and in."""
+    for (w,d,r,y),(w2,d2,r2,y2) in zip(profile,profile[1:]):
+        (p,out),(q,_)=outline(w,d,r,n),outline(w2,d2,r2,n)
+        side=np.stack((out[:,0]*(y2-y),np.full(len(out),(w-w2)*.5),out[:,1]*(y2-y)),-1)
+        between(np.insert(p,1,y,axis=1),np.insert(q,1,y2,axis=1),unit(side),base)
+
+def cassette():
+    """Kit's cassette in its bay, oversize like all of the maker's. It lies down
+    in a well behind a hinged lid of smoked acrylic, and its hubs lie deeper
+    still. The window of the shell shows the wound tape round both of them."""
+    skin,trim,up=('2b2824','Gloss'),(white,'Iron'),np.array([0.,1.,0.])
+    with frame((-.033,0,-.015)):
+        moulding([(.1700,.1100,.0050,.0310),(.1700,.1100,.0050,.0372),(.1682,.1082,.0042,.0382),
+                  (.1588,.0988,.0022,.0382),(.1576,.0976,.0018,.0374),(.1576,.0976,.0018,.0316)],trim)
+        floor,_=outline(.1580,.0980,.0018,2)
+        surface(np.insert(floor,1,.0317,axis=1),np.tile(up,(len(floor),1)),[[0,k+1,k] for k in range(1,len(floor)-1)],shoe)
+        moulding([(.1460,.0900,.0040,.0312),(.1460,.0900,.0040,.0341),(.1446,.0886,.0034,.0347)],skin)
+        def flat(w,d,r,dz=0.,y=.0347,n=6):
+            p,_=outline(w,d,r,n)
+            return np.insert(p,1,y,axis=1)+[0.,0.,dz]
+        still=np.tile(up,(24,1))
+        between(flat(.1446,.0886,.0034),flat(.1360,.0800,.0022),still,skin)
+        # The card is one ring round the window. It sits a hair higher.
+        card,pane=flat(.1360,.0800,.0022,y=.03486),flat(.1220,.0360,.0178,-.003,y=.03486)
+        u=shop.uv['tape']
+        def printed(v): return np.stack((u[0]+(v[:,0]/.136+.5)*(u[2]-u[0]),u[1]+(v[:,2]/.080+.5)*(u[3]-u[1])),-1)
+        between(card,pane,still,(white,'Atlas'),printed(np.vstack((card,pane))))
+        for side in [-1,1]:
+            # Half of the pane with a hole over the hub. Seen from the hub its
+            # edge is a function of the angle.
+            hub=np.array([side*.048,-.003])
+            corner=np.arctan2([.018,-.018],[-side*.048]*2)
+            a=np.sort(np.concatenate((np.linspace(-pi,pi,32,endpoint=False),corner)))
+            ray=np.stack((np.cos(a),np.sin(a)),-1)
+            reach=np.full(len(a),1.)
+            for k,(x,z) in enumerate(ray):
+                lo,hi=.0112,.08
+                for _ in range(40):
+                    t=(lo+hi)*.5
+                    px,pz=side*.048+t*x,t*z
+                    over=max(abs(px)-(.061-.0178),0.)
+                    inside=side*px>=0. and abs(pz)<=.0186 and (over==0. or np.hypot(over,abs(pz))<=.0186)
+                    lo,hi=(t,hi) if inside else (lo,t)
+                reach[k]=lo
+            rim=np.stack((hub[0]+reach*ray[:,0],np.full(len(a),.03474),hub[1]+reach*ray[:,1]),-1)
+            hole=np.stack((hub[0]+.0112*ray[:,0],np.full(len(a),.03474),hub[1]+.0112*ray[:,1]),-1)
+            both=np.vstack((rim,hole))
+            between(rim,hole,np.tile(up,(len(a),1)),(white,'KitWindow'),np.stack((both[:,0]/.122+.5,(both[:,2]+.003)/.036+.5),-1))
+            low=hole-[0.,.0030,0.]
+            between(hole,low,np.stack((-ray[:,0],0.*a,-ray[:,1]),-1),shoe)
+            surface(low,np.tile(up,(len(a),1)),[[0,k+1,k] for k in range(1,len(a)-1)],shoe)
+        for x in [-1,1]:
+            for z in [-1,1]:
+                cylinder((x*.0702,.0347,z*.0405),.0017,.0006,('6d675a','Metal'),.0002,sides=10)
+        # The thicker lip that the heads reach into.
+        lip=np.array([[-.050,.0225],[.050,.0225],[.057,.0443],[-.057,.0443]])
+        outer=np.insert(lip,1,.0347,axis=1)
+        inner=np.insert(lip*[.985,1.]+[[0,.0010],[0,.0010],[0,-.0010],[0,-.0010]],1,.0360,axis=1)
+        for k in range(4):
+            a,b,c,d=outer[k],outer[k-1],inner[k-1],inner[k]
+            n=unit(np.cross(b-a,c-a))
+            n=-n if n[1]<0 else n
+            surface(np.stack((a,b,c,d)),np.tile(n,(4,1)),[[0,2,1],[0,3,2]] if np.cross(b-a,c-a)@n<0 else [[0,1,2],[0,2,3]],skin)
+        surface(inner,np.tile(up,(4,1)),[[0,2,1],[0,3,2]],skin)
+        for x,rr in [(-.036,.0026),(.036,.0026),(-.018,.0019),(.018,.0019)]:
+            dot((x,.03605,.0335),rr,shoe,sides=14)
+        # The lid is bent down along its front edge, where fingers lift it. It
+        # was drawn over a form and is not quite flat.
+        z=np.r_[np.linspace(-.0462,.0405,9),.0405+.0045*np.sin(np.linspace(0,pi*.5,6)[1:]),.0450]
+        y=np.r_[.0379+.0007*(1.-(np.linspace(-1.,1.,9))**2),.0379-.0045+.0045*np.cos(np.linspace(0,pi*.5,6)[1:]),.0322]
+        way=np.gradient(np.stack((y,z),-1),axis=0)
+        n=unit(np.stack((0.*z,way[:,1],-way[:,0]),-1))
+        run=np.r_[0,np.cumsum(np.hypot(np.diff(y),np.diff(z)))]
+        x=np.array([-.0776,.0776])
+        surface(np.stack((np.tile(x,(len(z),1)),np.repeat(y[:,None],2,1),np.repeat(z[:,None],2,1)),-1),np.repeat(n[:,None],2,1),
+                joins(len(z),2,False),(white,'KitDoor'),np.stack((np.tile([0.,1.],(len(z),1)),np.repeat(run[:,None]/run[-1],2,1)),-1))
+        for x in [-.054,.054]:
+            cylinder((x,.0379,-.0474),.0017,.016,('77726a','Metal'),.0003,rot_z(pi*.5),sides=12)
+        for xx in [-.048,.048]:
+            with frame((xx,0,-.003)):
+                with node('Takeup' if xx>0 else 'Supply',(0,.039,0)):
+                    # The hub sits a millimetre down. Its teeth look inwards,
+                    # and the spindle of the machine stands between them.
+                    a=np.arange(28)*2*pi/28
+                    for (r1,y1),(r2,y2) in zip([(.0106,.0318),(.0106,.0334),(.0103,.0337),(.0081,.0337),(.0078,.0334)],
+                                               [(.0106,.0334),(.0103,.0337),(.0081,.0337),(.0078,.0334),(.0078,.0318)]):
+                        out=np.stack((np.cos(a),0*a,np.sin(a)),-1)
+                        between(out*r1+[0,y1,0],out*r2+[0,y2,0],unit(out*(y2-y1)+up*(r1-r2)),'c9bda2')
+                    for k in np.arange(6)*pi/3:
+                        with frame((0,.0327,0),rot_y(k)):
+                            solid((0,0,.0066),(.0024,.0016,.0030),('c3b79d','Ink'),.0003,.0004,segments=1,fillets=1)
+                    cylinder((0,.0322,0),.0040,.0030,('57534a','Metal'),.0005,sides=16)
+                    block((0,.03375,0),(.0062,.0002,.0011),shoe)
+                    # A factory witness mark and two imbalanced pips reveal spin.
+                    with frame((0,.0337,0),rot_y(.37 if xx<0 else 1.)):
+                        block((0,.00006,.0092),(.0034,.00022,.0021),('97382a','Enamel'))
+                        for dx in [-.0013,.0013]:
+                            cylinder((dx,.00006,-.0092),.0006,.0002,grease,.00005,sides=8)
+
+def speaker():
+    """Fifteen slots through a raised plate of the same metal, black cloth behind."""
+    metal,up=(white,'Iron'),np.array([0.,1.,0.])
+    with frame((.091,0,-.022)):
+        moulding([(.0626,.1336,.0016,.0312),(.0626,.1336,.0016,.0330),(.0610,.1320,.0006,.0337)],metal,3)
+        quad((0,.0318,0),.058,.129,shoe,rot=top)
+        for j in range(15):
+            with frame((0,0,(j-7)*.0088)):
+                plate,_=outline(.0610,.0088,.00005,3)
+                slot,_=outline(.0504,.0046,.0022,3)
+                between(np.insert(plate,1,.0337,axis=1),np.insert(slot,1,.0337,axis=1),np.tile(up,(12,1)),metal)
+                moulding([(.0504,.0046,.0022,.0337),(.0496,.0038,.0018,.0332),(.0496,.0038,.0018,.0317)],metal,3)
+
 def vcr():
     # Mono cassette voice logger. The keys pivot on a shared steel axle.
     with frame((.373,.7605,-.168),rot_y(-.128)):
@@ -473,7 +602,7 @@ def vcr():
         solid((0,.011,.005),(.264,.008,.209),shoe,.003,.008)
         # Brushed face inset, two recessed 1/8" sockets, knurled level
         # wheel, factory ID and speaker vents on the front and sides.
-        solid((0,.0303,.11165),(.247,.0022,.028),rim,.00072,.00217,front)
+        solid((0,.0303,.11165),(.247,.0022,.028),iron,.00072,.00217,front)
         solid((0,.0303,.11254),(.242,.00153,.025),iron,.00053,.00212,front)
         for side in [-1.,1.]:
             finishes.service_screw((.114*side,.03,.11329),side*.748,.00248)
@@ -496,40 +625,14 @@ def vcr():
         vhf_label('recorder',-.015,.03,.1135,.076,.016)
         with frame((0,.068,0),rot_x(slope)):
             solid((0,.024,0),(.269,.015,.224),(white,'CaseDark'),.004,.006)
-            solid((0,.018,.11147),(.252,.00224,.00284),rim,.00085,.001)
+            solid((0,.018,.11147),(.252,.00224,.00284),iron,.00085,.001)
             for side in [-1,1]:
                 for z in [-.098,.096]:
                     cylinder((side*.125,.03175,z),.0034,.0016,alum,.00038,sides=14)
                     with frame((side*.125,.0326,z),rot_y(side*.73+z*4.)):
                         block((0,0,0),(.0046,.00031,.00069),shoe)
-            block((-.033,.033,-.015),(.17,.01,.11),shoe)
-            label((-.033,.0383,-.015),.165,.103,'tape',top)
-            for xx in [-.107,.041]:
-                for zz in [-.057,.026]:
-                    cylinder((xx,.03869,zz),.00234,.001,('aca189','Metal'),.00029,sides=14)
-                    for a in [.7,2.27]:
-                        with frame((xx,.03924,zz),rot_y(a)):
-                            block((0,0,0),(.00328,.0003,.00053),shoe)
-            # The witness window shows both changing packs and the oxide
-            # tape travelling across the head, behind a smoked plastic lens.
-            quad((-.033,.03872,-.018),.072,.028,(white,'KitWindow'),rot=top)
-            for xx in [-.081,.015]:
-                cylinder((xx,.0387,-.018),.015,.0014,('332b25','Rubber'),.0005,sides=36)
-                cylinder((xx,.03935,-.018),.01322,.001,('8b7757','Metal'),.00035,sides=32)
-                with node('Takeup' if xx>0 else 'Supply',(xx,.039,-.018)):
-                    cylinder((xx,.03995,-.018),.012,.0028,'b4a589',.0006,sides=32)
-                    cylinder((xx,.041,-.018),.009,.002,grease,.0005,sides=24)
-                    for a in np.arange(6)*pi/3:
-                        with frame((xx,.0425,-.018),rot_y(a)):
-                            solid((0,0,.00843),(.0033,.0024,.005),('bbb19b','Ink'),.00057,.00073,segments=2)
-                    # A factory witness mark and two imbalanced pips reveal spin.
-                    with frame((xx,.04158,-.018),rot_y(.37 if xx<0 else 1.)):
-                        block((0,.00012,.01056),(.004,.00042,.0028),('97382a','Enamel'))
-                        for dx in [-.00142,.00142]:
-                            cylinder((dx,.0001,-.0107),.00072,.0004,grease,.00012,sides=9)
-            label((.091,.032,-.022),.06,.131,'grill',top)
-            for j in range(15):
-                block((.091,.03234,-.079+j*.008),(.052,.00063,.00175),shoe)
+            cassette()
+            speaker()
             for j in range(6):
                 transport_key(-.1+j*.031,j)
             lamp_led((.092,.032,.069),.005,'TapeLed',I)
@@ -772,7 +875,7 @@ def make():
     # is collapsed loses its flat top before it loses anything else.
     leads=('RedCord','BeigeCord')
     caps=(('RedBody','RedKeys'),('BeigePad','DialPad'),('Keyboard','Keytops'))
-    slim.reduce(objects,origins,ROOT,(*leads,*caps,*model.leads),{'RedSet':1.25,'BeigeSet':1.6,'Keyboard':1.6})
+    slim.reduce(objects,origins,ROOT,(*leads,*caps,*model.leads,*model.panes,'KitWindow'),{'RedSet':1.25,'BeigeSet':1.6,'Keyboard':1.6})
     unseen.strip(objects,ROOT,('Stationery','Computer','Keyboard','RedBody','BeigeBody'),aging.placed,rest=leads)
     write(OUT/'console.glb')
 

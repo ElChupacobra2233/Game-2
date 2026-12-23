@@ -15,13 +15,13 @@ from PIL import Image, ImageDraw
 
 DEST=ROOT/'game'/'fixtures'
 # Exposed brass, clear-coated cast zinc, blued steel, lacquer and rubber.
-BR=('c89b5b','Brass')
-EDGE=('dfb779','Edge')
+BR=('9c8058','Brass')
+EDGE=('8f8778','Edge')
 SHELL=('bca475','Bronze')
 STEEL=('a89577','Steel')
 BACK=('60533f','Steel')
 CAST=('786c54','Bronze')
-NICKEL=('b9af98','Edge')
+NICKEL=('8f8778','Edge')
 BOLT=('645441','Steel')
 BLACK=('181813','Rubber')
 LACQUER=('211f1a','Japan')
@@ -77,7 +77,6 @@ def screw(at,r=3.4,rot=Z,index=0):
         disc((0,.6,0),r,1.4,NICKEL,.56,sides=18,fillets=2)
         with frame(rot=rot_y(1.173*index+.3)):
             box((0,1.3,0),(r*1.6,.1,r*.23),VOID,.04,r*.09,segments=1,fillets=1)
-            box((0,1.32,r*.123),(r*1.45,.07,.12),EDGE,.025,segments=1,fillets=1)
 
 def pivot(center,r,index):
     with frame(mm(center)):
@@ -86,8 +85,7 @@ def pivot(center,r,index):
             side=rot_x(sign*pi/2)
             with frame((0,0,sign*.0150),side):
                 disc((0,.7,0),r+1.15,2.4,BACK,.5)
-                disc((0,2.25,0),r-.4,2.5,BR,.8)
-                ring((0,3.05,0),r-1.6,.95,BR)
+                disc((0,2.25,0),r-.4,2.5,CAST,1.1)
                 disc((0,3.75,0),r*.54,1.6,BOLT,.34)
                 disc((0,4.7,0),r*.48,2.2,NICKEL,.36,rot_y(index*.36),sides=6)
                 screw((0,5.75,0),r*.26,I,index*3+1)
@@ -96,15 +94,13 @@ def arm(start,end,index):
     d=np.array(end)-np.array(start)
     L=np.linalg.norm(d)
     with frame(mm(start),axis(d)):
-        # Two hollow pressings, not a solid beam. Oxidation remains at the
-        # folded seams, where the raised lips have worn bright. From the chair
-        # a pixel is 1.3 mm: anything brighter and thinner turns into beads.
+        # Two hollow pressings, not a solid beam. Their folds are round enough
+        # to carry one soft highlight along the arm. From the chair a pixel is
+        # 1.3 mm: a brighter strip or a coil thinner than that turns into beads,
+        # so the lips have no trim and the spring wears its sleeve.
         for sign in [-1,1]:
             x=sign*11.4
-            box((x,L*.5,0),(7.4,L-9,26),STEEL,1.05,1.8)
-            box((x,L*.5,12.89),(5.55,L-29,1.65),CAST,.55,.8)
-            box((x+sign*2.1,L*.5,13.0),(2.6,L-32,1.7),EDGE,.38,.8)
-            box((x,L*.5,-12.95),(2.8,L-28,1),BR,.3)
+            box((x,L*.5,0),(8.4,L-9,26.6),STEEL,2.6,3.2,segments=5,fillets=5)
             for y in (17,L-17):
                 box((x,y,0),(8.7,7.7,27),BACK,.72)
                 screw((x,y,13.56),1.85,Z,index+int(y))
@@ -112,9 +108,8 @@ def arm(start,end,index):
         disc((0,L*.33,-5),4.3,L*.48,LACQUER,1.2,sides=14)
         disc((0,L*.724,-5),2.45,L*.415,NICKEL,.35,sides=14)
         for y in [L*.18,L*.546]:
-            disc((0,y,-5),5.0,4.5,BR,.66,sides=16)
-        theta=np.linspace(0,2*pi*23,23*6+1)
-        line(np.column_stack((5*np.cos(theta),np.linspace(L*.185,L*.53,len(theta)),5*np.sin(theta)-5)),.85,POLISH,3)
+            disc((0,y,-5),6.0,4.5,CAST,1.2,sides=16)
+        disc((0,L*.3575,-5),5.4,L*.345,CABLE,.9,sides=14)
         line([(-4,0,1),(-3,L*.15,3),(-1,L*.77,5),(-2,L,3)],2.8,CABLE,9,4)
 
 def vented_barrel():
@@ -145,10 +140,9 @@ def vented_barrel():
                 faces=faces[:,::-1]
             surface(mm(wall),nrm,faces,BACK)
     disc((0,111,0),31.8,53.5,VOID,.72,sides=52)
-    ring((0,89,0),34.8,1.16,BR,n=72)
-    ring((0,91.5,0),34.6,.53,BOLT,n=72)
+    ring((0,89,0),34.8,1.4,CAST,n=72)
     disc((0,136.8,0),35.0,5.3,CAST,2.1,sides=64)
-    disc((0,139.4,0),31.5,2.6,BR,1.2,sides=56)
+    disc((0,139.4,0),31.5,2.6,CAST,1.2,sides=56)
     for i in range(3):
         t=i*2*pi/3+.5
         screw((21*cos(t),140.6,21*sin(t)),2.3,I,i)
@@ -163,10 +157,9 @@ def shade():
     section(np.vstack(([(100.6,-1),(102,.5)],p,[(35,81),(34.9,84)])),SHELL,104,3,.55)
     inner=p[::-1]-[1.9,.5]
     section(np.vstack(([(33.,81.)],inner,[(100,.8),(100.8,-1.0)])),('f0ddb5','Reflector'),88,3,.35)
-    ring((0,0,0),101.3,1.8,EDGE,n=104,m=8)
-    ring((0,79.2,0),36.65,1.8,BR,n=80,m=8)
+    ring((0,0,0),101.3,1.9,SHELL,n=104,m=8)
+    ring((0,79.2,0),36.65,1.8,CAST,n=80,m=8)
     disc((0,84,0),36.5,8.6,CAST,1.74,sides=64)
-    ring((0,83,0),36.2,1.05,EDGE,n=64,m=8)
     vented_barrel()
     # Ceramic socket and opaque opal A-19 bulb.
     disc((0,73,0),21.,22.,LACQUER,2.1)
@@ -176,7 +169,7 @@ def shade():
     section([(.01,-2.7),(5,-2.5),(10,-1.5),(15,.4),(20,3),(24,6.2),(27,10),(29,16),
              (30,22),(29.4,28),(27.6,34),(24,40),(19,46),(16,51),(15,56)],('fff3cc','Opal'),56)
     # Clamping boss, hinge axle and rubber insulated top loop.
-    for x,length,r,metal in [(36.,15.,12.,CAST),(46.,6.,14.,BR),(54.,15.,10.,BACK),(62.,6.,12.,BR),(72.,18.,12.,STEEL)]:
+    for x,length,r,metal in [(36.,15.,12.,CAST),(46.,6.,14.,CAST),(54.,15.,10.,BACK),(62.,6.,12.,CAST),(72.,18.,12.,STEEL)]:
         disc((x,105.,0),r,length,metal,.72,X)
     line([(0,148,0),(3,154,-1),(15,155,-2),(31,151,-3),(45,139,-4),(54,119,-4),(62,112,-3),(77,110,-4)],3.1,CABLE,10,5)
 
@@ -185,13 +178,9 @@ def lamp():
     disc((0,3.65,0),99,7.3,BLACK,1.7,sides=68)
     section([(96,4),(100,4.5),(101.8,6),(102,10),(100,22),(98,26.5),(94,29),(87,30),
              (59,34),(32,35.5),(.1,36)],CAST,80,3,.21)
-    ring((0,6.8,0),101.6,.76,EDGE,n=84)
-    ring((0,27.1,0),96.9,.53,BR,n=84)
     disc((-14,34,0),31,6.3,BOLT,1.)
     disc((-14,46,0),19.,21.,CAST,1.6)
-    ring((-14,37.4,0),19.2,.86,EDGE)
-    ring((-14,55.1,0),18.8,.93,BR)
-    disc((-14,61,0),16.8,17.,BR,1.2)
+    disc((-14,61,0),16.8,17.,STEEL,1.6)
     for i in range(3):
         theta=pi*(2*i/3+.4)
         screw((72*cos(theta),32.2,72*sin(theta)),3.6,I,i)
@@ -270,10 +259,9 @@ def mic():
         screw((48.*cos(theta),24.64,48.*sin(theta)),2.81,I,i+3)
     with frame(mm((-6.,0.,-12.))):
         section([(26.,26.),(26.,28.),(22.,29.),(21.,35.5),(19.,37.5),(15.,38.5),(.1,39.)],POLISH,48)
-        ring((0,28.2,0),24.3,.55,BR)
+        ring((0,28.2,0),24.3,.7,POLISH)
         disc((0,38.,0),14.5,5.2,STEEL,.7,sides=16)
         disc((0,43.4,0),11.9,8.,LACQUER,1.1)
-        ring((0,46.,0),11.7,.63,NICKEL)
         for i in range(4):
             disc((0,47+2.5*i,0),9.6-.72*i,2.3,LACQUER,.52,sides=22)
     # A press-to-talk paddle over a recessed switch. The PTT jewel goes
@@ -294,14 +282,12 @@ def mic():
     corrugation([(-6.,53.,-12.),(-6.,94.,-14.),(-5.,131.,-19.),(-1.,165.,-26.),(11.,192.,-34.),root-13.*a,root])
     with frame(mm(root),axis(a)):
         disc((0,.5,0),6.35,8.,POLISH,.65,sides=22)
-        ring((0,3.,0),6.5,.56,BR)
         section([(7.,4.),(8.,5.),(8.,7.),(11.,9.),(12.,14.),(15.,21.),(15.4,26.),(14.,28.)],LACQUER,36)
         disc((0,9.,0),10.3,2.3,BOLT,.52,sides=32)
         disc((0,18.6,0),14.3,6.6,POLISH,.48,sides=40,taper=.05)
-        ring((0,15.8,0),14.14,.57,BR)
-        ring((0,22.,0),15.31,.74,BR)
+        ring((0,22.,0),15.31,.9,POLISH)
         disc((0,25.9,0),16.7,5.9,BOLT,.94,sides=40)
-        ring((0,28.,0),16.,.85,NICKEL)
+        ring((0,28.,0),16.,.95,POLISH)
         mic_basket()
     # Cable hugs the rear lip of the base, turns left before the radio and
     # slips behind the receiver. The moving operator is on the positive Z side.

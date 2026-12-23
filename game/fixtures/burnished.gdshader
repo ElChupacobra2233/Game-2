@@ -62,16 +62,18 @@ void fragment() {
     float gloss = clamp(rough+(sheet.g-.39)*age*.66,.14,.88);
     float solid = metal*(1.-.69*oxide);
     if (kind==1 && lamp_on>0.) {
-        // White enamel a hand's width from the bulb. The rolled lip shades
-        // its first millimetres and the bowl narrows to the dark socket.
+        // White enamel a hand's width from the bulb. The globe is sixteen
+        // times as bright as what it lights, so there has to be room for it
+        // on the film: yellow round the bulb, amber on the way to the lip.
         vec3 shell = pos-vec3(-.212,.3198,-.0082);
         float axial = dot(shell,vec3(.249,.968,-.035));
         vec3 to = ROOM_BULB-room_position;
-        float d2 = dot(to,to);
+        float d2 = max(dot(to,to),.0016);
         vec3 face = dot(room_normal,to)<0. ? -room_normal : room_normal;
         float cosine = .25+.75*max(0.,dot(face,to)/sqrt(d2));
-        float edge = mix(.35,1.,smoothstep(.0,.014,axial))*(1.-.55*smoothstep(.069,.082,axial));
-        glow = ROOM_LAMP*vec3(.74,.66,.52)*room_power.x*cosine*edge*(1.-.35*oxide)/(PI*max(d2,.0016));
+        float edge = mix(.16,1.,smoothstep(-.004,.052,axial))*(1.-.55*smoothstep(.069,.082,axial));
+        float close = .0072/d2;
+        glow = ROOM_LAMP*mix(vec3(.72,.50,.26),vec3(.72,.64,.50),edge)*room_power.x*(2.6*close*close*cosine*edge*(1.-.35*oxide));
     }
     if (kind==2) glow = press*vec3(2.4,.30,.012);
     // Thumbs keep the switch, the neck and the arm bright. The rest is dusty.

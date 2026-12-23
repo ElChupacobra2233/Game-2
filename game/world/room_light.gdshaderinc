@@ -183,6 +183,16 @@ bool room_chart(vec3 p, vec3 g, out vec2 uv) {
 	return true;
 }
 
+// The shade of the desk lamp hangs low over the voice logger, and its rim ends
+// the pool there. One law of the place on the desk for the wood and all that
+// stands on it. x is for the light of the bulb itself, y for what that light has
+// become after its bounces. Far from the desk nothing changes.
+const vec2 ROOM_POOL = vec2(.397,-.137);
+vec2 room_pool(vec3 p) {
+	float away = length(p.xz-ROOM_POOL);
+	return mix(vec2(.17,.44),vec2(1.),max(1.-smoothstep(.21,.60,away),smoothstep(1.5,2.3,away)));
+}
+
 RoomLight room_volume(bool fine, vec3 p, vec3 g, vec3 n, vec3 r, out vec3 turn, out vec3 turn_red) {
 	vec3 at = fine ? (p+g*ROOM_REACH-ROOM_FINE_ORIGIN)/ROOM_FINE_SPAN : (p+g*.036-ROOM_FIELD_ORIGIN)/ROOM_FIELD_SPAN;
 	at = clamp(at,vec3(.004),vec3(.996));
@@ -192,7 +202,7 @@ RoomLight room_volume(bool fine, vec3 p, vec3 g, vec3 n, vec3 r, out vec3 turn, 
 	// x follows the bumps, y the flat face behind them, z the reflection.
 	vec3 lamp = room_lobe(room_tile(fine,at,0.),lamp_scale,n,g,r);
 	vec4 tone = room_tile(fine,at,1.);
-	vec3 tint = ROOM_LAMP*tone.rgb*ROOM_TINT*room_power.x;
+	vec3 tint = ROOM_LAMP*tone.rgb*ROOM_TINT*room_power.x*room_pool(p).y;
 	vec3 tubes = room_lobe(room_tile(fine,at,2.),scale.x,n,g,r);
 	vec4 cell = room_tile(fine,at,3.);
 	vec3 sky = room_lobe(cell,scale.y,n,g,r);
@@ -249,7 +259,7 @@ RoomLight room_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 		vec4 source = texture(room_shares,uv);
 		vec3 small = texture(room_small,uv).rgb;
 		source = source*source*source*ROOM_FACE_SCALE;
-		light.falling = ROOM_LAMP*lamp.rgb*lamp.rgb*lamp.rgb*ROOM_FACE_LAMP*room_power.x*turn.x
+		light.falling = ROOM_LAMP*lamp.rgb*lamp.rgb*lamp.rgb*ROOM_FACE_LAMP*room_power.x*room_pool(p).y*turn.x
 				+ROOM_TUBES*room_power.y*source.x*turn.y+mix(ROOM_SKY,ROOM_SKY_SPENT,small.g)*room_power.z*source.y*turn.z
 				+mix(ROOM_EXIT,ROOM_RED_SPENT,small.b)*room_power.w*source.z*turn_red.x+ROOM_ALERT*room_glow.x*source.w*turn_red.y
 				+room_little(p)*small.r*small.r*small.r*ROOM_FACE_SMALL*turn_red.z;
@@ -297,7 +307,7 @@ vec3 room_bulb(vec3 p) {
 	vec3 away = p-ROOM_BULB;
 	float square = max(dot(away,away),.0004);
 	float cone = smoothstep(.30,.46,dot(away*inversesqrt(square),vec3(-.249,-.968,.035)));
-	return ROOM_LAMP*room_power.x*.318309886*cone/square;
+	return ROOM_LAMP*room_power.x*.318309886*cone*room_pool(p).x/square;
 }
 
 // The buffer shows contours in light this low. Spread them out, anew in every
@@ -403,7 +413,7 @@ void light() {
 		float shape = min(mix(bulb,bowl,.42),42.);
 		float shade = .5/(facing*mix(nv,1.,a)+nv*mix(facing,1.,a));
 		vec3 fresnel = room_mirror+(1.-room_mirror)*pow(1.-clamp(dot(LIGHT,h),0.,1.),5.);
-		vec3 falling = torch ? torch_falling(room_position)*torch_shade(room_position,ATTENUATION)*3.14159265 : LIGHT_COLOR*ATTENUATION;
+		vec3 falling = torch ? torch_falling(room_position)*torch_shade(room_position,ATTENUATION)*3.14159265 : LIGHT_COLOR*ATTENUATION*room_pool(room_position).x;
 		vec3 sum = (room_base*.318309886+fresnel*shape*shade)*facing*falling;
 		if (abs(SPECULAR_AMOUNT-ROOM_SHADOWED)<.004 || abs(SPECULAR_AMOUNT-TORCH_CASTS)<.004) {
 			// This renderer adds shadowed lights after encoding for display.

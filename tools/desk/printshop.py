@@ -103,29 +103,51 @@ def make_notes():
         d.ellipse((x-12,y-12,x+12,y+12),fill='#946449',outline='#dfc77a',width=4)
     print_on(im,(660,8),'notes',.65)
 
+def by_hand(im,at,text,size,ink,seed,slant=0.,wide=1.,track=0.):
+    """A line in ballpoint, letter by letter. Nobody writes two of them alike."""
+    own=np.random.default_rng(seed)
+    k=4
+    font=ImageFont.truetype(str(OUT/'DeskPencil.ttf'),size*k)
+    line=Image.new('L',(im.width*k*3//2,im.height*k),0)
+    d=ImageDraw.Draw(line)
+    x,y=at[0]*k,at[1]*k
+    for j,c in enumerate(text):
+        dx,dy=own.normal(0,.35*k,2)
+        d.text((x+dx,y+dy+.9*k*math.sin(j*.55)),c,font=font,fill=int(own.uniform(205,255)),anchor='ls')
+        x+=font.getlength(c)+track*k+own.normal(0,.3*k)
+    line=line.transform(line.size,Image.AFFINE,(1./wide,slant,at[0]*k*(1.-1./wide)-slant*y,0.,1.,0.),Image.BICUBIC)
+    # The ball skips on gum and digs in where the pen turns.
+    line=line.crop((0,0,im.width*k,im.height*k))
+    a=np.asarray(line.resize(im.size,Image.LANCZOS)).astype(float)/255.
+    a=np.clip(a*1.5,0.,1.)*(.86+.14*gaussian_filter(own.normal(size=a.shape),2.)/.14)
+    a=np.clip(a,0.,1.)[:,:,None]
+    c=np.array([int(ink[k:k+2],16) for k in (1,3,5)])
+    return rgb(np.asarray(im)*(1.-a)+c*a)
+
 def make_tape():
-    im=Image.new('RGB',(512,290),'#2b2c29')
+    """The card of Kit's cassette, 136 by 80 mm. Its window is cut out of it."""
+    im=Image.new('RGB',(512,290),'#c3b796')
     d=ImageDraw.Draw(im)
-    # The self-adhesive card has a narrow border of discoloured gum.
-    d.rounded_rectangle((20,17,492,218),13,fill='#755739')
-    d.rounded_rectangle((22,18,490,215),11,fill='#bcb191',outline='#9d855c',width=2)
-    d.line((36,21,478,21),fill='#d1c2a3',width=2)
-    d.rectangle((23,79,489,130),fill='#9d442a')
-    d.polygon([(25,132),(45,141),(41,146),(30,141),(25,146)],fill='#a78658')
-    d.polygon([(459,214),(488,195),(490,215)],fill='#524539')
-    d.polygon([(458,214),(488,194),(473,191)],fill='#dcd1b3')
-    d.line((467,207,486,195),fill='#776044',width=2)
-    d.rounded_rectangle((73,81,439,194),37,fill='#86704d')
-    d.rounded_rectangle((76,83,436,192),36,fill='#30312f')
-    d.rectangle((194,96,318,183),fill='#745638')
-    txt(d,(258,51),'KIT / SAT / HANDOVER',32,mono,'#1b1a19')
-    txt(d,(451,179),'A',32,sans,'#302e2b')
-    d.polygon([(66,287),(89,238),(423,238),(446,287)],fill='#494941')
-    for xx in [27,484]:
-        for yy in (24,265):
-            d.ellipse((xx-8,yy-8,xx+8,yy+8),fill='#99978f',outline='#1c1915',width=2)
-            d.line((xx-4,yy,xx+4,yy),fill='#141516',width=2)
-    print_on(im,(1236,554),'tape',.65)
+    # Printed in two inks, a hair out of register.
+    d.rectangle((0,112,512,130),fill='#8d3b26')
+    d.rectangle((0,133,512,140),fill='#a97e3c')
+    for y in (36,66): d.line((78,y,486,y),fill='#8f9488',width=1)
+    d.rounded_rectangle((20,16,62,60),5,outline='#8d3b26',width=3)
+    txt(d,(41,38),'A',34,title,'#8d3b26')
+    txt(d,(10,246),'C-90',17,title,'#3b3932','lm')
+    im=by_hand(im,(80,62),'KIT / SAT / HANDOVER',43,'#1d2338',4471,.20,.84,-1.6)
+    # The gum has gone brown along the edge and a corner has come up.
+    a=np.asarray(im).astype(float)
+    v,u=np.mgrid[0:290,0:512]
+    edge=np.minimum(np.minimum(u,511-u),np.minimum(v,289-v))
+    a*=1.-.20*np.exp(-edge/5.)[:,:,None]*np.array([.6,1.,1.35])
+    thumb=np.exp(-(((u-438)/66.)**2+((v-206)/40.)**2)**1.5)
+    a*=1.-.13*thumb[:,:,None]*np.array([.7,1.,1.3])
+    im=rgb(a)
+    d=ImageDraw.Draw(im)
+    d.polygon([(484,0),(512,0),(512,22)],fill='#6d6044')
+    d.polygon([(484,0),(512,22),(494,16)],fill='#dacfb0')
+    print_on(im,(1236,554),'tape',.5)
 
 def make_blanks():
     im=Image.new('RGB',(484,289),'#e2bb68')
@@ -194,7 +216,10 @@ def make_keys():
                 # Each cap has its own pattern of polished oxide and rubbed ink.
                 grain=np.random.default_rng(2009+j)
                 tint=grain.uniform(-6,7)
-                txt(d,(55+int(grain.integers(-1,2)),45 if s!='*' else 57),s,66 if s!='*' else 87,base+'liberation/LiberationSans-Regular.ttf',fg)
+                # From the chair a cap is ten pixels wide. The figures are cut
+                # heavy enough to be read there.
+                face=ImageFont.truetype(base+'liberation/LiberationSans-Regular.ttf',66 if s!='*' else 87)
+                d.text((55+int(grain.integers(-1,2)),45 if s!='*' else 57),s,font=face,fill=fg,anchor='mm',stroke_width=1,stroke_fill=fg)
                 fine=grain.normal(size=(90,112))
                 spots=gaussian_filter(fine,1.41)
                 y0,x0=np.mgrid[:90,:112]
@@ -230,15 +255,6 @@ def make_keys():
     for i in range(7):
         txt(d,(19+i*73,85),str(i*2),23,mono,'#4a4039')
     print_on(im,(1226,890),'meter')
-    im=Image.new('RGB',(518,329),'#3c3e38')
-    d=ImageDraw.Draw(im)
-    for j in range(15):
-        for k in range(23):
-            x=12+22*k+11*(j%2)
-            y=11+22*j
-            d.ellipse((x-8,y-6,x+8,y+9),fill='#646357')
-            d.ellipse((x-8,y-9,x+8,y+7),fill='#121510')
-    print_on(im,(1226,1022),'grill')
 
 def fonts():
     chars=Image.new('L',(16*24,8*36))

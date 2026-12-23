@@ -145,7 +145,7 @@ func check_pickup(state: Dictionary, side: String, where: Vector3) -> void:
 			# the sloped plate. Allow for the teeth of the cradle too.
 			if red and j>4:
 				var local: Vector3 = yaw.inverse()*phone.body.to_local(p)
-				var coil := smoothstep(.036,.113,t)*(1.-smoothstep(.82,.90,t))
+				var coil := smoothstep(.040,.072,t)*(1.-smoothstep(.861,.893,t))
 				clearance_to_set = minf(clearance_to_set,red_plate_gap(local,.00384+.00848*coil))
 			if j==128:
 				attached = attached and p.distance_to(plug)<.001

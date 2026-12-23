@@ -19,7 +19,7 @@ X_AX = rot_z(pi/2)
 WHITE = 'ffffff'
 RED_JACK = (-.1045,.0145,.142)
 BEIGE_JACK = (-.094,.021,.046)
-SIDES = 6		# Round a coiled lead, here and in receiver_lead.gd.
+SIDES = 8		# Round a coiled lead, here and in receiver_lead.gd.
 
 def rolled(planes,r,finish):
     """Offset each plane then connect facets, rolled edges and corner fans."""
@@ -196,9 +196,12 @@ def lead_paths():
 # (where, over what share of the length, how far), and one where the rubber
 # has turned over, so that it winds the other way from there on.
 # lead_curve.gdshaderinc lays the lifted lead by the same law.
-OPEN={True: [(.212,.011,.34),(.548,.020,.80),(.668,.008,.42),(.782,.013,.56)],
+OPEN={True: [(.212,.011,.34),(.548,.020,.80),(.640,.008,.42),(.725,.011,.36)],
       False:[(.180,.011,.40),(.420,.020,.76),(.590,.010,.38),(.735,.013,.50)]}
 CROSSED={True:.352,False:.655}
+# The straight end opens into the spiral within a turn and a half: where it
+# begins and over what share of the length, at the set and at the receiver.
+WAKE=(.040,.032,.893,.032)
 HAIRPIN=2.6
 
 def wound(t,turns,red):
@@ -220,7 +223,7 @@ def spring(red,lead):
     v=np.cross(tangent,u)
     angle,size=wound(t,turns,red)
     phase=angle[:,None]
-    amount=np.clip(np.minimum((t-.036)/.077,(.90-t)/.08),0,1)[:,None]
+    amount=np.clip(np.minimum((t-WAKE[0])/WAKE[1],(WAKE[2]-t)/WAKE[3]),0,1)[:,None]
     coil=amount*amount*(3.-2.*amount)
     p+=(.00848 if red else .0074)*size[:,None]*coil*(np.cos(phase)*u+np.sin(phase)*v)
     # Compression where the rubber rests on the laminate.
@@ -261,13 +264,15 @@ def phone(kind,x,z,yaw,dial,indicator,legend):
             if red:
                 # A longer skirt supports the raised four-row keypad.
                 # Keep the rear face and fork anchored under the receiver.
-                solid((0,.008,.0115),(.186,.01,.236),BASE,.0024,.013,segments=6)
-                solid((0,.0184,.010),(.19,.0174,.241),shell,.0046,.011,segments=7,fillets=4)
-                rolled([(0,-1,0,-.010),(0,1,0,.098),
+                # The housing is one moulding down to the wood. It stands on a
+                # plate that is set back under its rim, and that is the one
+                # dark line at the foot.
+                solid((0,.0072,.0100),(.176,.0086,.224),BASE,.0014,.011,segments=6)
+                rolled([(0,-1,0,-.0066),(0,1,0,.098),
                         (1,.216,.0,.096),(-1,.216,.0,.096),
                         (0,.148,1,.136),(0,.396,-1,.060),
                         (0,1,.471,.0896)],.0064,shell)
-                solid((0,.029,-.064),(.18,.042,.073),shell,.007,.010,segments=5,taper=-.037)
+                solid((0,.0283,-.0690),(.1864,.0434,.083),shell,.0064,.010,segments=5,fillets=4,taper=-.037)
                 solid((0,.095,-.053),(.073,.013,.048),shell,.0045,.006,segments=6,fillets=4)
             else:
                 solid((0,.008,.0),(.181,.01,.212),BASE,.0024,.013,segments=6)
