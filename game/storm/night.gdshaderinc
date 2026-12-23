@@ -89,7 +89,7 @@ vec3 night_film_grain(vec3 light, vec2 pixel) {
 // stroke is as bright as ever. Only the glass of the dispatch room asks, no camera of the county does.
 vec3 night_eyes(vec3 light) {
 	float level = max(light.r,max(light.g,light.b));
-	return light*(1.+vec3(1.5,1.62,1.66)*storm_eyes*exp(-level*12.));
+	return light*(1.+vec3(2.1,2.25,2.3)*storm_eyes*exp(-level*12.));
 }
 
 // The deck in three parts: its own glow, the town, and a stroke at full height.
