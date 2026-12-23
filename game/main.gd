@@ -2087,7 +2087,10 @@ func _hang_up() -> void:
 	if items.receiver=="red":
 		hud.shown_task=""
 		if hud.alert.text=="[ Open line ]": hud.alert_timer=0
-	if not open_town: stay.put_down(self)
+	if open_town:
+		host.put_down()
+		return
+	stay.put_down(self)
 	items.receiver = ""
 	items.number = ""
 	dialogue.clear()

@@ -1,32 +1,43 @@
 extends Node
 ## What is heard where the station is not: loops and single sounds of a place,
-## the ground under her boots, voices that come from a point out there. And the
-## loudspeaker of the desk telephone, and the pipe that knocks behind him.
+## the ground under her boots, voices that come from a point out there. And what
+## a voice comes out of: the loudspeaker of the desk telephone, the radio on her
+## shoulder, a horn at the end of a corridor.
 ##
-## sound.gd owns the buses and the one voice that the captions follow. town.gd
-## passes on what a place asks for.
+## sound.gd owns the one voice that the captions follow. town.gd passes on what a
+## place asks for. The buses are made when they are first needed: the two old
+## nights never hear of them.
 
-const STEP := "res://sound/town/step/%s%d.ogg"
+const STEP := "res://sound/town/common/step/%s%d.ogg"
 const TAKES := 4
 const FADE := .4	# Seconds a loop takes to come and to go.
 const LOOP_NEAR := .22	# Share of its reach in which a loop is as loud as it was recorded.
-const TREAD := {"gravel":.30,"asphalt":.27,"wood":.36,"iron":.31,"tile":.29,"carpet":.26,"mud":.31,"water":.45,"lino":.28}
-## What a voice goes through, how far it carries, and how loud it is there.
+const TREAD := {"gravel":.30,"asphalt":.27,"concrete":.27,"wood":.36,"stairs":.34,"boards":.33,"planks":.34,"iron":.31,
+	"grating":.28,"tile":.29,"carpet":.26,"mud":.31,"lino":.28,"water":.34,"deep":.38}
+const ANKLE := .04	# Metres of water from which on it is no longer the ground that sounds,
+const KNEE := .30	# and from which on nothing splashes any more.
+## What a voice goes through at her ear and from a point, how far it carries from
+## there and how loud, and which recording of the pipe lies on the same line.
 const WAYS := {
-	"local":["there",3.2,1.], "door":["wall",3.4,1.], "phone":["set",1.3,.8], "red":["set",1.3,.8],
-	"speaker":["set",3.1,1.], "radio":["set",2.2,.9], "headset":["set",1.2,.8], "intercom":["set",2.6,1.], "loudspeaker":["horn",10.,1.],
+	"phone":["speech","set",1.3,.8,"phone"], "red":["speech","set",1.3,.8,"phone"],
+	"headset":["speech","set",1.2,.8,"phone"], "radio":["shoulder","set",2.2,.9,"radio"],
+	"speaker":["set","set",3.1,1.,"speaker"], "intercom":["set","set",2.6,1.,"speaker"],
+	"loudspeaker":["horn","horn",10.,1.,"loudspeaker"], "local":["there","there",3.2,1.,"phone"], "door":["wall","wall",3.4,1.,"phone"],
 }
 const DESK := Vector3(-.66,.80,.02)	# Where the telephone has its loudspeaker.
-## The loose downspout outside the window of the station. It is always behind him.
-const PIPE := "downspout"
-const PIPE_GAIN := .085
-const AFTER := .1	# Seconds it comes behind the real one.
+## Every clock hangs on the wire of the old exchange and jumps when the others do:
+## the one at the desk, the one that stamps the cards, and one next door.
+const CLOCKS := [Vector3(1.528,1.703,-1.60),Vector3(.786,1.46,6.88),Vector3(4.3,2.1,7.4)]
+const COMMON := "res://sound/town/common/%s.ogg"
+const RATTLE := .3	# Closer together than this, minutes are no longer single ones.
+const Pipe := preload("res://sound/town/common/pipe.gd")
 
 var ear			# sound.gd
 var away := false
 var yard := false	# Outside, but the station stands in front of her.
 var echo := -1.		# Of the room she is in. Out of doors it is below zero.
-var fixed := false	# The real pipe is back in its clip.
+var pipe := Pipe.new()	# The one behind him.
+var _made := false
 var _loops := {}
 var _mouths := {}
 var _asides := []
@@ -35,15 +46,24 @@ var _reverb := AudioEffectReverb.new()
 var _roof := AudioEffectLowPassFilter.new()
 var _wet := 0.
 var _shelter := 0.
-var _he := false
-var _pipe_at := INF
-var _echo_at := INF
 var _last := {}
+var _depth := 0.
+var _due := []		# [seconds, what]
+var _clocks: Array = []
+var _minute := 9.	# Seconds since the clocks jumped.
+var _answers := 0
 
 func setup(owner_) -> void:
 	ear = owner_
 	name = "OutThere"
-	for row in [["sky","weather"],["there","speech"],["set","there"],["wall","there"],["horn","there"],["behind","speech"]]:
+	pipe.ear = ear
+	_placed.name = "PlacedVoice"
+	add_child(_placed)
+
+func _make() -> void:
+	if _made or not ear._buses.has("speech"): return
+	_made = true
+	for row in [["sky","weather"],["there","speech"],["set","there"],["wall","there"],["horn","there"],["shoulder","there"]]:
 		ear._add_bus(row[0],row[1])
 	_roof.cutoff_hz = 20000.
 	_put("sky",_roof)
@@ -64,13 +84,19 @@ func setup(owner_) -> void:
 	slap.tap2_level_db = -19.
 	slap.tap2_pan = .4
 	_put("horn",slap)
-	_band("behind",330.,2600.)
-	_placed.name = "PlacedVoice"
-	add_child(_placed)
+	_band("shoulder",300.,3400.)
+	var side := AudioEffectPanner.new()
+	side.pan = -.24
+	_put("shoulder",side)
 
-func _put(bus: String, effect: AudioEffect) -> void: AudioServer.add_bus_effect(ear._index(bus),effect)
+## The name of a bus. The first one who asks gets them all made.
+func bus(id: String) -> StringName:
+	_make()
+	return ear._buses[id]
 
-func _band(bus: String, low_hz: float, high_hz: float) -> void:
+func _put(to: String, effect: AudioEffect) -> void: AudioServer.add_bus_effect(ear._index(to),effect)
+
+func _band(to: String, low_hz: float, high_hz: float) -> void:
 	var low := AudioEffectHighPassFilter.new()
 	low.cutoff_hz = low_hz
 	low.resonance = .5
@@ -78,12 +104,12 @@ func _band(bus: String, low_hz: float, high_hz: float) -> void:
 	high.cutoff_hz = high_hz
 	high.resonance = .5
 	high.db = AudioEffectFilter.FILTER_12DB
-	_put(bus,low)
-	_put(bus,high)
+	_put(to,low)
+	_put(to,high)
 
 # Loops and single sounds. ----------------------------------------------------
 
-func _source(at: Vector3, reach: float, bus: String) -> Node:
+func _source(at: Vector3, reach: float, through_: String) -> Node:
 	var player
 	if at==Vector3.INF: player = AudioStreamPlayer.new()
 	else:
@@ -95,7 +121,7 @@ func _source(at: Vector3, reach: float, bus: String) -> Node:
 		player.panning_strength = .8
 		player.attenuation_filter_cutoff_hz = 5400.
 		player.attenuation_filter_db = -9.
-	player.bus = ear._buses[bus]
+	player.bus = bus(through_)
 	add_child(player)
 	return player
 
@@ -133,8 +159,58 @@ func shot(path: String, at: Vector3, gain: float, reach := 34.) -> Node:
 	player.play()
 	return player
 
+## A sound of the shared kind at a point, by its loudness.
+func strike(stream: AudioStream, at: Vector3, gain: float, reach := 3., pitch := 1.) -> Node:
+	if not stream: return null
+	var player := _source(at,34.,"room")
+	if player is AudioStreamPlayer3D: player.unit_size = reach
+	player.stream = stream
+	player.volume_linear = gain
+	player.pitch_scale = pitch
+	player.finished.connect(player.queue_free)
+	player.play()
+	return player
+
+func _some(id: String, count: int) -> AudioStream:
+	var take := (int(_last.get(id,0))+randi_range(1,count-1))%count
+	_last[id] = take
+	return load(COMMON % (id+str(take)))
+
+func later(seconds: float, what: Callable) -> void: _due.append([seconds,what])
+
+# Clocks. ---------------------------------------------------------------------
+
+## Where the clocks of this place hang, in the world. Forgotten when she leaves.
+func clocks(points: Array) -> void: _clocks = points
+
+## A minute falls. The nearest clock is hard and close, and every other one in the
+## building answers through the walls. Many minutes in a row are a rattle.
+func clack() -> void:
+	var fast := _minute<RATTLE
+	_minute = 0.
+	var all := (_clocks if away or not _clocks.is_empty() else CLOCKS).duplicate()
+	if all.is_empty():
+		# No clock far and wide. It still comes across the water.
+		if not fast: strike(_some("clack_town",3),Vector3.INF,.13)
+		return
+	var ears: Vector3 = ear._listener()
+	all.sort_custom(func(a: Vector3, b: Vector3) -> bool: return ears.distance_squared_to(a)<ears.distance_squared_to(b))
+	strike(_some("clack",3),all[0],.27 if fast else .42,2.6,randf_range(.985,1.015))
+	_answers += 1
+	if fast and _answers%2==1: return
+	for i in range(1,mini(all.size(),4)):
+		var at: Vector3 = all[i]
+		later(.05+.055*i+randf_range(0.,.02),func() -> void: strike(_some("clack_far",3),at,.17,4.2))
+
+## The second hand of the clock at the desk wants on and cannot.
+func twitch() -> void: strike(_some("twitch",3),CLOCKS[0],.075,.9)
+
+## So deep she stands in water, in metres. A place may say this in every frame.
+func wade(depth: float) -> void: _depth = depth
+
 func tread(kind: String, hurried: bool) -> void:
 	var on := kind if TREAD.has(kind) else ("tile" if echo>=0. else "asphalt")
+	if _depth>ANKLE: on = "deep" if _depth>KNEE else "water"
 	var take := randi_range(0,TAKES-1)
 	if take==_last.get(on,-1): take = (take+1)%TAKES
 	_last[on] = take
@@ -149,6 +225,9 @@ func mouth(channel: String, at: Vector3) -> void: _mouths[channel] = at
 
 func hush() -> void:
 	_mouths.clear()
+	_clocks = []
+	_depth = 0.
+	_due.clear()
 	for each in _asides: _free(each.player)
 	_asides.clear()
 
@@ -160,21 +239,44 @@ func spot(channel: String) -> Vector3:
 		if channel=="door": return ear.BEYOND
 	return Vector3.INF
 
+## What this channel means where she is now.
+func route(channel: String) -> Dictionary:
+	var way: Array = WAYS.get(channel,WAYS.local)
+	var at := spot(channel)
+	var near := at==Vector3.INF
+	return {"channel":channel,"bus":way[0] if near else way[1],"at":at,"reach":way[2],"gain":1. if near else way[3],"pipe":way[4]}
+
 ## Get the player ready through which this line is heard.
-func speaker(channel: String, at: Vector3) -> AudioStreamPlayer3D:
-	_set_up(_placed,channel,at)
+func speaker(way: Dictionary) -> AudioStreamPlayer3D:
+	_set_up(_placed,way)
 	return _placed
 
-func _set_up(player: AudioStreamPlayer3D, channel: String, at: Vector3) -> void:
-	var way: Array = WAYS.get(channel,WAYS.local)
-	player.position = at
-	player.bus = ear._buses[way[0]]
-	player.unit_size = way[1]
-	player.volume_linear = way[2]
+func _set_up(player: AudioStreamPlayer3D, way: Dictionary) -> void:
+	player.position = way.at
+	player.bus = bus(way.bus)
+	player.unit_size = way.reach
+	player.volume_linear = way.gain
 	player.max_db = 0.
 	player.panning_strength = .85
 	player.attenuation_filter_cutoff_hz = 5000.
 	player.attenuation_filter_db = -10.
+
+## A sound on the line of a voice: out of the same thing, from the same place.
+func through(way: Dictionary, stream: AudioStream, gain: float) -> Node:
+	if not stream or way.is_empty(): return null
+	var player
+	if way.at==Vector3.INF:
+		player = AudioStreamPlayer.new()
+		player.bus = bus(way.bus)
+	else:
+		player = AudioStreamPlayer3D.new()
+		_set_up(player,way)
+	add_child(player)
+	player.volume_linear = way.gain*gain
+	player.stream = stream
+	player.finished.connect(player.queue_free)
+	player.play()
+	return player
 
 ## The lines of a scene from a point of the place, beside whatever is being said.
 func aside(takes: Array, at: Vector3, channel: String) -> void:
@@ -184,45 +286,20 @@ func aside(takes: Array, at: Vector3, channel: String) -> void:
 	if paths.is_empty(): return
 	var player := AudioStreamPlayer3D.new()
 	add_child(player)
-	_set_up(player,channel,at)
+	var way := route(channel)
+	way.merge({"at":at,"bus":WAYS.get(channel,WAYS.local)[1],"gain":WAYS.get(channel,WAYS.local)[3]},true)
+	_set_up(player,way)
 	_asides.append({"player":player,"paths":paths,"rest":0.})
-
-# What is behind him. ---------------------------------------------------------
-
-## He begins to speak, or has stopped.
-func he_speaks(on: bool) -> void:
-	if on==_he: return
-	_he = on
-	if on: _pipe_at = randf_range(.5,1.7)
-	else: _pipe_at = .5 if away or fixed else INF
-
-## One knock through his line, although he says nothing.
-func knock_behind() -> void:
-	var player := AudioStreamPlayer.new()
-	player.bus = ear._buses.behind
-	player.stream = ear._field(PIPE)
-	player.volume_linear = PIPE_GAIN
-	add_child(player)
-	player.finished.connect(player.queue_free)
-	player.play()
-
-func _pipe(dt: float) -> void:
-	_pipe_at -= dt
-	_echo_at -= dt
-	if _pipe_at<=0.:
-		_pipe_at = randf_range(3.4,7.2) if _he else INF
-		# At the desk the real one comes first, and nobody notices the other.
-		if not away and not fixed:
-			ear._shot(PIPE,.17,ear.GUTTER,2.5,1.,"weather")
-			_echo_at = AFTER
-		else: knock_behind()
-	if _echo_at<=0.:
-		_echo_at = INF
-		knock_behind()
 
 # Every frame. ----------------------------------------------------------------
 
 func frame(dt: float) -> void:
+	_minute += dt
+	for row in _due.duplicate():
+		row[0] -= dt
+		if row[0]<=0.:
+			_due.erase(row)
+			row[1].call()
 	for handle in _loops.keys():
 		var row: Dictionary = _loops[handle]
 		row.now = lerpf(row.now,row.goal,1.-exp(-dt*3./FADE))
@@ -241,7 +318,8 @@ func frame(dt: float) -> void:
 		each.player.stream = load(each.paths.pop_front())
 		each.player.play()
 		each.rest = .16
-	_pipe(dt)
+	pipe.frame(dt)
+	if not _made: return
 	# A roof shuts the rain out. What is left of it is low.
 	_shelter = lerpf(_shelter,1. if away and echo>=0. else 0.,1.-exp(-dt*5.))
 	_roof.cutoff_hz = lerpf(20000.,900.,pow(_shelter,.35))
@@ -268,6 +346,4 @@ func close() -> void:
 		if player is AudioStreamPlayer or player is AudioStreamPlayer3D:
 			player.stop()
 			player.stream = null
-	_he = false
-	_pipe_at = INF
-	_echo_at = INF
+	pipe.reset()

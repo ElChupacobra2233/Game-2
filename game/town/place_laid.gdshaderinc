@@ -15,14 +15,20 @@ uniform float wet = 0.;
 uniform float grain = .5;
 uniform float by_uv = 0.;
 uniform float spin = 0.;
+uniform vec4 swell = vec4(0.,0.,0.,1.);	// Breath under cloth: its middle and reach,
+uniform float swell_by = 0.;		// and how far it lifts, in metres.
 
 varying vec3 laid_at;
 varying vec3 laid_face;
 
 void vertex() {
-	PLACE_VERTEX
 	laid_at = VERTEX;
 	laid_face = NORMAL;
+	if (swell_by!=0.) {
+		vec3 away = (VERTEX-swell.xyz)/swell.w;
+		VERTEX.y += swell_by*exp(-2.*dot(away,away));
+	}
+	PLACE_VERTEX
 }
 
 void fragment() {

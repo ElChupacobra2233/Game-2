@@ -19,5 +19,5 @@ void fragment() {
 	float rough;
 	vec3 seen = ground_lit(air_point,normalize(air_face),eye,g,vec4(0.),0.,texture(light_,UV),n,base,rough,film);
 	AIR_HAND(n,seen,base,vec3(.035),rough,g.leaf*.35)
-	air_lift = ground_lift(g);
+	air_lift = ground_hand(g);
 }

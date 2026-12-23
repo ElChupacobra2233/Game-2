@@ -1,6 +1,6 @@
 // What a night of rain does to a finish: it stands on level faces, comes down
 // upright ones in strings, and whatever is rough drinks it and goes dark.
-// weather is storm/weather.png.
+// weather is air/noise.png.
 uniform sampler2D weather : repeat_enable, filter_linear_mipmap;
 
 struct AirWet {

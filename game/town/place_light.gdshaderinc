@@ -21,7 +21,7 @@ global uniform sampler3D place_field : filter_linear, repeat_disable;
 global uniform sampler3D place_hue : filter_linear, repeat_disable;
 global uniform vec4 place_power;
 
-// 0 where the place stands, 1 low corner and lamps, 2 span and cells across, 3 to 5 the
+// 0 where the place stands and its bearing, 1 low corner and lamps, 2 span and cells across, 3 to 5 the
 // scales of faces, volume and picture, 6 the eye of the picture, 7 and 8 the box that it
 // shows, 9 to 12 its mean and lean.
 uniform vec4 place_plan[13];
@@ -51,8 +51,23 @@ varying vec3 place_base;
 varying vec3 place_mirror;
 varying float place_rough;
 
+// Light was traced with the place looking north. It may stand turned in the world.
+vec3 place_into(vec3 d) {
+	float c = cos(place_plan[0].w), s = sin(place_plan[0].w);
+	return vec3(c*d.x-s*d.z,d.y,s*d.x+c*d.z);
+}
+
+vec3 place_from(vec3 d) {
+	float c = cos(place_plan[0].w), s = sin(place_plan[0].w);
+	return vec3(c*d.x+s*d.z,d.y,c*d.z-s*d.x);
+}
+
+vec3 place_world(vec3 at) {
+	return place_from(at)+place_plan[0].xyz;
+}
+
 // Every vertex() of a finish calls this macro.
-#define PLACE_VERTEX place_at = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz-place_plan[0].xyz; place_normal = normalize(MODEL_NORMAL_MATRIX*NORMAL); \
+#define PLACE_VERTEX place_at = place_into((MODEL_MATRIX*vec4(VERTEX,1.)).xyz-place_plan[0].xyz); place_normal = place_into(normalize(MODEL_NORMAL_MATRIX*NORMAL)); \
 	place_texel = vec3(UV2,UV2.x>0. ? 1. : UV2.x<-.5 ? -1. : 0.); \
 	if (place_texel.z<0.) { int place_first = int(.5-UV2.x)-1; ivec2 place_cell = ivec2((place_first%256)*5,place_first/256); \
 		place_c0 = texelFetch(place_corners,place_cell,0); place_c1 = texelFetch(place_corners,place_cell+ivec2(1,0),0); \
@@ -165,7 +180,7 @@ PlaceLight place_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 		light.contact = mix(share.z,1.,place_loose);
 	}
 	light.falling *= 1.+PLACE_TOE.x*exp(-dot(light.falling,vec3(.2126,.7152,.0722))/PLACE_TOE.y);
-	light.falling += torch_return(p+place_plan[0].xyz,n);
+	light.falling += torch_return(place_world(p),place_from(n));
 	return light;
 }
 
@@ -299,8 +314,8 @@ vec3 place_facing(vec3 n, vec3 p, vec3 v) {
 }
 
 PlaceSurface place_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3 colour, float rough, float metal, float cavity, vec3 glow) {
-	vec3 n = mat3(to_world)*normal;
-	vec3 v = normalize(mat3(to_world)*view);
+	vec3 n = place_into(mat3(to_world)*normal);
+	vec3 v = place_into(normalize(mat3(to_world)*view));
 	vec3 g = place_unit(place_normal,n);
 	g = dot(g,n)<0. ? -g : g;
 	float slight = place_slight();
@@ -328,6 +343,9 @@ PlaceSurface place_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, ve
 	// a matter of luck. Do not let it find a lamp that the face does not see.
 	around = mix(around,min(around,light.falling),smoothstep(.12,.5,change));
 	vec3 shine = fresnel*around+place_shine(place_at,n,v,s.grit,s.mirror,light);
+	// Wool and linen have no highlight. They have a nap, and the light that comes from
+	// behind it stands in it like a pale rim.
+	shine *= 1.-step(.001,place_sheen);
 	// White a hand away from a lamp is many times brighter than white on film. Where it
 	// ends within a pixel the mean of the two would still be white, and the edge a
 	// staircase. Bend it over before that mean is taken.
@@ -376,9 +394,18 @@ void light() {
 		float shape = min(mix(bulb,bowl,.42),42.);
 		float shade = .5/(facing*mix(nv,1.,a)+nv*mix(facing,1.,a));
 		vec3 fresnel = place_mirror+(1.-place_mirror)*pow(1.-clamp(dot(LIGHT,h),0.,1.),5.);
-		vec3 from = place_at+place_plan[0].xyz;
+		vec3 from = place_world(place_at);
 		vec3 falling = torch ? torch_falling(from)*torch_shade(from,ATTENUATION)*3.14159265 : LIGHT_COLOR*ATTENUATION;
-		vec3 sum = (place_base*.318309886*(1.+place_sheen*3.*pow(1.-nv,3.))+fresnel*shape*shade)*facing*falling;
+		// The eye closes a little when the beam lands an arm's length away.
+		falling /= 1.+(place_sheen>0. ? .050 : .018)*max(falling.r,max(falling.g,falling.b));
+		vec3 sum;
+		if (place_sheen>0.) {
+			// Fibres shade one another: as bright from the side as from the front, darker
+			// than a smooth face where light and eye look straight at it.
+			float nl = facing, lv = dot(LIGHT,VIEW);
+			float turn = (lv-nl*nv)/max(max(nl,nv),.05);
+			sum = place_base*.318309886*(.62+.42*max(turn,0.)+place_sheen*.9*pow(1.-nv,3.))*facing*falling;
+		} else sum = (place_base*.318309886+fresnel*shape*shade)*facing*falling;
 		if (abs(SPECULAR_AMOUNT-PLACE_SHADOWED)<.004 || abs(SPECULAR_AMOUNT-TORCH_CASTS)<.004) {
 			// This renderer adds shadowed lights after encoding for display.
 			// Return the step that they make there, not the light itself.

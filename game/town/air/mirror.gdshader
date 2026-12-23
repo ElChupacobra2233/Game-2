@@ -18,7 +18,7 @@ void fragment() {
 	if (h.r+flooded*6.<.30 || distance(eye,p)>70.) discard;
 	Ground g = ground_at(p.xz,texture(stuff,UV),h,normalize(air_face));
 	g.colour *= tint;
-	vec4 seen = ground_mirrored(g,p,eye,texture(light_,UV),FRAGCOORD.xy,
+	vec4 seen = ground_mirrored(g,p,eye,texture(light_,UV),
 			PROJECTION_MATRIX*VIEW_MATRIX,INV_VIEW_MATRIX*INV_PROJECTION_MATRIX);
 	if (seen.a<.02) discard;
 	ALBEDO = night_film_grain(air_through(eye,p,seen.rgb),FRAGCOORD.xy);
