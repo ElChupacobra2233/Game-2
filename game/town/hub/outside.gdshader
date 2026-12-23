@@ -10,6 +10,7 @@ uniform sampler2D runs : filter_linear_mipmap, repeat_disable;
 uniform float someone = 0.;	// 0 nobody, 1 a shape halfway. It comes no closer.
 uniform float day = 0.;		// Gray morning.
 uniform float level = 1.;
+const float WIDE = .8391;	// Tangent of half of 80 degrees.
 varying vec3 eye;
 
 void vertex() {
@@ -20,14 +21,16 @@ void fragment() {
 	vec2 water = (texture(beads,UV).rg-.5)*3.;
 	float gathered = texture(beads,UV).a;
 	float drop = smoothstep(.10,.55,length(water));
-	vec2 shift = clamp(-eye.xy/max(eye.z,.35),vec2(-1.),vec2(1.));
-	vec2 at = (UV-.5)*.62+.5+shift*vec2(.16,-.12);
-	vec3 seen = textureLod(hall,at+water*vec2(-.10,.10),mix(.8,2.2,drop)).rgb;
-	// Half the way down, against the lit room: shoulders and a head, no more.
-	vec2 q = (at+water*vec2(-.10,.10)-vec2(.500,.545))*vec2(1.78,1.);
-	float head = length((q-vec2(0.,-.070))/vec2(.021,.027));
-	float trunk = length(max(abs(q-vec2(0.,.045))-vec2(.026,.075),vec2(0.)))/.022;
-	float shape = smoothstep(1.35,.65,min(head,trunk));
+	// Where the line of sight goes, in tangents. The picture was taken from the
+	// middle of the pane and covers WIDE to each side.
+	vec2 way = -eye.xy/max(eye.z,.10)-water*.16;
+	vec2 at = .5+.5*vec2(way.x,-way.y)/WIDE;
+	vec3 seen = textureLod(hall,clamp(at,vec2(.004),vec2(.996)),mix(.6,2.0,drop)).rgb;
+	// Halfway down, against the lit room: a head and shoulders, no more.
+	vec2 q = way-vec2(.022,0.);
+	float head = length((q-vec2(0.,-.012))/vec2(.022,.029));
+	float trunk = length(max(abs(q-vec2(0.,-.205))-vec2(.020+.016*smoothstep(-.34,-.07,q.y),.120),vec2(0.)))/.030;
+	float shape = smoothstep(1.30,.70,min(head,trunk));
 	seen *= 1.-.93*shape*someone;
 	// Wire in squares of half an inch.
 	vec2 m = UV*.782/.0127;

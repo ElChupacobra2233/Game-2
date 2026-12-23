@@ -203,8 +203,8 @@ func _hooks() -> void:
 	board.add_child(lens)
 	var gleam := OmniLight3D.new()
 	gleam.light_color = Color(1.,.16,.07)
-	gleam.light_energy = .11
-	gleam.omni_range = .42
+	gleam.light_energy = .016
+	gleam.omni_range = .30
 	gleam.omni_attenuation = 1.3
 	gleam.light_cull_mask = 1
 	gleam.position = Vector3(-.006,.004,.030)

@@ -24,6 +24,7 @@ var state := {}
 var torch := false
 var flash := false
 var live := false
+var age := -1.		# How long somebody has stood behind the pane.
 var dir := ProjectSettings.globalize_path("res://../build/hub/")
 
 func _init() -> void: run.call_deferred()
@@ -123,7 +124,7 @@ func obey(line: String) -> void:
 			pane.position = Vector3(0,1.604,8.13)
 			pane.get_node("Glass").layers = 1
 			pane.someone(bits[1]=="1")
-		"age": game.host._glass = bits[1].to_float()
+		"age": age = bits[1].to_float()
 		"seat": game.player.camera.make_current()
 		"torch": torch = bits[1]=="on"
 		"flash": flash = true
@@ -165,6 +166,7 @@ func tell() -> void:
 
 func shot(title: String) -> void:
 	game._sync(0.)
+	if age>0.: game.station.threshold.sync({"threshold_age":age})
 	if hub and not live:
 		hub.sync(state)
 		hub.frame(0.)
