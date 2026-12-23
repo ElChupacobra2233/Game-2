@@ -181,8 +181,9 @@ func carry(handle: int, at: Vector3) -> void: town.carry(handle,to_global(at))
 
 ## One of eight lamps in the texture town_lamps. Colour is radiant intensity
 ## along the axis. Shade holds the cosines between which it cuts the light off.
-## Haze is its share in the rain, baked the shade map that belongs to it.
-func lamp(index: int, at: Vector3, colour: Vector3, aim := Vector3.DOWN, shade := Vector2(-.03,.40), haze := 1., baked := -1, radius := .2) -> void:
+## Haze is its share in the rain, baked the shade map that belongs to it. Kind 2
+## is a head lamp on low beam: aim is the way the car looks, and it has no shade.
+func lamp(index: int, at: Vector3, colour: Vector3, aim := Vector3.DOWN, shade := Vector2(-.03,.40), haze := 1., baked := -1, radius := .2, kind := 1.) -> void:
 	if index<0 or index>=LAMPS:
 		push_error("%s: there are lamps 0 to %d, not %d" % [id,LAMPS-1,index])
 		return
@@ -197,7 +198,7 @@ func lamp(index: int, at: Vector3, colour: Vector3, aim := Vector3.DOWN, shade :
 	_colours[index] = colour
 	_lamps.set_pixel(index,0,Color(p.x,p.y,p.z,radius))
 	_lamps.set_pixel(index,2,Color(way.x,way.y,way.z,shade.x))
-	_lamps.set_pixel(index,3,Color(shade.y,haze,float(index if baked<0 else baked),1.))
+	_lamps.set_pixel(index,3,Color(shade.y,haze,float(index if baked<0 else baked),kind))
 	_burn(index)
 
 ## 0 is out, 1 is as it was set up.
