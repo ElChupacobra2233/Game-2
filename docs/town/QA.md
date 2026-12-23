@@ -13,8 +13,8 @@ fails.
 
 | | Stages | |
 |---|---|---|
-| KEEP | 34 | still true as it is |
-| ADAPT | 56 | the subject stays, the test has to change |
+| KEEP | 33 | still true as it is |
+| ADAPT | 57 | the subject stays, the test has to change |
 | RETIRE | 141 | only about the old nights |
 
 The title offers the new night as soon as `night.gd` is there, and 128 of the old
@@ -359,7 +359,7 @@ from a run of his `bot.gd` with `KEEPS=1`; its head says how.
   night came in. Both pass, the first with `HWH_OLD_NIGHTS=1`, which `verify.sh` and
   `stages.py` set by themselves.
 - When the old nights go out of `main.gd`: delete the 141 stages marked RETIRE in section 1
-  and change the 56 marked ADAPT, take `HWH_OLD_NIGHTS` out of `host.gd`, `verify.sh` and
+  and change the 57 marked ADAPT, take `HWH_OLD_NIGHTS` out of `host.gd`, `verify.sh` and
   `stages.py`, the editions "demo" and "extended" out of `package.py`, `package_audit.py`
   and `tools/audio/inventory.py`, and start `pack_list.py` again.
 - `tools/qa/native.py`, which plays the packed old game with a picture, does not know the
