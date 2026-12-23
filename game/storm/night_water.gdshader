@@ -362,14 +362,11 @@ void fragment() {
 	}
 	if (porch>0.) FLOOD_LAMP(PORCH_AT,PORCH_LAMP,porch*storm_state.y)
 	if (p.x<-3. && abs(p.z)<6.) {
-		// The panel looks down, so it is bright from the foot of the box and thin
-		// from the window.
-		vec3 down = normalize(BOX_PANEL-p);
-		FLOOD_LAMP(BOX_PANEL,BOX_COLD,.25*BOX_FACE*max(0.,down.y)*box_open(p))
-		// The number over the door stands on its head in front of the step.
+		// The number over the door stands on its head in front of the step. Of the
+		// panel in the box nothing gets past the glass that could show out here.
 		int number = lit;
-		FLOOD_LAMP(BOX_NUMBER,BOX_COLD,.24*BOX_SIGN*max(0.,normalize(p-BOX_NUMBER).x))
-		if (lit>number) edge[number].z = .0013;
+		FLOOD_LAMP(BOX_NUMBER,BOX_COLD,1.1*BOX_SIGN*max(0.,normalize(p-BOX_NUMBER).x))
+		if (lit>number) edge[number].z = .0026+.22*dot(rough.zw,flood_kept(blur).zw);
 		if (payphone>0.) FLOOD_LAMP(BOX_RINGER,BOX_AMBER,payphone)
 	}
 
@@ -429,6 +426,7 @@ void fragment() {
 	vec3 sum = vec3(0.);
 	vec3 glint = vec3(0.);
 	vec2 area = vec2(0.);
+	vec2 tips = vec2(0.);
 	for (int k=0; k<3; k++) {
 		vec2 corner = k==0 ? vec2(upper) : (k==1 ? vec2(1.,0.) : vec2(0.,1.));
 		float weight = k==0 ? abs(f.x+f.y-1.) : (k==1 ? mix(f.x,1.-f.y,upper) : mix(f.y,1.-f.x,upper));
@@ -521,7 +519,8 @@ void fragment() {
 		vec3 body = matt*(1.-.72*here)*(night_dome(normalize(vec3(-soft.x,1.,-soft.y)))+max(level_-east*(soft.x+bend.x*catch_)-south*(soft.y+bend.y*catch_),level_*.10));
 		vec3 seen = (mirror*fresnel+body*(1.-fresnel)+PANES*(pane*catch_light(-dot(slope-.65*wind_,sill))))*show;
 		for (int i=0; i<lit; i++) {
-			vec2 miss = need[i]-slope;
+			// A sign is as wide as a ripple shows of it, and the finest leave it whole.
+			vec2 miss = need[i]-(edge[i].z>0. ? mix(slope,wave+bend,.7) : slope);
 			float past = 1.-smoothstep(0.,1.,(edge[i].x+dot(slope,vec2(1.1,-.7)))/edge[i].y);
 			// The middle of a glint is white hot, and its edge runs out over the slope.
 			float width = lost+edge[i].z;
@@ -529,13 +528,16 @@ void fragment() {
 			glint += power[i]*(weight*past*(1.8*exp(-1.5*off_)+.133*exp(-off_/6.))/(2.*NIGHT_PI*width));
 		}
 		sum += seen*weight;
+		tips += slope*weight;
 		area += vec2(show,max(turned(w.y-dot(w.xz,slope),sigma),1e-5))*weight;
 	}
 	vec3 seen = min(sum/area.x+glint/area.y,vec3(24.));
 	seen = mix(seen,(FOAM+.02)*light,clamp(foam*.55+white*.42+coil*.38,0.,.9));
 	// Water climbs a hair up whatever stands in it, and that edge finds a lamp or
 	// the sky wherever it is.
+	// It shows where a ripple leans it towards the eye, and is gone beside that.
 	vec2 front = normalize(v.xz);
+	rim *= clamp(.24+.62*sin(dot(p.xz,vec2(83.,-59.))-3.1*TIME+2.6*sin(dot(p.xz,vec2(29.,43.))+1.7*TIME))-7.*dot(tips,front),0.,1.7);
 	seen += max(rim,0.)*(night_deck(normalize(vec3(-v.x,.22,-v.z)))*.24+max(level_*.5+east*front.x+south*front.y,vec3(0.))*.17+PANES*(pane*.12));
 	seen = mix(seen,BARK*light+night_deck(reflect(-v,up))*.02,clamp(litter*.9,0.,.9));
 	// Warm lamps on brown water. What is left of them in the dark is grey.

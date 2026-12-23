@@ -21,12 +21,14 @@ varying vec3 right_;
 varying vec3 up_;
 varying flat float kind;	// 0 plain, 1 sign, 2 panel, 3 amber, 4 lamp
 varying float metal_;
+varying flat float twin;	// The box on its head, for the flood to break up.
 
 void vertex() {
 	kind = floor(CUSTOM0.x*4.+.5);
 	metal_ = CUSTOM0.y;
 	NIGHT_VERTEX
 	float over = determinant(mat3(MODEL_MATRIX))<0. ? -1. : 1.;
+	twin = step(over,0.);
 	right_ = (mat3(MODEL_MATRIX)*TANGENT)*vec3(1.,over,1.);
 	up_ = (mat3(MODEL_MATRIX)*BINORMAL)*vec3(1.,over,1.);
 }
@@ -157,12 +159,13 @@ void fragment() {
 	}
 	if (kind==1.) {
 		// Print on opal acrylic with the tube behind it, and the rain in front.
-		vec3 through = paint*BOX_COLD*(BOX_SIGN*box_behind(p,abs(flat_.x)>.7));
+		// The flood has the light of the number among its lamps.
+		vec3 through = paint*BOX_COLD*(BOX_SIGN*box_behind(p,abs(flat_.x)>.7)*(1.-.8*twin));
 		through *= 1.+.55*tilt.y*rain.b-.18*strings;
 		seen = through+(night_deck(ray)*woods_open(p,ray)*open+street(1,p,skin,v,.2,vec3(.04))*clamp(street_*400.,0.,1.))*f;
 		seen += paint*(night_dome(n)*open*.6+box_room(p,n)*storm_state.y);
 	} else if (kind==2.) {
-		seen = paint*BOX_COLD;
+		seen = paint*BOX_COLD*(1.-.88*twin);
 	} else if (kind==3.) {
 		// Amber acrylic. The lamp in the lot shows through it a little from behind,
 		// and when the line rings there is a bulb in it.
