@@ -3,6 +3,7 @@
 here=$(cd "$(dirname "$0")" && pwd)
 cd "$here/../../.." || exit 1
 out=${OUT:-${TMPDIR:-/tmp}/town-yard}/${DATA:-${ENDING:-shut}}
+rm -rf "$out/data" "$out/config"
 mkdir -p "$out/data" "$out/config" || exit 1
 XDG_DATA_HOME=$out/data XDG_CONFIG_HOME=$out/config timeout "${1:-1200}" godot --headless --path game --audio-driver Dummy -s "$here/bot.gd" > "$out/log" 2>&1
 code=$?

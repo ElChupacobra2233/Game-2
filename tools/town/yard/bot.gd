@@ -79,3 +79,30 @@ func at_the_door(what: String):
 		if night.ending!="" or here!="%s:%s" % [night.state.list,night.state.step]: return
 		await secs(.1)
 	fail("%s lasts longer than a minute (%s)" % [what,ending])
+
+## Both receivers are down after a load: an open call rings again (INTERFACE.md, Saves).
+## So what belongs to the call may differ, nothing else, and she picks it up once more.
+var _tried := []
+func save_and_load(here: String):
+	if g.town.travelling or here in _tried: return
+	_tried.append(here)
+	var was: Dictionary = night.state.duplicate(true)
+	var before := [g.town.where,g.player.position,night.goal()]
+	_saved = here
+	if not g._save("manual"): return fail("could not save at "+here)
+	await frames(3)
+	g._load_slot("manual")
+	night = g.shift
+	await frames(8)
+	var cut := str(night.state.cut)
+	# A number she had dialled herself she has to dial once more.
+	var again: bool = night.state.list==was.list and night.state.step<was.step and night._step()[0]=="ask" and str(night._step()[2]).begins_with("dial:")
+	for what in was:
+		if what in ["stood","water","seated","door_reply"] or ((cut!="" or again) and what in ["contact","cut","spoken","answer"]) or (again and what=="step"): continue
+		if night.state.get(what)!=was[what]: fail("after a load at %s %s is %s and was %s" % [here,what,str(night.state.get(what)).left(80),str(was[what]).left(80)])
+	if g.town.where!=before[0]: fail("after a load at %s she is at %s and was at %s" % [here,g.town.where,before[0]])
+	if g.player.position.distance_to(before[1])>.05: fail("after a load at %s she stands %.2f m away" % [here,g.player.position.distance_to(before[1])])
+	if cut=="" and not again and night.goal()!=before[2]: fail("after a load at %s the goal is '%s' and was '%s'" % [here,night.goal(),before[2]])
+	if cut!="":
+		await answer(cut)
+		if night.state.cut!="": fail("the call that was cut at %s cannot be taken again" % here)
