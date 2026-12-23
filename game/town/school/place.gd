@@ -245,7 +245,7 @@ func frame(dt: float) -> void:
 		_flare += dt
 		lamp_level(1,.12+.5*absf(sin(_flare*47.)) if _flare>4.55 and _flare<4.95 else 1.)
 	# Whoever runs is outside before the last word is said.
-	if carried and last and (at.x>16.6 or not within) and not night.busy(): _farewell()
+	if carried and last and (at.x>16.6 or at.z>6. and not within) and not night.busy(): _farewell()
 	_still += dt
 	if _still>IDLE:
 		_still = 0.; _nudge()
