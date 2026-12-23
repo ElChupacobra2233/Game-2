@@ -231,3 +231,68 @@ Stage b plays with `tools/town/qa/desk.gd`, a stand-in for `main.gd`, `host.gd` 
 nine places that knows only words: speech lasts a second, a place is the list of its
 tasks from `game/town/blank/plain.gd`. So it proves the story, not the game around it.
 What the real host does with a receiver, a load or a door only stage g can show.
+
+## 3. The download
+
+There is one edition. Its archives are called `HighWaterHotline-<commit>-Linux-x64.zip`
+and `-Windows-x64.zip`, a trial `HighWaterHotline-draft-<commit>-...`. "Demo" and
+"Extended" are gone from the names, the note for players (`docs/town/PLAY.txt`) and
+the title. The old two can still be built as long as the old nights are in the tree.
+
+    python3 tools/package.py --edition town --ref COMMIT             tested and packed
+    python3 tools/package.py --edition town --ref COMMIT --draft     a private trial
+    python3 tools/qa/package_audit.py --edition town --ref COMMIT    [--draft]
+    tools/town/qa/start_pack.sh build/packages/HighWaterHotline-COMMIT-Linux-x64.zip
+
+### What stays out
+
+`tools/town/qa/pack_list.py` makes the list, `--out` prints every file with its reason,
+`--why FILE` says who asks for a file. The files stay in the repository. The packer
+deletes them only in the copy that it has made of the commit.
+
+| | Files | As packed | Why |
+|---|---|---|---|
+| Pages of the old papers in `art/` | 17 | 113.2 MB | `ui/documents.gd` loads a page when somebody opens it, and in the new night nobody can: archive, booth, carbon, crossings, gates, inquest, pairs, relief, roster, routes, both of Sol and Wren, the second page of the report, the stub of the coat ticket |
+| `sound/campaign/vo` | 515 | 22.2 MB | Speech of the longer night |
+| `sound/vo`, all but 45 | 129 | 5.1 MB | Speech of the old night. What stays is borrowed by the new one or belongs to a scene whose name stands in one of its scripts |
+| `campaign/` | 18 | 4.3 MB | The rules of the longer night. The Standalone edition has always done without |
+| Named in `export_presets.cfg` | 16 | 16.3 MB | As before |
+| Tests, trials of builders | 53 | 6.2 MB | As before, and `town/sample`, `town/sample_road`, `town/clothtest` |
+
+645 MB were left on 23 December, with nine gray rooms and less than half of the recordings.
+The tool refuses to leave out a file that a script which stays still names in full,
+unless somebody has looked there and said why in `NAMED`. The first trial showed why: the
+wall clock in the hall loads the coat's ticket, which was on the list.
+
+A copy of the tree without these files was tried without a picture: all 380 scripts,
+scenes and shaders load, and the real game went from the title through the handover, the
+school and the first rescue to the second red call without missing another file. The
+rest of the night has not been played that way.
+
+### What could still go
+
+These are compiled in (`preload`) by scripts that `main.gd` still brings along for the
+old nights. Leaving one out now would keep the game from starting. When the old nights
+go out of `main.gd`, take their folders out of the list `OLD` in `pack_list.py`, and
+look at what the tool then finds that nobody asks for: `epilogue` (7.7 MB), `watch`
+(4.5), the camera receiver and the report in `ui`, the ledger in `desk/dub` (2.1), the
+time cards and the ticket in `art` (13.1, they hang in the hall and may have to stay).
+`sound/campaign/score` (4.4) and `sound/line` (4.2) are loaded by name. Whether the new
+night plays any of them has not been checked, so they stay in.
+
+### What the audit asks
+
+`package_audit.py --edition town` checks both archives against the commit:
+
+1. two archives and their checksums, nothing else beside them;
+2. in each the program, the pack, `PLAY.txt` with the commit, and the notices: engine,
+   the three fonts, Caveat, the hand. No outside material has come in with the town;
+3. the program is what it says (ELF or PE, 64 bit), and the pack is of Godot 4.7.2;
+4. inside each pack `tools/town/qa/pack_probe.gd`: all scripts, scenes and shaders load,
+   what has to stay out is out, `lines.json` is that of the commit, every line has its
+   recording, the nine places are there and none is a gray room, the title offers the
+   new night. With `--draft` missing recordings and gray rooms are only counted.
+
+`start_pack.sh` then unpacks the Linux archive as a player would and starts the program
+itself with an empty profile. The Windows program cannot be started on this machine
+without Wine, and that was not tried for the new edition.
