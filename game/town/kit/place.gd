@@ -551,6 +551,7 @@ func frame(dt: float) -> void:
 	# Nobody comes near enough to see more of him.
 	if _parts.has("lyle") and feet.distance_to(LYLE)<5. and not town.travelling:
 		play("truck_doors",BEAM+Vector3(.6,.3,1.6))
+		night.board("lyle")
 		town.use("kit>ride")
 		return
 	# What she heard first on the tape is what she comes to last.

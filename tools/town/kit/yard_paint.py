@@ -363,9 +363,9 @@ def mailbox(sheet):
 
 SLIP = (.090,.140)
 
-def order(sheet):
+def order(sheet,density=2400):
 	"""Lyle's work order: typed, yellowed, wet and dried and wet again."""
-	p = Paint(*SLIP,2400,981,"a69870",.42)
+	p = Paint(*SLIP,density,981,"a69870",.42)
 	p.colour *= (.80+.26*p.cloud(.05,.002,1.4)+.10*(p.cloud(.003,.0008,.8)-.5))[...,None]
 	edge = np.minimum(np.minimum(p.X,p.wide-p.X),np.minimum(p.Y,p.tall-p.Y))
 	p.lay(smooth(.014,.0,edge+.006*(p.cloud(.02,.001)-.5))*.55,"77613a",.45)

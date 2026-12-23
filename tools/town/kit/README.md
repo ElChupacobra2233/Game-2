@@ -10,7 +10,7 @@ Place `kit`, `game/town/kit/place.gd`. The player does here what she has heard h
 4. The pad lies on the table in the player's hand. Its lines are those of `night.pad()`; each needs a strip in `pad_hand.png` (LINES in `pad.py`). `use pad` lifts it, a second use or a step away lays it down. Then the wall phone rings, whose cord ends in the air.
 5. Lifted, it has one answer, `say:kit_sit`. That plays `kitchen_you`, and when it is over the second chair is pushed back behind her. Once. It stays there.
 6. The cup is poured out, the exchange key is in it. At the gate `kitchen_out`.
-7. When all is done Lyle stands on the lane between the head lamp and the player, a black outline (`shape.gdshader`) that no flashlight reaches. `lyle_lane` plays from 17 metres. At five metres two truck doors shut and `kit>ride` is taken by itself, so nobody sees more of him. His work order hangs at the mailbox from `kit_called` on and is read on the way in.
+7. When all is done Lyle stands on the lane between the head lamp and the player, a black outline (`shape.gdshader`) that no flashlight reaches. `lyle_lane` plays from 17 metres. At five metres two truck doors shut and Lyle is put aboard and `kit>ride` is taken by itself, so nobody sees more of him. His work order hangs at the mailbox from `kit_called` on and is read on the way in.
 
 Flags it waits for: `kit_called`, and `kit_home` (the battery of the car is dead, only the green lamp is left). Flags it sets: `kit_gate pot key door stove pad rings answered chair cup exchange_key car lyle done`, each with `kit_` in front, and `exchange_key` when it falls out of the cup. Everything is saved and restored, half-way as well.
 
@@ -23,6 +23,7 @@ With numpy, scipy, Pillow and soundfile, from the root of the project:
 | `kitchen.py` | `kitchen.glb`, its colour and relief sheet |
 | `yard.py` (25 s) | `yard.glb`, its two sheets. `--mesh` keeps the sheets |
 | `cars.py` | `sedan.glb` and `truck.glb`, lighter copies of the cars in `game/storm/` |
+| `order.py` | `game/town/papers/order.png`, the work order for the corkboard at home |
 | `lane.py` | the three sheets of the ground. Its heights are `_high()` in place.gd |
 | `drowned.py` | the car phone `phone.glb` |
 | `pad.py` | the paper, its relief, and a strip of handwriting for each line |
