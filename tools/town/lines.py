@@ -6,7 +6,8 @@
     python3 tools/town/lines.py --unused   name the scenes that no script in game/town says
 
 Every line gets a name, t_<scene>_<number>, and a line "= name_3" keeps the name of
-the recording it borrows, from the old night or from this one. It ends with 1 when a
+the recording it borrows, from the old night or from this one. A line that comes from
+elsewhere than its scene says so: "Owen (whisper) [local]: ...". It ends with 1 when a
 speaker, a channel or a tone of voice is unknown, when a scene stands there twice, or
 when a script in game/town asks for a scene that nobody has written.
 """
@@ -28,7 +29,7 @@ SPEAKERS = {
 }
 
 HEAD = re.compile(r"^== ([a-z0-9_]+) \| ([a-z]+)$")
-SPOKEN = re.compile(r"^([A-Z][A-Za-z ]*?)(?: \(([a-z]+)\))?: (.+)$")
+SPOKEN = re.compile(r"^([A-Z][A-Za-z ]*?)(?: \(([a-z]+)\))?(?: \[([a-z]+)\])?: (.+)$")
 SOUND = re.compile(r"^(\[.+) \| ([a-z0-9_]+)$")
 SCENE = r"([a-z][a-z0-9_]*)"
 
@@ -84,11 +85,14 @@ def read(path, old, wrong):
             wrong.append(where + "a sound without its word behind a | : " + line)
             continue
         elif spoken:
-            speaker, tone, text = spoken.groups()
+            speaker, tone, channel, text = spoken.groups()
             if speaker not in SPEAKERS:
                 wrong.append(where + f"unknown speaker {speaker}")
             if tone and tone not in TONES:
                 wrong.append(where + f"unknown tone of voice {tone}")
+            if channel and channel not in CHANNELS:
+                wrong.append(where + f"unknown channel {channel}")
+            row["channel"] = channel or row["channel"]
             row["speaker"] = speaker
             if tone:
                 row["delivery"] = tone
