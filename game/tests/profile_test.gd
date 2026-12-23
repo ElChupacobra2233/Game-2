@@ -34,10 +34,30 @@ func check_comparison(profile,shift)->void:
 	profile.observe(shift,{})
 	check(profile.earned.has("OVERDUB") and shift.state.seen.has("compared:relay"))
 
+## A full disk must not keep the notice of the case file over every other one.
+func check_full_disk(store)->void:
+	var profile := preload("res://profile.gd").new()
+	var told := [0]
+	profile.setup(store)
+	profile.write_failed.connect(func(): told[0]+=1)
+	var shift := preload("res://sim/shift.gd").new()
+	var block:String = store.path("casebook")+".new"
+	for times in [1,2]:
+		check(DirAccess.make_dir_absolute(block)==OK)
+		profile.unlock(["SEEN","MONITOR"][times-1])
+		for second in 60: profile.observe(shift,{})
+		check(told[0]==times and profile.dirty)
+		# As soon as there is room again nothing is missing.
+		DirAccess.remove_absolute(block)
+		profile.observe(shift,{})
+		check(not profile.dirty and store.read("casebook").earned==profile.earned)
+	store.erase("casebook")
+
 func _init() -> void:
 	var store := preload("res://record.gd").new()
 	store.directory = "user://test-profile-"+str(OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute(store.directory)
+	check_full_disk(store)
 	var profile := preload("res://profile.gd").new()
 	profile.setup(store)
 	profile.achievement_unlocked.connect(func(id): unlocked.append(id))

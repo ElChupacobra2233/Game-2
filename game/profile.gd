@@ -59,6 +59,7 @@ var store
 var earned:Dictionary
 var reports:Dictionary
 var dirty := false
+var refused := false	# She has been told. The clock tries again every second.
 var opened := false
 
 func setup(record) -> void:
@@ -119,4 +120,5 @@ func observe(shift,items:Dictionary) -> void:
 func flush() -> void:
 	if dirty and opened:
 		dirty = not store.write("casebook",{"earned":earned,"reports":reports})
-		if dirty: write_failed.emit()
+		if dirty and not refused: write_failed.emit()
+		refused = dirty
