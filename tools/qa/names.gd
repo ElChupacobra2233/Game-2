@@ -434,7 +434,8 @@ func a_new_row() -> void:
 	key(KEY_E,false)
 	check(row("bus").row.share==0.,"Her letters draw no line")
 	game._close()
-	# What she has crossed out is written again with the rest of the page.
+	# A name that is crossed out takes no focus any more. The keys go on from
+	# the top of the log.
 	for change in ["a row","larger type"]:
 		open("lost")
 		game.use("notes",false)
@@ -447,7 +448,11 @@ func a_new_row() -> void:
 		else: pad(JOY_BUTTON_RIGHT_SHOULDER,true)
 		frame()
 		check(row("bus")!=line and row("bus").row.share==1.,"The line stays after "+change)
+		check(root.gui_get_focus_owner()==game.documents.journal_toggle,"The log keeps the focus after "+change)
 		pad(JOY_BUTTON_RIGHT_SHOULDER,false)
+		pad(JOY_BUTTON_DPAD_DOWN,true)
+		pad(JOY_BUTTON_DPAD_DOWN,false)
+		check(root.gui_get_focus_owner() not in [null,game.documents.journal_toggle],"And the arrows go on after "+change)
 		game._close()
 
 func one_ring() -> void:

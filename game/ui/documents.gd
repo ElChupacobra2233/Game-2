@@ -1271,7 +1271,10 @@ func refresh_log(bookmark:Dictionary={}) -> void:
 	while journal_rows.get_child_count()>page.size(): _tear_out(journal_rows.get_child(-1))
 	journal_rows.queue_sort()
 	_thread_names()
-	if hand!="": _take_up(hand)
+	if hand!="":
+		_take_up(hand)
+		# Crossed out in the meantime.
+		if not name_at_hand(): journal_toggle.grab_focus()
 	if mark.get("scroll",0)!=0:
 		journal_rows.sort_children.connect(_restore_log.bind(journal_rows,mark),CONNECT_ONE_SHOT)
 
