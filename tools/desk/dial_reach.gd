@@ -1,7 +1,8 @@
 extends SceneTree
 ## Feels for whatever the dialling arm goes through. The hand comes in, waits,
-## hovers over every switch, presses it and goes back, and no part of it or of
-## the sleeve in view may lie inside the things that stand round the telephone.
+## hovers over every switch, presses it, stays for the next one, goes from each to
+## each and goes back, and no part of it or of the sleeve in view may lie inside
+## the things that stand round the telephone.
 ## usage: godot --headless --path game -s ../tools/desk/dial_reach.gd
 # A little off the axes, to miss the edges. The shell of the computer is open at
 # its corner, so one ray alone can miscount: two of the three have to agree.
@@ -42,9 +43,11 @@ func feel(what: String, least: int) -> void:
 			for solid in solids:
 				if solid[2].has_point(point) and inside(solid[1],solid[0].global_transform.affine_inverse()*point):
 					found[solid[0].name] = found.get(solid[0].name,0)+1
-	if seen<least or not found.is_empty():
-		failed += 1
-		printerr("DIAL_REACH ",what,": ",found," of ",seen," points in view")
+	if seen<least or not found.is_empty(): fail("%s: %s of %d points in view"%[what,found,seen])
+
+func fail(what: String) -> void:
+	failed += 1
+	printerr("DIAL_REACH ",what)
 
 func run() -> void:
 	desk = load("res://desk/desk.gd").new()
@@ -79,11 +82,30 @@ func run() -> void:
 		dial._focus_key(key)
 		for i in 40: dial._process(1./60.)
 		feel("over "+what,150)
+		# Down, a while over the switch and aside again.
 		dial._activate(key)
-		for i in 9:
+		for i in 30:
 			for j in 2: dial._process(1./60.)
 			feel("%s after %d frames"%[what,i*2+2],150)
-		for i in 20: dial._process(1./60.)
+		if dial._struck>=0: fail("Still over %s after a second"%what)
+	# From every switch to every other, the way a number is dialled.
+	for one in 12:
+		for other in 12:
+			var what: String = dial.ACTIONS[one]+" to "+dial.ACTIONS[other]
+			for key in [one,other]:
+				dial._activate(key)
+				for i in 12:
+					dial._process(1./60.)
+					if key==other: feel("%s after %d frames"%[what,i+1],150)
+			if dial._struck!=other or dial._index.global_position.distance_to(dial._keytop(other))>.025: fail("Left the switches between "+what)
+	# Pointing at another one frees the view of the switches.
+	dial._activate(0)
+	for i in 12: dial._process(1./60.)
+	dial._focus_key(5)
+	for i in 20:
+		dial._process(1./60.)
+		feel("aside for the next, frame %d"%(i+1),150)
+	if dial._struck>=0: fail("In the way of the next switch")
 	print("DIAL_REACH ","OK" if failed==0 else "FAILED")
 	desk.dial_leave()
 	desk.queue_free()

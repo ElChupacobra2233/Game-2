@@ -33,6 +33,11 @@ const ELBOW := Vector3(-.335,.89,.205)	# In the room, where the forearm comes fr
 ## so far: clear of the last column, so that every figure can be read.
 const WAITING := Vector3(.078,.094,.168)
 const ASIDE := -1.15
+## Whoever dials on does not take the hand away. The finger stays over the key it
+## has pressed, raised by so much, for so many seconds. It goes aside after that,
+## or as soon as another key is pointed at.
+const RAISED := Vector3(-.004,.016,.009)
+const LINGER := .6
 
 var switches := ShaderMaterial.new()
 var lcd := ShaderMaterial.new()
@@ -65,6 +70,7 @@ var _sculpt: GDScript
 var _index: Node3D
 var _settled := false
 var _age := 0.
+var _linger := 0.
 var _start := Vector3.ZERO
 var _struck := -1
 var _show_hands := false
@@ -285,6 +291,7 @@ func _focus_key(index: int) -> void:
 	if _focus==index:
 		return
 	_focus = index
+	_linger = minf(_linger,maxf(0.,_age-.103))
 	switches.set_shader_parameter("cursor",index)
 	_tint_card()
 
@@ -418,6 +425,7 @@ func _strike(id: int) -> void:
 		return
 	_settled = false
 	_struck = id
+	_linger = LINGER
 	_age = 0.
 	_start = _index.global_position
 
@@ -453,20 +461,23 @@ func _finger(delta: float) -> void:
 	var reach := .0
 	if _struck>=0:
 		var down := smoothstep(.0,.052,_age)
-		var up := smoothstep(.103,.249,_age)
+		var lift := smoothstep(.103,.2,_age)
+		var left := .103+maxf(0.,_age-.103-_linger)*.6
 		var cap := _keytop(_struck)
-		reach = down*(1.-up)
+		var over := cap+axes*RAISED
+		reach = down*(1.-lift)
 		var chord := _start.distance_to(cap)
 		var crown := clampf(.24*chord,.009,.024)
 		# Round the corner of the computer: over the keys first and then up to the switch,
 		# and back the same way, towards the operator before it goes aside.
 		var there := Vector3(smoothstep(.0,.034,_age),down,smoothstep(.018,.052,_age))
-		var back := Vector3(smoothstep(.165,.249,_age),smoothstep(.103,.235,_age),smoothstep(.114,.200,_age))
-		tip = _start+axes*(((cap-_start)*axes)*there+((rest-cap)*axes)*back)
-		tip += axes.y*crown*(4.*down*(1.-down)+3.*up*(1.-up))
+		var back := Vector3(smoothstep(.165,.249,left),smoothstep(.103,.235,left),smoothstep(.114,.200,left))
+		tip = _start+axes*(((cap-_start)*axes)*there+RAISED*lift+((rest-over)*axes)*back)
+		var up := smoothstep(.103,.249,left)
+		tip += axes.y*(crown*4.*down*(1.-down)+.024*3.*up*(1.-up))
 		press = _travel[_struck]*reach
 		flex = 1.-reach
-		if _age>=.249:
+		if left>=.249:
 			_struck = -1
 	else:
 		var from: Vector3 = _index.global_position if _index.visible else _start
