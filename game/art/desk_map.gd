@@ -362,6 +362,16 @@ static func bus_coord(uv:Vector2) -> Vector2:
 	uv.y=minf(uv.y,.775+uv.x*.39)
 	return uv
 
+## In the new night a place is marked with the pencil and with nothing else, so the
+## tin bus is not on the desk.
+func clear_bus(away:bool) -> void:
+	if bus.visible!=away: return
+	bus.visible=not away
+	# The cord of the phone looks for it there.
+	if away: bus.remove_from_group(&"desk_bus")
+	else: bus.add_to_group(&"desk_bus")
+	if is_node_ready(): place_bus(bus_at,carried,true)
+
 func place_bus(uv:Vector2,lifted:bool=false,force:bool=false) -> void:
 	uv=bus_coord(uv)
 	if not force and carried==lifted and bus_at.is_equal_approx(uv): return
@@ -384,7 +394,7 @@ func place_bus(uv:Vector2,lifted:bool=false,force:bool=false) -> void:
 	level=maxf(level,-.0026)
 	var lift:=.019 if carried else .0
 	bus.transform=Transform3D(Basis(east,up,east.cross(up)),p+Vector3.UP*(level/up.y+lift))
-	paper.set_shader_parameter("bus_feet",p)
+	paper.set_shader_parameter("bus_feet",p if bus.visible else p+Vector3.RIGHT*9.)
 	var lamp:=bus.to_local(Vector3(.481,1.074,-.143))
 	var fall:=Vector2(-lamp.x,-lamp.z)/maxf(.18,lamp.y)
 	paper.set_shader_parameter("fall",fall.limit_length(3.9))
@@ -495,9 +505,9 @@ func grip(tip:Vector3,down:bool) -> Vector2:
 	var on_board:=tip.x>-.32
 	var relief:=global_transform.affine_inverse()
 	var miniature:=bus.global_transform.affine_inverse()
-	var near_bus:=tip.distance_squared_to(bus.global_position)<.054
+	var near_bus:=bus.visible and tip.distance_squared_to(bus.global_position)<.054
 	var base:=global_position.y
-	var nib:=miniature*tip
+	var nib:Vector3=miniature*tip if bus.visible else Vector3.INF
 	if absf(nib.x)<.046 and absf(nib.z)<.021:
 		lift=maxf(.001,bus.global_position.y+.032-hand_y)
 	# The curled pad beside the nib can pass over the hood before the

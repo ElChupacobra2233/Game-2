@@ -103,6 +103,7 @@ var _phones := {}
 var _power := true
 var _lamp := false
 var _missing := false
+var _town := false
 var _print_glass := preload("res://art/exchange_glass.gd").new()
 var _spinning := true
 var _running := 1.0
@@ -475,6 +476,11 @@ func sync(state: Dictionary) -> void:
 		_telemetry.leave()
 		_telemetry.queue_free()
 		_telemetry = null
+	var town: bool = state.has("place")
+	if town!=_town:
+		# In the new night nobody has left a tape of instructions.
+		_town = town
+		_mats["Atlas"].set_shader_parameter("instead",545./2048. if town else 0.)
 	var missing := int(state.get("horror",0)) >= 2
 	if _missing != missing:
 		_missing = missing

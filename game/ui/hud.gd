@@ -155,6 +155,7 @@ func _ready() -> void:
 		each.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(each)
 		answer_box = each
+	answer_box.visible = false
 
 func on_plate(entry,enabled:bool)->void:
 	plate.visible=enabled

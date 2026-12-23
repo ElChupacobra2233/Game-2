@@ -6,6 +6,8 @@ extends SceneTree
 ## PLACE has a place.gd (open air) or a set.glb with traced light. put= is a call of
 ## people.gd: its name, who if it wants one, where, the bearing in degrees, values. The
 ## same words for a picture as in tools/town/air/look.gd. clear takes everybody away.
+## PLACE "line" is the line room of the station with the tubes off. chair= puts a folding
+## chair there: where, the bearing in degrees.
 const Night := preload("res://storm/night.gd")
 const Place := preload("res://town/place.gd")
 const PlaceLight := preload("res://town/place_light.gd")
@@ -69,6 +71,7 @@ func run() -> void:
 	walker.torch = torch
 	Night.feed(0.,1.,.75,-50.)
 	Night.strike(Vector3(.3,0.,-.95),1.)
+	var next_door := id=="line"
 	var stands := ResourceLoader.exists("res://town/%s/place.gd" % id) and not ResourceLoader.exists("res://town/%s/set.glb" % id)
 	place = load("res://town/%s/place.gd" % id).new() if stands else Room.new()
 	place.id = id
@@ -78,8 +81,14 @@ func run() -> void:
 	place.night = Story.new()
 	place.environment = env
 	root.add_child(place)
-	place.position = Vector3.ZERO if place.grounds() else Place.ORIGIN
-	if stands:
+	place.position = Vector3.ZERO if place.grounds() or next_door else Place.ORIGIN
+	if next_door:
+		for line in ["res://world/line_room.gd"]:
+			var wing: Node3D = load(line).new()
+			place.add_child(wing)
+			wing.light(0.,true)
+			wing.lean(0.)
+	elif stands:
 		env.background_color = Color.BLACK
 		env.fog_enabled = false
 		place._open()
@@ -93,7 +102,8 @@ func run() -> void:
 	people = load("res://town/people/people.gd")
 	for i in 6: await process_frame
 	for shot in shots:
-		if shot.begins_with("put="): _put(shot.trim_prefix("put="))
+		if shot.begins_with("put="): _put(shot.trim_prefix("put=")+(" light=line" if next_door else ""))
+		elif shot.begins_with("chair="): _chair(shot.trim_prefix("chair="))
 		elif shot.begins_with("lamp="):		# lamp=0 x,y,z r,g,b [haze]
 			var w := shot.trim_prefix("lamp=").split(" ",false)
 			var a := w[1].split_floats(",")
@@ -125,6 +135,29 @@ func _put(line: String) -> void:
 	put.append(it)
 	print("PUT  ",line," -> ",it.name)
 
+## Only to see who sits how: tubes and two bent plates.
+func _chair(line: String) -> void:
+	var words := line.split(" ",false)
+	var n := words[0].split_floats(",")
+	var it := Node3D.new()
+	it.transform = Transform3D(Basis(Vector3.UP,deg_to_rad(words[1].to_float())),Vector3(n[0],n[1],n[2]))
+	place.add_child(it)
+	var steel := ShaderMaterial.new()
+	steel.shader = load("res://town/people/cloth_line.gdshader")
+	steel.set_shader_parameter("dye",Vector3(.10,.105,.10))
+	steel.set_shader_parameter("rough",.45)
+	for row in [[Vector3(0.,-.010,0.),Vector3(.38,.018,.38),0.],[Vector3(0.,.215,-.206),Vector3(.32,.15,.012),-9.],
+			[Vector3(.155,-.09,-.10),Vector3(.018,.80,.018),-17.],[Vector3(-.155,-.09,-.10),Vector3(.018,.80,.018),-17.],
+			[Vector3(.17,-.225,.05),Vector3(.02,.50,.02),24.],[Vector3(-.17,-.225,.05),Vector3(.02,.50,.02),24.]]:
+		var bar := MeshInstance3D.new()
+		bar.mesh = BoxMesh.new()
+		bar.mesh.size = row[1]
+		bar.transform = Transform3D(Basis(Vector3.RIGHT,deg_to_rad(row[2])),row[0])
+		bar.material_override = steel
+		bar.layers = 1024
+		it.add_child(bar)
+	put.append(it)
+
 func _take(shot: String, out: String) -> void:
 	var flags := {}
 	var bits := shot.split("+")
@@ -140,7 +173,13 @@ func _take(shot: String, out: String) -> void:
 			"a": at = Vector3(n[0],n[1],n[2])
 			"f": camera.fov = value.to_float()
 	camera.look_at_from_position(place.to_global(eye),place.to_global(at),Vector3.UP if absf((at-eye).normalized().y)<.99 else Vector3.FORWARD)
-	torch.visible = flags.has("torch")
+	torch.visible = flags.has("torch") or flags.has("from")
+	torch.elsewhere = null
+	if flags.has("from"):		# the flashlight held elsewhere: from=x/y/z+onto=x/y/z
+		var f := String(flags.from).split_floats("/")
+		var t := String(flags.onto).split_floats("/")
+		var hand: Vector3 = place.to_global(Vector3(f[0],f[1],f[2]))
+		torch.elsewhere = Transform3D(Basis.looking_at(place.to_global(Vector3(t[0],t[1],t[2]))-hand),hand)
 	var bearing := float(flags.flash) if flags.get("flash","")!="" else .32
 	Night.strike(Vector3(sin(bearing),0.,-cos(bearing)),1.)
 	Night.feed(1. if flags.has("flash") else 0.,1.,float(flags.get("rain",".75")),-50.)

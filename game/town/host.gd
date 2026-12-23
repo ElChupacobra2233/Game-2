@@ -10,12 +10,14 @@ const SAMPLE := "res://town/sample_night.gd"
 const LINES := "res://town/lines.json"
 const HUB := "res://town/hub/hub.gd"
 const Plain := preload("res://town/hub_plain.gd")
+const Keys := preload("res://controls.gd")
 const REACH_SPEED := preload("res://desk/desk.gd").REACH_SPEED
 const PAST := "town_past"	# What outlasts a night.
 const LOOKED := .6		# Seconds until the eyes have rested on a thing.
 const WALKED := 2.
 const TURNED := 2.2		# Radians away from where she looked when the step began.
 const PICKED := 5.		# Seconds a lit answer stays lit.
+const LATE := 500		# Milliseconds after a dead line in which nobody means the menu.
 const LAST := 3.		# Black after the end, before the title.
 ## In the room, and of no use tonight. No name appears over them.
 const STILL := ["crt","watch","timecard","strike","patch","manual","telemetry","ticket","dub","breaker",
@@ -73,6 +75,8 @@ var _bolt_to := 0.
 var _deepest := 0.	# How near the south door she has been since the knock.
 var _over := 0.
 var _channels := {}
+var _dead := -LATE	# When the line went dead,
+var _passed := -LATE	# and when she last skipped a line over the map or the keypad.
 
 ## The night can only be played when its story is there. A test may bring one.
 func script_path() -> String:
@@ -306,6 +310,8 @@ func frame(dt: float) -> void:
 		plain.sync(night.state,night.hands_free)
 	if not town.away(): plain.follow(main.station.operator_chair,main.player.seat_blend>.05)
 	if hub and (not town.away() or town.place.grounds()): hub.frame(dt)
+	# The lamps on the far bank stay out, also after a load.
+	if main.storm.has_method("tonight"): main.storm.tonight(night.state.get("flags",{}))
 	_speaker_line()
 	_door(dt)
 	_next_door()
@@ -373,6 +379,7 @@ func state(out: Dictionary) -> void:
 		out.wing_tubes = 0.
 		# The dead radio on the desk does not move when he speaks from the phone, and
 		# only the cup has moved while she was out.
+		out.kit_playing = main.shift.replaying!=""	# The reels turn and the lamp burns.
 		out.radio_playing = main.dialogue.busy() and channel(str(main.dialogue.current.get("id","")))=="radio"
 		out.afterimage = false
 	out.threshold_age = _glass
@@ -529,7 +536,7 @@ func use(id: String) -> bool:
 			else: night.act("speaker")
 			_speaker_line()
 		"red","beige": _lift(id)
-		"chair": main.player.go_and_sit()
+		"chair": _sit()
 		"lamp":
 			# He has asked her to leave it on.
 			main.items.lamp = not main.items.lamp
@@ -546,6 +553,9 @@ func use(id: String) -> bool:
 	main._mouse()
 	main._sync()
 	return true
+
+func _sit() -> void:
+	if not main.player.go_and_sit(): main.hud.message("The chair is behind the desk.",2.3)
 
 ## One line of a scene by itself.
 func _once_more(scene: String, at: int) -> void:
@@ -590,7 +600,28 @@ func put_down() -> void:
 	main.shift.act("hangup")
 
 func _dropped() -> void:
-	if main.items.receiver!="": main.line_dead()
+	if main.items.receiver=="": return
+	_dead = Time.get_ticks_msec()
+	main.line_dead()
+
+## Esc and B with nothing in her hand and nothing open. Out there it may be a receiver
+## all the same, and just after a line has gone dead the press was meant for that one.
+## Otherwise it is the menu.
+func lets_go() -> bool:
+	return Time.get_ticks_msec()-_dead<LATE or (town.away() and town.use("hangup"))
+
+## The area under every pin that stands in the map now, "other" for one that stands
+## nowhere.
+func pins() -> Array:
+	var out := []
+	for point in main.items.markers:
+		var area := "other"
+		for site: String in main.documents.areas:
+			if main.documents.areas[site].has_point(Vector2(point[0],point[1])):
+				area = site
+				break
+		out.append(area)
+	return out
 
 ## The key stands beside the name for the first two times.
 func _learn(id: String) -> void:
@@ -606,6 +637,7 @@ func word(id: String) -> String:
 	if id=="peephole": id = "door"
 	if town.away(): return town.word(id)
 	if id in GUESTS and main.shift.state.get("finale","")!="": return ""
+	if id=="tape" and not main.shift.has("bus_heard"): return ""	# Nothing on it yet.
 	if hub and "words" in hub and hub.words.has(id): return hub.words[id]
 	if id in STILL: return ""
 	if id in ["red","beige"]:
@@ -658,7 +690,8 @@ func _answers(dt: float) -> void:
 		picked = -1
 	if picked>=0:
 		_picked_for += dt
-		if _picked_for>PICKED: picked = -1
+		# With a controller it is the only way to answer, and nothing else is marked A meanwhile.
+		if _picked_for>PICKED and not main.hud.use_pad: picked = -1
 
 func _choose(index: int) -> bool:
 	var ids: Array = answers().keys()
@@ -692,6 +725,26 @@ func _remind(dt: float) -> void:
 	for after: float in REMIND:
 		if before<after and _rest>=after: asked = 4.
 
+## The map on the desk and the keypad take the keys before anybody else. What passes
+## over his words, and the buttons that stand beside the goal, come before them.
+func over(event: InputEvent) -> bool:
+	if main.modal not in ["atlas","dial"] or not event.is_pressed() or event.is_echo(): return false
+	var pad: int = event.button_index if event is InputEventJoypadButton else -1
+	var action: Variant = main.prefs.keys_map.find_key(Keys.physical(event)) if event is InputEventKey else null
+	if action=="skip" or pad==JOY_BUTTON_X:
+		var talks: bool = main.dialogue.busy()
+		if talks:
+			_passed = Time.get_ticks_msec()
+			if not keeps_on(): main.dialogue.skip()
+		# A second tap was meant for his words as well, and not for a key of the phone.
+		return talks or main.modal=="atlas" or Time.get_ticks_msec()-_passed<LATE
+	if main.modal=="dial": return false
+	if pad==JOY_BUTTON_DPAD_LEFT: main.shift.replay()
+	elif pad==JOY_BUTTON_DPAD_DOWN and not answers().is_empty(): _move(1)
+	elif pad==JOY_BUTTON_A and picked>=0: _choose(picked)
+	else: return false
+	return true
+
 ## True when the press has done its work.
 func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool:
 	if town.travelling: return true
@@ -702,9 +755,12 @@ func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool
 		# answer is given with the number keys while she bends over the map.
 		if main.modal not in ["map","directory","atlas","dial"]: return false
 		if number>=KEY_1 and number<=KEY_9 and _choose(number-KEY_1): return true
-		if pad>=0 and _by_hand("help"): return false
+		if action=="log" or pad==JOY_BUTTON_BACK:
+			asked = 4.
+			return true
+		if pad>=0 and _by_hand(): return false
 		if asks: _call_him()
-		elif action=="turn" or (pad==JOY_BUTTON_DPAD_LEFT and not _by_hand("replay")): main.shift.replay()
+		elif action=="turn" or pad==JOY_BUTTON_DPAD_LEFT: main.shift.replay()
 		else: return false
 		return true
 	if not answers().is_empty():
@@ -712,10 +768,15 @@ func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool
 		if mouse==MOUSE_BUTTON_WHEEL_DOWN or pad==JOY_BUTTON_DPAD_DOWN or (action==null and key==KEY_DOWN):
 			_move(1)
 			return true
-		if mouse==MOUSE_BUTTON_WHEEL_UP or pad==JOY_BUTTON_DPAD_UP or (action==null and key==KEY_UP):
+		if mouse==MOUSE_BUTTON_WHEEL_UP or (action==null and key==KEY_UP):
 			_move(-1)
 			return true
 		if picked>=0 and (action=="use" or mouse==MOUSE_BUTTON_LEFT or pad==JOY_BUTTON_A): return _choose(picked)
+		if pad==JOY_BUTTON_A and _under_eyes()=="":
+			# Nothing else is marked with this button now.
+			if answers().size()==1: return _choose(0)
+			_move(1)
+			return true
 	if asks:
 		_call_him()
 		return true
@@ -726,8 +787,12 @@ func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool
 		asked = 4.
 		return true
 	var player = main.player
+	# At the wheel half a turn would end at the back of the cab.
+	if pad==JOY_BUTTON_RIGHT_STICK and town.away() and town.place.drives(): return true
 	if action=="light" or pad==JOY_BUTTON_Y:
 		if not main.shift.state.get("torch",false): return true
+		# Somebody else holds it.
+		if town.away() and town.place.light_at is Transform3D: return true
 		player.torch.visible = not player.torch.visible
 		main.sound.fx("switch")
 		tell("did:torch" if player.torch.visible else "did:torch_off")
@@ -735,7 +800,7 @@ func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool
 	if action=="seat" or pad==JOY_BUTTON_DPAD_DOWN:
 		if town.away(): return true
 		if player.seated: player.get_up()
-		elif not player.go_and_sit(): main.hud.message("The chair is behind the desk.",2.3)
+		else: _sit()
 		return true
 	if action=="use" or pad==JOY_BUTTON_A or mouse==MOUSE_BUTTON_LEFT:
 		if town.away():
@@ -748,6 +813,12 @@ func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool
 			elif at!="": main._close()
 			return true
 	return false
+
+## The thing that E or A would use now, "" when there is none.
+func _under_eyes() -> String:
+	var at: String = main.player.target if not main.player.turning else ""
+	if main.items.receiver!="": at = _with_receiver(at)
+	return at if word(at)!="" else ""
 
 ## What she can use while she holds a receiver: the SPEAKER key, and the phone it
 ## came from as soon as nobody speaks out of it.
@@ -775,7 +846,7 @@ func goal() -> String:
 func _keys() -> Array:
 	var night = main.shift
 	var ids: Array = night.keys() if night.has_method("keys") else []
-	if main.modal!="": return ids.filter(func(id): return not _by_hand(id))
+	if main.modal!="": return [] if _by_hand() else ids
 	var first := _wanted()
 	return ids if first=="" else [first]+ids
 
@@ -789,9 +860,8 @@ func _wanted() -> String:
 	if main.player.seated: return "rise" if _times("rise")<2 and _on_foot(event) else ""
 	return "seat" if not town.away() and goal().begins_with("Sit down") else ""
 
-## The keypad and the desk map have work of their own for these buttons of a controller.
-func _by_hand(id: String) -> bool:
-	return main.hud.use_pad and (main.modal=="dial" or (main.modal=="atlas" and id=="replay"))
+## The keypad and a list of places have work of their own for the cross of a controller.
+func _by_hand() -> bool: return main.hud.use_pad and (main.modal=="dial" or main.documents.reading)
 
 func _on_foot(event: String) -> bool:
 	var words := goal()
@@ -825,10 +895,10 @@ func picture(dt: float) -> void:
 	var player = main.player
 	var hud = main.hud
 	var free: bool = main.modal=="" and not town.travelling and not player.cinematic
-	var at: String = player.target if free and not player.turning else ""
+	# While an answer is lit the same key takes it, and no thing shows it.
+	var at := _under_eyes() if free and picked<0 else ""
 	var down: bool = main.items.receiver!=""
-	if down: at = _with_receiver(at)
 	var ringing: String = main.shift.ringing if not town.away() and main.items.receiver!=main.shift.ringing else ""
 	hud.night_frame(dt,{"id":at,"word":word(at),"fresh":fresh(at) or (down and at!=""),"receiver":main.items.receiver,"ringing":ringing,
 		"goal":goal(),"keys":_keys(),"first":_first(),"listed":main.documents.reading,"skips":not keeps_on(),"guide":main.prefs.guide,"stay":main.prefs.stay,"asked":asked,"free":free,"modal":main.modal,
-		"answers":answers(),"picked":picked,"speaking":main.dialogue.busy(),"shape":player.target_shape,"dark":town.shade})
+		"answers":answers(),"picked":picked,"direct":at=="" and main.modal=="","speaking":main.dialogue.busy(),"shape":player.target_shape,"dark":town.shade})

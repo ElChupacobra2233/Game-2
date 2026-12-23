@@ -73,11 +73,11 @@ func open(id: String) -> void:
 	if screen.visible: show_screen(id)
 
 ## The same dictionary as town/host.gd hands over, two seconds long.
-func show_screen(id: String) -> void:
+func show_screen(id: String, captions := true) -> void:
 	screen.use_pad = pad
 	screen.controls(keys,plain,true,34 if large else 23)
 	screen.reading = id in ["map","book"]
-	screen.caption("Kit" if id in ["window","answers"] else "",SPOKEN if id in ["window","answers"] else "",34 if large else 23)
+	screen.caption("Kit" if id in ["window","answers"] else "",SPOKEN if captions and id in ["window","answers"] else "",34 if large else 23)
 	screen.message("[ A door, somewhere above you. ]" if id=="sounds" else "",9.)
 	var d := {"id":"window" if id=="window" else "red" if id=="answers" else "","word":"Look outside" if id=="window" else "Red telephone" if id=="answers" else "","fresh":true,
 		"receiver":"","ringing":"beige" if id=="sounds" else "","goal":LONG if id in ["goal_long","goal_small"] else GOAL,"keys":["replay","help"],"first":[],

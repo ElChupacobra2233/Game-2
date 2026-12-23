@@ -215,6 +215,7 @@ func _initialize() -> void:
 	_numbers()
 	_outside()
 	_early_pins()
+	_bridge()
 	_dark()
 	_left_behind()
 	if "short" not in OS.get_cmdline_user_args():
@@ -658,6 +659,17 @@ func _outside() -> void:
 	_same(desk.night.goal(),"Go in and answer the phone.","a phone rings and she is in the yard")
 	desk.do("home")
 	_same(desk.night.goal(),"Answer the phone.","and once she is in")
+	desk.leave()
+
+## Nobody talks into the end of the bridge.
+func _bridge() -> void:
+	var desk := _reach("the end of the bridge",func(night) -> bool: return night.waits_for()=="look:window|use:window|still:20" and night.state.spoken)
+	desk.do("look:window")
+	_same([desk.effects.get("bridge",0),desk.night.has("bus_saved")],[1,false],"it goes")
+	desk.pass_by(8.)
+	_same([desk.asked.has("bus_seen"),desk.night.has("bus_saved")],[false,false],"nine seconds long")
+	desk.pass_by(1.5)
+	_same([desk.asked.has("bus_seen"),desk.night.has("bus_saved")],[true,true],"then he speaks")
 	desk.leave()
 
 ## Who listens well sets the pin before he has asked for it.

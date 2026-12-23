@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from scipy import ndimage
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'storm/figure')]
@@ -248,6 +249,105 @@ def hooded(who, on, wide=2.13, long=1.57, h=.0135, first=.027, B=1.0e-4, over=.0
     return dict(x=x[c.part], uv=c.uv, f=c.tri, body=body)
 
 
+@kept
+def shouldered(who, on='wall', wide=2.13, long=1.57, fold=.10, shift=0., loose=.05, tight=1., h=.0135, first=.027, B=1.0e-4, seed=1, say=tell):
+    """a blanket round the shoulders, held shut before the breast from the inside. fold: so much of it is turned over
+    outward at the neck, shift: its middle hangs so far to his left, loose: how far the edge stands off the nape,
+    tight: how much of its edge lies between the hands"""
+    import cast
+    b, p, seat = cast.seated(who, on)
+    body, grip = cones(b, p)
+    body[:, [1, 4]] -= seat
+    floor = -seat
+    j, f = joints(b, p)
+    for k_ in j:
+        j[k_] = j[k_] - [0, seat, 0]
+    boxes = seat_boxes(on, floor > -.01)
+    if floor < -.01:                        # a folding chair of steel: its low back stays inside, close behind them
+        boxes.append(box((0, .150, -.196), (.170, .150, .020), pitch=-9., round_=.05, hold=.4))
+    m = f['ribs']
+    up, fore, left = m[:, 1], m[:, 2], m[:, 0]
+    level = unit(fore * [1, 0, 1]); across = np.cross([0, 1., 0], level)
+    size = np.linalg.norm(j['shoulder_l'] - j['shoulder_r']) / .36
+    top = max(j['shoulder_l'][1], j['shoulder_r'][1], j['nape'][1]) + .15
+    breast = j['ribs'] + m @ np.array([0, .10, .235 + .03 * (b.belly - 1)]) * b.k
+    last = None
+    for h_ in (first, h):
+        c = sheet(wide, long, h_)
+        kw = dict(body=body, grip=grip, boxes=boxes, B=B, rub=.55, slip=.8, drag=1.0, layer=.006, floor=floor + .003)
+        line = lambda q: c.at('sheet', [(a - shift, -long / 2 + fold) for a in np.atleast_1d(q)])
+        q_n, q_s, q_f, q_h = np.array([-.05, 0, .05]) * size, np.array([.15, .19, .23]) * size, np.array([.31, .35]) * size, np.array([.47, .50, .53]) * size * tight
+        hands = np.r_[line(q_h), line(-q_h)]
+        if last is None:
+            u = c.uv[c.first]
+            R = .50
+            a = (u[:, 0] + shift) / R
+            s = u[:, 1] + long / 2 - fold
+            fall = np.clip(s, 0, top - floor - .04)
+            r = R + np.maximum(s - fall, 0) + np.where(s < 0, .016 + .1 * -s, 0) + .012 * np.sin(u[:, 0] * 11 + seed) * np.clip(s / .5, 0, 1)
+            y = np.where(s < 0, top + s, top - fall + .008 * np.sin(u[:, 0] * 17 + 5 * s) * (s > fall))
+            mid = j['nape'] * [1, 0, 1] + level * .06
+            x = mid + across * (r * np.sin(a))[:, None] - level * (r * np.cos(a))[:, None] + np.outer(y, [0, 1., 0])
+            nape, side_l, side_r = line(q_n), line(q_s), line(-q_s)
+            fr_l, fr_r = line(q_f), line(-q_f)
+            g_n = j['nape'] - fore * (.048 + loose) * b.k + up * .050 + left * q_n[:, None]
+            g_s = lambda k_, s_: j['nape'] + (j['shoulder_' + k_] - j['nape']) * np.linspace(.50, .78, 3)[:, None] + up * .085 * b.k - fore * np.array([.030, .010, -.010])[:, None]
+            g_f = lambda k_: j['nape'] + (j['shoulder_' + k_] - j['nape']) * .74 + fore * np.array([.085, .125])[:, None] * b.k + up * np.array([.035, .0])[:, None]
+            g_h = np.r_[breast + left * .020 + np.outer([.03, 0, -.03], [0, 1, 0]) + level * .012, breast - left * .020 + np.outer([.03, 0, -.03], [0, 1, 0])]
+            i = np.r_[nape, side_l, side_r, fr_l, fr_r, hands]
+            goal = np.r_[g_n, g_s('l', 1), g_s('r', -1), g_f('l'), g_f('r'), g_h]
+            half = x[i] + (goal - x[i]) * .55 + [0, .05, 0]
+            half[-6:] += level * .10
+            x, v, f_ = wear(c, x, frames=20, damp=3., visc=.05, pins=(i, x[i], x[i]), **kw)
+            x, v, f_ = wear(c, x, v, f_, frames=44, damp=2.5, pins=(i, x[i], half), **kw)
+            x, v, f_ = wear(c, x, v, f_, frames=44, damp=2.5, pins=(i, half, goal), **kw)
+            keep = np.r_[nape, hands]; to = np.r_[g_n, g_h]
+            x, v, f_ = wear(c, x, v, f_, frames=30, damp=2., pins=(keep, to, to), **kw)
+            x, v, f_ = wear(c, x, v, f_, frames=70, damp=1.2, pins=(hands, g_h, g_h), **kw)
+            x, v, f_ = wear(c, x, v, f_, frames=16, damp=20, visc=.4, pins=(hands, g_h, g_h), **kw)
+        else:
+            x = c.carry(*last)
+            x, v, f_ = wear(c, x, frames=10, damp=12, visc=.3, thick=.5 * h_, pins=(hands, x[hands], x[hands]), **kw)
+            x, v, f_ = wear(c, x, v, f_, frames=50, damp=1.4, pins=(hands, x[hands], x[hands]), **kw)
+            x, v, f_ = wear(c, x, v, f_, frames=16, damp=20, visc=.4, pins=(hands, x[hands], x[hands]), **kw)
+        say('shouldered %s %s' % (who, on), c, x, v)
+        last = c, x
+    return dict(x=x[c.part], uv=c.uv, f=c.tri, body=body)
+
+
+@kept
+def over_arm(who, pose, wide=.54, long=1.34, h=.0125, first=.025, B=4.0e-4, pad=.042, layer=.010, out=.05, seed=4, say=tell):
+    """a blanket, folded lengthwise, over the right forearm of somebody in a coat. out: so much more of it hangs on the outside"""
+    import cast
+    b, p, *_ = getattr(cast, pose)()
+    body, grip = cones(b, p, pad=pad)
+    j, f = joints(b, p)
+    a, e = j['elbow_r'], j['wrist_r']
+    way = unit((e - a) * [1, 0, 1]); side = np.cross([0, 1., 0], way)
+    side = side * (1. if side[0] < 0 else -1.)                      # away from him
+    last = None
+    for h_ in (first, h):
+        c = sheet(wide, long, h_)
+        kw = dict(body=body, grip=grip, B=B, rub=.7, slip=.35, drag=1.0, layer=layer, floor=.01)
+        if last is None:
+            u = c.uv[c.first]
+            v = u[:, 1] + out
+            top = a + (e - a) * .60 + [0, .115, 0]
+            x = top + np.outer(u[:, 0], way) + np.outer(np.clip(v, -.085, .085), side)
+            x[:, 1] += (e - a)[1] / max(1e-6, np.linalg.norm((e - a) * [1, 0, 1])) * u[:, 0] - np.maximum(np.abs(v) - .085, 0) * .97
+            x = x + np.outer(.012 * np.sin(u[:, 0] * 17 + seed) * np.clip(np.abs(v) - .1, 0, .4) / .4, side) + np.outer(.010 * np.sin(v * 9 + 2. * u[:, 0] + seed), way)
+            x, v_, f_ = wear(c, x, frames=36, damp=6, **kw)
+            x, v_, f_ = wear(c, x, v_, f_, frames=110, damp=1.3, **kw)
+        else:
+            x = c.carry(*last)
+            x, v_, f_ = wear(c, x, frames=10, damp=12, visc=.3, thick=.5 * h_, **kw)
+            x, v_, f_ = wear(c, x, v_, f_, frames=60, damp=1.6, **kw)
+        x, v_, f_ = settle(c, x, v_, f_, **kw)
+        say('over the arm of %s' % who, c, x, v_)
+        last = c, x
+    return dict(x=x, uv=c.uv[c.first], f=c.face)
+
+
 def rest_cones(back=0.):
     """the back of the bench as a row of bolsters, so far behind its place"""
     import cast
@@ -353,9 +453,11 @@ def pillow_cones(at, wide=.68, deep=.44, high=.115, dent=None):
 
 
 @kept
-def asleep(who, bed_='motel', wide=1.57, long=2.13, h=.0135, first=.027, up=.36, B=1.1e-4, seed=1, straight=26., reach=.0, beside=(), say=tell):
+def asleep(who, bed_='motel', wide=1.57, long=2.13, h=.0135, first=.027, up=.36, B=1.1e-4, seed=1, straight=26., reach=.0, beside=(), slack=0., tuck=0., soft=0., layer=.006, say=tell):
     """a blanket over somebody on their left side who has drawn the knees up after it was laid over them.
     beside: rods (two ends, two radii) that lie under the blanket too, such as somebody's arm.
+    slack: it was laid down so much too short and has folds, tuck: how far it is pushed in along the back,
+    soft: how thick it is padded, layer: its own thickness
     Gives the blanket, the pillowcase and how the body lies"""
     import cast
     from bodies import LAID, laid, lying
@@ -369,6 +471,7 @@ def asleep(who, bed_='motel', wide=1.57, long=2.13, h=.0135, first=.027, up=.36,
 
     def body(t):
         c = cones(b, between(plain(b, flat), plain(b, last_), t))[0]
+        c[:, 6:] += soft
         a, e = c[:, :3] @ LAID.T, c[:, 3:6] @ LAID.T
         a[:, 1] += lift; e[:, 1] += lift
         return np.c_[a, e, c[:, 6:]]
@@ -404,17 +507,17 @@ def asleep(who, bed_='motel', wide=1.57, long=2.13, h=.0135, first=.027, up=.36,
     last = None
     for h_ in (first, h):
         c = sheet(wide, long, h_)
-        kw = dict(boxes=boxes, B=B, rub=.5, slip=.8, drag=1.1, layer=.006, floor=E['low'])
+        kw = dict(boxes=boxes, B=B, rub=.5, slip=.8, drag=1.1, layer=layer, floor=E['low'])
         pil_ = np.r_[pil, np.array(beside, float).reshape(-1, 8)]
         g = np.r_[grip, np.full(len(pil_), .5)]
         A, Z = np.r_[body(0.), pil_], np.r_[body(1.), pil_]
         if last is None:
             u = c.uv[c.first]
-            x = np.stack([top - (u[:, 1] + long / 2), 0 * u[:, 0], .02 + (u[:, 0] - E['down']) * .95], 1)
+            x = np.stack([top - (u[:, 1] + long / 2) * (1 - slack), 0 * u[:, 0], .02 + (u[:, 0] - E['down']) * (.95 - .6 * slack)], 1)
             ridge = np.maximum(A[:, 1] + A[:, 6], A[:, 4] + A[:, 7]).max() + .05
             over = np.maximum(0, E['end'] + .07 - x[:, 0]); x[:, 0] += over
             side = np.maximum(0, x[:, 2] - (E['wall'] - .05)); x[:, 2] -= side * 1.02
-            x[:, 1] = ridge + .03 * np.sin(u[:, 1] * 5. + u[:, 0] * 3.) + .02 * np.sin(u[:, 0] * 9 + 2. * u[:, 1]) + side * .9 - over * .98
+            x[:, 1] = ridge + .03 * np.sin(u[:, 1] * 5. + u[:, 0] * 3.) + .02 * np.sin(u[:, 0] * 9 + 2. * u[:, 1]) + side * .9 - over * .98 + .30 * slack * np.sin(u[:, 1] * 23 + 4 * u[:, 0] + 1.5 * np.sin(u[:, 0] * 7))
             x, v, f_ = wear(c, x, body=A, grip=g, frames=70, damp=1.2, visc=.05, **kw)
             # tugged up round the neck and in under the chin, then the knees come up
             e = c.at('sheet', [(q, -long / 2 + .02) for q in np.linspace(.10, .56, 9)])
@@ -426,6 +529,14 @@ def asleep(who, bed_='motel', wide=1.57, long=2.13, h=.0135, first=.027, up=.36,
             for k in range(N):
                 x, v, f_ = wear(c, x, v, f_, body=np.r_[body(k / N), pil_], then=np.r_[body((k + 1) / N), pil_], grip=g, frames=9, damp=2., pins=(e, x[e], x[e]), **kw)
             x, v, f_ = wear(c, x, v, f_, body=Z, grip=g, frames=70, damp=1.2, **kw)
+            if tuck:                        # hands press it down behind the back
+                q = x
+                back = np.minimum(Z[:len(grip), 2] - Z[:len(grip), 6], Z[:len(grip), 5] - Z[:len(grip), 7])
+                rear = np.interp(q[:, 0], np.sort(Z[:len(grip), 0]), ndimage.minimum_filter1d(back[np.argsort(Z[:len(grip), 0])], 5))
+                near = np.flatnonzero((np.abs(q[:, 2] - (rear - .10)) < .022) & (q[:, 0] < shoulder - .02) & (q[:, 0] > .03) & (np.sin(q[:, 0] * 19 + seed) > -.55))
+                to = q[near] + np.c_[np.zeros(len(near)), .016 - q[near, 1], np.full(len(near), tuck)]
+                x, v, f_ = wear(c, x, v, f_, body=Z, grip=g, frames=34, damp=2.5, pins=(near, q[near], to), **kw)
+                x, v, f_ = wear(c, x, v, f_, body=Z, grip=g, frames=50, damp=1.4, **kw)
         else:
             x = c.carry(*last)
             x, v, f_ = wear(c, x, body=Z, grip=g, frames=10, damp=12, visc=.3, thick=.5 * h_, **kw)
