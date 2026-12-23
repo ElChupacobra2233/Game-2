@@ -17,6 +17,7 @@ const STROKE := 1.72
 const PERIOD := 1.5
 const GAUGES := {"Fuel":[Vector2(.075,.092),.30],"Temp":[Vector2(.075,.026),-.12],"Oil":[Vector2(.435,.092),.10],"Volts":[Vector2(.435,.026),-.05]}
 
+const People := preload("res://town/people/people.gd")
 var riders := {}		# id -> the shape under the blanket
 var dome := 0.			# The lamp in the roof, 0 to 1
 var dials := 1.
@@ -25,6 +26,7 @@ var passing := Vector4.ZERO
 var passing_colour := Vector3.ONE
 var _parts := {}
 var _finish: ShaderMaterial
+var _cloths: Array[ShaderMaterial] = []
 var _panes: Array[ShaderMaterial] = []
 var _mirrors: Array[ShaderMaterial] = []
 var _signals: Array[Node3D] = []
@@ -48,7 +50,6 @@ func make(place) -> void:
 		_parts[String(part.name)] = part
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		part.material_override = _finish
-	for who in ["Rider","Second","Child"]: _parts[who].visible = false
 	_glass(); _mirror()
 	# Arrows and the one small lamp of the county's set.
 	for side: float in [-1.,1.]:
@@ -127,8 +128,19 @@ func _mirror() -> void:
 ## A shape under a gray blanket, face to the window.
 func seat(_place, who: String, index: int) -> void:
 	if riders.has(who): return
-	var shape: Node3D = _parts["Second" if index>0 else ("Child" if who=="owen" else "Rider")]
-	shape.visible = true
+	var shape: Node3D
+	# The first beside her, turned to the window. The second on the folding seat behind.
+	if index==0: shape = People.seated(self,who,Vector3(.44,.945,.235),PI,{"on":"bench","mirror":true,"solid":false})
+	else: shape = People.seated(self,who,Vector3(.0,.935,1.25),PI,{"on":"wall" if People.SEAT[who]>0. else "bench","solid":false})
+	for node: MeshInstance3D in shape.find_children("*","MeshInstance3D",true,false):
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# In here burn the dials and the roof lamp, which the lamps of the town know nothing of.
+	for m: ShaderMaterial in shape.materials:
+		var kept := {}
+		for key in ["weave","thread","tile","rough","deep","fuzz","wet"]: kept[key] = m.get_shader_parameter(key)
+		m.shader = preload("res://town/ride/cab/rider.gdshader")
+		for key in kept: m.set_shader_parameter(key,kept[key])
+		_cloths.append(m)
 	riders[who] = shape
 
 # Every frame. ----------------------------------------------------------------
@@ -167,6 +179,8 @@ func frame(dt: float, speed: float, turn: float, blink: float, _wet: float) -> v
 	_finish.set_shader_parameter("body",body)
 	_finish.set_shader_parameter("dials",dials)
 	_finish.set_shader_parameter("dome",dome)
+	for m in _cloths:
+		m.set_shader_parameter("body",body); m.set_shader_parameter("dials",dials); m.set_shader_parameter("dome",dome)
 	_finish.set_shader_parameter("passing",passing)
 	_finish.set_shader_parameter("passing_colour",passing_colour)
 	var glare := passing_colour*clampf(passing.w/maxf(4.,Vector3(passing.x,passing.y,passing.z).length_squared()),0.,.5)

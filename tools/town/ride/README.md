@@ -22,7 +22,7 @@ The truck and the ring road. Code in `game/town/ride/`, sounds in `game/sound/to
 
 ## Cost
 
-Measured with `cost`: 99,000 to 132,000 triangles (147,000 with two aboard, before the last change of the woods), 32 to 89 draws, 239 MB of video memory with everything of the tool. Files 9.9 MB. A new piece of road is laid over several frames; before that the longest took 17 ms on this machine. The time after the change was not measured.
+Measured with `cost`: 127,000 triangles with two people aboard, 32 to 89 draws, 241 MB of video memory with everything of the tool. A new piece of road is laid over several frames; before that the longest took 17 ms on this machine. The time after the change was not measured.
 
 ## Limits
 
@@ -30,5 +30,5 @@ Measured with `cost`: 99,000 to 132,000 triangles (147,000 with two aboard, befo
 - Nobody has listened to the sounds.
 - The mirrors show a painted night, not what is behind.
 - The cab follows `car_truck.glb` in seats, windows, racks and colour. Its roof is about 11 cm higher.
-- Sol, Lyle and the shapes in the cab are stand-ins until `game/town/people/` is there.
+- The people come from `game/town/people/` and are plain shapes there for now. In the cab `cab/rider.gdshader` lights them, because the lamps of the town know nothing of the dials.
 - The picking ladder is not built.

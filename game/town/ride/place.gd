@@ -215,7 +215,9 @@ func _find_stop() -> void:
 	near = ""
 	for id in STOPS:
 		var stop: Array = STOPS[id]
-		if spot(id).distance_to(drive.at)<stop[3]: near = id
+		var far := spot(id).distance_to(drive.at)
+		if far<stop[3]: near = id
+		if far<240. and id!="yard" and _calls(id): expect(id)
 	named("door","Get out at "+STOPS[near][2] if near else "Get out (nothing here)")
 	if near=="exchange" and _early(): _once("exchange_early")
 	# Into our lot, and the engine is off before one has seen the wall.

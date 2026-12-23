@@ -447,10 +447,11 @@ def back(m):
         sheet_of(m,P,"steel",np.linspace(0,1,20),np.linspace(*v,len(ys)),to=[0.,1.4,1.])
     m.slab((0.,1.56,2.335),(.085,.56,.030),"steel",bevel=.008)		# Where its two doors meet
     for y in (1.302,1.822): m.pipe([(-.80,y,2.345),(.80,y,2.320)],.0085,"rubber",6)
-    m.slab((0.,1.075,1.72),(1.66,.030,1.22),"rubber",bevel=.006)
-    P = np.array([[[x,y,1.105] for x in np.linspace(-.83,.83,8)] for y in np.linspace(.58,1.075,4)])
+    m.slab((0.,1.075,1.945),(1.66,.030,.77),"rubber",bevel=.006)
+    P = np.array([[[x,y,1.56] for x in np.linspace(-.83,.83,8)] for y in np.linspace(.58,1.075,4)])
     sheet_of(m,P,"steel",np.linspace(0,1,8),np.linspace(0,.5,4),to=[0.,1.2,.0])
     for x in (-.56,.56):
+        m.slab((x,.835,1.52),(.46,.51,.38),"steel",bevel=.010)		# Chest under the sets
         for k,y in enumerate((1.165,1.310)):
             m.slab((x,y,1.52),(.44,.135,.36),"iron",bevel=.008); m.slab((x,y,1.338),(.425,.118,.006),"bezel",bevel=.002)
             for i in range(4): m.pipe([(x-.15+i*.075,y-.022,1.336),(x-.15+i*.075,y-.022,1.318)],[.011,.009],"plastic",10)
@@ -458,11 +459,11 @@ def back(m):
             for e in (-.200,.200): m.pipe([(x+e,y-.035,1.335),(x+e,y-.030,1.305),(x+e,y+.030,1.305),(x+e,y+.035,1.335)],.0045,"chrome",6)
     a = np.linspace(0.,2.*np.pi,33)
     for k in range(4): m.pipe(np.stack([np.cos(a)*.17+.02*k,np.full_like(a,1.10+.020*k),np.sin(a)*.17+1.95],-1),.011,"rubber",6,caps=False)
-    m.slab((0.,.905,.955),(.40,.055,.34),"seat",bevel=.018); m.slab((0.,1.14,1.150),(.40,.30,.045),"seat",axes=AX(-.12),bevel=.016)
+    m.slab((0.,.905,1.23),(.40,.055,.34),"seat",bevel=.018); m.slab((0.,1.14,1.435),(.40,.30,.045),"seat",axes=AX(-.12),bevel=.016)
 
 def floor(m):
-    P = np.array([[[x,.575+.10*np.exp(-(x/.17)**2)+.20*smooth(-.55,-.85,z),z] for x in np.linspace(-.84,.84,30)] for z in np.linspace(-.95,1.12,28)])
-    sheet_of(m,P,"rubber",np.linspace(0,1,30),np.linspace(0,1,28))
+    P = np.array([[[x,.575+.10*np.exp(-(x/.17)**2)+.20*smooth(-.55,-.85,z),z] for x in np.linspace(-.84,.84,30)] for z in np.linspace(-.95,1.58,34)])
+    sheet_of(m,P,"rubber",np.linspace(0,1,30),np.linspace(0,1,34))
     for x,y,w,h in ((-.30,.70,.055,.13),(-.45,.76,.085,.055)): m.slab((x,y,-.62),(w,h,.012),"rubber",axes=AX(-.7),bevel=.003); m.pipe([(x,y,-.63),(x,y+.12,-.75)],.008,"iron",6)
 
 def outside(m):
@@ -505,123 +506,12 @@ def wiper(m,x):
 def pointer(m,at,long,wide,back=.0): m.slab(np.array(at)+[0,(long-back)*.5,0],(wide,long+back,.0012),"lit",bevel=.0003)
 
 
-# People. ---------------------------------------------------------------------
-
-def person(q):
-    """Whoever sits under it, bent a little forward, the hands held to the chest."""
-    a = np.abs(q[:,0]); s = np.stack([a,q[:,1],q[:,2]],-1)
-    d = hyp(q[:,0]/.86,(q[:,1]-.625)/1.18,(q[:,2]+.070)/1.05)-.100
-    d = np.minimum(d,bar(q,(0,.44,.0),(0,.60,-.045),.062))
-    d = either(d,bar(s,(0,.425,.005),(.155,.405,.010),.066),.05)
-    d = either(d,bar(q*[.80,1.,1.],(0,.10,.03),(0,.34,.015),.115),.06)
-    d = np.minimum(d,bar(s,(.085,.075,.0),(.115,.095,-.430),.078))
-    d = np.minimum(d,bar(s,(.115,.085,-.435),(.110,-.33,-.40),.060))
-    d = np.minimum(d,np.minimum(bar(s,(.195,.40,.0),(.235,.185,-.05),.048),bar(s,(.235,.185,-.05),(.045,.265,-.225),.043)))
-    return d
-
-def drape(at,size,yaw,seed,tall=1.00,wide=1.76,step=.021):
-    """A wool blanket let fall over head and shoulders and pulled shut in front."""
-    step = step/FINE**.5
-    rng = np.random.default_rng(seed)
-    c,s = np.cos(yaw),np.sin(yaw); R = np.array([[c,0,-s],[0,1,0],[s,0,c]])
-    at = np.asarray(at,float)
-    nu,nv = int(wide/step)|1,int(tall/step)
-    u = np.linspace(-wide/2,wide/2,nu)*size; v = np.linspace(0.,tall,nv)*size
-    U,V = np.meshgrid(u,v)
-    # It starts as a tent: over the crown, then down at the back and the sides.
-    front,crown,deep = -.205*size,.785*size,.115*size
-    back = np.maximum(0.,front+V-deep); side = np.maximum(0.,np.abs(U)-.13*size)
-    x = np.stack([np.sign(U)*(np.minimum(np.abs(U),.13*size)+side*.42),crown-back*.96-side*.90*np.exp(-back*1.2),np.minimum(front+V,deep)+back*.16-side*.05],-1)
-    x += rng.normal(size=x.shape)*.002+np.stack([.012*np.sin(V*19.+seed)*smooth(.1,.4,side),0*U,.014*np.sin(U*27.+seed)*smooth(.1,.4,back+side)],-1)
-    x = (x.reshape(-1,3)@R).reshape(x.shape)+at
-    old = x.copy()
-    h = step*size
-    def body(p): return person(((p-at)@R.T)/size)*size-.007
-    pairs = []
-    for di,dj,soft in ((0,1,1.),(1,0,1.),(1,1,.35),(1,-1,.35),(0,2,.10),(2,0,.10)):
-        for k in range(2):
-            i = np.arange(0,nv-di); j = np.arange(max(0,-dj),nu-max(0,dj))
-            I,J = np.meshgrid(i,j,indexing="ij")
-            pick = ((I//max(1,di) if di else J//max(1,dj))%2==k)
-            I,J = I[pick],J[pick]
-            pairs.append((I*nu+J,(I+di)*nu+J+dj,h*np.hypot(di,dj),soft))
-    # Two hands hold the edges together under the chin.
-    k = lambda w: int(w/step)
-    hold = [(0,nu//2-k(.48),(-.030,.330,-.215)),(0,nu//2+k(.48),(.034,.322,-.232)),
-        (0,nu//2-k(.76),(-.10,.150,-.400)),(0,nu//2+k(.76),(.05,.155,-.415))]
-    # Hair and wool hold each other: the crown stays where it is.
-    for du in (-.075,0.,.075):
-        for dv,y,z in ((.02,.722,-.178),(.10,.752,-.115),(.18,.752,-.040),(.27,.700,.034)): hold.append((k(dv),nu//2+k(du),(du*.92,y-3.2*du*du,z)))
-    X,O = x.reshape(-1,3),old.reshape(-1,3)
-    steps = int(420*FINE)+120
-    for n in range(steps):
-        now = X+(X-O)*.965+np.array([0.,-9.8,0.])*(1./90.)**2
-        O = X.copy(); X = now
-        grip = smooth(.02,.40,n/steps)
-        for a in range(9):
-            for i,j,l,soft in pairs:
-                d = X[j]-X[i]; far = np.sqrt((d*d).sum(1))+1e-9
-                m = ((far-l)/far*.5*soft)[:,None]*d
-                X[i] += m; X[j] -= m
-            for i,j,to in hold:
-                k = i*nu+j; goal = np.asarray(to)*size@R+at
-                X[k] += (goal-X[k])*max(grip,float(i>0))*.5
-        # Bodies and what is in the cab push it out, wool on wool holds it there.
-        d = body(X); hit = d<0.
-        if hit.any():
-            g = slope_of(body,X[hit])
-            X[hit] -= g*d[hit][:,None]
-            O[hit] = X[hit]
-        for normal,off in (((0.,1.,0.),.938),((0.,.33,-.944),.33*.945-.944*(at[2]+.110+(.05 if at[2]>.5 else 0.))),((-1.,0.,0.),-.795)):
-            w = np.asarray(normal); d = X@w-off
-            hit = (d<0.)&((X[:,2]>at[2]-(.445 if at[2]<.5 else .15))|(w[1]<.9))
-            X[hit] -= d[hit][:,None]*w; O[hit] = mix(O[hit],X[hit],.6)
-    P = X.reshape(nv,nu,3)
-    for _ in range(2):
-        q = np.pad(P,((1,1),(1,1),(0,0)),mode="edge")
-        P = mix(P,(q[:-2,1:-1]+q[2:,1:-1]+q[1:-1,:-2]+q[1:-1,2:])*.25,.45)
-    return P,(lambda q: q*size@R+at)
-
-def slope_of(f,p,h=.004):
-    g = np.stack([f(p+d)-f(p-d) for d in np.eye(3)*h],-1)
-    return g/np.maximum(1e-9,np.linalg.norm(g,axis=-1,keepdims=True))
-
-def rider(m,made,at,size):
-    P,put = made
-    nv,nu = P.shape[:2]
-    n = Works._normals(P)
-    # Which side is out: away from the middle of the body.
-    c = put(np.array([[0.,.30,-.05]]))
-    if ((P-c)*n).sum(-1).mean()<0.: n = -n
-    fold = lambda t: 1.-np.abs(np.mod(t,2.)-1.)
-    U = fold(np.linspace(0.,1.76/.60,nu))*.98+.01; V = fold(np.linspace(0.,1.00/.60,nv))*.98+.01
-    uv = m.sheet.at("wool",*np.meshgrid(U,V))
-    along = np.gradient(P,axis=1); along = along/np.maximum(1e-9,np.linalg.norm(along,axis=-1,keepdims=True))
-    m._quads(P+n*.0022,n,along,uv)
-    # The inside shows near the hem and in the hood.
-    k = max(5,int(13*FINE))
-    for a,b in ((slice(0,k),slice(None)),(slice(None),slice(0,k)),(slice(None),slice(nu-k,None))): m._quads(P[a,b]-n[a,b]*.0022,-n[a,b],along[a,b],uv[a,b])
-    # Something dark fills it, and nobody will see more than that.
-    f = lambda p: person(p)+.004
-    p,g = skin(f,(-.32,-.42,-.56),(.32,.78,.22),.030)
-    old = m.tone; m.tone = (.10,.10,.10)
-    q = put(p)
-    m.lay(q,g,ends_normals(q,g,.2),"rubber",stock(.24)); m.tone = old
-
-RIDERS = {"Rider":((.470,.945,.235),.93,-.98,41),"Second":((.000,.945,.930),.90,-.20,77),"Child":((.500,.945,.215),.70,-1.08,12)}
-
-
-def hang(name):
-    at,size,yaw,seed = RIDERS[name]
-    return drape(at,size,yaw,seed)[0]
-
-
 def main():
     lot_kit.SIDE = 2048
     s = sheets()
     OUT.mkdir(exist_ok=True)
     s.save("cab",OUT)
-    parts = {n:Works(s) for n in ("Cab","Hood","Wheel","WiperL","WiperR","Speed","Fuel","Temp","Oil","Volts","Hour","Minute","Rider","Second","Child")}
+    parts = {n:Works(s) for n in ("Cab","Hood","Wheel","WiperL","WiperR","Speed","Fuel","Temp","Oil","Volts","Hour","Minute")}
     for make in (dash,county_set,column,doors,bench,roof,back,floor): make(parts["Cab"])
     outside(parts["Hood"]); wheel(parts["Wheel"])
     wiper(parts["WiperL"],-.66); wiper(parts["WiperR"],.02)
@@ -630,14 +520,7 @@ def main():
     for n,x,y in (("Fuel",.075,.092),("Temp",.075,.026),("Oil",.435,.092),("Volts",.435,.026)): pointer(parts[n],(x0+x,y0+y,z),.034,.0018)
     x,y,z = CLOCK
     pointer(parts["Hour"],(x,y,z+.0035),.022,.0030,.004); pointer(parts["Minute"],(x,y,z+.0050),.034,.0021,.005)
-    from concurrent.futures import ProcessPoolExecutor
-    with ProcessPoolExecutor(3) as pool:
-        jobs = {n:pool.submit(hang,n) for n in RIDERS}
-        for n,job in jobs.items():
-            at,size,yaw,_ = RIDERS[n]
-            c,z_ = np.cos(yaw),np.sin(yaw); R = np.array([[c,0,-z_],[0,1,0],[z_,0,c]])
-            rider(parts[n],(job.result(),lambda q,R=R,at=at,size=size: q*size@R+np.asarray(at)),at,size)
-    # Light: riders shade the cab only when they are there, so they do not count.
+    # Light. Whoever sits here comes from game/town/people and is not in the bake.
     # The glass foot, the body and the road shut out what comes from below.
     shade = Shadow()
     for name in ("Cab","Hood","Wheel"):

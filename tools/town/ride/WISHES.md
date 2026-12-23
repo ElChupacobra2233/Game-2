@@ -7,5 +7,5 @@
        if (covered(p.xz)>p.y+.02 || all(lessThan(abs((cab*vec4(p,1.)).xyz),cab_half))) strength = 0.;
 
 2. `game/town/open_air.gd`: `_plate`, `_plant`, `_add`, `_done` and `road._stuff` are used from outside. Please keep their names, or make them public.
-3. `game/town/people/`: Sol standing with his back to the road and a blanket over his arm, Lyle with a lantern at a mailbox, and somebody under a blanket in the seat (feet at y .62, seat at y .945).
+3. `game/town/people/`: please keep the material names and shader values of `cloth.gdshaderinc`; the cab swaps the shader and copies them.
 4. `game/sound/town/common/`: `engine_off`, the engine dying. Until then `gear` plays.

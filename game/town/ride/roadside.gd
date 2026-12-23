@@ -5,6 +5,7 @@ extends Node3D
 
 const Air := preload("res://town/ride/air.gd")
 const Things := preload("res://town/air/things.gd")
+const People := preload("res://town/people/people.gd")
 const Batch := preload("res://storm/batch.gd")
 const MOUTH := 16.		# metres of each road that belong to the crossing
 const PATCH := 24.
@@ -482,22 +483,13 @@ func _poles() -> void:
 
 # People. ---------------------------------------------------------------------
 
-## Stand-ins until game/town/people is there.
+## They stand still, and the light in front of them keeps her from going round.
 func _person(who: String) -> void:
 	var at: Transform3D = place.meeting_point(who)
-	var node := Node3D.new(); node.name = who; node.transform = at; add_child(node)
-	var coat := Batch.new()
-	coat.rod(Vector3(0.,.05,0.),Vector3(0.,1.42,0.),.24,Color(.05,.055,.05),14,.17)
-	coat.rod(Vector3(0.,1.42,0.),Vector3(0.,1.5,0.),.17,Color(.05,.055,.05),14,.08)
-	coat.rod(Vector3(0.,1.48,0.),Vector3(0.,1.76,0.),.10,Color(.06,.055,.05),14,.09)
-	coat.rod(Vector3(0.,1.66,0.),Vector3(0.,1.68,0.),.17,Color(.04,.04,.035),14,.17)
-	coat.rod(Vector3(0.,1.68,0.),Vector3(0.,1.80,0.),.105,Color(.04,.04,.035),14,.09)
-	if who=="sol": coat.box(Vector3(-.27,1.0,.06),Vector3(.12,.62,.34),Color(.30,.31,.30))
-	Things.add(air,node,coat.mesh(true),"Coat",{"rough":.8})
+	var node := People.standing(self,who,at.origin,atan2(at.basis.z.x,at.basis.z.z),{"wet":.35,"solid":false})
 	if who=="lyle":
-		var tin := Batch.new(); tin.box(Vector3(-.36,.72,.14),Vector3(.13,.22,.13),Color(.4,.3,.1))
-		Things.add(air,node,tin.mesh(),"Lantern",{"glow":Vector3.ONE*1.4,"tint":Vector3(1.,.55,.2)})
-		_person_lamps[who] = _lamp(at*Vector3(-.36,.9,.3),Air.BULB*.8,Vector3.DOWN,Vector2(-1.2,-1.),1.,1.)
+		var flame: Node3D = node.find_child("Flame",true,false)
+		_person_lamps[who] = _lamp(node.transform*(flame.position if flame else Vector3(.36,.72,.14)),Air.BULB*.8,Vector3.DOWN,Vector2(-1.2,-1.),1.,1.)
 		var box: Node3D = air.mailbox(at*Vector3(1.1,0.,.2),at.basis.get_euler().y-PI/2.,"118")
 		box.set_meta("at",at.origin); _far.append(box)
 	people[who] = node
