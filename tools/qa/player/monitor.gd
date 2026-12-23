@@ -23,7 +23,7 @@ func frame_checks(on:bool,large:bool=false) -> void:
 	check(assigned(cam,Cart.CHAIR)!=(large and on),"Real chair stays on the floor")
 	check(not game.station.replacement.visible,"First reveal reserved for the peephole")
 	check(video.live==on,"Feed state agrees with the selected source")
-	if not large and video.view and video.seen:
+	if not large and video.seen:
 		check(assigned(video.camera,Cart.GHOST)==on,"Seated figure only on a changed line")
 		check(assigned(video.camera,Cart.CHAIR)!=on,"Never two chairs on the feed")
 		check(not assigned(video.camera,Cart.BODY),"Only one generation on screen")
@@ -45,6 +45,9 @@ func previous_call() -> void:
 	check(game.shift.horror>=2 and game.shift.state.changed>0,"Altered line before first inspection")
 
 func exercise_scene() -> void:
+	# Without a display the trolley has no camera of its own. Give it one, or
+	# nothing below looks at what the tube would show.
+	if not game.video.view: game.video._wire()
 	if pad: await press(JOY_BUTTON_A)
 	else: await choose("new")
 	await frames(303)
@@ -93,8 +96,7 @@ func exercise_scene() -> void:
 	# directly and check both conversions against the specified projection.
 	check(cam.global_position.distance_to(Cart.MOUNT)<.003 and is_equal_approx(cam.fov,Cart.LENS),"Identical view on enlargement")
 	check((-cam.global_basis.z).is_equal_approx(Cart.MOUNT.direction_to(Cart.AIM)),"Enlargement is aimed at the desk")
-	if game.video.view:
-		check(cam.fov==game.video.camera.fov and cam.global_basis.is_equal_approx(game.video.camera.global_basis),"Tube and full view share lens, tilt and aim")
+	check(cam.fov==game.video.camera.fov and cam.global_basis.is_equal_approx(game.video.camera.global_basis),"Tube and full view share lens, tilt and aim")
 	frame_checks(true,true)
 	await capture("enlarged")
 	if pad: await press(JOY_BUTTON_RIGHT_SHOULDER)
