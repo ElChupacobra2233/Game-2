@@ -172,6 +172,9 @@ func goal() -> String: return ""
 ## The event the story waits for now, "did:torch" or "pin:School|there:ride".
 func waits_for() -> String: return ""
 
+## Is this way shut now, although it is there? "exchange>poles" before the lines are clear.
+func refuses(_way: String) -> bool: return false
+
 ## Up to three scenes: he asks back, names the spot, says it outright. "" is silence.
 func hints() -> Array: return []
 
@@ -762,7 +765,7 @@ func act(id: String) -> void:
 			_send(id)
 		"heard","skip_cancel","skip_request","skip_accept","advance": return	# Of the old nights.
 		_:
-			if id in ["map","directory","archive"]: _mark(id)
+			if id in ["map","directory"]: _mark(id)
 			_send(id if ":" in id else "use:"+id)
 
 func dump() -> Dictionary:

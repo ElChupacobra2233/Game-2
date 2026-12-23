@@ -26,6 +26,7 @@ TOWN = ROOT / "game/town"
 NEW = ROOT / "game/sound/town/vo"
 OLD = ROOT / "game/sound/vo"
 HEARD = ROOT / "build/qa/town/heard.json"  # What the clumsy players have heard, by night.gd here.
+VOICE = re.compile(r"\[.*\] “(.+)”")
 PLACES = ["yard", "ride", "poles", "school", "house", "motel", "cells", "kit", "exchange"]
 NOT_OURS = ("/blank/", "/sample/", "/clothtest/", "sample_night")
 
@@ -69,11 +70,19 @@ def main():
 
     takes = NEW / "takes.json"
     takes = json.loads(takes.read_text(encoding="utf-8")) if takes.exists() else {}
-    unrecorded, fresh = [], []
+    unrecorded, fresh, sounds = [], [], set()
     committed = None  # A copy that package.py has made is a commit as a whole.
     if (ROOT / ".git").exists():
         committed = set(subprocess.run(["git", "ls-files", "game/sound"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split("\n"))
-    spoken = {row["id"]: row for rows in scenes.values() for row in rows if row["speaker"]}
+    spoken = {}
+    for row in (row for rows in scenes.values() for row in rows):
+        # A voice in square brackets is speech too, and recorded: [A child, to the left.] “Here.”
+        words = VOICE.fullmatch(row["text"]) if not row["speaker"] else None
+        if row["speaker"] or words:
+            spoken[row["id"]] = {**row, "text": words[1]} if words else row
+        # Any other sound may have a take of its own under the name of its row.
+        elif (NEW / f"{row['id']}.ogg").exists():
+            sounds.add(row["id"])
     for name, row in spoken.items():
         here = next((folder / f"{name}.ogg" for folder in (NEW, OLD) if (folder / f"{name}.ogg").exists()), None)
         if here is None:
@@ -88,10 +97,10 @@ def main():
         take = takes.get(name)
         if take and take.get("text", row["text"]) != row["text"]:
             wrong.append(f"{name} was recorded as \"{take['text']}\" and is now \"{row['text']}\"")
-        if take and take.get("speaker", row["speaker"]) != row["speaker"]:
+        if take and row["speaker"] and take.get("speaker", row["speaker"]) != row["speaker"]:
             wrong.append(f"{name} was recorded by {take['speaker']} and belongs to {row['speaker']}")
     for path in sorted(NEW.glob("*.ogg")):
-        if path.stem not in spoken:
+        if path.stem not in spoken and path.stem not in sounds:
             to_come.append(f"{path.relative_to(ROOT)} belongs to no line any more")
 
     silent = [name for name in scenes if name not in said(scenes)]

@@ -3,6 +3,7 @@ extends SceneTree
 ## sample night played as badly as possible, then the real night to its three endings,
 ## with a load after every event.
 ##	godot --headless --path game -s ../tools/town/test_story.gd
+##	... -- short		without the whole nights
 ## Ends with 1 when something is wrong, also when a script has reported an error.
 
 const STEP := .1
@@ -196,8 +197,15 @@ func _initialize() -> void:
 	_paper()
 	_river()
 	_faults()
-	_trial()
-	_real()
+	_pipe()
+	_forgotten()
+	_truck()
+	_dawn()
+	_marks()
+	_numbers()
+	if "short" not in OS.get_cmdline_user_args():
+		_trial()
+		_real()
 	for text in _ear.wrong: _fail("a script reports: "+text)
 	print("Engine of the night • %d checks • %d nights with %d loads • %d failures" % [_checks,_runs,_loads,_failures])
 	OS.remove_logger(_ear)
@@ -504,6 +512,143 @@ func _faults() -> void:
 	night.say("red")
 	_same([_ear.wrong.size(),_take(desk)],[4,["heard:nowhere"]],"mistakes are reported")
 	_ear.wrong.clear()
+	desk.leave()
+
+# Places where the night could stop, and what others read from it. -------------
+
+## The real night, played right until something is true.
+func _reach(what: String, there: Callable, ending := "shut") -> Desk:
+	var desk := Desk.new(Real.new())
+	var plan := []
+	desk.night.act("begin")
+	for i in 60000:
+		desk.tick(STEP)
+		if there.call(desk.night): return desk
+		if desk.night.ending: break
+		if desk.speaking() or desk.night.busy() or desk.night.jumping(): continue
+		if plan.is_empty(): plan = _real_plan(desk,{"ending":ending},0.)
+		if plan: desk.do(plan.pop_front())
+	_fail("the night never comes to "+what)
+	return desk
+
+func _waits(event: String) -> Callable: return func(night) -> bool: return night.waits_for()==event and night.state.spoken
+
+## The pipe by the steps can be pushed into its clip before he has asked for it.
+func _pipe() -> void:
+	for when in ["place:box_lift","place:window_seen","place:truck_key"]:
+		var desk := _reach("the yard",_waits(when))
+		_same(desk.night.state.get("pipe_fixed"),false,"the pipe hangs loose")
+		desk.do("place:pipe")
+		desk.do("load")
+		_same(desk.night.state.pipe_fixed,true,"the pipe stays in its clip")
+		desk.pass_by(2.)
+		for event in ["place:box_lift","place:window_seen","place:truck_key"]:
+			if desk.night.waits_for()!=event: continue
+			desk.do(event)
+			desk.pass_by(4.)
+		desk.pass_by(20.)
+		_same([desk.night.ringing,desk.asked.count("yard_pipe"),desk.asked.count("yard_ask")],["beige",1,0],"the pipe is fixed before "+when)
+		desk.leave()
+
+## A place that has let somebody go and told nobody that he comes along.
+func _forgotten() -> void:
+	for case in [["kit",[],["lyle"]],["motel",["ora"],["ora","sol"]],["house",[],["alice"]]]:
+		var desk := _reach(case[0],func(night) -> bool: return night.state.list=="" and case[0] in night._open_calls())
+		desk.do("there:ride")
+		desk.do("there:"+case[0])
+		desk.pass_by(5.)
+		desk.night.flag(case[0]+"_done")
+		for who in case[1]: desk.night.board(who)
+		desk.do("there:ride")
+		desk.do("home")
+		_same([desk.night.state.list,desk.night.state.come],["home",case[2]],"nobody is left behind at "+case[0])
+		desk.leave()
+
+## The water takes the truck at the exchange, and nobody walks home before the six are clear.
+func _truck() -> void:
+	var desk := _reach("the exchange",func(night) -> bool: return night.state.list=="" and "exchange" in night._open_calls())
+	var way := func() -> Array: return [desk.night.refuses("exchange>ride"),desk.night.refuses("exchange>poles"),desk.night.refuses("ride>station")]
+	_same([way.call(),desk.night.has("truck_lost")],[[false,true,false],false],"before she drives there")
+	desk.do("there:ride")
+	desk.do("there:exchange")
+	desk.do("load")
+	_same([way.call(),desk.night.has("truck_lost")],[[true,true,false],true],"once she has come to the exchange")
+	desk.do("there:poles")
+	_same(desk.night.state.list,"","the poles alone are not the way home")
+	desk.do("there:exchange")
+	desk.do("job:exchange")
+	desk.pass_by(5.)
+	_same(way.call(),[true,false,false],"when the six are clear")
+	desk.do("there:poles")
+	_same(desk.night.state.list,"door","the way home")
+	desk.leave()
+
+## Three knocks, the bolt, then his sentence.
+func _dawn() -> void:
+	var desk := _reach("the morning",func(night) -> bool: return night.state.finale=="kit")
+	var knocks: int = desk.effects.get("knock",0)
+	var bolts: int = desk.effects.get("bolt",0)
+	desk.pass_by(1.)
+	_same(desk.effects.get("knock",0)-knocks,0,"nobody knocks yet")
+	desk.do("did:walk")
+	desk.do("load")
+	_same(desk.effects.get("knock",0)-knocks,1,"somebody knocks when she has left the cord")
+	desk.pass_by(45.)
+	_same([desk.effects.get("knock",0)-knocks,"shut_kit" in desk.asked],[3,false],"and again every twenty seconds")
+	desk.do("use:door")
+	_same([desk.effects.get("bolt",0)-bolts,"shut_kit" in desk.asked],[1,false],"the bolt")
+	desk.pass_by(6.)
+	_same([desk.asked.back(),desk.night.ending],["shut_kit","shut"],"and then his sentence")
+	desk.leave()
+	desk = _reach("the morning",func(night) -> bool: return night.state.finale=="kit")
+	knocks = desk.effects.get("knock",0)
+	desk.pass_by(11.)
+	_same(desk.effects.get("knock",0)-knocks,1,"somebody knocks when she stands still")
+	desk.leave()
+	desk = _reach("the morning",func(night) -> bool: return night.state.finale=="kit")
+	knocks = desk.effects.get("knock",0)
+	desk.do("use:bolt")
+	_same([desk.effects.get("knock",0)-knocks,desk.night.waits_for()],[1,"use:door|use:bolt"],"a hand on the bolt too soon is answered")
+	desk.leave()
+
+## What the places draw from state.
+func _marks() -> void:
+	var desk := _reach("the way out",func(night) -> bool: return night.state.box=="ringing")
+	desk.pass_by(2.)
+	_same("yard_ring" in desk.asked,false,"it rings before he asks whether she hears it")
+	desk.pass_by(2.)
+	_same("yard_ring" in desk.asked,true,"then he asks")
+	desk.leave()
+	# The sound opens her radio there with his knock.
+	var steps: Array = Real.new()._steps("handover")
+	var asked: Array = steps.filter(func(step: Array) -> bool: return step[0]=="ask" and step[2]=="help")
+	_same(steps[steps.find(asked[0])+1],["wait",3],"three seconds of open line after her first call")
+	desk = _reach("the last call",func(night) -> bool: return "exchange" in night.state.queue)
+	var last: Dictionary = desk.night.state.pad.back()
+	_same([last.text,last.done],["Clear the six.",false],"the pad has written itself on")
+	_same(desk.night.state.pad.filter(func(row: Dictionary) -> bool: return not row.done).size(),1,"everybody else is crossed out")
+	desk.leave()
+	desk = _reach("the bolted door",_waits("place:south_door"))
+	_same(desk.night.state.get("print"),false,"no hand on the pane yet")
+	desk.do("place:south_door")
+	_same(desk.night.state.get("print"),true,"her hand on the pane")
+	desk.leave()
+	for ending in ["shut","open","out"]:
+		desk = _reach("no end",func(night) -> bool: return night.ending!="",ending)
+		_same(desk.night.state.handed,ending=="open","the last column in "+ending)
+		desk.leave()
+
+## Whom she can call too early, and what is not in the notebook of this night.
+func _numbers() -> void:
+	var desk := _reach("the open town",func(night) -> bool: return night.state.list=="" and night.state.place=="")
+	var lines: Array = desk.night.takes("motel_early")
+	_same(lines.map(func(id: String) -> String: return desk.night._rows[id].speaker),["Ora","Ora"],"Ora offers rooms")
+	desk.do("dial:6211")
+	desk.pass_by(3.)
+	_same([desk.asked.back(),desk.receiver],["motel_early",""],"and hangs up")
+	desk.do("archive")
+	desk.do("map")
+	_same([desk.night.state.seen.has("archive"),desk.night.state.seen.has("map")],[false,true],"the notebook")
 	desk.leave()
 
 # Whole nights. ----------------------------------------------------------------

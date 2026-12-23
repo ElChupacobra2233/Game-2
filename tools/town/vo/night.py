@@ -64,13 +64,25 @@ SPELLING = {
     "Vega": "Vayga", "Amos": "Aimus", "Loomis": "Loomiss", "Tomás Ríos": "Tomas Reeohss", "Romero": "Rohmero",
     r"\bhon\b": "hun", "rabbit live": "rabbit liv", "used to it": "yoost to it",
     "made it in to": "made it in, to", "It says me": "It says, me",
+    "I'm not lying": "I'm nott lying",  # He leans on that word.
 }
-# A few of the trainer's lines have a pace, a share of the melody, a register and a lowest note of their own.
+# A few lines have a pace, a share of the melody, a register and a lowest note of their own, some also a note to end on.
 OWN = {
     "t_owen_told_0": (1.08, 1., 1.04, -4.),  # Friendly, a little pleased, and no darker than anything before it.
     "t_owen_way_0": (1.16, .95, 1.02, -4.5),  # Quick, ordinary, kind.
     "t_intro_light_0": (.95, .6, 1., -3.5),  # Plain and close. It also stands alone in silence, in the last scene.
+    # Next door, low, to somebody who has come up behind them. Nobody is frightened.
+    "t_room_owen_0": (.95, 1., 1., -5., 4.),  # He really wants to know.
+    "t_room_alice_0": (1., 1., .97, -5.),  # Friendly, and quite clear in her head.
+    "t_room_ora_0": (.95, 1., .97, -5., 2.),  # Kind. She waits for the answer.
+    "t_room_sol_0": (.95, .7, .96, -4.5),  # Dry.
+    "t_room_dell_0": (.96, 1.1, .96),  # Stubborn, he goes all the way down.
+    "t_room_lyle_0": (1., .75, .98, -4.5),  # A plain fact.
 }
+# The word somebody leans on where the reader does not: the second it is spoken at, and semitones.
+LEAN = {"t_room_ora_0": (.87, 3.4)}
+# How much air there is in a low voice.
+AIR = {"Dell": .035, "Sol": .05, "Lyle": .03}
 # Seconds between two sentences.
 PAUSE = {"Voice": .58, "Owen": .44, "Lyle": .42, "Alice": .36, "Tomas": .36}
 LEVEL = -16.5  # Of the speech itself, as in the recordings the game already has.
@@ -205,11 +217,11 @@ def melody(x, share, register=1., lowest=-99.):
     return tune(x, change, .7 if lowest < -90 else .5)  # The lowest notes are the ones to be lifted.
 
 
-def rise(x):
+def rise(x, by=3.2):
     """Whoever wants a yes or a no goes up at the end."""
     def change(at, hz):
         middle, end = np.exp(np.mean(np.log(hz))), np.median(hz[-6:])
-        goal = middle * 2**(3.2 / 12)
+        goal = middle * 2**(by / 12)
         if end >= goal:
             return hz
         turn = np.interp([at[-1] - .34, at[-1] - .20], at, hz)
@@ -221,6 +233,12 @@ def rise(x):
     return tune(x, change)
 
 
+def lean(x, second, by):
+    """Put weight on the word that is spoken at this moment."""
+    x = tune(x, lambda at, hz: hz * 2**(by / 12 * np.exp(-((at - second) / .085)**2)))
+    return x * d.db(1.5 * np.exp(-((np.arange(len(x)) / d.SR - second) / .11)**2))
+
+
 def steady(x, *manner):
     """He keeps the same distance, the same tone and all the time in the world."""
     x = melody(x, *(manner or (.74,)))
@@ -228,6 +246,18 @@ def steady(x, *manner):
     even = (level / np.percentile(level, 80)).clip(.12, None)**-.34
     x = x * ndimage.gaussian_filter1d(even, .03 * d.SR)
     return x + .30 * d.band(x, 150, 420)  # Close to the ear.
+
+
+def shade(x, hz, gain):
+    """More of this and less of that, and nothing moves in time."""
+    f = np.fft.rfftfreq(len(x), 1. / d.SR).clip(20.)
+    return np.fft.irfft(np.fft.rfft(x) * d.db(np.interp(np.log(f), np.log(hz), gain)), len(x))
+
+
+def low(x, air):
+    """Under the breath. The voice gives less, so the top of it goes first, and air comes in."""
+    breath = d.noise(np.arange(len(x)) / d.SR, 1500, 5800) * loudness(x, .012)
+    return shade(x, [90., 260., 900., 2200., 5200.], [1., 2., 0., -3., -4.5]) + air * breath
 
 
 def hushed(x, voiced=.03):
@@ -277,14 +307,24 @@ def act(studio, scene, line):
         x = d.norm(mix.perform(scene, dict(line, delivery=""), raw))
         return melody(x, .15) if delivery == "here_last" else x + .10 * hushed(x, 0.)
     x = mix.perform(scene, dict(line, delivery="" if breathed(line) else delivery), raw)
+    if manner and who != "Voice":
+        x = melody(x, *manner[:3])
+        if len(manner) > 3:
+            x = rise(x, manner[3])
+    if line["id"] in LEAN:
+        x = lean(x, *LEAN[line["id"]])
     if breathed(line):
-        x = hushed(x)
+        # If he wants to know, there is a little voice in the last word.
+        t = (np.arange(len(x)) - edges(x)[1]) / d.SR
+        x = hushed(x, .03 + (1. if manner else 0.) * ((t + .5) / .26).clip(0, 1))
     elif who == "Voice":
         x = steady(x, *manner)
     elif who == "Kit" and line["channel"] == "phone":
         x = shiver(x)
     elif who == "Alice":
         x = aged(x)
+    if manner and who != "Voice" and not breathed(line):
+        x = low(x, AIR.get(who, .07))
     if shh:
         x = np.concatenate((d.zero(.06), .55 * hush(), d.zero(.31), x))
     return d.norm(x)
@@ -331,6 +371,11 @@ def room(x):
     return finish(d.wet(d.band(x, 84, 9300), .0117, .13), -18.)
 
 
+def wool(x):
+    """An arm's length off, under a blanket, the face to the wall. All that comes back is the wall."""
+    return finish(d.wet(shade(x, [900., 3000., 7000.], [0., -1., -4.]), .0031, .11), -19.5)
+
+
 def door(x):
     """Wood takes the edges off. What is left of them comes through the gap below."""
     x = d.band(x, 95, 1150, 1) + .33 * d.band(x, 1150, 5200, 1)
@@ -368,7 +413,8 @@ def carry(scene, line, x):
             x = d.norm(his("loudspeaker", x))
         return his(channel, x)
     if channel in ("local", "door", "headset"):
-        return {"local": room, "door": door, "headset": headset}[channel](x) * d.db(air)
+        beside = wool if scene.startswith("c2_t_room_") else room
+        return {"local": beside, "door": door, "headset": headset}[channel](x) * d.db(air)
     if who == "Kit" and channel == "phone":
         x = drowned(x)
     if who == "Cal" and "_open_" in scene:  # At home there is no bus round him.
@@ -377,7 +423,8 @@ def carry(scene, line, x):
 
 
 def made(line):
-    parts = [line, spoken(line), actors.ACTORS[line["speaker"]], *OWN.get(line["id"], ())]
+    key = line["id"]
+    parts = [line, spoken(line), actors.ACTORS[line["speaker"]], *OWN.get(key, ()), *LEAN.get(key, ())]
     return hashlib.sha256(json.dumps(parts, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 

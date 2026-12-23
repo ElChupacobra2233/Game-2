@@ -39,7 +39,8 @@ func _run() -> void:
 	var silent := 0
 	for scene: String in lines:
 		for row: Dictionary in lines[scene]:
-			if row.speaker=="": continue
+			# A voice in square brackets is recorded too: [A child, to the left.] “Here.”
+			if row.speaker=="" and not "] “" in row.text: continue
 			spoken += 1
 			var take = null
 			for bank: String in ["res://sound/town/vo/%s.ogg","res://sound/vo/%s.ogg"]:
