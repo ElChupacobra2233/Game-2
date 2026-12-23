@@ -37,3 +37,5 @@ the lens points down (-y). So the new one goes in as a child of HookBoard with t
 its lens towards -y. hub.gd shows and hides it by that name, the touch body is a separate one and stays.
 
 The seated people next door sit on pine crates ("seat" in things.py).
+From the doorway the wool hides the crates completely: the left figure (Alice) still looks as if it hung over the floor,
+and its corner at the back still stands off. Next: shoes or a wider crate that shows below the hem, or a lower hem.
