@@ -607,6 +607,10 @@
 	"tape_motel": [
 		{"id": "t_tape_motel_0", "channel": "red", "speaker": "", "text": "[A room with a heater ticking. Somebody turns a cup over and sets it down.]", "cue": "cup"}
 	],
+	"motel_early": [
+		{"id": "motel_0", "channel": "phone", "speaker": "Ora", "text": "Pine Rest Motor Court. If it's for a room, I've got three dry ones and the suite above the office."},
+		{"id": "motel_1", "channel": "phone", "speaker": "Ora", "text": "Well, it was a suite. My husband sleeps there now. You can have the other three."}
+	],
 	"kit_first": [
 		{"id": "t_kit_first_0", "channel": "phone", "speaker": "Kit", "text": "Hello? Is this... Oh, thank God. It's Kit."},
 		{"id": "t_kit_first_1", "channel": "phone", "speaker": "Kit", "text": "I've been trying since eleven. The road went. I never made it in to train you."},
