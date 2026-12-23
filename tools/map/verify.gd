@@ -65,6 +65,7 @@ func crossing_ink(img: Image, at: Vector2i, field: bool) -> Color:
 	return pigment / 45.
 
 func correct_layout(id: String, img: Image) -> bool:
+	if img.is_compressed(): img.decompress()
 	# Sample the imported texture, independently of the plain-text description.
 	if id in ["map","desk_survey"]:
 		# The channel turns west below Quarry. Check off-crossing points too

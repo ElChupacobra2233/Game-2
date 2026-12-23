@@ -3,25 +3,26 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://oanl14dmmw8b"
-path="res://.godot/imported/dial_keys.png-d5298b39619e9bc18bdc09b7e32c8f01.ctex"
+path.bptc="res://.godot/imported/dial_keys.png-d5298b39619e9bc18bdc09b7e32c8f01.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://desk/dial_keys.png"
-dest_files=["res://.godot/imported/dial_keys.png-d5298b39619e9bc18bdc09b7e32c8f01.ctex"]
+dest_files=["res://.godot/imported/dial_keys.png-d5298b39619e9bc18bdc09b7e32c8f01.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

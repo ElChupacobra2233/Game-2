@@ -50,6 +50,12 @@ def sheets():
         size = packed if now["compress/mode"] == "2" else packed*(4 if mode in ("RGBA", "LA", "P") else 3)
         yield note, text, str(art.relative_to(game)), now["compress/mode"] == "2", (w, h), size, packed
 
+def noted(text):
+    """The head of the note as the importer writes it for a packed sheet, so that the tree stays clean."""
+    text = re.sub(r'^path="(res://\.godot/imported/[^"]+?)(?:\.bptc)?\.ctex"$', r'path.bptc="\1.bptc.ctex"', text, count=1, flags=re.M)
+    text = re.sub(r'metadata=\{\n"vram_texture": false\n\}', 'metadata={\n"imported_formats": ["s3tc_bptc"],\n"vram_texture": true\n}', text, count=1)
+    return re.sub(r'^dest_files=\["(res://\.godot/imported/[^"]+?)(?:\.bptc)?\.ctex"\]$', r'dest_files=["\1.bptc.ctex"]', text, count=1, flags=re.M)
+
 def main():
     write, loss = "--write" in sys.argv, losses()
     if "--measure" in sys.argv:
@@ -75,7 +81,7 @@ def main():
             for key, value in WANT.items():
                 text, count = re.subn(rf"^{re.escape(key)}=.*$", f"{key}={value}", text, flags=re.M)
                 assert count == 1, (name, key)
-            note.write_text(text)
+            note.write_text(noted(text))
     for size, name in sorted(changed, reverse=True):
         print(f"{size:6.1f} MB  {name}")
     print(f"{len(changed)} sheets {'changed' if write else 'to change'}; all textures {before:.0f} MB before, {after:.0f} MB after")

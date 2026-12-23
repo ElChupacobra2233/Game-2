@@ -160,6 +160,7 @@ func inspect_print(strokes:PackedVector3Array) -> void:
 		var uv:=Vector2(.5+p.x/survey.width,.5+p.z/survey.depth)
 		dots.append(uv*survey.FIELD_DOTS-survey.INDEX_DOTS.position)
 	var stock:Image=survey.STOCK.get_image()
+	if stock.is_compressed(): stock.decompress()
 	var reduction:=Vector2(stock.get_size())/survey.FIELD_DOTS
 	for label in PLATE_LABELS:
 		var printed:Rect2=PLATE_LABELS[label]
