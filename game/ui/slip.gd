@@ -56,8 +56,7 @@ func fill_in(data:Dictionary) -> void:
 	var rows := ["Night desk",data.date,data.time,"Would not say"]
 	for i in rows.size(): _write(rows[i],Rect2(84.+3.*(i%3),TO[i]-32.5,246,38),29,ink)
 	_write("BW-02",Rect2(362,SIGNED-33.,164,38),31,ink)
-	var words := _write(data.words,Rect2(40,281,486,PITCH*5.),31,ink)
-	words.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var words := _write(data.words,Rect2(40,281,486,PITCH*5.),31,ink,true)
 	words.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	words.add_theme_constant_override("line_spacing",SPACING)
 	var dice := RandomNumberGenerator.new()
@@ -90,8 +89,10 @@ func _process(dt:float) -> void:
 		mat.set_shader_parameter("breath",breath)
 		mat.set_shader_parameter("film",film)
 
-func _write(words:String,box:Rect2,size_of:int,ink:ShaderMaterial) -> Label:
+func _write(words:String,box:Rect2,size_of:int,ink:ShaderMaterial,wraps:=false) -> Label:
 	var line := Label.new()
+	# Before the words go in, or the label keeps the width of one long line.
+	if wraps: line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.text = words
 	line.material = ink
 	line.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
