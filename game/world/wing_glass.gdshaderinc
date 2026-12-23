@@ -53,7 +53,7 @@ float glass_unlit(vec2 letters) {
 // The pane in the header has the lamps right over it. A newer one, clearer than the
 // other and wiped more often, or it would be the brightest thing up there.
 vec3 glass_body(float up, float unlit, inout float dust) {
-	float clear = up>.3 ? .30 : 1.;
-	dust *= mix(.42,1.,step(.9,clear));
+	float clear = up>.3 ? .16 : 1.;
+	dust *= mix(.32,1.,step(.9,clear));
 	return mix((vec3(.0060,.0058,.0052)+.0080*unlit)*clear,vec3(.120,.108,.086),clamp(dust,0.,.85));
 }
