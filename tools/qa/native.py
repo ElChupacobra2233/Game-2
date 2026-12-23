@@ -82,7 +82,8 @@ def area(im, box, test):
 
 red = lambda r,g,b: r>104 and r>g*1.8 and r>b*1.65
 amber = lambda r,g,b: r>100 and b<r*.67 and r>g*1.09
-paper = lambda r,g,b: r>165 and g>148 and b>110 and b<r
+# The open book lies in the light of the desk lamp and is never white.
+paper = lambda r,g,b: r>96 and g>88 and b>70 and r*.64<b<r and g>r*.86
 lit = lambda r,g,b: r>139 and g>133 and b>105
 resin = lambda r,g,b: r>44 and g<r*.49 and b<r*.5
 ledger = lambda r,g,b: r>125 and g>94 and b>48 and b<r
@@ -208,8 +209,10 @@ def aimed_at_beige(im):
     # The CRT is now to the right. The beige set crosses the centre line.
     hint = (548,406,732,429)
     phosphor = lambda r,g,b: r>62 and g>24 and b<r*.46 and r>g*1.09
+    # Its shell is out of the lamp's cone and dimmer than the keys of the terminal.
+    ivory = lambda r,g,b: r>70 and g>r*.8 and r*.5<b<r*.86
     return (area(im,hint,lit)>.026 and area(im,hint,dark)>.3 and
-            area(im,(752,221,905,293),phosphor)>.16 and area(im,(589,335,708,388),ledger)>.095)
+            area(im,(752,221,905,293),phosphor)>.16 and area(im,(589,335,708,388),ivory)>.095)
 
 def phone_register(im):
     lcd = lambda r,g,b: r>65 and g>72 and g>r and b<g*.77

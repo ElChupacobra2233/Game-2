@@ -245,4 +245,10 @@ Inspect the application log, controller log or input log, saved frames and both 
 
 For a separate early-input test, pass `--early-log` to `tools/qa/native.py`. Use a fresh profile. This route requires the bright chapter title, the red phone and the shading over the blotter together. It presses Tab during the 5.2-second card, checks both notebook pages, closes the book and requires the unobstructed desk. Save, walk, restore, terminal and optional motel checks then follow the normal path. The default route still waits for the entire card to fade before pressing Tab. Report which path ran. A slow software renderer may take minutes to draw the next fraction of a second.
 
+Start the Windows executable on a display larger than its window, for example 1600 × 900, because Wine takes the title bar off a window that fills the screen and the probe then finds no 16:9 picture. The Wine 9.0 of Ubuntu 24.04 needs two more things in a container. With `TMPDIR` set, its loader stops with `free(): invalid pointer`. Its own `dinput8` reads address zero before the pack is opened, even for `--version`, so leave that library out. Controllers cannot be tested this way.
+
+```
+env -u TMPDIR WINEDLLOVERRIDES="mscoree,mshtml,dinput8=" wine HighWaterHotline.exe --audio-driver Dummy --resolution 1280x720
+```
+
 When comparing warm starts on Mesa llvmpipe, keep the visible CPU count fixed when OpenGL starts. A private EGL check using an actual cached canvas shader accepted the original with five visible CPUs. With two visible CPUs it accepted the two-CPU rebuild instead. Changing the software thread count alone from one to two left the program header unchanged. Record cold compilation separately from the cost of drawing an already prepared frame.
