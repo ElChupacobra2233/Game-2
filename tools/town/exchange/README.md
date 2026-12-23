@@ -1,0 +1,32 @@
+# The old exchange
+
+Mission 7. Rules in `game/town/exchange/place.gd`, building and flood in `shell.gd`, board and papers in `board.gd`,
+wet windows with six lights in `valley.gd`. Measures: `PLAN.md`. Wishes to others: `WISHES.md`. What is open: `NEXT.md`.
+
+## Make it again
+
+Python with `tools/kit/requirements.txt`, from the root of the repository.
+
+| what | command | time |
+|---|---|---|
+| rooms, board, coats, clock: `set.glb`, `set.gd`, `jacks.json` | `py tools/town/exchange/set.py` | 5 s |
+| light, after every change of the model | `py tools/kit/light.py exchange --draft`, for keeps without `--draft` | 1 to 2 min |
+| papers and prints (before set.py, which reads the cells of the atlas) | `py tools/town/exchange/papers.py [names]` | 2 min, photograph 6 to 8 |
+| pane of the windows | `py tools/town/exchange/valley.py` | seconds |
+| sounds | `py tools/town/exchange/sounds.py`, import, `--imports`, import | 22 s |
+| fall of the coats, only for a new cut | `py tools/town/exchange/wardrobe.py fall` (needs g++) | |
+
+Then `godot --headless --path game --import`.
+
+`set.py` puts together `board_set.py` (board, chairs, lamp, headset), `house_set.py` (rooms, doors, clock) and
+`wardrobe.py` (coats, raincoat). `board_set.py` uses the shapes of `tools/station`, `kit_shop_names.py` gives them stocks.
+
+## Test
+
+`tools/town/walk.sh exchange --script=../tools/town/exchange/walk.txt`: from the lot to the poles with a wrong
+sentence, a right one out of turn, the cut cord and three saves. Pictures with `tools/kit/look.gd` and `views.gd`.
+
+## Light
+
+Group 0 is the pendant (.36 before the hour), group 1 the headlight of the truck through the door, gone once the key
+was turned.
