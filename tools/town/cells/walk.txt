@@ -68,7 +68,7 @@ load
 use release
 wait 11
 wait quiet
-expect goal tarp
+expect goal cable end
 go -1.2,-14.1
 use blanket
 wait 2
@@ -78,19 +78,14 @@ go -1.4,-7.9
 go -1.4,-4.6
 go 1.1,-4.3
 go 1.4,-2.6
-go 1.45,-.6
-use front
-wait 1.2
-go 1.45,2.2
-go 4.2,1.4
-go 4.4,-4.4
-use tarp
 wait quiet
-wait 3
-expect goal tag
+go 1.45,-1.6
 use cable
 expect flag cells_done
 expect goal station
 wait 6
-go 4.2,1.4
+go 1.45,-.6
+use front
+wait 1.2
+go 1.45,2.2
 go 1.4,7.5

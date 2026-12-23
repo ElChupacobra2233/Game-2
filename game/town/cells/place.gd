@@ -7,7 +7,7 @@ extends "res://town/place.gd"
 ##	   │    │ three │  a blanket hangs across its bars, from the inside
 ##	   │ 1.4├───────┤
 ##	   │ by │  two  │  Dell
-##	   │ 7.5├───────┤          under a tarp: his pickup
+##	   │ 7.5├───────┤
 ##	   │    │  one  │
 ##	   ├────┴───────┘          z -7.05
 ##	   │five steps
@@ -31,11 +31,11 @@ const DEEP := 1.6						# Back wall of the cells.
 const ROLL := .86						# How far a cell door runs.
 const LEVELS := [-.935,-.785,-.625,-.465,-.385]	# The river, one after each clack from the second to the fifth.
 const RELEASE := Vector3(-1.4,.36,-14.47)
-const TRUCK := Vector3(4.7,-.16,-8.6)
+const REEL := Vector3(.55,1.06,-1.75)	# The evidence on the counter.
 const LAMP := Vector3(-1.4,1.52,-9.6)
 const YARD := -.16
-## The way out of cell two, by its corners: corridor, gate, counter, door, lot, pickup.
-const WALK: Array[Vector2] = [Vector2(.1,-11.55),Vector2(-1.35,-11.5),Vector2(-1.4,-4.5),Vector2(1.0,-4.25),Vector2(1.4,-2.4),Vector2(1.45,2.),Vector2(4.1,1.7),Vector2(3.3,-6.2)]
+## The way out of cell two, by its corners: corridor, gate, counter, door, lot.
+const WALK: Array[Vector2] = [Vector2(.1,-11.55),Vector2(-1.35,-11.5),Vector2(-1.4,-4.5),Vector2(1.0,-4.25),Vector2(1.4,-2.4),Vector2(1.45,2.)]
 const GAP := 1.75		# He stays that far behind.
 const KEYS := ["front","cars","evidence","cells","blank","boiler"]
 const WORDS := {
@@ -43,7 +43,7 @@ const WORDS := {
 	"blank":"Key without a name","boiler":"Key: BOILER ROOM"}
 
 ## All there is to remember.
-var s := {"key":"","seen":"","gate":false,"iron":0,"turned":false,"out":false,"tarp":false,"cable":false,
+var s := {"key":"","seen":"","gate":false,"iron":0,"turned":false,"out":false,"cable":false,
 	"clacks":0,"said":[],"dell":0.,"three":false}
 var _parts := {}		# Everything that moves, by name.
 var _doors: Array[Node3D] = []
@@ -64,7 +64,6 @@ var _pushed := 0.		# Seconds for which somebody holds the front door.
 var _still := 0.
 var _stood := Vector3.INF
 var _todo: Array = []	# [seconds, callable]
-var _room := 0.
 var _mouth := Vector3.INF
 var _paced := 0.
 var _burns := 1.
@@ -74,6 +73,7 @@ var _wettable: Array[ShaderMaterial] = []
 var _mirror: Node
 var _wet := INF
 var _ripple := 0.
+var _held := 0.			# Seconds for which the tag is still before the eyes.
 
 func build() -> void:
 	_palette()
@@ -91,7 +91,6 @@ func build() -> void:
 	_hum.blue = loop("lamp_buzz",Vector3(1.45,2.62,.5),4.,-14.)
 	_hum.water = loop("cell_water",Vector3(-1.4,LOW+.2,-11.),9.,-5.)
 	_hum.rill = loop("rill",Vector3(-1.4,-.4,-6.4),6.,-8.)
-	_hum.tarp = loop("tarp",TRUCK+Vector3(0.,1.4,0.),11.,-6.)
 	dress(self)
 	# The mirror must not see the water itself.
 	_parts.sheet.layers = 2
@@ -123,10 +122,11 @@ func _goods() -> void:
 	_finish("seal","050505",.9)
 	var prints := _finish("prints_block","ffffff",.45)
 	prints.albedo_texture = load("res://town/cells/block_prints.png")
-	var chalk := _finish("chalk","ffffff",1.)
-	chalk.albedo_texture = load("res://town/cells/chalk.png")
-	chalk.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	for sheet: StandardMaterial3D in [prints,chalk]: sheet.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	# A damp patch only darkens the paint and shines a little.
+	var damp := _finish("damp","ffffff",.12)
+	damp.albedo_texture = load("res://town/cells/damp.png")
+	damp.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	for sheet: StandardMaterial3D in [prints,damp]: sheet.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_finish("deadglass","8c9088",.10)
 	_glow("glow","ffc27a",2.6)
 	for title: String in GOODS:
@@ -159,9 +159,11 @@ func _lot() -> void:
 	# The ground goes round the building, not under it.
 	surface(_block(Vector3(1.,YARD-.25,4.65),Vector3(17.,.5,9.3),"arch"),"gravel")
 	surface(_block(Vector3(6.1,YARD-.25,-7.2),Vector3(5.6,.5,14.4),"arch"),"gravel")
-	surface(_block(Vector3(2.35,YARD-.25,-9.8),Vector3(1.9,.5,9.1),"arch"),"gravel")
+	surface(_block(Vector3(2.6,YARD-.25,-9.8),Vector3(1.4,.5,9.1),"arch"),"gravel")
 	surface(_block(Vector3(1.45,-.08,.95),Vector3(1.9,.16,1.3),"khaki"),"tile")
 	_wall(Vector3(1.7,-.2,-6.85),Vector3(1.9,3.,-5.25),"khaki")
+	# Nobody goes round the building.
+	_wall(Vector3(3.3,-.2,.1),Vector3(8.7,2.2,.3),"khaki")
 	# Edges of the lot: fence and the neighbour's wall.
 	_wall(Vector3(-6.2,-.2,.2),Vector3(-6.,2.2,9.),"khaki")
 	_wall(Vector3(-6.,-.2,.1),Vector3(-3.3,2.2,.3),"khaki")
@@ -201,7 +203,7 @@ func _stairs() -> void:
 	for title in ["shell","stair","track","wires","lamp","dead_0","dead_1","valve","drain","tray","gateframe","pipe","box","release"]: _fixture(self,title)
 	for i in 3:
 		for title in ["front_","bunk_","basin_","window_"]: _fixture(self,title+str(i+1))
-	for title in ["made","folded","chalk"]: _fixture(self,title)
+	for title in ["rolled","damp"]: _fixture(self,title)
 	surface(_hit(self,Vector3(-1.4,-.25,-5.42),Vector3(1.4,.5,.5)),"tile")
 	for i in 5:
 		var top := -.16*(i+1)
@@ -287,9 +289,6 @@ func _things() -> void:
 	_parts.blanket = blanket
 	_parts.blanket_hit = _soft(self,Vector3(-.5,.2,CELLS[2]-.75),Vector3(.08,1.6,.84),"blanket")
 	named("blanket","Gray blanket")
-	_b(self,Vector3(1.22,LOW+.55,CELLS[2]),Vector3(.7,.12,1.9),"ivory")
-	_b(self,Vector3(1.2,LOW+.65,CELLS[2]+.2),Vector3(.36,.08,.42),"iron")
-	_c(self,Vector3(1.2,LOW+.73,CELLS[2]+.2),.04,.09,"ivory")
 	# Water, one sheet for corridor, cells and stair.
 	var water := _at(self,Vector3(0.,LEVELS[0],0.),0.,true)
 	var sheet := MeshInstance3D.new()
@@ -317,21 +316,15 @@ func _things() -> void:
 	_b(dell,Vector3(0.,.78,0.),Vector3(.42,1.5,.26),"ink")
 	_ball(dell,Vector3(0.,1.62,0.),Vector3(.2,.25,.22),"ink")
 	_parts.dell = dell
+	dell.visible = false
 	_parts.arm = _b(dell,Vector3(-.12,1.5,.2),Vector3(.1,.42,.1),"ink")
-	# His pickup, the tarp and the reel.
-	_block(TRUCK+Vector3(0.,.75,-.6),Vector3(1.9,1.5,2.6),"green")
-	_block(TRUCK+Vector3(0.,.5,1.6),Vector3(1.9,.7,2.),"green")
-	var tarp := _at(self,TRUCK+Vector3(0.,.0,1.55),0.,true)
-	_b(tarp,Vector3(0.,1.1,0.),Vector3(1.96,.5,2.1),"box")
-	_parts.tarp = tarp
-	_parts.tarp_hit = _hit(self,TRUCK+Vector3(0.,1.1,1.7),Vector3(1.96,.5,2.),"tarp")
-	named("tarp","Tarp")
-	_c(self,TRUCK+Vector3(.1,1.12,1.5),.32,.5,"oak",true)
-	_parts.cable = _at(self,TRUCK+Vector3(.1,1.,2.3),0.,true)
+	# What he is in for: the reel on the counter, and its loose end with the tag.
+	_c(self,REEL+Vector3.UP*.11,.16,.22,"oak")
+	_parts.cable = _at(self,REEL+Vector3(.17,.02,.12),0.,true)
 	_c(_parts.cable,Vector3.ZERO,.014,.4,"brass",true)
 	_b(_parts.cable,Vector3(0.,-.03,.16),Vector3(.05,.03,.004),"iron")
-	_parts.cable_hit = _soft(self,TRUCK+Vector3(.1,1.08,2.3),Vector3(.7,.4,.5),"cable")
-	named("cable","End of the cable. Lead tag: 0009")
+	_parts.cable_hit = _soft(self,REEL+Vector3(.08,.12,.05),Vector3(.5,.34,.5),"cable")
+	named("cable","Cable end with a lead tag")
 
 # Using things. ---------------------------------------------------------------
 
@@ -353,17 +346,17 @@ func use(what: String) -> bool:
 		"pipe": _knock()
 		"box","radio": play("radio_idle" if what=="radio" else "stub_hand",here()+Vector3.UP,-10.)
 		"blanket": _use_blanket()
-		"tarp": _use_tarp()
 		"cable": _use_cable()
 		_: return false
 	return true
 
 func _use_front() -> void:
-	if _shut_up():
+	# From inside it always opens, or nobody could leave with the cable in the hand.
+	if _shut_up() and here().z>.2:
 		play("gate_wrong",FRONT+Vector3(-.9,1.,0.),-8.)
 		if not called(): _after(1.6,func() -> void: play("answer_pipe",Vector3(-2.,.7,-9.),-16.))
 		return
-	if s.iron==0: return
+	if s.iron==0 and not _shut_up(): return
 	if _pushed<=0.: play("door_push",FRONT+Vector3(-.9,1.,0.))
 	_pushed = 3.2
 
@@ -458,18 +451,12 @@ func _use_blanket() -> void:
 	night.tell("three")
 	_show()
 
-func _use_tarp() -> void:
-	if s.tarp or not s.out: return
-	s.tarp = true
-	play("tarp_pull",TRUCK+Vector3(0.,1.1,1.6))
-	_after(.9,func() -> void: play("reel",TRUCK+Vector3(.1,1.1,1.5)))
-	_after(1.6,func() -> void: night.say("cells_cable"))
-	_show()
-
+## Its number is read in the hand, because nobody says it.
 func _use_cable() -> void:
-	if not s.tarp or s.cable: return
+	if not s.out or s.cable: return
 	s.cable = true
-	play("cable_take",TRUCK+Vector3(.1,1.,2.3))
+	_held = 4.5
+	play("cable_take",REEL+Vector3(.17,.05,.12))
 	_right("cable")
 	night.tell("cable")
 	night.board("dell")
@@ -501,6 +488,7 @@ func _come_out() -> void:
 	s.dell = 0.
 	night.say("cells_out")
 	night.tell("dell_out")
+	_show()
 
 func heard(scene: String) -> void:
 	if scene=="cells_three" and _mark("vega"): _after(1.3,func() -> void: night.say("vega_three"))
@@ -543,7 +531,17 @@ func frame(dt: float) -> void:
 		surface(_steps[i],"water" if _river>top else "tile")
 	surface(_slope,"water" if feet.y<_river else "tile")
 	_burn_lamps(dt)
+	_hold(dt)
 	_dell(feet,dt)
+	if s.out and not over() and feet.z>-4.3 and feet.z<0. and not night.busy() and _mark("cable"): night.say("cells_cable")
+
+func _hold(dt: float) -> void:
+	if _held<=0.: return
+	_held -= dt
+	var eye_: Transform3D = player.camera.global_transform
+	var low := 1.-smoothstep(0.,.5,minf(_held,4.5-_held))
+	_parts.cable.global_transform = eye_*Transform3D(Basis(),Vector3(.02,-.05-low*.3,-.36))
+	_parts.cable.visible = _held>0.
 
 ## The surface, what it shows, and how high the walls are wet.
 func _wash(feet: Vector3) -> void:
@@ -574,7 +572,7 @@ func _wait_for_somebody(feet: Vector3, dt: float) -> void:
 	_still += dt
 	if _still<60. or night.busy(): return
 	_still = 0.
-	if s.out: play("tarp_pull",TRUCK+Vector3(0.,1.1,1.6),-8.)
+	if s.out: play("reel",REEL,-8.)
 	elif not s.gate and s.key!="blank": play("key_hang",_keys.blank.position,-6.)
 	elif not s.gate: play("answer_pipe",Vector3(-2.,.72,CELLS[1]))
 	elif s.iron==0: play("iron_scrape",WEDGE+Vector3.UP*.07,-6.)
@@ -629,44 +627,53 @@ func _burn_lamps(dt: float) -> void:
 # Dell. -----------------------------------------------------------------------
 
 ## In his cell he stands at the bars, an arm up against the light. Afterwards he
-## walks where the player has walked, two steps behind.
+## is heard behind the player, and nobody ever sees him walk: he only gets on
+## while he is out of the picture, and whoever turns round finds him standing.
 func _dell(feet: Vector3, dt: float) -> void:
 	var dell: Node3D = _parts.dell
-	dell.visible = called() and not over()
+	if over():
+		# He goes ahead to the truck, once nobody is looking.
+		if dell.visible and not _in_picture(dell.position): dell.visible = false
+		return
+	dell.visible = called()
 	if not dell.visible: return
 	if not s.out:
-		var back := 0. if feet.z>-9.4 or feet.x>-.5 else .35
-		dell.position = dell.position.lerp(Vector3(-.36+back,LOW,CELLS[1]+.35),1.-exp(-2.*dt))
-		dell.rotation.y = atan2(feet.x-dell.position.x,feet.z-dell.position.z)
+		dell.position = Vector3(-.36,LOW,CELLS[1]+.35)
+		dell.rotation.y = lerp_angle(dell.rotation.y,atan2(feet.x-dell.position.x,feet.z-dell.position.z),1.-exp(-2.*dt))
 		_parts.arm.visible = player.torch.visible
 		_speaks_from(dell.position)
 		return
+	_parts.arm.visible = false
 	var mine: float = s.dell
-	var hers := _along(feet)
-	var to := hers-GAP
-	# Once out of the door he knows where he is going, and waits for nobody.
-	if mine>_mark_at(5)-.3 or s.tarp: to = _mark_at(WALK.size()-1)
-	if to>mine:
+	var to := _along(feet)-GAP
+	if to>mine and not _in_picture(dell.position):
 		var pace := minf(to-mine,dt*(1.7 if to-mine<1.6 else 2.5))
-		mine += pace
-		_paced += pace
+		# Not into the picture either.
+		if not _in_picture(_spot(mine+pace)+Vector3.UP*dell.position.y):
+			mine += pace
+			_paced += pace
 	s.dell = mine
 	var at := _spot(mine)
-	var ahead := _spot(mine+.3)-at
-	var flat := Vector3(feet.x-at.x,0.,feet.z-at.z)
-	# He makes room for somebody who comes back.
-	var side := ahead.normalized().cross(Vector3.UP)
-	_room = move_toward(_room,.42 if flat.length()<1.1 else 0.,dt)
-	at += side*_room
-	if ahead.length()>.01 and to>mine: dell.rotation.y = lerp_angle(dell.rotation.y,atan2(ahead.x,ahead.z),1.-exp(-6.*dt))
-	if mine>_mark_at(4)+1.6 and mine<_mark_at(5)+.4: _pushed = maxf(_pushed,.8)
+	if mine>_mark_at(4)+1.6 and mine<_mark_at(5)-.1: _pushed = maxf(_pushed,.8)
 	if _paced>.72:
 		_paced = 0.
 		var wet := floor_at(at)<_river
-		play(("wade%d" if wet else "gravel%d" if at.z>1.6 or at.x>3.2 else "board%d" if at.z>-5.2 else "wet%d") % (randi()%4),at+Vector3.UP*.1,-7.)
-	dell.position = Vector3(at.x,lerpf(dell.position.y,floor_at(at),1.-exp(-9.*dt)),at.z)
-	_parts.arm.visible = player.torch.visible and flat.length()<4.
+		play(("wade%d" if wet else "gravel%d" if at.z>1.6 else "board%d" if at.z>-5.2 else "wet%d") % (randi()%4),at+Vector3.UP*.1,-7.)
+	# He makes room for somebody who comes back, and that is not seen either.
+	if not _in_picture(dell.position):
+		var ahead := _spot(mine+.3)-_spot(mine-.3)
+		var near := Vector2(feet.x-at.x,feet.z-at.z).length()<1.1
+		dell.position = Vector3(at.x,floor_at(at),at.z)+ahead.normalized().cross(Vector3.UP)*(.42 if near else 0.)
+		dell.rotation.y = atan2(feet.x-dell.position.x,feet.z-dell.position.z)
 	_speaks_from(dell.position)
+
+## Could the player see somebody who stands there?
+func _in_picture(at: Vector3) -> bool:
+	var camera: Camera3D = player.camera
+	for up: float in [.2,1.,1.7]:
+		for side: float in [-.3,.3]:
+			if camera.is_position_in_frustum(to_global(at+Vector3(side,up,side))): return true
+	return false
 
 ## His voice goes with him.
 func _speaks_from(at: Vector3) -> void:
@@ -707,7 +714,6 @@ func _along(p: Vector3) -> float:
 
 ## Height of the ground, for whoever walks without a body.
 func floor_at(p: Vector3) -> float:
-	if p.x>2.2 and p.z<.2 and p.x>3.: return YARD
 	if p.z>1.6: return YARD
 	if p.z>-5.65: return 0.
 	return maxf(LOW,-.16*(1.+floorf((STAIR-p.z)/.28)))
@@ -721,11 +727,8 @@ func _show() -> void:
 	elif s.iron==2: _parts.iron.position = RELEASE+Vector3(0.,0.,.2)
 	_usable(_parts.iron_hit,s.iron==0 and not _shut_up())
 	_usable(_parts.blanket_hit,s.turned and not s.three)
-	_parts.tarp.scale.y = .25 if s.tarp else 1.
-	_parts.tarp.position.z = TRUCK.z+(.7 if s.tarp else 1.55)
-	_usable(_parts.tarp_hit,not s.tarp)
-	_usable(_parts.cable_hit,s.tarp and not s.cable)
-	_parts.cable.visible = not s.cable
+	_usable(_parts.cable_hit,s.out and not s.cable)
+	_parts.cable.visible = not s.cable or _held>0.
 	if s.iron==2: named("release","Turn the iron")
 
 func _usable(thing: CollisionObject3D, on: bool) -> void:
@@ -740,8 +743,7 @@ func _usable(thing: CollisionObject3D, on: bool) -> void:
 func goal() -> String:
 	if not called(): return "Go back to the truck. Nobody opens."
 	if over(): return "Take Dell back to the station."
-	if s.tarp: return "Read the tag and take the end of the cable."
-	if s.out: return "Look under the tarp behind the building."
+	if s.out: return "Take the cable end from the counter."
 	if s.turned: return "Wait for Dell."
 	if s.iron==2: return "Turn the iron."
 	if s.gate and s.iron==1: return "Put the iron on the square stub."

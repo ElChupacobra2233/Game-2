@@ -1,9 +1,9 @@
-"""Numbers, the plate over the release, the label of the talking box, the chalk
-line in cell two, and the grain of paint, concrete and wool.
+"""Numbers, the plate over the release, the label of the talking box, the damp
+spot in cell three, and the grain of paint, concrete and wool.
 
     build/venv/bin/python tools/town/cells/block_prints.py
 
-Writes game/town/cells/block_prints.png, chalk.png and grain.png. Needs numpy, scipy and
+Writes game/town/cells/block_prints.png, damp.png and grain.png. Needs numpy, scipy and
 Pillow. The letters are from fonts of the repository and of the system.
 """
 from pathlib import Path
@@ -56,29 +56,17 @@ def prints():
     Image.fromarray((np.clip(sheet, 0, 1)*255+.5).astype("u1")).save(OUT/"block_prints.png")
 
 
-def chalk():
-    """He was told to wait. He has had time to think about it since."""
-    w, h, zoom = 1536, 512, 2
-    f = ImageFont.truetype(str(ROOT/"tools/map/fonts/Caveat.ttf"), 178*zoom)
-    m = Image.new("L", (w*zoom, h*zoom)); d = ImageDraw.Draw(m)
-    d.text((70*zoom, 26*zoom), "Wait there.", 255, f, stroke_width=3*zoom)
-    d.text((170*zoom, 238*zoom), "Somebody's coming.", 255, f, stroke_width=3*zoom)
-    text = np.asarray(m.rotate(1.6, Image.BICUBIC).resize((w, h), Image.LANCZOS), float)/255
-    rng = np.random.default_rng(7)
-    m = Image.new("L", (w*zoom, h*zoom)); d = ImageDraw.Draw(m)
-    for (a, b, y0, y1), hard in (((50, 830, 100, 150), 5), ((150, 1440, 318, 372), 6)):
-        for k in range(hard):
-            pts = [((a+(b-a)*t+rng.normal(0, 5))*zoom, (y0+(y1-y0)*(.5+.5*(-1)**(k+j))*rng.uniform(.6, 1.)+rng.normal(0, 9))*zoom) for j, t in enumerate(np.linspace(0, 1, 9+k))]
-            if k % 2: pts = pts[::-1]
-            d.line(pts, 255, int(rng.uniform(8, 13)*zoom), joint="curve")
-    over = np.asarray(m.resize((w, h), Image.LANCZOS), float)/255
-    # Chalk catches on the pores of the paint only.
-    grain = noise(w, h, 3, 5, 3)*.7+noise(w, h, 11, 6, 3)*.3
-    a = np.maximum(text*.80*smooth(.30, .62, grain), over*smooth(.33, .60, noise(w, h, 3, 8, 3)*.75+.25*noise(w, h, 14, 9, 3)))
-    smear = np.asarray(Image.fromarray((np.maximum(text*.4, over)*255).astype("u1")).filter(ImageFilter.GaussianBlur(14)), float)/255
-    a = np.clip(a*.92+smear*.10, 0, 1)
-    out = np.dstack([np.ones((h, w, 3))*rgb("d9d5c8"), a])
-    Image.fromarray((out*255+.5).astype("u1"), "RGBA").save(OUT/"chalk.png")
+def damp():
+    """Where somebody's forehead rests, the paint stays wet. A thread runs down from it."""
+    w, h = 256, 468
+    y, x = np.mgrid[0:h, 0:w]/256.*.34
+    ragged = .010*(noise(w, h, 40, 5)-.5)+.006*(noise(w, h, 11, 6)-.5)
+    d = np.hypot((x-.17)/1.25, y-.17)+ragged*2
+    a = smooth(.066, .046, d)*.62+smooth(.085, .05, d)*.22
+    line = .17+.010*np.sin(y*19.)+.004*np.sin(y*61.)
+    a = np.maximum(a, smooth(.0065, .003, np.abs(x-line)+ragged*.3)*smooth(.52, .36, y)*(y > .17)*.55)
+    out = np.dstack([np.ones((h, w, 3))*rgb("1a1c15"), a])
+    Image.fromarray((np.clip(out, 0, 1)*255+.5).astype("u1"), "RGBA").save(OUT/"damp.png")
 
 
 def tile(size, cell, seed, octaves=1):
@@ -108,4 +96,4 @@ def grain():
     Image.fromarray((np.clip(np.dstack([broad, skin, pits, lines]), 0, 1)*255+.5).astype("u1"), "RGBA").save(OUT/"grain.png")
 
 
-prints(); chalk(); grain()
+prints(); damp(); grain()

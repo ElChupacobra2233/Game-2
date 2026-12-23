@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bai7ev5ybo8l7"
-path="res://.godot/imported/chalk.png-c5e0a9da7814e40ef722035756774aed.ctex"
+uid="uid://b4dylrf0482uv"
+path="res://.godot/imported/damp.png-656d7b9f87bedb533eda5c0580d1a2a5.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://town/cells/chalk.png"
-dest_files=["res://.godot/imported/chalk.png-c5e0a9da7814e40ef722035756774aed.ctex"]
+source_file="res://town/cells/damp.png"
+dest_files=["res://.godot/imported/damp.png-656d7b9f87bedb533eda5c0580d1a2a5.ctex"]
 
 [params]
 

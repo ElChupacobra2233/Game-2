@@ -318,6 +318,7 @@ def bunk(i):
         q[:, 1] -= .012*np.exp(-(p[:, 0]/.5)**2)
         return q
     mattress = box(1.86, .085, .66, .024, 3, (12, 1, 7), .03).move(0, .045, 0).warp(lie)
+    if i == 2: return
     fx.add("ticking", mattress.move(0, y-.002, .37))
     if i == 0: return
     if i == 1:
@@ -333,30 +334,34 @@ def bunk(i):
 
 
 def left_behind():
-    """What cell three keeps: a made bunk, a blanket folded square, a cup upside down on it.
-    And what stands on the wall of cell two, over the bunk."""
+    """What any cell keeps that nobody uses: the mattress, rolled up. And on the wall
+    toward cell two, as high as a forehead, one damp spot."""
     z, y = CELLS[2], LOW+.45
-    fx = Fixture("made", (E, LOW, z), -90)
-    soft, fine = lumps(570, .5), lumps(571, .11)
-    def spread(u, v):
-        x = -.90+1.80*u; far = .055+.90*v
-        drop = np.maximum(0, far-.715)
-        p = np.stack([x, 0*x, far], -1)
-        top = .090+.006*soft(p)+.0015*fine(p)-.016*np.exp(-((far-.40)/.2)**2-(x/.6)**2)
-        return x, .45+top-drop, .055+np.minimum(far-.055, .66)+.012*np.minimum(drop*12, 1)+.004*soft(p*1.7)*np.minimum(drop*8, 1)
-    fx.add("wool", sheet(spread, 26, 26, back=False, rim=.6))
-    fold = Fixture("folded", (E-.40, y+.092, z+.52), -87)
-    for k in range(4):
-        # Four layers, each with its round edge towards the corridor.
-        d = .30-.004*k
-        fold.add("wool", box(.42-.006*(k % 2), .021, d, .0095, 3, (6, 0, 4), .02).warp(lambda p, k=k: p+np.stack([0*p[:, 0], .0025*lumps(580+k, .13)(p), .003*lumps(590+k, .2)(p)], 1)).move(.002*(-1)**k, .0105+.0205*k, 0))
-    cup = lathe([(0, .086), (.031, .086), (.036, .083, .003), (.0415, .004, .002), (.0435, .002, .001), (.0435, 0, .001), (.0400, 0)], 30, .0015, 2)
-    fold.add("enamel", cup.move(.03, .083, .01))
-    bow = curve([(.0385, .068, 0), (.062, .066, 0), (.066, .045, 0), (.058, .024, 0), (.0405, .022, 0)], 5)
-    fold.add("enamel", tube(bow, .0042, .0022, n=8, e=.7).turn("y", -40).move(.03, .083, .01))
-    # Chalk, 1.5 by .5 m, on the back wall.
-    line = Fixture("chalk", (E-.002, .20, CELLS[1]-.05), -90)
-    line.add("chalk", sheet(lambda u, v: ((u-.5)*1.5, (v-.5)*.5, 0*u), 1, 1, (0., 0., 1., 1.), back=False))
+    fx = Fixture("rolled", (E-.37, y+.002, z-.52), 0)
+    # A spiral, seen from its ends: .66 long, tied with a strip of its own cloth.
+    turns, thick = 2.35, .058
+    a = np.linspace(0, turns*2*pi, 64)
+    rad = .052+thick*1.04*a/(2*pi)
+    mid = np.stack([rad*np.sin(a), -rad*np.cos(a), 0*a], 1)
+    d = np.gradient(mid, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True)
+    out = np.stack([d[:, 1], -d[:, 0], 0*d[:, 0]], 1)
+    lump = lumps(570, .16)
+    half = np.array([-.33, -.322, 0, .322, .33]); swell = np.array([.62, 1, 1, 1, .62])
+    for s in (1, -1):
+        rows = np.stack([mid+out*s*(thick/2*k)+[0, 0, h] for h, k in zip(half, swell)], 0)
+        rows += .005*lump(rows.reshape(-1, 3)).reshape(rows.shape[:2])[..., None]*out[None]
+        fx.add("ticking", strip(rows, np.broadcast_to(out*s, rows.shape), 1.))
+    for h in (-1, 1):
+        rows = np.stack([mid-out*thick*.31+[0, 0, h*.33], mid+out*thick*.31+[0, 0, h*.33]], 0)
+        fx.add("ticking", strip(rows, np.broadcast_to(np.array([0, 0, float(h)]), rows.shape), .8))
+    top = float(rad[-1]+thick/2)
+    ring = np.linspace(0, 2*pi, 33)[:-1]
+    for h in (-.16, .15):
+        fx.add("wool", tube(np.stack([(top+.001)*np.cos(ring), (top-.012)*np.sin(ring), 0*ring+h], 1), .012, .002, n=6, closed=True, up=(0, 0, 1), e=.7))
+    low = min(m.p[:, 1].min() for m in fx.parts["ticking"])
+    fx.parts = {k: [m.move(0, -low, 0) for m in v] for k, v in fx.parts.items()}
+    spot = Fixture("damp", (.42, LOW+1.64, CELLS[2]+1.148), 180)
+    spot.add("damp", sheet(lambda u, v: ((u-.5)*.34, (v-.5)*.62-.14, 0*u), 1, 1, (0., 0., 1., 1.), back=False))
 
 
 def toilet(i):
@@ -465,7 +470,7 @@ def build():
     # Moving parts are baked where they usually stand.
     poses = {"gate": (-1.87, 0, -5.12), "celldoor": (-.62, .245, CELLS[1]-.75)}
     for name, at in poses.items(): shop.fixtures[name].at = at
-    flat = {"glow", "deadglass", "prints_block", "chalk"}
+    flat = {"glow", "deadglass", "prints_block", "damp"}
     keep = {n: {k: fx.parts.pop(k) for k in list(fx.parts) if k in flat} for n, fx in shop.fixtures.items()}
     aside = shop.fixtures.pop("blanket_aside")
     shell_ = shop.fixtures.pop("shell")

@@ -38,23 +38,27 @@ load
 go -1.4,-7.9
 go -1.4,-4.6
 go 1.1,-4.3
+wait 6
 go 1.4,-2.6
 go 1.45,-.6
 use front
 wait 1.2
 go 1.45,2.2
-go 4.2,1.4
-wait 14
-go 4.4,-4.4
-use tarp
-wait 1
+wait 6
+use front
+wait 1.2
+go 1.45,-1.6
 save
 load
 use cable
 expect flag cells_done
-go 4.2,1.4
-go 1.4,1.9
+wait 5
+go 1.45,-.6
+use front
+wait 1.2
+go 1.45,2.2
 wait 3
 use front
+wait 1
 wall 1.4,-1.
 expect goal station
