@@ -9,6 +9,7 @@ extends "res://town/place.gd"
 const Plan := preload("res://town/school/plan.gd")
 const Mirror := preload("res://town/school/mirror.gd")
 const OpenAir := preload("res://town/open_air.gd")
+const People := preload("res://town/people/people.gd")
 const SPEAKER := Vector3(3.2,2.06,-1.15)
 const IDLE := 60.			# after so long something small happens
 var live := true			# the water
@@ -243,8 +244,6 @@ func frame(dt: float) -> void:
 	if _flare<9.:
 		_flare += dt
 		lamp_level(1,.12+.5*absf(sin(_flare*47.)) if _flare>4.55 and _flare<4.95 else 1.)
-	# What he says about it he says at her ear.
-	if _strayed=="here_last" and _down<.5: mouth("loudspeaker",eye()+player.camera.global_basis*Vector3(-.16,-.05,.14))
 	if carried and last and at.x>16.6 and not night.busy(): _farewell()
 	_still += dt
 	if _still>IDLE:
@@ -488,7 +487,7 @@ func _equip() -> void:
 		named(id,"Little door")
 		if i==2: _guard = body
 	_made.night_light = _put("night_light",Vector3(-14.9,-.016,12.08))
-	_made.owen = _put("owen",Plan.BOY,PI-.5)	# His back to whoever opens.
+	_made.owen = People.crouched(self,"owen",Plan.BOY,-PI/2,{"mirror":true,"solid":false,"light":"air","sky":0.,"seen":Vector4(0.,1.,0.,0.)})	# His back to whoever opens. The second group is his flashlight.
 
 ## Tiles, paint and plaster for what the building is made of: wall, floor, top, brick.
 func _faced(title: String) -> ShaderMaterial:

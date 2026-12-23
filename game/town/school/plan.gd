@@ -90,7 +90,7 @@ const RECEIVER := Vector3(6.56,COUNTER+.004,2.088)
 const DRAWING := Vector3(-14.22,WATER+.003,11.66)	# Where it comes to rest on the water before his door.
 const CARD := Vector3(-8.866,.75,10.16)
 const BENCH := Vector3(-14.95,-.04,10.5)	# the foot of the three cupboards
-const BOY := Vector3(-14.91,-.014,11.42)	# in the back corner away from his flashlight
+const BOY := Vector3(-14.95,-.016,11.355)	# in the back corner away from his flashlight
 const CUPBOARD := [Vector3(-15.,.45,9.3),Vector3(-15.,.45,10.5),Vector3(-15.,.45,11.7)]
 
 ## What stands there and never moves: fixture of things.py, x, y, z, turn in

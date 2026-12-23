@@ -21,14 +21,14 @@ After things.py or a change of STILL, WALLS or LAMP in plan.gd run bake.py as we
 
 ## Numbers
 
-About 137,000 triangles with yard, trees and truck (`cost`, from the truck), 158 meshes, 96 draws at the most seen. Files 21 MB.
-Video memory: 235 MB together with the walking tool. The share of the place alone has not been measured.
+About 141,000 triangles with yard, trees, truck and Owen (`cost`, from the truck), 149 meshes, 96 draws at the most seen. Files 21 MB.
+Video memory: 308 MB together with the walking tool. The share of the place alone has not been measured.
 
 ## Limits today
 
 - Nobody has listened to the sounds. The beam comes back after 3.9 s, set by the length of the recording.
 - The step is not heavier with Owen on her back and he does not breathe: see WISHES.md.
-- Owen himself and the telephone are the school's own until `game/town/people/` has them.
+- The telephone is the school's own until the one of `game/town/people/` is put in.
 - play.sh leaves the station out. It starts with the pin set.
 - Pictures come from a software renderer. The frame rate on a real card has not been measured.
 - The office has no window to the front, though one is seen there from outside.
