@@ -62,6 +62,8 @@ void fragment() {
 	vec3 ray = reflect(-v,n);
 	vec3 round_ = mix(air_deck(air_point,ray),night_dome(ray)*.55,smoothstep(.25,.75,grit));
 	vec3 sum = colour*(night_dome(n)*open+lit.matt)+round_*f*min(1.,open*1.15)+lit.gloss;
+	// The sky behind somebody hangs in the hairs along their edge as well.
+	rim += night_dome(-v)*(pow(1.-ndv,3.)*sky*1.4);
 	sum += (colour*.6+.012)*rim*(fuzz*mix(1.6,.7,wet));
 	AIR_HAND(n,sum,colour,vec3(.04),grit,0.)
 }

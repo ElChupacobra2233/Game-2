@@ -7,6 +7,7 @@ const Keys := preload("res://controls.gd")
 const Options := preload("res://ui/options.gd")
 const GONE := ["shift","incident","checkpoint","terminal","phone book","county map","exhibit","case file","duty","lower view","sit still"]
 const PAGE := Rect2(0.,0.,1280.,720.)
+const PHONE := Rect2(612.,172.,330.,384.)	# Display and keys, as they fill the picture.
 var checks := 0
 var wrong := 0
 var pages: Pages
@@ -57,6 +58,7 @@ func run() -> void:
 		await process_frame
 		_look(id+" with long key names")
 	_options()
+	_answers()
 	_layouts()
 	_refused()
 	_old()
@@ -67,15 +69,29 @@ func run() -> void:
 ## The goal with its keys, what is said and what can be used, each clear of the others.
 func _screen(id: String, plain: bool) -> void:
 	var hud: Control = pages.screen
-	var beside: bool = id in ["map","book"]
+	var beside: bool = id=="book" or id.begins_with("map")
 	check(hud.solid_back.visible==(plain and not beside),"%s: the plate under the goal is %s" % [id,"there" if hud.solid_back.visible else "missing"])
 	check(hud.strip_back.visible==beside,"%s: the strip is %s" % [id,"there" if hud.strip_back.visible else "missing"])
 	var plate: Rect2 = hud.solid_back.get_rect() if plain and not beside else hud.strip_back.get_rect() if beside else Rect2()
 	for each in _texts():
-		if plate.has_area() and (hud.key_row.is_ancestor_of(each.node) or each.node in [hud.front_goal,hud.quiet_goal]):
+		var ink: Rect2 = each.ink.grow_individual(0.,-4.,0.,-4.)
+		if id.begins_with("keypad"): check(not ink.intersects(PHONE),"%s: '%s' at %s stands on the phone" % [id,each.text.left(30),ink])
+		if not plate.has_area(): continue
+		if hud.key_row.is_ancestor_of(each.node) or each.node in [hud.front_goal,hud.quiet_goal,hud.pin_words]:
 			check(plate.encloses(each.ink),"%s: '%s' at %s is not on its plate %s" % [id,each.text.left(30),each.ink,plate])
+		else: check(not plate.intersects(ink),"%s: '%s' at %s is under the plate %s" % [id,each.text.left(30),ink,plate])
 	if hud.caption_bg.visible and hud.prompt_bg.visible:
 		check(not hud.caption_bg.get_rect().intersects(hud.prompt_bg.get_rect()),"%s: what is said covers '%s'" % [id,hud.prompt.text])
+	var row := " ".join(hud.key_row.find_children("*","Label",true,false).map(func(each): return each.text))
+	var way: String = {"book":"Put it down","dial":"Hang up","keypad":"Hang up","outside":"Step back"}.get(id.trim_suffix("_said"),"Put it down" if beside else "")
+	check(row.ends_with(("B " if pages.pad else "Esc ")+way) if way!="" else not "Esc" in row and hud.key_row.modulate.a>.5,"%s: the keys are '%s'" % [id,row])
+	check(way=="" or hud.key_row.modulate.a>.9,"%s: the way out cannot be seen" % id)
+	check(("Ask Kit" in row)==(id!="map_no_goal" and not (pages.pad and way=="Hang up")),"%s: he is not to be asked as '%s'" % [id,row])
+	check(hud.pin_words.visible==(id=="map"),"%s: how a pin is placed %s" % [id,"stands there" if hud.pin_words.visible else "is missing"])
+	if id.begins_with("map"):
+		var bar: String = pages.documents.instructions.text
+		check(("Click to pin" in bar or "A  Pin" in bar)==(id=="map"),"%s: the bar says '%s'" % [id,bar])
+	check(hud.dot.ring==(1. if id in ["window","answers"] else 0.),"%s: the ring in the middle is %.1f" % [id,hud.dot.ring])
 	if id!="window": return
 	check("Skip" in hud.hook.text,"nothing says how to skip")
 	hud.caption("Kit","",23)
@@ -87,7 +103,7 @@ func _screen(id: String, plain: bool) -> void:
 func _texts() -> Array:
 	var out := []
 	var card: Control = pages.menu.capture_dialog if pages.menu.capture_key!="" else null
-	for page: Control in [pages.menu,pages.documents,pages.screen]:
+	for page: Control in [pages.menu,pages.documents,pages.keypad,pages.screen]:
 		for each: Control in page.find_children("*","Label",true,false)+page.find_children("*","Button",true,false):
 			if each.is_queued_for_deletion() or not each.is_visible_in_tree() or each.text=="": continue
 			if card and not card.is_ancestor_of(each) or _pale(each): continue
@@ -116,6 +132,8 @@ func _look(where: String) -> void:
 		var low: String = each.text.to_lower().replace("shift + tab","")
 		if low!="shift":
 			for word: String in GONE: check(not word in low,"%s says '%s' in '%s'" % [where,word,short])
+		# With that option off nothing in the night has to be held down.
+		if not pages.prefs.hold: check(not low.begins_with("hold") or low=="hold buttons down","%s says '%s' to somebody who does not hold keys" % [where,short])
 		check(not "{" in each.text,"%s shows the sign of a key: %s" % [where,short])
 		if _scrolls(each.node): continue
 		check(each.ink.size.x<=each.room+1.,"%s: '%s' is %.0f wide in %.0f" % [where,short,each.ink.size.x,each.room])
@@ -166,6 +184,28 @@ func _options() -> void:
 	hud.controls(Keys.names(map),false,false)
 	check(hud.with_keys("{help}")=="G","the screen still shows '%s' for him" % hud.with_keys("{help}"))
 	hud.free()
+
+## The first two lists of answers say how one is given, also when one of them comes
+## again. After that she knows.
+func _answers() -> void:
+	var hud: Control = pages.screen
+	pages.keys = Keys.names(Keys.STANDARD)
+	hud.opening_night()
+	var says := func(list: Dictionary, direct := true) -> String:
+		hud._answer_rows(list,-1,direct)
+		var words := ""
+		for each in hud.answer_box.get_children():
+			if not each.is_queued_for_deletion() and each is Label: words = each.text
+		return words
+	var three := {"a":"Yes.","b":"No.","c":"Who is this?"}
+	for pad in [false,true]:
+		hud.opening_night()
+		hud.use_pad = pad
+		for row in [[{"a":"Yes."},"Press A" if pad else "Press 1"],[{},""],[three,"Press ↓, then A" if pad else "Press 1, 2 or 3"],[{},""],
+				[{"a":"I heard apples.","b":"A bell."},""],[{},""],[three,"Press ↓, then A" if pad else "Press 1, 2 or 3"],[{},""]]:
+			var said: String = says.call(row[0])
+			check(said==row[1],"%s: '%s' instead of '%s'" % [row[0].values(),said,row[1]])
+	hud.use_pad = false
 
 ## Whoever has chosen keys in an earlier version keeps them.
 func _layouts() -> void:

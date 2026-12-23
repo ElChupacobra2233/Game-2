@@ -23,6 +23,7 @@ const LAYER := 1024
 const Road := preload("res://town/air/road.gd")
 const Follow := preload("res://town/air/follow.gd")
 const Things := preload("res://town/air/things.gd")
+const Trees := preload("res://town/air/trees.gd")
 
 # Lamps of 1997: radiant intensity along the axis, white paper at one metre
 # being 1 for a radiance of 1. 1 is about 160 candela.
@@ -37,6 +38,7 @@ const AMBER := Vector3(3.2,1.25,.07)		# A flasher on a barricade.
 # How many drops near, how many far, how many splashes near and far, and how
 # many that only a beam shows.
 const DROPS := [2600,4200,900,900,1500]
+const NEAR := 23.	# From here on a group of trees is plates.
 const CELL := .25	# Metres of one cell of the map that holds what lies on top.
 const TIMBER := ["fir_a","fir_b","fir_c","hemlock_a","hemlock_b","hemlock_c","cedar_a","cedar_b","veteran_a","pole_a","pole_b","snag_a"]
 const THICKET := ["sapling_a","sapling_b","sapling_c","alder_b","alder_c","willow_a","willow_c","bramble_a","bramble_b","pole_a","pole_b"]
@@ -71,6 +73,8 @@ func build(at: Node3D, sky := true) -> void:
 func _exit_tree() -> void:
 	headlights(Vector3.ZERO,Vector3.FORWARD,0.)
 	haze()
+	Trees.clear()
+	Things.clear()
 
 # The air. --------------------------------------------------------------------
 
@@ -277,14 +281,18 @@ func brush(line: Array, depth := 3., density := .30, open := .6, kinds := BRUSH)
 func stand_along(road_: Road, piece: Node3D, from: float, to: float, seed_: int) -> void:
 	_rng.seed = seed_
 	var parts := {}
+	_front(piece,from,to,[-1.,1.],func(d: float, side: float, out: float) -> Vector3: return road_.beside(d,side*out),
+		func(d: float, side: float, out: float) -> bool: return _free(road_,d,side,out),.7)
 	for side: float in [-1.,1.]:
-		for k in int((to-from)*.62):
-			var out := 9.+13.*pow(_rng.randf(),1.2)
+		if road_.sides[1 if side>0. else 0]=="bank": _sod(road_,piece,from,to,side)
+	for side: float in [-1.,1.]:
+		for k in int((to-from)*.52):
+			var out := 12.5+9.5*pow(_rng.randf(),1.2)
 			var d := lerpf(from,to,_rng.randf())
 			if not _free(road_,d,side,out): continue
 			_plate(parts,TIMBER[_rng.randi()%TIMBER.size()],road_.beside(d,side*out),_rng.randf_range(.78,1.16),.62*lerpf(1.,.35,(out-9.)/13.))
-		for k in int((to-from)*.55):
-			var out := 7.2+4.*_rng.randf()
+		for k in int((to-from)*.42):
+			var out := 12.+4.*_rng.randf()
 			var d := lerpf(from,to,_rng.randf())
 			if not _free(road_,d,side,out-1.): continue
 			_plate(parts,BRUSH[_rng.randi()%BRUSH.size()],road_.beside(d,side*out),_rng.randf_range(.5,.95),.6)
@@ -305,6 +313,25 @@ func stand_along(road_: Road, piece: Node3D, from: float, to: float, seed_: int)
 			line.append(foot+Vector3(level.x,0.,level.z).normalized()*15.)
 		_thicket(piece,line,from)
 
+## Torn sod hangs over the edge of a cut.
+func _sod(road_: Road, piece: Node3D, from: float, to: float, side: float) -> void:
+	var edge_ := func(d: float) -> Vector3: return road_.beside(d,side*(road_.brink(d,side)+3.42))
+	var spots: Array[Transform3D] = []
+	var sky := PackedFloat32Array()
+	var d := from+_rng.randf()
+	while d<to:
+		if _rng.randf()<.88 and _free(road_,d,side,road_.brink(d,side)+5.4):
+			var at: Vector3 = edge_.call(d)
+			var along: Vector3 = (edge_.call(d+.9)-edge_.call(d-.9)).normalized()
+			var z := road_.at(d).origin-at
+			z = Vector3(z.x,0.,z.z)
+			z = (z-along*z.dot(along)).normalized()
+			var x := along if along.dot(Vector3.UP.cross(z))>0. else -along
+			spots.append(Transform3D(Basis(x,z.cross(x),z).scaled(Vector3.ONE*_rng.randf_range(.85,1.2)),at))
+			sky.append(.9)
+		d += _rng.randf_range(1.5,2.2)
+	if spots: Trees.scatter(self,piece,"sod",spots,sky).visibility_range_end = 40.
+
 ## The dark behind the last trees.
 func _thicket(parent: Node3D, line: Array, from := 0., tall := 13.) -> void:
 	var sheet := _Sheet.new()
@@ -317,6 +344,80 @@ func _thicket(parent: Node3D, line: Array, from := 0., tall := 13.) -> void:
 			up.append(Vector2(0.,h))
 	sheet.grid(2,line.size())
 	_add(sheet.commit(up),"Thicket",finish("thicket",{"weather":AIR+"noise.png"}),Vector3.ZERO,parent).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+## The first row of a wood on the left hand of a line, where a walker comes up to it:
+## whole trees behind the line, ferns between them, grass before it. For the depth
+## behind them take timber().
+func edge(line: Array, open := .7) -> void:
+	var node := Node3D.new()
+	node.name = "Edge"
+	add_child(node)
+	var ends := [0.]
+	for i in line.size()-1: ends.append(ends[i]+line[i].distance_to(line[i+1]))
+	var spot := func(d: float, _side: float, out: float) -> Vector3:
+		var i := 0
+		while i<line.size()-2 and d>ends[i+1]: i += 1
+		var along: Vector3 = line[i+1]-line[i]
+		return line[i]+along*((d-ends[i])/maxf(.01,ends[i+1]-ends[i]))+Vector3(along.z,0.,-along.x).normalized()*(out-8.4)
+	for k in int(ceil(ends[-1]/24.)):
+		_front(node,k*24.,minf(ends[-1],k*24.+24.),[1.],spot,func(_d: float, _side: float, _out: float) -> bool: return true,open)
+
+## Out counts from the middle of a road: trees stand from 8.4 on, ferns from 6.2,
+## grass from 4.3. Past the reach of a flashlight plates stand in for the trees, a
+## dozen metres of one side at a time.
+func _front(parent: Node3D, from: float, to: float, sides: Array, spot: Callable, free_: Callable, open: float) -> void:
+	var small := {}
+	for side: float in sides:
+		for part in 2:
+			var end := lerpf(from,to,(part+1)*.5)
+			var d := lerpf(from,to,part*.5)+3.5*_rng.randf()
+			var trees := []
+			while d<end:
+				var out := 8.4+2.8*_rng.randf()
+				if free_.call(d,side,out):
+					var luck := _rng.randf()
+					var kind := "fir_old" if luck<.42 else ("fir_middle" if luck<.60 else ("alder_a" if luck<.74 else ("alder_b" if luck<.86 else "fir_young")))
+					trees.append([kind,spot.call(d,side,out+(1. if kind=="fir_old" else 0.)),_rng.randf_range(.8,1.15)])
+				d += _rng.randf_range(5.5,10.5)
+			_group(parent,trees,open)
+		for clump in int((to-from)*.42):
+			var out := 6.6+6.*_rng.randf()
+			var at := lerpf(from,to,_rng.randf())
+			for i in 1+_rng.randi()%4: _tuft(spot,free_,small,"fern_a" if _rng.randf()<.65 else "fern_b",at+_rng.randfn(0.,.8),side,out+_rng.randfn(0.,.7),6.2,_rng.randf_range(.7,1.15))
+		for clump in int((to-from)*.55):
+			var out := 4.6+3.6*pow(_rng.randf(),1.3)
+			var at := lerpf(from,to,_rng.randf())
+			for i in 2+_rng.randi()%5: _tuft(spot,free_,small,"grass_a" if _rng.randf()<.5 else "grass_b",at+_rng.randfn(0.,.45),side,out+_rng.randfn(0.,.22),4.3,_rng.randf_range(.55,1.2))
+		# What lies about: beaten grass by the gravel, leaves under the trees, sticks.
+		for k in int((to-from)*1.5): _tuft(spot,free_,small,"mat",lerpf(from,to,_rng.randf()),side,4.5+3.4*pow(_rng.randf(),1.4),4.4,_rng.randf_range(.6,1.25),true)
+		for k in int((to-from)*.9): _tuft(spot,free_,small,"leaves",lerpf(from,to,_rng.randf()),side,5.2+6.5*_rng.randf(),4.8,_rng.randf_range(.7,1.4),true)
+		for k in int((to-from)*.4): _tuft(spot,free_,small,"stick",lerpf(from,to,_rng.randf()),side,4.6+7.*_rng.randf(),4.3,_rng.randf_range(.5,1.3),true)
+	for name: String in small: Trees.scatter(self,parent,name,small[name][0],small[name][1]).visibility_range_end = 34.
+
+## Trees that stand together: [kind, foot, size] each. Models close by, plates from afar.
+func _group(parent: Node3D, trees: Array, open: float) -> void:
+	if trees.is_empty(): return
+	var far := {}
+	for it: Array in trees: _plate(far,Trees.FAR[it[0]][0],it[1],it[2]*Trees.FAR[it[0]][1],open*.85)
+	var plates := _plant(parent,far)
+	for it in plates: it.visibility_range_begin = NEAR
+	for it: Array in trees:
+		var tree_ := Trees.stand(self,parent,it[0],it[1],_rng.randf()*TAU,it[2],open)
+		tree_.visibility_parent = tree_.get_path_to(plates[0])
+
+func _tuft(spot: Callable, free_: Callable, small: Dictionary, name: String, d: float, side: float, out: float, least: float, size: float, lies := false) -> void:
+	if out<least or not free_.call(d,side,out+2.): return
+	var lean := Basis(Vector3(_rng.randfn(0.,1.),0.,_rng.randfn(0.,1.)).normalized(),.12*_rng.randf())
+	var at: Vector3 = spot.call(d,side,out)
+	if lies:
+		# Flat on the slope. From a steep one it would slide.
+		var up: Vector3 = (spot.call(d+.3,side,out)-at).cross(spot.call(d,side,out+.3)-at).normalized()
+		if up.y<0.: up = -up
+		if up.y<.88: return
+		lean = Basis(Quaternion(Vector3.UP,up))
+	if not small.has(name): small[name] = [[] as Array[Transform3D],PackedFloat32Array()]
+	small[name][0].append(Transform3D(lean*Basis(Vector3.UP,_rng.randf()*TAU).scaled(Vector3.ONE*size),at-Vector3(0.,0. if lies else .02,0.)))
+	small[name][1].append(lerpf(1.,.45,smoothstep(5.,11.,out)))
 
 func _free(road_: Road, d: float, side: float, out: float) -> bool:
 	for spot in road_.spots:
@@ -341,7 +442,8 @@ func _stand(parent: Node3D, line: Array, depth: float, kinds: Array, density: fl
 		behind.append(line[i]+Vector3(way.z,0.,-way.x).normalized()*(depth+2.))
 	_thicket(parent,behind)
 
-func _plant(parent: Node3D, parts: Dictionary) -> void:
+func _plant(parent: Node3D, parts: Dictionary) -> Array[MeshInstance3D]:
+	var all: Array[MeshInstance3D] = []
 	for sheet: String in parts:
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
@@ -355,9 +457,11 @@ func _plant(parent: Node3D, parts: Dictionary) -> void:
 		var box := mesh.get_aabb().grow(6.)
 		box.size.y += 28.
 		mesh.custom_aabb = box
-		var it := _add(mesh,"Timber",finish("timber",{"plates":STORM+"land_%s.webp" % sheet}),Vector3.ZERO,parent)
-		it.material_override.next_pass = finish("timber_rim",{"plates":STORM+"land_%s.webp" % sheet},-12)
+		var it := _add(mesh,"Timber",finish("timber",{"plates":STORM+"land_%s.webp" % sheet,"weather":AIR+"noise.png"}),Vector3.ZERO,parent)
+		it.material_override.next_pass = finish("timber_rim",{"plates":STORM+"land_%s.webp" % sheet,"weather":AIR+"noise.png"},-12)
 		it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		all.append(it)
+	return all
 
 func _plate(parts: Dictionary, label: String, foot: Vector3, scale_: float, open: float) -> void:
 	if _plates.is_empty(): _plates = JSON.parse_string(FileAccess.get_file_as_string(STORM+"land_plates.json"))
@@ -372,26 +476,33 @@ func _plate(parts: Dictionary, label: String, foot: Vector3, scale_: float, open
 	var tall: float = it[6]*scale_
 	var a: float = it[1]+(it[3] if flip else 0.)
 	var b: float = it[1]+(0. if flip else it[3])
-	var tint := _rng.randf_range(0.,.35) if it[0]=="timber" else _rng.randf_range(.3,.8)
+	var green := label.begins_with("sapling")
+	var tint := _rng.randf_range(0.,.35) if it[0]=="timber" or green else _rng.randf_range(.2,.55)
+	var stem: float = {"fir_":.2,"vete":.2,"pole":.2,"snag":.2,"heml":.1,"alde":.3}.get(label.left(4),0.)
 	var first: int = p.at.size()
 	for corner: Array in [[-1.,1.],[1.,1.],[1.,0.],[-1.,0.]]:
 		p.at.append(foot)
 		p.uv.append(Vector2(a if corner[0]<0. else b,it[2]+(0. if corner[1]>0. else it[4])))
 		p.off.append(Vector2(middle+half*corner[0],low+tall*corner[1]))
-		p.kind.append(Color(tint,1. if flip else 0.,corner[1],open))
+		p.kind.append(Color(tint,1.-stem if flip else stem,corner[1],open))
 	for k: int in [0,1,2,0,2,3]: p.order.append(first+k)
 
 # Things beside a road. They stand with their foot at that point and look along
 # turn: 0 is south, PI is north. road.facing(d) is the bearing of one that looks
 # at whoever comes along the road.
 
-## One tree. Kinds: fir, hemlock, cedar, pole, snag, alder, sapling, willow.
-func tree(kind: String, at: Vector3, scale_ := 1.) -> Node3D:
+## One tree. fir, fir_middle, sapling, alder, fern and grass are models one can walk
+## up to, hemlock, cedar, pole, snag and willow stand on plates for ten metres and more.
+func tree(kind: String, at: Vector3, scale_ := 1., open := .7) -> Node3D:
+	var it := _thing("Tree",at,0.)
+	if Trees.KINDS.has(kind) or Trees.LOOKS.has(kind):
+		Trees.stand(self,it,kind,Vector3.ZERO,_rng.randf()*TAU,scale_,open)
+		if not (kind in ["fern","grass"]): _stop(it,Vector3.UP,Vector3(.5,2.,.5)*scale_)
+		return it
+	it.position = Vector3.ZERO
 	var parts := {}
 	var known := (TIMBER+BRUSH+["alder_a","alder_b"]).filter(func(k: String) -> bool: return k.begins_with(kind))
 	_plate(parts,known[_rng.randi()%known.size()] if known else "fir_a",at,scale_,.5)
-	var it := _thing("Tree",at,0.)
-	it.position = Vector3.ZERO
 	_plant(it,parts)
 	return it
 
@@ -468,10 +579,21 @@ func _stop_line(a: Vector3, b: Vector3, tall: float) -> void:
 	var body: Node3D = place._hit(self,(a+b)*.5+Vector3.UP*tall*.5,Vector3(.12,tall,Vector2(b.x-a.x,b.z-a.z).length()))
 	body.rotation.y = atan2(b.x-a.x,b.z-a.z)
 
+## True when the player has chosen Reduce flashes. Whatever blinks outdoors asks
+## in every frame, because the menu can change it at any time.
+func calm() -> bool:
+	var asked: Variant = place.town.get("calm") if place and place.get("town") else null
+	return asked is bool and asked
+
+## How bright something is that blinks: on for so many of its seconds, then off.
+## With Reduce flashes it never switches. It swells and sinks, and never goes out.
+func blink(seconds := 1.1, on := .4, shift := 0.) -> float:
+	var t := Time.get_ticks_msec()*.001+shift
+	return .675+.325*sin(t*TAU/3.6) if calm() else float(fmod(t,seconds)<on)
+
 ## Amber flashers: on for a third of their second.
 func _process(_dt: float) -> void:
-	for k: int in _flashers:
-		place.lamp_level(k,1. if fmod(Time.get_ticks_msec()*.001+k*.37,1.1)<.4 else 0.)
+	for k: int in _flashers: place.lamp_level(k,blink(1.1,.4,k*.37))
 
 ## A wire between two points that hangs sag metres low.
 func wire(a: Vector3, b: Vector3, sag := .5, width := .012) -> void: _wires([[a,b,sag]],width,self)
@@ -501,6 +623,9 @@ func _finish() -> void:
 	if _done or not is_inside_tree(): return
 	_cover()
 	_done = true
+	# The head lamps of a parked car leave beams in the wet air.
+	for i in 8:
+		if place._lamps and absf(place._lamps.get_pixel(i,3).a-2.)<.1: _beam(i,.70,.17,26.)
 	var points := PackedVector3Array()
 	var corners := PackedVector2Array()
 	var numbers := PackedFloat32Array()

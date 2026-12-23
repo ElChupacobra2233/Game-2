@@ -16,7 +16,7 @@ from scipy import ndimage
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'storm/figure')]
 import sew
-from bodies import between, cones, joints, turn, unit
+from bodies import PEOPLE, between, cones, joints, turn, unit
 from sew import Cloth, Params, crossings, d_, i_, line, pd, pi, stretch, untangle
 
 KEEP = HERE.parents[2] / 'build/people'
@@ -313,6 +313,67 @@ def shouldered(who, on='wall', wide=2.13, long=1.57, fold=.10, shift=0., loose=.
         say('shouldered %s %s' % (who, on), c, x, v)
         last = c, x
     return dict(x=x[c.part], uv=c.uv, f=c.tri, body=body)
+
+
+# Who stands behind the door: x along the door, how high above the floor, how far behind its plane their foremost point
+# is, turned by, the blanket (wide, long, how much of it hangs down behind the head), how far they come forward to it
+CROWD = (('dell', .030, .105, .100, 9., 1.05, 1.95, .28, .11), ('ora', -.090, 0., .060, -12., 1.05, 1.85, .28, .10), ('owen', .075, 0., .050, 16., .95, 1.55, .26, .09))
+
+
+@kept
+def crowd(k, them=CROWD, gap=.11, leaf=.040, h=.0115, first=.023, B=9e-5, say=tell):
+    """the blanket of the one numbered k, from the crown down, pressed from inside against a door that stands open by a hand"""
+    from bodies import standing
+    def cones_of(row, pad):
+        who, x, y, front, turn, *_ = row
+        b = PEOPLE[who]
+        p = standing(b, ribs=(0., 5., 0.), neck=(0., 14., 0.), head=(0., 14., 0.))
+        c, g = cones(b, p, pad=pad)
+        t = np.radians(turn); m = np.array([[np.cos(t), 0, np.sin(t)], [0, 1, 0], [-np.sin(t), 0, np.cos(t)]])
+        c[:, :3], c[:, 3:6] = c[:, :3] @ m.T, c[:, 3:6] @ m.T
+        at = np.array([x, y, -front - row[-1] - max((c[:, 2] + c[:, 6]).max(), (c[:, 5] + c[:, 7]).max())])
+        c[:, :3] += at; c[:, 3:6] += at
+        return c, g, m, joints(b, p), b, at
+    who, _, _, _, turn, wide, long, over, press = them[k]
+    mine, grip, m, (j, f), b, at = cones_of(them[k], .010)
+    c_, g_ = [mine], [grip]
+    body, grip = np.concatenate(c_), np.concatenate(g_)
+    then = body.copy(); then[:len(mine), [2, 5]] += press
+    crown = np.maximum(mine[:, 1] + mine[:, 6], mine[:, 4] + mine[:, 7]).max()
+    head = m @ (j['atlas'] + f['head'] @ np.array([0, .09, .005]) * b.head) + at
+    way, side = m @ np.array([0, 0, 1.]), m @ np.array([1., 0, 0])
+    door = [box((-gap / 2 - .45, 1.02, -leaf / 2), (.45, 1.04, leaf / 2), round_=.004, hold=.5), box((gap / 2 + .45, 1.02, -leaf / 2), (.45, 1.04, leaf / 2), round_=.004, hold=.5)]
+    # it lies on the crown and on both shoulders, which hold it spread out
+    out = np.array([.30, .35]) * b.k
+    crest = lambda c: c.at('sheet', [(q, -long / 2 + over - .02) for q in np.r_[np.linspace(-.06, .06, 5) * b.head, out, -out]])
+    on_ = lambda s_: np.stack([m @ (j['shoulder_' + s_] + np.array([(1 if s_ == 'l' else -1) * w * b.k, .085 * b.k, .045 * b.k])) + at for w in (-.015, .035)])
+    last = None
+    for h_ in (first, h):
+        c = sheet(wide, long, h_)
+        kw = dict(grip=grip, B=B, rub=.35, slip=.8, drag=1.0, layer=.006, floor=.003)
+        if last is None:
+            u = c.uv[c.first]
+            v = u[:, 1] + long / 2 - over           # from the crown: behind him, down before him
+            fore = .115 * b.head
+            x = head + side * u[:, :1] * .93 + way * np.where(v < 0, fore + v, fore)[:, None]
+            x[:, 1] = crown + .02 - np.maximum(v, 0) + .010 * np.sin(u[:, 0] * 9 + k)
+            x = x + way * (.018 * np.sin(u[:, 0] * 31 + 3 * k + 1.5 * np.sin(v * 3)) * np.clip(v / .3, 0, 1))[:, None]
+            a = crest(c)
+            low = np.r_[x[a[:5]] - [0, .012, 0], on_('l'), on_('r')]
+            x, v_, f_ = wear(c, x, body=body, frames=30, damp=6, pins=(a, x[a], low), **kw)
+            x, v_, f_ = wear(c, x, v_, f_, body=body, frames=110, damp=1.3, pins=(a, low, low), **kw)
+            x, v_, f_ = wear(c, x, v_, f_, body=body, then=then, boxes=door, frames=46, damp=2., pins=(a, low, low + [0, 0, press]), **kw)
+            low = low + [0, 0, press]
+            x, v_, f_ = wear(c, x, v_, f_, body=then, boxes=door, frames=60, damp=1.4, pins=(a, low, low), **kw)
+        else:
+            x = c.carry(*last)
+            a = crest(c); low = x[a]
+            x, v_, f_ = wear(c, x, body=then, boxes=door, frames=10, damp=12, visc=.3, thick=.5 * h_, pins=(a, low, low), **kw)
+            x, v_, f_ = wear(c, x, v_, f_, body=then, boxes=door, frames=60, damp=1.5, pins=(a, low, low), **kw)
+        x, v_, f_ = settle(c, x, v_, f_, body=then, boxes=door, pins=(a, low, low), **kw)
+        say('behind the door %s' % who, c, x, v_)
+        last = c, x
+    return dict(x=x, uv=c.uv[c.first], f=c.face)
 
 
 @kept

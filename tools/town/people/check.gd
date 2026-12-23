@@ -10,6 +10,9 @@ func run() -> void:
 	for who in ["amos","owen","sol","ora"]: all.append(P.lying(home,who,Vector3.ZERO,PI))
 	for who in ["owen","alice","ora","sol","dell","lyle"]:
 		for on in ["bench","wall"]: all.append(P.seated(home,who,Vector3.ZERO,0.,{"on":on}))
+		all.append(P.seated(home,who,Vector3.ZERO,0.,{"hood":true}))
+		all.append(P.seated(home,who,Vector3.ZERO,0.,{"light":"line"}))
+	all.append(P.crouched(home,"owen",Vector3.ZERO))
 	for who in ["sol","lyle"]: all.append(P.standing(home,who,Vector3.ZERO))
 	for on in ["bed","desk"]: all.append(P.cardigan(home,Vector3.ZERO,0.,{"on":on}))
 	all.append_array([P.gap(home,Vector3.ZERO),P.hem(home,Vector3.ZERO),P.outline(home,Vector3.ZERO),P.bars(home,Vector3.ZERO),P.truck(home,Vector3.ZERO),P.wall_phone(home,Vector3.ZERO)])

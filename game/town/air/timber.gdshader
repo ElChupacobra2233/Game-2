@@ -10,5 +10,5 @@ void vertex() { TIMBER_VERTEX }
 void fragment() {
 	vec4 baked;
 	if (timber_share(plates,UV,baked)<.72) discard;
-	ALBEDO = timber_seen(baked,COLOR,CAMERA_POSITION_WORLD,FRAGCOORD.xy);
+	ALBEDO = timber_seen(plates,UV,baked,COLOR,CAMERA_POSITION_WORLD,FRAGCOORD.xy);
 }

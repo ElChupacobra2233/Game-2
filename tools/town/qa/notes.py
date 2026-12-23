@@ -7,7 +7,8 @@ Godot keeps a note beside each recording, picture and model (.import) and beside
 script and shader (.uid). In the working folder it makes a missing one again by itself,
 with other settings or another number, so nobody notices there that it was forgotten.
 Whoever gets the commit has a recording that the game does not know. This reads the
-commit and not the folder. The last line is NOTES  ok or NOTES  NOT OK, and the exit
+commit and not the folder. A folder with a .gdignore is none of the game's yet, Godot
+does not look into it. The last line is NOTES  ok or NOTES  NOT OK, and the exit
 code follows it.
 """
 import pathlib
@@ -23,8 +24,11 @@ def main():
     commit = sys.argv[1] if len(sys.argv) > 1 else "HEAD"
     listing = subprocess.run(["git", "ls-tree", "-r", "-z", "--name-only", commit, "game"], cwd=ROOT, capture_output=True, text=True, check=True)
     files = set(listing.stdout.split("\0")) - {""}
+    asleep = tuple(name.removesuffix(".gdignore") for name in files if name.endswith("/.gdignore"))
     wrong, asked = [], 0
     for name in sorted(files):
+        if name.startswith(asleep):
+            continue
         kind = name.rpartition(".")[2]
         note = ".import" if kind in IMPORTED else ".uid" if kind in NUMBERED else ""
         if note:

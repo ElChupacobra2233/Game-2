@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_premul_alpha, cull_back, depth_draw_never, unshaded, shadows_disabled;
+render_mode blend_premul_alpha, cull_back, depth_draw_never, unshaded, shadows_disabled, fog_disabled;
 #define PLACE_OWN_LIGHT
 #include "res://town/place_light.gdshaderinc"
 // Glass, water and clear plastic. What stands behind is dimmed, the rest is reflection
@@ -18,7 +18,7 @@ void fragment() {
 	PlaceLight light = place_lit(place_at,n,n,r);
 	float facing = clamp(dot(n,v),.02,1.);
 	float mirror = .04+.96*pow(1.-facing,5.);
-	vec3 seen = place_mix(place_polish(place_at,r,rough,1.,light.toward),light.tone)*mirror+place_shine(place_at,n,v,rough,vec3(.04),light);
+	vec3 seen = place_mirrored(place_at,r,rough,1.,light)*mirror+place_shine(place_at,n,v,rough,vec3(.04),light);
 	vec3 from = place_world(place_at);
 	vec3 beam = torch_falling(from);
 	vec3 l = place_into(normalize(torch_at.xyz-from)), h = normalize(l+v);

@@ -48,7 +48,6 @@ Voice: Leave the last column. That gets filled in at the end.
 # The clocks have just jumped sixteen minutes.
 == intro_clock | speaker
 Voice: Hear that? That's the clock. It doesn't run. It jumps when you've got something done.
-Voice: So take your time. It's not going to get any later.
 
 == intro_red | speaker
 Voice: That's the red one. Pick it up and just listen. He can't hear you.
@@ -65,7 +64,7 @@ Voice: Now. What's on the wall to your right?
 Voice: That's the whole county. When somebody needs you, that's where you put the pin.
 
 == intro_bridge | speaker
-Voice: Three things behind him. One bridge in this county has all three. Put a pin in it. If you're stuck, ask me.
+Voice: Three things tell you where he is. One bridge in this county has all three. Put a pin in it. If you're stuck, ask me.
 
 == intro_bridge_1 | speaker
 Voice: What rings when there's a train coming?
@@ -87,6 +86,7 @@ Voice: It's a bridge we want. Which one's closest to the tracks?
 You: Cider Bridge.
 Voice: That's it. Now tell him.
 Voice: He drives Bus 7. The numbers are in the green book.
+Voice: I'll hold the line.
 
 == intro_cal_1 | speaker
 Voice: Who drives Bus 7?
@@ -98,14 +98,14 @@ Voice: Green book, by the phone. First line. Bus 7.
 Voice: Two one seven four. Dial it.
 
 == intro_job | speaker
-Voice: There. That's the job. Somebody's headed for the wrong place, and you get there first.
+Voice: There. That's the job. You got there first. Now look out of the window.
 
 == bus_seen | radio
 = bus_saved_0
 = bus_saved_1
 
 == intro_nobody | speaker
-Voice: Nobody's ever going to know you did that.
+Voice: Nobody's ever going to know you did that. It won't even go on the sheet.
 Voice: Everybody with a siren was on the far side when it went. This side's only got you.
 
 == intro_stand | speaker
@@ -124,15 +124,13 @@ Voice: Turn it on.
 == intro_there | radio
 Voice: There you are.
 
-== intro_radio | radio
-Voice: When you're stuck out there, ask me. I'll tell you where to look.
-
 == intro_coat | radio
 Voice: Leave that one. It's spoken for.
 
-# The phone out in the yard has been ringing since the bridge went. Now she has asked him.
+# The phone out in the yard has been ringing since the bridge went.
 == yard_ring | radio
-Voice: Hear that? If you can get to a ringing phone, you can get to anybody.
+Voice: That's the phone booth, across the yard. It's for you.
+Voice: If you can get to a ringing phone, you can get to anybody.
 
 == intro_hall | radio
 Voice: Down the hall, straight on. There's a bolt. Turn it and pull.
@@ -164,10 +162,20 @@ Voice: Round the corner of the building. There's a light in it.
 Voice: The phone booth. Right off the steps and along the wall.
 
 == yard_lift | phone
+Voice: Only me.
 Voice: Now turn around. That's what you look like from out here.
 
+# She has turned round before he could say a word.
+== yard_looks | phone
+Voice: Only me.
+Voice: That's what you look like from out here.
+
+# She has looked at her own window for as long as she likes, and nobody has said a word.
 == yard_seen | phone
+Voice: Lights are back.
 Voice: Leave that lamp on. They can see it for miles.
+
+== yard_key | phone
 Voice: Try the coin return. That's where they leave the truck key.
 
 == yard_ask | radio
@@ -235,7 +243,7 @@ Voice: Bellwether Elementary. Up past the sheriff's, and left.
 Voice: Nobody's waiting there. Play it again.
 
 == owen_drive | speaker
-Voice: The truck's out there, under the light. And don't you worry about the clock. It goes when you go.
+Voice: The truck's out there, under the light.
 
 == ride_first | radio
 Voice: Foot down, she goes. Foot off, she stops. Look where you want to turn.

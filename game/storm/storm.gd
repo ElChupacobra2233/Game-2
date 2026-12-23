@@ -482,7 +482,7 @@ func sync(state: Dictionary) -> void:
 		_behind = behind
 		_glass.set_shader_parameter("visitor",behind)
 	_dress(state.get("context",{}),state.has("place"))
-	var lamp: bool = state.get("lamp",false) and state.get("power",true)
+	var lamp: bool = state.get("lamp",false) and (state.get("power",true) or state.get("lamp_held",false))
 	if lamp!=_room_lamp:
 		_room_lamp = lamp
 		_glass.set_shader_parameter("task_light",lamp)

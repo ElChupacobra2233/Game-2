@@ -52,7 +52,7 @@ const STRIPE := Vector3(.13,.16,.25)
 ## How deep the creases of wear lie in a cloth, and how far apart they come again, in metres.
 const CREASED := {"wool":[.10,.83],"oilskin":[.42,.34],"canvas":[.40,.46],"weave":[.26,.38],"felt":[.15,.30],"boot":[.10,.22]}
 ## Who has stood in the rain.
-const SOAKED := {"outline_ora":.55,"standing_sol":1.,"standing_lyle":.9,"cardigan_bed":.15,"bars_dell":.35,"crouched_owen":.75}
+const SOAKED := {"outline_ora":.55,"standing_sol":.10,"standing_lyle":.9,"cardigan_bed":.15,"bars_dell":.35,"crouched_owen":.75}
 ## What is no cloth: the ground that somebody darkens, the glass and the flame of a lantern.
 const BARE := {"contact":"contact","globe":"glow","flame":"glow"}
 
@@ -71,9 +71,13 @@ static func away(at: Vector3, eye: Vector3) -> float: return toward(eye,at)
 static func lying(parent: Node3D, who: String, at: Vector3, turn := 0., values := {}) -> Node3D:
 	return _put(parent,"lying_"+who,at,turn,values)
 
-## Under a blanket from the crown down. owen, alice, ora, sol, dell, lyle. values.on is
-## "wall" (a chair or the floor, see SEAT) or "bench" (of the truck, turned to the window
-## on their left; with values.mirror to the one on their right).
+## Sitting with a gray blanket round the shoulders, hair or a cap above it, to be seen from
+## behind only. owen, alice, ora, sol, dell, lyle. Owen and Lyle sit on the floor, the others
+## on a chair, see SEAT. The blanket hangs over the back of that chair: it may be .26 wide
+## and .26 high over the seat and stand .16 to .22 behind at, or be left out, for nobody
+## sees it. With values.hood the blanket goes from the crown down, for whoever can be seen
+## from the side or the front. values.on "bench" is the bench of the truck, turned to the
+## window on their left; with values.mirror to the one on their right.
 static func seated(parent: Node3D, who: String, at: Vector3, turn := 0., values := {}) -> Node3D:
 	var on: String = values.get("on","wall")
 	if on=="wall" and values.get("hood",false): on = "hood"
@@ -90,8 +94,9 @@ static func crouched(parent: Node3D, who: String, at: Vector3, turn := 0., value
 	it.pace = 21.
 	return it
 
-## Out in the road. sol: wet coat, a gray blanket over his right arm. lyle: a lantern in
-## his left hand, its flame at the node "Flame".
+## Out in the road, on its surface: it climbs, road.beside(d,side) knows how high. sol: a
+## long dark coat, a bare head, a gray blanket over his right arm; put him where his head
+## is seen against the sky. lyle: a lantern in his left hand, its flame at the node "Flame".
 static func standing(parent: Node3D, who: String, at: Vector3, turn := 0., values := {}) -> Node3D:
 	var it := _put(parent,"standing_"+who,at,turn,values)
 	if values.get("solid",true): _stop(it,Vector3(0.,.9,0.),Vector3(.55,1.8,.45))
@@ -103,11 +108,13 @@ static func cardigan(parent: Node3D, at: Vector3, turn := 0., values := {}) -> N
 	return _put(parent,"cardigan_"+String(values.get("on","bed")),at,turn,values)
 
 ## Wool of several people behind a door that stands open by a hand. at is the middle of the
-## gap on the floor, in the plane of the door, and turn the side it is seen from: 0 from
-## the south. values.size is its width and height.
+## gap on the floor, in the front plane of the door, and turn the side it is seen from: 0
+## from the south. Made for a gap of .11 x 2.03 in a door 4 cm thick; behind it they need
+## .40 in width and .27 in depth.
 static func gap(parent: Node3D, at: Vector3, turn := 0., values := {}) -> Node3D:
 	var it := _put(parent,"gap",at,turn,values)
 	it.pace = 5.
+	it.apart = .17
 	return it
 
 ## A nightgown and two slippers on a stair, cut off above by a ceiling. at is the tread

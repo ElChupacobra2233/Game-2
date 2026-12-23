@@ -672,6 +672,18 @@ def siren_rise():
     return over_water(chop*d.contour(t, .8, .5, 1.)*d.ramp(t, .4, 1.6), 170, 1250, 3., .55)
 
 
+@sound("siren_twice", "the same siren as somebody works it who has no time: up, let go, up again, and then it runs down", None, -9.)
+def siren_twice():
+    t = d.ticks(8.4)
+    turn = d.shape(t, [0., .4, 1., 1.7, 2.2, 3.2, 4.1, 4.9, 5.7, 7., 8.4], [60, 210, 390, 480, 487, 268, 455, 487, 480, 230, 90])
+    turn *= d.contour(t, 3., .994, 1.006)
+    phase = 2*np.pi*np.cumsum(turn)/d.SR
+    chop = np.tanh(2.2*np.sin(phase)) + .34*np.sin(2*phase + .6) + .18*np.sin(3*phase)
+    chop *= (turn/487)**1.5
+    chop += .05*d.noise(t, 260, 1500)*(turn/487)**2
+    return over_water(chop*d.contour(t, .8, .7, 1.)*d.ramp(t, .3, 1.6), 170, 1250, 2., .45)
+
+
 def valley(n):
     """One of the six in the valley. Each has its own motor, and each stands farther down the river."""
     far = n/5
@@ -731,6 +743,35 @@ def booth_ring():
 def booth_ring_door():
     # Wood and wired glass keep the edge out, and the corridor holds what is left.
     return hall(d.band(d.band(outdoor_bell(), 170, 1150, 2), 0, 1900, 2), 1.25, .30, 950., .014)
+
+
+# The mains ----------------------------------------------------------------------------
+
+@sound("tubes", "two tubes where the hall begins: a choke sings at twice the mains and its multiples up to 4 kHz, and the gas fries", None, -9., loop=True)
+def tubes():
+    t = d.ticks(6.)  # Every tone comes round in it.
+    x = np.zeros_like(t)
+    for n in range(1, 33):
+        # The tin of the lamp answers best where a small loudspeaker still has something.
+        tone = 120.*n
+        level = n**-.55*(.5 + 1.6*np.exp(-(np.log2(tone/840)/.75)**2) + .7*np.exp(-(np.log2(tone/2300)/.45)**2))
+        turn = round(d.random(2, 23))
+        x += level*np.sin(2*np.pi*(tone*t + d.random(0, 1)))*(1. + .17*np.sin(2*np.pi*(turn*t/6. + d.random(0, 1))))
+    return d.norm(x) + .06*d.norm(d.noise(t, 1900, 6400)*np.abs(np.sin(2*np.pi*60*t))**3)
+
+
+@sound("mains_out", "the main switch lets go: a hand of iron falls on its stop and bounces, the steel cabinet rings, the choke runs down, the tubes tick as they cool", None, -4.5)
+def mains_out():
+    x = d.zero(3.2)
+    struck(x, .004, 1., [117, 196, 348, 590, 905], .10, 160, 2600, 56., .5)
+    struck(x, .004, .55, [1180, 1930, 2870], .024, 900, 5600, 150.)
+    struck(x, .057, .36, [196, 348, 590, 1390], .06, 260, 3000, 105.)
+    struck(x, .093, .13, [348, 905, 1390, 2100], .03, 400, 3600, 160.)
+    t = d.ticks(.7)
+    d.add(x, (d.wave(t, 122*np.exp(-1.9*t)) + .4*d.wave(t, 366*np.exp(-1.9*t)))*np.exp(-5.5*t)*d.ramp(t, .002, .1), .01, .16)
+    for at, pitch, level in [(.71, 3900, .050), (1.13, 3250, .038), (1.94, 4350, .030)]:
+        struck(x, at, level, [pitch, 1.53*pitch], .022, 2400, 8200, 240.)
+    return np.tanh(2.1*hall(x, 1.5, .24, 1900.)/np.abs(x).max())
 
 
 TIN = [98, 145, 180, 271, 482, 771, 1064]  # The downspout, as field.py has it.
@@ -822,6 +863,14 @@ def cup_down():
     struck(x, .075, .9, [1140, 2390, 3830], .034, 700, 4200, 220., .1)
     slide(x, .08, .12, .03, 400, 2600, 30.)
     return x
+
+
+@sound("receiver_up", "a receiver is lifted off its fork, the same recipe as on the desk", None, -9.)
+def receiver_up(): return equipment.handset(True)
+
+
+@sound("receiver_down", "a receiver is laid on its fork, and the fork goes down with it", None, -9.)
+def receiver_down(): return equipment.handset(False)
 
 
 # What is heard over the red line ----------------------------------------------------------

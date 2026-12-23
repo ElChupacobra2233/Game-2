@@ -18,7 +18,7 @@ const ROWS := {
 	"desk_phone":[HOME,"t_intro_first_0","Voice","phone","beige"],
 	"desk_red_whisper":[HOME,"t_owen_red_0","Owen","red","red"],
 	"open_phone":[OPEN,"t_intro_first_0","Voice","phone"], "school_phone":[INSIDE,"t_intro_first_0","Voice","phone"], "porch_phone":[PORCH,"t_intro_first_0","Voice","phone"],
-	"open_radio":[OPEN,"t_intro_loud_0","Voice","radio"], "school_radio":[INSIDE,"t_intro_loud_0","Voice","radio"], "porch_radio":[PORCH,"t_intro_loud_0","Voice","radio"],
+	"open_radio":[OPEN,"t_yard_ring_0","Voice","radio"], "school_radio":[INSIDE,"t_yard_ring_0","Voice","radio"], "porch_radio":[PORCH,"t_yard_ring_0","Voice","radio"],
 	"open_loudspeaker":[OPEN,"t_school_roll_0","Voice","loudspeaker",HALL], "school_loudspeaker":[INSIDE,"t_school_roll_0","Voice","loudspeaker",HALL], "porch_loudspeaker":[PORCH,"t_school_roll_0","Voice","loudspeaker",HALL],
 	"open_door":[OPEN,"t_house_knob_a_0","Alice","door",NEAR], "school_door":[INSIDE,"t_house_knob_a_0","Alice","door",NEAR], "porch_door":[PORCH,"t_house_knob_a_0","Alice","door",NEAR],
 	"open_local":[OPEN,"t_cells_three_1","Alice","local",NEAR], "school_local":[INSIDE,"t_cells_three_1","Alice","local",NEAR],

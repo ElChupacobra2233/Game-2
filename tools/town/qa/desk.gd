@@ -35,6 +35,7 @@ var _left := 0.
 var _minute := 0
 var _rung := 0			# Clacks since the clock was looked at last.
 var _runs := false		# The hands run round by themselves, once, at the end.
+var _since := -1.		# Seconds since the last word on the red phone, -1 when that is over.
 
 static func script_path() -> String:
 	var other := OS.get_environment("HWH_NIGHT")
@@ -65,6 +66,7 @@ func _new() -> void:
 	place = ""
 	seated = false
 	_runs = false
+	_since = -1.
 	night.line.connect(_line)
 	night.effect.connect(_effect)
 	night.checkpoint.connect(_checkpoint)
@@ -89,7 +91,9 @@ func over() -> bool: return night.ending!=""
 
 func quiet() -> bool: return rows.is_empty() and not night.jumping() and not _runs
 
-func _line(id: String, speaker: String, words: String) -> void: rows.append({"id":id,"speaker":speaker,"text":words})
+func _line(id: String, speaker: String, words: String) -> void:
+	if _since>=0. and night.replaying=="": fault("%s is said %.2f seconds after the red call" % [id,_since])
+	rows.append({"id":id,"speaker":speaker,"text":words})
 
 func _effect(id: String) -> void:
 	if id=="clack":
@@ -145,6 +149,7 @@ func wait(seconds: float) -> void:
 	while end>0. and not over():
 		end -= FRAME
 		night.tick(FRAME)
+		_listen(FRAME)
 		_speak(FRAME)
 		if night.hands_free and receiver=="beige": receiver = ""
 		_look_at_clock()
@@ -160,6 +165,14 @@ func skip() -> void:
 	_left = LINE
 	note("      %s%s" % [row.speaker+": " if row.speaker else "",row.text])
 	night.finish_take(row.id)
+	if receiver=="red" and rows.is_empty() and row.id==night.takes(night.state.last_red).back(): _since = 0.
+
+## Three and a half seconds in which nobody speaks and nothing rings, unless she hangs up.
+func _listen(dt: float) -> void:
+	if _since<0.: return
+	_since += dt
+	if night.ringing!="": fault("the %s phone rings %.2f seconds after the red call" % [night.ringing,_since])
+	if _since>=3.5-dt: _since = -1.
 
 ## Until nobody speaks any more and the clock stands.
 func settle(limit := 120.) -> void:
@@ -167,6 +180,7 @@ func settle(limit := 120.) -> void:
 	while (rows or night.jumping()) and most>0. and not over():
 		if rows: skip()
 		night.tick(FRAME)
+		_listen(FRAME)
 		if night.hands_free and receiver=="beige": receiver = ""
 		_look_at_clock()
 		most -= FRAME
@@ -232,6 +246,7 @@ func lift(line: String) -> void:
 	var cut := rows.duplicate()
 	rows.clear()
 	receiver = line
+	_since = -1.
 	note("> lifts "+line)
 	for row in cut: night.finish_take(row.id)
 	if rings or line=="red": night.act(line)
@@ -242,6 +257,7 @@ func put_down() -> void:
 	note("> hangs up")
 	rows = rows.filter(func(row): return channel(row.id) not in ["phone","red"])
 	receiver = ""
+	_since = -1.
 	night.act("hangup")
 
 func dial(number: String) -> void:
@@ -372,6 +388,7 @@ func go_on() -> bool:
 		answer(ids[dice.randi()%ids.size()])
 		return true
 	if state.list=="": return _roam()
+	if state.box=="lifted" and place=="": return _towards("yard")
 	var step: Array = night._step()
 	match step[0]:
 		"ring":

@@ -210,8 +210,7 @@ func waits(desk: Desk, name: String, data: Dictionary) -> void:
 		if moved and not _by_itself(step,data): wrong(name,"goes on by itself after "+moved)
 		elif moved=="" and int(night.time/60.)!=minute: wrong(name,"ten idle minutes cost %d minutes of the night" % (int(night.time/60.)-minute))
 		if moved=="":
-			# Whoever sits over the map for long reads the three sounds in the goal as well.
-			if night.goal()!=goal and not night.has("bus_told"): wrong(name,"the goal was \"%s\" and is \"%s\"" % [goal,night.goal()])
+			if night.goal()!=goal: wrong(name,"the goal was \"%s\" and is \"%s\"" % [goal,night.goal()])
 			if night.ringing!=rings: wrong(name,"\"%s\" rang and \"%s\" does" % [rings,night.ringing])
 			if night.offered.keys()!=answers: wrong(name,"the answers have changed")
 	var steps := 0
