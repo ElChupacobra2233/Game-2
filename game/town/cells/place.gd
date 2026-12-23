@@ -34,18 +34,24 @@ const RELEASE := Vector3(-1.4,.36,-14.47)
 const REEL := Vector3(.55,1.06,-1.75)	# The evidence on the counter.
 const LAMP := Vector3(-1.4,1.52,-9.6)
 const YARD := -.16
+## The tag lies in front of the reel.
+const LOOSE := REEL+Vector3(.175,.0115,.185)
 ## The way out of cell two, by its corners: corridor, gate, counter, door, lot.
 const WALK: Array[Vector2] = [Vector2(.1,-11.55),Vector2(-1.35,-11.5),Vector2(-1.4,-4.5),Vector2(1.0,-4.25),Vector2(1.4,-2.4),Vector2(1.45,2.)]
-const BOUNCE := 5.
+const BOUNCE := 3.2
 const GAP := 1.75		# He stays that far behind.
 const KEYS := ["front","cars","evidence","cells","blank","boiler"]
 const WORDS := {
 	"front":"Key: FRONT","cars":"Key: CAR 2","evidence":"Key: EVIDENCE","cells":"Keys: CELLS",
 	"blank":"Key without a name","boiler":"Key: BOILER ROOM"}
 
+const OpenAir := preload("res://town/open_air.gd")
+const People := preload("res://town/people/people.gd")
+
 ## All there is to remember.
 var s := {"key":"","seen":"","gate":false,"iron":0,"turned":false,"out":false,"cable":false,
 	"clacks":0,"said":[],"dell":0.,"three":false}
+var air := OpenAir.new()
 var _parts := {}		# Everything that moves, by name.
 var _doors: Array[Node3D] = []
 var _keys := {}
@@ -104,21 +110,29 @@ func enter(_door_: String) -> Dictionary:
 	return {"at":Vector3(1.3,YARD+.01,7.4),"yaw":0.,"pitch":-.02}
 
 ## The models, and what they are made of.
-const GOODS := ["block"]
+const GOODS := ["block","office","outside"]
 const STOCKS := {	# Colour, what is under it, roughness, metal, kind and wear of finish.gdshader.
 	"block":["a9aa94","5f7263",.66,0.,1,.5],"concrete":["77746d","77746d",.80,0.,2,.5],"slab":["9a978c","9a978c",.92,0.,3,.5],
 	"bars":["62706a","6e3a28",.40,0.,0,.40],"iron":["2a2725","2a2725",.55,.6,4,1.],"zinc":["8f9290","8f9290",.42,.8,4,.7],
 	"steel":["a19d95","a19d95",.30,.9,4,.6],"brass":["a5803f","a5803f",.34,.9,4,.0],"enamel":["6d736e","8a8478",.40,0.,0,.25],
-	"ticking":["a39c8c","a39c8c",.95,0.,6,.5],"wool":["5a5955","5a5955",.98,0.,5,.5]}
+	"ticking":["a39c8c","a39c8c",.95,0.,6,.5],"wool":["5a5955","5a5955",.98,0.,5,.5],
+	"plaster":["aaa58f","66705f",.78,0.,7,.5],"lino":["6f6a59","4d5147",.38,0.,8,.5],"oak":["6e4a2a","6e4a2a",.48,0.,9,.5],
+	"pine":["94754c","94754c",.62,0.,9,.4],"brick":["6d3b2c","6d3b2c",.55,0.,10,.5],"canvas":["6f6750","6f6750",.93,0.,11,.5],
+	"cloth":["3b3d40","3b3d40",.95,0.,11,.5],"rubber":["1b1b1b","1b1b1b",.55,0.,13,.5],"porcelain":["c9c4b4","c9c4b4",.16,0.,13,.5],
+	"chrome":["b9b8b4","b9b8b4",.14,1.,4,.1],"copper":["a25b33","a25b33",.32,.9,4,.2],"lead":["6f7173","6f7173",.55,.6,4,.3],
+	"prints_office":["ffffff","ffffff",.75,0.,12,0.],"prints_outside":["ffffff","ffffff",.60,0.,12,0.]}
+const THIN := ["wool","prints_office","prints_outside","canvas"]	# Seen from both sides.
 
 func _goods() -> void:
+	var both := _both_sides()
 	var grain: Texture2D = load("res://town/cells/grain.png")
 	for key: String in STOCKS:
 		var is_: Array = STOCKS[key]
 		var stock := ShaderMaterial.new()
-		stock.shader = load("res://town/cells/finish.gdshader") if key!="wool" else _both_sides()
+		stock.shader = load("res://town/cells/finish.gdshader") if not key in THIN else both
 		var values := {"tint":Color(is_[0]),"below":Color(is_[1]),"rough":is_[2],"metal":is_[3],"kind":is_[4],"wear":is_[5],"grain":grain}
 		for value in values: stock.set_shader_parameter(value,values[value])
+		if key.begins_with("prints_"): stock.set_shader_parameter("sheet",load("res://town/cells/%s_prints.png" % key.trim_prefix("prints_")))
 		_mat[key] = stock
 		_wettable.append(stock)
 	_finish("seal","050505",.9)
@@ -129,6 +143,15 @@ func _goods() -> void:
 	damp.albedo_texture = load("res://town/cells/damp.png")
 	damp.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	for sheet: StandardMaterial3D in [prints,damp]: sheet.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_glow("blue","5a86ff",3.2)
+	var pane := _finish("glass","b8c4c0",.06)
+	pane.albedo_color.a = .10
+	pane.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	# What the sky and the wet street leave on a wall at night. Inside there is less of it.
+	for key in ["brick","concrete","zinc","leaf"]:
+		if _mat.has(key): _mat[key].set_shader_parameter("ambient",Vector3(.030,.036,.050))
+	for key in ["oak","pine","plaster","lino","prints_office","enamel","canvas","porcelain","chrome","prints_outside"]:
+		_mat[key].set_shader_parameter("ambient",Vector3(.010,.012,.017))
 	_finish("deadglass","8c9088",.10)
 	_glow("glow","ffc27a",2.6)
 	for title: String in GOODS:
@@ -138,7 +161,7 @@ func _goods() -> void:
 		for part: MeshInstance3D in kit.find_children("*","MeshInstance3D",true,false):
 			var label := part.name.split("__")
 			if not _models.has(label[0]): _models[label[0]] = []
-			_models[label[0]].append([label[1],part.mesh])
+			_models[label[0]].append(["prints_"+title if label[1]=="prints" else "blue" if label[0]=="bluelamp" and label[1]=="glow" else label[1],part.mesh])
 		kit.free()
 
 ## Cloth is one sheet that is seen from both sides.
@@ -158,44 +181,55 @@ func _wall(a: Vector3, b: Vector3, stock := "wainscot") -> void:
 	_block((a+b)*.5,(b-a).abs(),stock)
 
 func _lot() -> void:
-	# The ground goes round the building, not under it.
-	surface(_block(Vector3(1.,YARD-.25,4.65),Vector3(17.,.5,9.3),"arch"),"gravel")
-	surface(_block(Vector3(6.1,YARD-.25,-7.2),Vector3(5.6,.5,14.4),"arch"),"gravel")
-	surface(_block(Vector3(2.6,YARD-.25,-9.8),Vector3(1.4,.5,9.1),"arch"),"gravel")
-	surface(_block(Vector3(1.45,-.08,.95),Vector3(1.9,.16,1.3),"khaki"),"tile")
-	_wall(Vector3(1.7,-.2,-6.85),Vector3(1.9,3.,-5.25),"khaki")
-	# Nobody goes round the building.
-	_wall(Vector3(3.3,-.2,.1),Vector3(8.7,2.2,.3),"khaki")
-	# Edges of the lot: fence and the neighbour's wall.
-	_wall(Vector3(-6.2,-.2,.2),Vector3(-6.,2.2,9.),"khaki")
-	_wall(Vector3(-6.,-.2,.1),Vector3(-3.3,2.2,.3),"khaki")
-	_wall(Vector3(8.7,-.2,-14.),Vector3(8.9,2.2,9.),"khaki")
-	_wall(Vector3(1.9,-.2,-14.2),Vector3(8.9,2.2,-14.),"khaki")
+	add_child(air)
+	air.build(self)
+	air.haze(1.1,.15)
+	air.lamp(0,Vector3(1.45,2.5,.72),Vector3(.16,.30,1.)*9.,Vector3(0.,-1.,.25),Vector2(-.4,.2),1.1,.7,0)
+	air.roof(Vector3(0.,3.2,-2.4),Vector2(6.7,5.4))
+	air.clearing(Vector3(1.3,0.,8.),Vector2(20.,18.))
+	var lot := PlaneMesh.new()
+	lot.size = Vector2(17.,9.4)
+	lot.subdivide_width = 24
+	lot.subdivide_depth = 12
+	air.ground(lot,"res://town/cells/lot",{},"",Transform3D(Basis(),Vector3(1.,YARD,4.9)))
+	surface(_hit(self,Vector3(1.,YARD-.25,4.65),Vector3(17.,.5,9.3)),"gravel")
+	surface(_hit(self,Vector3(1.45,-.08,.95),Vector3(1.9,.16,1.3)),"tile")
+	for title in ["front","bluelamp","side","slab","fence","lot","weeds"]: _fixture(self,title)
+	# Nobody goes round the building, and the fence closes the lot.
+	_hull(Vector3(3.3,-.2,.1),Vector3(8.7,2.2,.3))
+	_hull(Vector3(-6.2,-.2,.2),Vector3(-6.,2.2,9.))
+	_hull(Vector3(-6.,-.2,.1),Vector3(-3.3,2.2,.3))
+	_hull(Vector3(8.7,-.2,.1),Vector3(8.9,2.2,9.))
 	_hit(self,Vector3(1.3,1.,9.35),Vector3(15.,3.,.3))
 	exit(self,Vector3(1.3,.9,8.9),Vector3(4.,2.2,.5),"cells>ride")
 	named("cells>ride","The truck")
 
+const FURNITURE := ["office","counter","bell","book","tray","leaflets","desk","blotter","radio","phone","ashtray","desk_lamp","reports","typewriter",
+	"chair","wastebasket","side_table","coffee","gun_rack","bulletin","clock","clock_hands","county_map","key_board","duty","calendar","coat_hooks",
+	"switch","striplight","skirting","mat","files_1","files_2"]
+
 func _office() -> void:
-	surface(_block(Vector3(0.,-.1,-2.4),Vector3(6.,.2,5.4),"lino"),"lino")
-	_wall(Vector3(-3.3,-.2,0.),Vector3(.95,3.,.3))
-	_wall(Vector3(1.95,-.2,0.),Vector3(3.3,3.,.3))
-	_wall(Vector3(.95,2.12,0.),Vector3(1.95,3.,.3))
-	_wall(Vector3(-3.3,-.2,-5.),Vector3(-3.,3.,0.))
-	_wall(Vector3(3.,-.2,-5.),Vector3(3.3,3.,0.))
+	for title: String in FURNITURE: _fixture(self,title)
+	surface(_hit(self,Vector3(0.,-.1,-2.4),Vector3(6.,.2,5.4)),"lino")
+	_hull(Vector3(-3.3,-.2,0.),Vector3(.95,3.,.3))
+	_hull(Vector3(1.95,-.2,0.),Vector3(3.3,3.,.3))
+	_hull(Vector3(.95,2.12,0.),Vector3(1.95,3.,.3))
+	_hull(Vector3(-3.3,-.2,-5.),Vector3(-3.,3.,0.))
+	_hull(Vector3(3.,-.2,-5.),Vector3(3.3,3.,0.))
 	# Back wall with the gate in it.
-	_wall(Vector3(-3.3,-.2,-5.25),Vector3(-1.9,3.,-5.))
-	_wall(Vector3(-.95,-.2,-5.25),Vector3(3.3,3.,-5.))
-	_wall(Vector3(-1.9,2.1,-5.25),Vector3(-.95,3.,-5.))
-	_block(Vector3(0.,2.9,-2.5),Vector3(6.6,.2,5.5),"iron")
+	_hull(Vector3(-3.3,-.2,-5.25),Vector3(-1.9,3.,-5.))
+	_hull(Vector3(-.95,-.2,-5.25),Vector3(3.3,3.,-5.))
+	_hull(Vector3(-1.9,2.1,-5.25),Vector3(-.95,3.,-5.))
+	_hull(Vector3(-3.3,2.8,-5.25),Vector3(3.3,3.,.25))
 	room(Vector3(0.,1.4,-2.5),Vector3(6.2,3.,5.),.3)
 	# The public stands east of the counter. The way in is along the wall.
-	_block(Vector3(-1.05,.53,-1.75),Vector3(3.9,1.06,.55),"oak")
-	_block(Vector3(-.3,.38,-3.55),Vector3(1.5,.76,.75),"oak")
-	_block(Vector3(-2.68,.45,-3.05),Vector3(.6,.9,1.1),"oak")
-	_block(Vector3(2.86,1.35,-3.4),Vector3(.24,1.3,1.2),"oak")		# The gun rack.
-	_b(self,Vector3(-2.68,.97,-3.),Vector3(.28,.14,.34),"iron")		# The burner,
-	_c(self,Vector3(-2.68,1.12,-3.),.07,.16,"glass" if _mat.has("glass") else "ivory")
-	_block(Vector3(-.3,.86,-3.6),Vector3(.5,.2,.32),"enamel","radio")
+	_hull(Vector3(-3.,0.,-2.03),Vector3(.9,1.06,-1.47))
+	_hull(Vector3(-1.05,0.,-3.93),Vector3(.45,.76,-3.17))
+	_hull(Vector3(-2.98,0.,-3.6),Vector3(-2.38,.9,-2.5))
+	_hull(Vector3(2.77,.7,-4.),Vector3(3.,2.,-2.5))
+	_hull(Vector3(-3.,0.,-4.8),Vector3(-2.3,1.45,-3.98))
+	_hull(Vector3(-1.05,0.,-3.),Vector3(-.45,.9,-2.35))
+	_hit(self,Vector3(-.35,.86,-3.62),Vector3(.5,.24,.34),"radio")
 	named("radio","Sheriff's radio")
 
 ## Only to be walked on or bumped into. Another file has modelled it.
@@ -246,25 +280,20 @@ func _corridor() -> void:
 func _things() -> void:
 	# The front door, and the iron that holds it.
 	var front := _at(self,FRONT,0.,true)
-	_b(front,Vector3(-.5,1.05,0.),Vector3(.98,2.08,.045),"oak")
+	_fixture(front,"leaf")
 	_parts.front = front
 	_parts.front_hit = _hit(front,Vector3(-.5,1.05,0.),Vector3(.98,2.08,.05),"front")
 	named("front","Front door")
 	var iron := _at(self,Vector3.ZERO,0.,true)
-	_c(iron,Vector3(0.,0.,0.),.011,.30,"brass",true)
-	_c(iron,Vector3(0.,.05,-.15),.011,.12,"brass")
-	_b(iron,Vector3(0.,.0,.17),Vector3(.019,.019,.05),"brass")
+	_fixture(iron,"iron")
 	_parts.iron = iron
 	_parts.iron_hit = _soft(self,WEDGE+Vector3.UP*.07,Vector3(.3,.24,.4),"iron")
 	named("iron","Crooked iron under the door")
 	# The key board.
-	_block(Vector3(.75,1.45,-4.97),Vector3(.86,.5,.05),"oak")
 	for i in KEYS.size():
 		var hook := Vector3(.42+.133*i,1.5,-4.92)
 		var key := _at(self,hook,0.,true)
-		_c(key,Vector3(0.,-.05,.01),.006,.1,"brass")
-		_ring(key,Vector3(0.,.01,.01),.018,.004,"brass")
-		_b(key,Vector3(.012,-.09,.01),Vector3(.02,.016,.004),"brass")
+		_fixture(key,"key_"+KEYS[i])
 		_keys[KEYS[i]] = key
 		_soft(self,hook+Vector3(0.,-.03,.03),Vector3(.12,.26,.08),"key_"+KEYS[i])
 		named("key_"+KEYS[i],WORDS[KEYS[i]])
@@ -310,21 +339,22 @@ func _things() -> void:
 	_parts.water = water
 	# Lamps.
 	_parts.bulb = _bulb(self,LAMP,"ffc47a",1.5,8.5,true)
-	_parts.blue = _bulb(self,Vector3(1.45,2.62,.55),"5b7dff",1.4,8.,false)
+	# What falls in through door and window, and the plate under the coffee.
+	_parts.spill = _bulb(self,Vector3(1.3,1.5,-.9),"7f98e8",.42,5.5,false)
+	_bulb(self,Vector3(-2.6,1.12,-2.85),"ff8a4a",.22,2.2,false)
+	_parts.blue = _bulb(self,Vector3(1.45,2.62,.85),"6f8dff",2.2,9.,true)
 	_ball(self,Vector3(1.45,2.62,.45),Vector3.ONE*.16,"outside")
-	_bulb(self,Vector3(1.,7.,3.),"8fa3b8",.5,16.)
 	# Dell, who is never more than a shape.
 	var dell := _at(self,Vector3.ZERO,0.,true)
-	_b(dell,Vector3(0.,.78,0.),Vector3(.42,1.5,.26),"ink")
-	_ball(dell,Vector3(0.,1.62,0.),Vector3(.2,.25,.22),"ink")
+	People.bars(dell,Vector3.ZERO,0.)
+	for body in dell.find_children("*","CollisionObject3D",true,false): body.queue_free()
 	_parts.dell = dell
 	dell.visible = false
-	_parts.arm = _b(dell,Vector3(-.12,1.5,.2),Vector3(.1,.42,.1),"ink")
 	# What he is in for: the reel on the counter, and its loose end with the tag.
-	_c(self,REEL+Vector3.UP*.11,.16,.22,"oak")
-	_parts.cable = _at(self,REEL+Vector3(.17,.02,.12),0.,true)
-	_c(_parts.cable,Vector3.ZERO,.014,.4,"brass",true)
-	_b(_parts.cable,Vector3(0.,-.03,.16),Vector3(.05,.03,.004),"iron")
+	var reel := _at(self,REEL,.6)
+	_fixture(reel,"reel")
+	_parts.cable = _at(self,LOOSE,.6,true)
+	_fixture(_parts.cable,"cable")
 	_parts.cable_hit = _soft(self,REEL+Vector3(.08,.12,.05),Vector3(.5,.34,.5),"cable")
 	named("cable","Cable end with a lead tag")
 
@@ -624,13 +654,14 @@ func _burn_lamps(dt: float) -> void:
 	var dip := .45 if _flicker>0. and fmod(_flicker,.11)>.05 else 1.
 	_burns = 0. if over() else 1.
 	_parts.bulb.light_energy = 1.5*_burns*(1. if s.clacks<4 else dip)
-	_parts.blue.light_energy = (0. if over() else 1.4)*dip
+	_parts.blue.light_energy = (0. if over() else 2.2)*dip
+	_parts.spill.light_energy = .42*_parts.blue.light_energy/2.2*(.35+.65*_door)
 	var lit: float = _parts.bulb.light_energy/1.5+_parts.blue.light_energy*10.
 	if absf(lit-_glare)>.004:
 		_glare = lit
 		for stock in _wettable:
-			stock.set_shader_parameter("bulb",Vector3(1.,.56,.20)*BOUNCE*_parts.bulb.light_energy/1.5)
-			stock.set_shader_parameter("blue",Vector3(.10,.20,1.)*BOUNCE*_parts.blue.light_energy/1.4)
+			stock.set_shader_parameter("bulb",Vector3(1.,.62,.29)*BOUNCE*_parts.bulb.light_energy/1.5)
+			stock.set_shader_parameter("blue",Vector3(.16,.30,1.)*BOUNCE*2.2*_parts.blue.light_energy/2.2)
 
 # Dell. -----------------------------------------------------------------------
 
@@ -648,10 +679,8 @@ func _dell(feet: Vector3, dt: float) -> void:
 	if not s.out:
 		dell.position = Vector3(-.36,LOW,CELLS[1]+.35)
 		dell.rotation.y = lerp_angle(dell.rotation.y,atan2(feet.x-dell.position.x,feet.z-dell.position.z),1.-exp(-2.*dt))
-		_parts.arm.visible = player.torch.visible
 		_speaks_from(dell.position)
 		return
-	_parts.arm.visible = false
 	var mine: float = s.dell
 	var to := _along(feet)-GAP
 	if to>mine and not _in_picture(dell.position):

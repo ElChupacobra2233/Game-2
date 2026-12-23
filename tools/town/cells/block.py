@@ -63,6 +63,34 @@ def shell():
     fx.add("concrete", floor)
 
 
+def office():
+    """The room above, 6 by 5 m: plaster, tiles on the floor, a boarded ceiling."""
+    fx = Fixture("office")
+    def wall(corner, along, high, n, holes=(), stock="plaster"):
+        """A wall with holes as (from, to, low, top) in metres of its own."""
+        corner, along = np.array(corner, float), np.array(along, float)
+        long = np.linalg.norm(along); w = along/long
+        xs = sorted({0, long, *[v for h in holes for v in h[:2]], *np.arange(.5, long, .5)}); ys = sorted({0, high, 1.1, *[v for h in holes for v in h[2:]], .55, 1.6, 2.2})
+        xs = [v for v in xs if 0 <= v <= long]; ys = [v for v in ys if 0 <= v <= high]
+        for x0, x1 in zip(xs, xs[1:]):
+            for y0, y1 in zip(ys, ys[1:]):
+                m = ((x0+x1)/2, (y0+y1)/2)
+                if any(h[0] < m[0] < h[1] and h[2] < m[1] < h[3] for h in holes): continue
+                fx.add(stock, quad(corner+w*x0+[0, y0, 0], w*(x1-x0), (0, y1-y0, 0), n))
+        for a, b, c, d in holes:
+            back = -np.array(n, float)*.25
+            for q, u, m in (((a, c), (0, d-c, 0), w), ((b, c), (0, d-c, 0), -w)): fx.add(stock, quad(corner+w*q[0]+[0, q[1], 0], back, u, m))
+            fx.add(stock, quad(corner+w*a+[0, d, 0], w*(b-a), back, (0, -1, 0)))
+            if c > 0: fx.add("oak", quad(corner+w*a+[0, c, 0], w*(b-a), back, (0, 1, 0)))
+    wall((-3, 0, 0), (6, 0, 0), 2.8, (0, 0, -1), [(1.05, 2.15, 1.0, 2.05), (3.95, 4.95, 0, 2.14)])
+    wall((-3, 0, -5), (6, 0, 0), 2.8, (0, 0, 1), [(1.07, 2.08, 0, 2.15)])
+    wall((-3, 0, -5), (0, 0, 5), 2.8, (1, 0, 0))
+    wall((3, 0, -5), (0, 0, 5), 2.8, (-1, 0, 0))
+    fx.add("lino", quad((-3, 0, -5.02), (6, 0, 0), (0, 0, 5.3), (0, 1, 0), (24, 20)))
+    fx.add("slab", quad((-3, 2.8, -5), (6, 0, 0), (0, 0, 5), (0, -1, 0), (12, 10)))
+    fx.add("lino", quad((-2.1, 0, -5.3), (1.4, 0, 0), (0, 0, .3), (0, 1, 0), (4, 1)))
+
+
 def stair():
     """Poured in one go, trodden hollow in the middle, an iron nosing let into each edge."""
     fx = Fixture("stair")
@@ -102,7 +130,7 @@ def grating(fx, x, z0, z1, y0, y1, seed, rails=(.09, .98, 2.44), frame=True):
         z = z0+(z1-z0)*k/count
         if frame and k in (0, count): continue
         lean = rng.normal(0, .0012, 2)
-        bar = cylinder((x, y0, z+lean[0]), (x+lean[1], y1, z), .0112, 8, .9, 4)
+        bar = cylinder((x, y0, z+lean[0]), (x+lean[1], y1, z), .0112, 8, .9, 3)
         # Bright at the height where hands have closed round it.
         hold = np.exp(-((bar.p[:, 1]-(y0+1.25+rng.normal(0, .06)))/.16)**2)*rng.uniform(.2, .75)
         bar.e = np.clip(bar.e-hold, 0, 1)
@@ -110,7 +138,7 @@ def grating(fx, x, z0, z1, y0, y1, seed, rails=(.09, .98, 2.44), frame=True):
         for y in rails:
             # The weld: a bead round the bar above and below the flat.
             for s in (-1, 1):
-                fx.add("bars", lathe([(.0165, 0), (.0150, .002, .001), (.0106, .0075)], 7, .0).turn("x", 0 if s > 0 else 180).move(x, y0+y+s*.0255, z))
+                fx.add("bars", lathe([(.0168, 0), (.0106, .0075)], 5, .0).turn("x", 0 if s > 0 else 180).move(x, y0+y+s*.0255, z))
     for y in rails: fx.add("bars", box(.0095, .050, z1-z0, .0018, 1, (0, 0, 8)).move(x, y0+y, (z0+z1)/2).shade(dirt(seed+90, .5, .2)))
     if frame:
         for z in (z0, z1): fx.add("bars", box(.050, y1-y0, .0100, .0018, 1, (0, 8, 0)).move(x, (y0+y1)/2, z).shade(dirt(seed+91, .4, .2)))
@@ -303,11 +331,11 @@ def bunk(i):
         a, b = np.array([s*(half-.04), y+.006, deep-.03]), np.array([s*(half-.02), y+.66, .012])
         for k in range(n):
             c = a+(b-a)*(k+.5)/n
-            t = np.linspace(0, 2*pi, 11)[:-1]
+            t = np.linspace(0, 2*pi, 9)[:-1]
             long = (b-a)/np.linalg.norm(b-a)
             side = np.array([1., 0, 0]) if k % 2 else np.cross(long, [1., 0, 0])
             ring = c+np.outer(np.cos(t)*.036, long)+np.outer(np.sin(t)*.0105, side)
-            fx.add("zinc", tube(ring, .0031, n=4, closed=True, e=.55))
+            fx.add("zinc", tube(ring, .0031, n=3, closed=True, e=.55))
         fx.add("zinc", lathe([(0, 0), (.022, 0), (.022, .005), (0, .006)], 12, .001, axis="z").move(b[0], b[1], .0))
     # Mattress: ticking over tired foam, thinner in the middle.
     soft = lumps(500+i, .35)
@@ -369,9 +397,9 @@ def toilet(i):
     z = CELLS[i]-.86
     fx = Fixture(f"basin_{i+1}", (E, LOW, z), -90)
     fx.add("steel", box(.38, .92, .30, .02, 3, (4, 6, 3), .03).move(0, .46, .15).shade(dirt(540+i, .4, .3)))
-    bowl = lathe([(0, .10), (.10, .10), (.16, .25, .02), (.185, .40, .01), (.185, .42, .004), (.150, .42, .004), (.130, .36, .01), (.07, .24), (0, .23)], 26, .006, 2)
+    bowl = lathe([(0, .10), (.10, .10), (.16, .25, .02), (.185, .40, .01), (.185, .42, .004), (.150, .42, .004), (.130, .36, .01), (.07, .24), (0, .23)], 18, .006, 1)
     fx.add("steel", bowl.move(0, 0, .44).warp(lambda p: p*[.95, 1, 1]))
-    basin = lathe([(.150, .925), (.150, .932, .003), (.118, .932, .004), (.100, .870, .02), (.03, .845), (0, .845)], 26, .004, 2)
+    basin = lathe([(.150, .925), (.150, .932, .003), (.118, .932, .004), (.100, .870, .02), (.03, .845), (0, .845)], 18, .004, 1)
     fx.add("steel", basin.warp(lambda p: p*[1.05, 1, .8]).move(0, 0, .155))
     fx.add("steel", tube(curve([(0, .92, .035), (0, .985, .040), (0, .995, .075), (0, .972, .095)], 5), .008, n=10, e=.6, caps=True))
     for s in (-1, 1): fx.add("steel", lathe([(.012, 0), (.012, .010), (0, .012)], 12, .001, axis="z").move(s*.07, .80, .30))
@@ -409,14 +437,14 @@ def blanket():
             sag = .050*np.sin(u*pi*3.)**2*(1-squeeze*.35)
             y = 1.03-sag*np.exp(-down*3.)-down*(1.62+.03*np.sin(u*12))
             return B+.040+x, y, z+.012*np.sin(wander*1.02)*loose
-        fx.add("wool", sheet(hang, 130, 18, back=False, rim=.5))
+        fx.add("wool", sheet(hang, 96, 13, back=False, rim=.5))
         # The part that goes over the bar and hangs down in front.
         def over(u, v):
             s = u*wide; z = middle+1.04-s*squeeze
             down = 1-v
             y = 1.03-.050*np.sin(u*pi*3.)**2*(1-squeeze*.35)*np.exp(-down)-down*(.13+.05*fold(np.stack([z*1.7, 0*z, 0*z], -1)))
             return B-.022-.010*np.sin(u*count*2*pi)*down-.006, y+.004, z
-        fx.add("wool", sheet(lambda u, v: over(1-u, v), 60, 4, back=False, rim=.5))
+        fx.add("wool", sheet(lambda u, v: over(1-u, v), 44, 3, back=False, rim=.5))
 
 
 def gate():
@@ -466,7 +494,7 @@ def eased_tray():
 # --- Build --------------------------------------------------------------------
 
 def build():
-    for make in (shell, stair, fronts, cell_door, track, release, iron_box, pipe, lamp, cells, blanket, gate, small, left_behind): make()
+    for make in (shell, office, stair, fronts, cell_door, track, release, iron_box, pipe, lamp, cells, blanket, gate, small, left_behind): make()
     # Moving parts are baked where they usually stand.
     poses = {"gate": (-1.87, 0, -5.12), "celldoor": (-.62, .245, CELLS[1]-.75)}
     for name, at in poses.items(): shop.fixtures[name].at = at
@@ -474,10 +502,12 @@ def build():
     keep = {n: {k: fx.parts.pop(k) for k in list(fx.parts) if k in flat} for n, fx in shop.fixtures.items()}
     aside = shop.fixtures.pop("blanket_aside")
     shell_ = shop.fixtures.pop("shell")
-    walls = [m for v in shell_.parts.values() for m in v]
+    above = shop.fixtures.pop("office")
+    walls = [m for f in (shell_, above) for v in f.parts.values() for m in v]
     wing.sheltered(walls, .16)
     shop.fixtures["blanket_aside"] = aside
     shop.fixtures["shell"] = shell_
+    shop.fixtures["office"] = above
     for name, parts in keep.items():
         if name in shop.fixtures: shop.fixtures[name].parts.update(parts)
     for name, fx in shop.fixtures.items():

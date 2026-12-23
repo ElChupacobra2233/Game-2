@@ -6,11 +6,13 @@ uniform vec3 tint : source_color = vec3(.5);
 uniform vec3 below : source_color = vec3(.3);	// Under the chip, or the dado of a wall.
 uniform float rough = .6;
 uniform float metal = 0.;
-uniform int kind = 0;		// 0 paint on steel, 1 block wall, 2 floor, 3 slab, 4 bare metal, 5 wool, 6 ticking.
+uniform int kind = 0;		// 0 paint on steel, 1 block wall, 2 floor, 3 slab, 4 bare metal, 5 wool, 6 ticking, 7 plaster,
+	// 8 tiles, 9 wood, 10 brick, 11 canvas, 12 print, 13 smooth things of rubber, china or glass.
 uniform float wear = .5;
 uniform vec3 ambient = vec3(.0040,.0046,.0058);
 uniform vec3 bulb = vec3(0.);	// Colour of the two lamps, as bright as they burn now.
 uniform vec3 blue = vec3(0.);
+uniform sampler2D sheet : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float cells_river = -9.;
 varying vec3 at;
@@ -92,6 +94,57 @@ void fragment() {
 		base *= .72+.55*wool.g*mix(1.,.8,near.r);
 		base = mix(base,base*.42,smoothstep(.10,-.10,at.y-cells_river-.10*(near.r-.2)));	// It drinks.
 		soil = .3*broad.r;
+	} else if (kind==7) {
+		float dado = smoothstep(-.001,.001,1.10+.003*(near.r-.5)-at.y);
+		float line = smoothstep(.022,.020,abs(at.y-1.10));
+		base = mix(mix(tint,below,dado),below*.45,line);
+		r = mix(rough,rough-.25,max(dado,line));
+		rise = (near.g-.5)*.0009;
+		vec4 vast = lay(at+1.3,w,7.1);
+		soil = smoothstep(.40,.95,vast.r*.7+broad.r*.3)*.42+near.a*.12+smoothstep(.25,.0,at.y)*.4+smoothstep(2.2,2.8,at.y)*.25;
+	} else if (kind==8) {
+		vec2 q = at.xz/.305;
+		vec2 id = floor(q);
+		vec2 seam = .5-abs(fract(q)-.5);
+		float joint = 1.-smoothstep(.0025,.006+foot*3.,min(seam.x,seam.y));
+		float odd = fract(sin(dot(id,vec2(12.99,78.23)))*43758.5);
+		base = mix(tint,below,step(.5,fract((id.x+id.y)*.5)))*(.88+.2*odd);
+		base *= .86+.28*texture(grain,q*vec2(.9,.22)+odd).g;
+		// Where everybody walks: from the door to the gate.
+		float lane = exp(-pow((at.x-1.5)/.55,2.))*step(-3.8,at.z)+exp(-pow((at.z+4.35)/.45,2.))*step(-2.2,at.x)*step(at.x,1.9);
+		soil = joint*.7+.35*broad.r+.3*near.a;
+		r = rough+.30*near.r+lane*.18;
+		rise = -joint*.0006+(near.g-.5)*.0002;
+		// Boots have brought the rain in.
+		float puddle = smoothstep(.50,.62,broad.r+.20*exp(-pow((at.z+.4)/1.1,2.)))*lane;
+		r = mix(r,.10,puddle); base *= mix(1.,.6,puddle);
+	} else if (kind==9) {
+		vec3 q = at;
+		vec2 along = w.y>.5 ? q.zx : (w.x>.5 ? q.yz : q.yx);
+		float ring = texture(grain,along*vec2(6.5,.55)).g*.6+texture(grain,along*vec2(17.,1.1)+.3).g*.4;
+		base = mix(tint*.62,tint*1.15,smoothstep(.25,.75,ring));
+		gone = 1.-smoothstep(.25,.9,COLOR.a);
+		base = mix(base,base*1.25,gone*wear);
+		r = rough+.2*near.r;
+		rise = (ring-.5)*.0005;
+		soil = .28*broad.r+near.a*.12;
+	} else if (kind==10) {
+		// The bricks themselves are modelled. These are the colours of their fires.
+		float odd = fract(sin(dot(floor(vec3(at.x*4.7,at.y*14.3,at.z*4.7)),vec3(12.99,78.23,37.7)))*43758.5);
+		base = tint*(.62+.62*odd);
+		rise = (near.g-.5)*.0018;
+		r = .55;		// In the rain.
+		soil = .35*broad.r;
+	} else if (kind==11) {
+		rise = (texture(grain,(w.y>.5 ? at.xz : w.x>.5 ? at.zy : at.xy)/.09).g-.5)*.0009;
+		soil = .4*broad.r;
+	} else if (kind==12) {
+		vec4 page = texture(sheet,UV);
+		if (page.a<.5) discard;
+		base = page.rgb*tint;
+	} else if (kind==13) {
+		soil = .25*broad.r;
+		r = rough+.12*near.r;
 	} else {
 		// Blue pairs of stripes across the bunk, faded, and old sweat.
 		float s = abs(fract(at.z/.062)-.5)*.062;

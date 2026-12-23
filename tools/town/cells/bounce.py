@@ -18,7 +18,7 @@ HERE = ROOT/"game/town/cells"
 RAYS = int(sys.argv[1]) if len(sys.argv) > 1 else 96
 WATER = -.785
 # Where, how strong, how far: as in place.gd _bulb(), so that both agree.
-LAMPS = [((-1.4, 1.52, -9.6), 1.5, 8.5), ((1.45, 2.62, .55), 1.4, 8.)]
+LAMPS = [((-1.4, 1.52, -9.6), 1.5, 8.5), ((1.45, 2.62, .85), 2.2, 9.)]
 # Parts that carry their own pose: where they usually stand.
 POSE = {"gate": [(-1.87, 0, -5.12)], "celldoor": [(-.62, .245, z-.75) for z in (-8.35, -10.8, -13.25)]}
 ASIDE = {"blanket_aside", "lamp"}			# Get light but throw none back.
@@ -55,6 +55,7 @@ def main():
                     if k == 0: own.append((name, prim, at, len(p)))
                     at += len(p)
     P, N, T, G, hidden = map(np.concatenate, (P, N, T, G, hidden))
+    N = np.where(np.linalg.norm(np.nan_to_num(N), axis=1, keepdims=True) < .1, [[0, 1., 0]], np.nan_to_num(N))
     N = N/np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-6)
     solid = T[~hidden]
     # The river lies over floor and stair and is nearly black.
