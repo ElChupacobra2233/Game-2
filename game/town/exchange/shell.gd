@@ -25,9 +25,6 @@ func build(owner_) -> void:
 	_coats()
 	_clock()
 	_lamp = place._bulb(self,LAMP-Vector3(0.,.12,0.),"ffcf8a",2.2,7.,true)
-	place._c(self,LAMP,.17,.13,"enamel",false,.04)
-	place._ball(self,LAMP-Vector3(0.,.05,0.),Vector3.ONE*.07,"tube")
-	place._c(self,Vector3(LAMP.x,(LAMP.y+3.2)*.5,LAMP.z),.004,3.2-LAMP.y,"rubber")
 	place._bulb(self,Vector3(2.,3.2,6.),"8fa6c0",.9,18.)
 
 func _wall(low: Vector3, high: Vector3, stock := "khaki") -> void:
@@ -47,6 +44,10 @@ func _ground() -> void:
 	# Feet go up a slope over the edges of the treads.
 	place.surface(place._hit(self,Vector3(0.,-.37,.18),Vector3(2.,.7,.36)),"tile")
 	place._ramp(self,Vector3(0.,GROUND,1.53),Vector3(0.,-.02,.36),2.,"tile")
+	# A pipe for the hand on the side where the landing drops off.
+	place._hit(self,Vector3(1.03,.4,.45),Vector3(.05,1.,.9))
+	for z: float in [.12,.80]: place._c(self,Vector3(1.03,.1-.2*z,z),.018,1.5+.2*z,"iron")
+	place._c(self,Vector3(1.03,.85,.46),.018,.72,"iron",true)
 	_water = place._b(self,Vector3(2.,0.,20.),Vector3(60.,.004,40.),"bottle")
 
 func _walls() -> void:

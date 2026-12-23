@@ -103,7 +103,8 @@ save
 load
 expect flag exchange_done
 expect goal poles
-go 3.0,-3.8
+go 6.24,-3.6
+go 3.0,-3.6
 go 0.9,-3.8
 go 0.4,-1.0
 go 0.4,3.0

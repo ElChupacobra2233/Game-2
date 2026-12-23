@@ -61,7 +61,7 @@ func build() -> void:
 	named("exchange>poles","Home, along the poles")
 	named("exchange>ride","The truck")
 	for word in [["entry","Door"],["headset","Headset"],["sheet","Sheet of 1965"],["photo65","Photograph"],
-			["valley_key","ALL VALLEY"],["cut_cord","0009"],["raincoat","Raincoat"],["master_clock","Master clock"],["coats","Coats"]]:
+			["valley_key","ALL VALLEY"],["cut_cord","0009"],["plate","ALL VALLEY"],["raincoat","Raincoat"],["master_clock","Master clock"],["coats","Coats"]]:
 		named(word[0],word[1])
 	dress(self)
 	_show()
@@ -114,6 +114,7 @@ func use(what: String) -> bool:
 			play("cut_cord",board.CUT)
 			night.tell("cut_cord")
 			board.swing()
+		"plate": pass
 		"raincoat": play("wet_cloth",shell.RAINCOAT)
 		"coats": play("dry_cloth",Vector3(-.9,1.3,here().z))
 		"master_clock": play("clock_case",shell.CLOCK)
@@ -295,3 +296,4 @@ func restore(data: Dictionary) -> void:
 
 func leave() -> void:
 	night.offer({})
+	board.Stocks.close()
