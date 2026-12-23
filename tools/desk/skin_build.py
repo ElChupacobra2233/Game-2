@@ -225,7 +225,7 @@ def bones(p, pose):
 
 # How far the cords of the four fingers stand out of the back of a hand that
 # holds one of them stretched, in millimetres.
-STRAIN = dict(tap=(1.5, .85, .8, .6))
+STRAIN = dict(tap=(2.4, .95, .9, .65))
 
 
 def strung(p, pull):
@@ -234,7 +234,7 @@ def strung(p, pull):
 	x, y, z = (p/SCALE).T
 	bell = lambda x: np.exp(-x*x)
 	off, tall = zip(*[hand.run_past(x, z, line, 0.) for line in hand.CORDS[:4]])
-	rise = sum(k*t/.66*bell(r/2.2) for r, t, k in zip(off, tall, pull))
+	rise = sum(k*np.minimum(t/.5, 1.)*(bell(r/2.2)-.36*bell((r-5.6)/2.6)) for r, t, k in zip(off, tall, pull))
 	for a, b in zip(off, off[1:]): rise = rise-1.1*bell((a-b)/8.)*ramp(34., 58., x)*ramp(100., 84., x)
 	for a, b in zip(DIGITS[:3], DIGITS[1:4]):
 		q, way = p/SCALE-.5*(a.root+b.root), unit(a.a+b.a)
