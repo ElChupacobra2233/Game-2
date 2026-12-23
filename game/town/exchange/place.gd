@@ -129,6 +129,12 @@ func _hold(what: String) -> void:
 	if held=="sheet": aside = true
 	_show()
 
+## The photograph only has to be seen. It lies open once the sheet is gone.
+func looked(what: String) -> void:
+	if what=="photo65" and aside and not night.has("exchange_photo"):
+		night.flag("exchange_photo")
+		night.tell("photo65")
+
 func _jack(index: int) -> bool:
 	if index<0 or index>CHILD: return false
 	if index==CHILD and cleared<6: return true

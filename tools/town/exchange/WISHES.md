@@ -12,8 +12,5 @@
 - `exchange>poles` leads out of the lot on its west side. In the exchange that is x -7.2, z 3 to 13.
 - `exchange>ride` is open only until `exchange_called`. After that the truck stands in the lot with water up to its doors. I need the outside of the truck as a model, or the name of the file.
 
-**Tool** (`tools/town/walk.gd`)
-- `load` compares the saved and the new data as text. A dictionary comes back from `str_to_var` with sorted keys, so a place that is right is reported wrong. Line 403: `if again.data!=_saved.data:`.
-
 **Station**
 - `night.state.time` counts from 23:47, as in `station.gd`. The master clock here reads it.
