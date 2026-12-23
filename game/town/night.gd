@@ -20,7 +20,7 @@ extends "res://town/story.gd"
 ##   mark                                          a retry point
 ##   call   method                                 anything else, see below
 ##   skip   key, how many                          leaves out so many steps when the key is set
-##   wait   3, 5, 10 or 20 seconds                 nobody says a word
+##   wait   2, 3, 5, 10 or 20 seconds              nobody says a word
 ##   go     name of a list, "" is the open town
 ## An event may name several, "pin:School|there:ride". What a reply does not know
 ## goes to its "*".
@@ -116,6 +116,7 @@ func _steps(list: String) -> Array:
 			["set","radio",true],
 			# She has a light in her hand, and then she needs it.
 			["set","mains",false],
+			["wait",2],
 			["ask","intro_light","did:torch","Turn on your flashlight."],
 			["say","intro_there"],
 			["say","intro_radio"],
@@ -349,6 +350,8 @@ func opening() -> void:
 	start("handover")
 
 func start(list: String) -> void:
+	# The lights are out for one errand. Whatever comes next finds them burning.
+	lights(true)
 	# While somebody wants something of her the bolt stays shut. The lists that lead out open it themselves.
 	if list not in ["handover","school","door","opened","shut","open","out"]: state.way = ""
 	if list=="home":
@@ -532,6 +535,11 @@ func on(event: String) -> void:
 			if event=="clacked": _next()
 		"wait":
 			if event=="still:%d" % step[1]: _next()
+			elif not event.begins_with("look:") and _asked_next(event):
+				# She does it before he has said a word.
+				state.step += 1
+				state.answer = event.get_slice(":",1)
+				_next()
 		"ring":
 			if event=="use:"+step[1]:
 				state.spoken = true
@@ -574,7 +582,10 @@ func on(event: String) -> void:
 func _ahead(event: String) -> bool:
 	var what := event.get_slice(":",0)
 	if what=="there": return works.offer!={} and works.offer.place!=state.place
-	if what not in ["pin","dial"]: return false
+	return what in ["pin","dial"] and _asked_next(event)
+
+## Is this what the next step will ask for?
+func _asked_next(event: String) -> bool:
 	var steps := _steps(state.list)
 	var after: Array = steps[state.step+1] if state.step+1<steps.size() else []
 	return not after.is_empty() and after[0]=="ask" and _is(event,after[2])
@@ -742,7 +753,6 @@ func goal() -> String:
 			# The map hangs indoors. Whoever is out already may just as well drive.
 			if state.list=="school" and state.place!="": return "Go out to the truck."
 			if step.size()>6: return "Answer him."
-			if step[2]=="pin:Cider" and has("bus_told"): return "Put a pin in the driver's bridge: rail bell, fire siren, apples."
 			return step[3]
 		"offer": return step[4] if step.size()>4 else "Answer him."
 	return ""
@@ -754,18 +764,6 @@ func _indoors(words: String) -> String:
 ## What he asks for in the introduction is out in the yard, and she has gone in again.
 func _back_out() -> bool:
 	return state.list=="handover" and state.place=="" and waits_for().begins_with("place:")
-
-## The three sounds behind Bus 7 are hers to find. Whoever has asked him, played the
-## call again or sat over it for a while reads them in the goal as well.
-func _hint(asked: bool) -> bool: return _told(super(asked))
-func replay() -> bool: return _told(super())
-
-func _told(done: bool) -> bool:
-	var step := _step()
-	if done and step.size()>3 and step[0]=="ask" and step[2]=="pin:Cider" and not has("bus_told"):
-		flag("bus_told")
-		works.goal = _this_goal()
-	return done
 
 ## The event the story waits for now, "did:torch" or "pin:School|there:ride". "" while
 ## he speaks, a phone rings or a question is open.
@@ -924,6 +922,12 @@ func _during(what: String, event: String) -> void:
 ## on, there you are, down the hall. The others talk in the dark with ten seconds of
 ## rain between them. The player decides with hands and feet: turn the bolt, or go away.
 const DOOR := ["intro_light","intro_hall","door_ora","door_dell","door_alice","door_owen"]
+
+## His sentences come from the desk behind her then, whatever they came out of on the
+## first evening.
+func channel_of(id: String) -> String:
+	var channel := super(id)
+	return "speaker" if state.finale=="knock" and channel=="radio" else channel
 
 ## Whoever told the next one to leave it shut has heard him say so tonight. Then he does
 ## not ask for the bolt.

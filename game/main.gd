@@ -1445,8 +1445,6 @@ func _input(event:InputEvent) -> void:
 	hud.use_pad = gamepad
 	documents.use_pad = gamepad
 	if ticket: ticket.use_pad=gamepad
-	# A worn stick trembles, and that is nothing the player does.
-	if open_town and (event.is_pressed() or (event is InputEventJoypadMotion and absf(event.axis_value)>maxf(.32,prefs.dead_zone))): host.stir()
 	if mode!="play" and menu.intercept(event):
 		get_viewport().set_input_as_handled()
 		return

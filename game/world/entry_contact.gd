@@ -82,7 +82,7 @@ func sync(reduced: bool, reset: bool, dead := false) -> void:
 	if dead!=_dead:
 		_dead=dead
 		pilot.emission_energy_multiplier=0. if dead else .24
-		pilot.albedo_color=Color("4b2410" if dead else "873706")
+		pilot.albedo_color=Color("240f08" if dead else "873706")
 	if reset and _age<.24:
 		advance(.25)
 

@@ -733,6 +733,35 @@ def booth_ring_door():
     return hall(d.band(d.band(outdoor_bell(), 170, 1150, 2), 0, 1900, 2), 1.25, .30, 950., .014)
 
 
+# The mains ----------------------------------------------------------------------------
+
+@sound("tubes", "two tubes where the hall begins: a choke sings at twice the mains and its multiples up to 4 kHz, and the gas fries", None, -9., loop=True)
+def tubes():
+    t = d.ticks(6.)  # Every tone comes round in it.
+    x = np.zeros_like(t)
+    for n in range(1, 33):
+        # The tin of the lamp answers best where a small loudspeaker still has something.
+        tone = 120.*n
+        level = n**-.55*(.5 + 1.6*np.exp(-(np.log2(tone/840)/.75)**2) + .7*np.exp(-(np.log2(tone/2300)/.45)**2))
+        turn = round(d.random(2, 23))
+        x += level*np.sin(2*np.pi*(tone*t + d.random(0, 1)))*(1. + .17*np.sin(2*np.pi*(turn*t/6. + d.random(0, 1))))
+    return d.norm(x) + .06*d.norm(d.noise(t, 1900, 6400)*np.abs(np.sin(2*np.pi*60*t))**3)
+
+
+@sound("mains_out", "the main switch lets go: a hand of iron falls on its stop and bounces, the steel cabinet rings, the choke runs down, the tubes tick as they cool", None, -4.5)
+def mains_out():
+    x = d.zero(3.2)
+    struck(x, .004, 1., [117, 196, 348, 590, 905], .10, 160, 2600, 56., .5)
+    struck(x, .004, .55, [1180, 1930, 2870], .024, 900, 5600, 150.)
+    struck(x, .057, .36, [196, 348, 590, 1390], .06, 260, 3000, 105.)
+    struck(x, .093, .13, [348, 905, 1390, 2100], .03, 400, 3600, 160.)
+    t = d.ticks(.7)
+    d.add(x, (d.wave(t, 122*np.exp(-1.9*t)) + .4*d.wave(t, 366*np.exp(-1.9*t)))*np.exp(-5.5*t)*d.ramp(t, .002, .1), .01, .16)
+    for at, pitch, level in [(.71, 3900, .050), (1.13, 3250, .038), (1.94, 4350, .030)]:
+        struck(x, at, level, [pitch, 1.53*pitch], .022, 2400, 8200, 240.)
+    return np.tanh(2.1*hall(x, 1.5, .24, 1900.)/np.abs(x).max())
+
+
 TIN = [98, 145, 180, 271, 482, 771, 1064]  # The downspout, as field.py has it.
 
 

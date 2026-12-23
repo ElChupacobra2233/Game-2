@@ -10,8 +10,15 @@ extends "res://../tools/town/test_story.gd"
 ##
 ## The first counts frames instead of seconds (movie mode), so that nothing stutters on a
 ## busy machine, and takes half as long as the scene. The second takes as long as it does.
-## NAME.wav is what comes out, NAME_speech.wav and so on are its parts, NAME.json tells
-## who did what when. hear.py listens to them.
+## NAME.wav is what comes out, NAME_speech.wav and so on are its parts. hear.py listens to
+## them. NAME.json has a row [seconds, kind, what] for everything that happens:
+##   line, end       a line of lines.json begins, and is over
+##   goal, answers   what stands on her screen from now on, "" when it goes away
+##   rings           which telephone on the desk rings from now on, "" when it is over
+##   does, goes      what she does, and where she walks (SPOTS)
+##   black           so many seconds without a picture, on the way to another place
+##   reads           a sound in print, for those who cannot hear it
+##   pipe, thunder, effect, stuck, over
 
 const Night := preload("res://town/night.gd")
 const Mixer := preload("res://sound/sound.gd")
@@ -30,6 +37,10 @@ const SPOTS := {
 	"landing":[Vector3(0,0,8.8),Vector3(0,1.5,8.)], "booth":[Vector3(-8.1,0,1.95),Vector3(-8.1,1.45,1.1)],
 	"window":[Vector3(-8.1,0,1.95),Vector3(-3.7,1.5,.3)], "clip":[Vector3(1.05,0,9.1),Vector3(1.2,1.4,8.3)]}
 const CORNER := Vector3(-2.6,0,9.4)	# Round the end of the hall.
+const SAYS := ["way"]	# Of these answers she takes this one, else the first.
+## After these words it is over. The introduction goes on until she knows where the truck is.
+const LAST := {"intro":"owen_drive"}
+const RINGS := 4.4	# Nobody lifts a receiver before it has rung.
 const WHERE := {"use:flashlight":"hook","did:torch":"hook","use:handset":"hook","help":"hook","there:yard":"south",
 	"look:map":"map","use:map":"map","pin":"map","place:box_lift":"booth","place:window_seen":"window","place:truck_key":"booth",
 	"place:pipe":"clip","home":"landing"}
@@ -52,6 +63,13 @@ class Listener extends Desk:
 	var flash := 17.5	# As the storm has it.
 	var flashes := 0
 	var rumble := INF
+	var last := ""
+	var over := false
+	var early := true	# The tape does not run yet, and nothing may ring before it does.
+	var rang := 0.		# So long the telephone on the desk has been ringing.
+	var _goal := ""
+	var _answers := ""
+	var _rings := ""
 	var _dials := 0.
 	var _dialled := ""
 
@@ -65,6 +83,7 @@ class Listener extends Desk:
 		talk.started.connect(func(id,_who,_words): note("line",id))
 		talk.heard.connect(func(id):
 			note("end",id)
+			over = over or last!="" and id==night.takes(last).back()
 			night.finish_take(id))
 		ear.there.pipe.struck.connect(func(which,_at): note("pipe",which))
 		ear.sound_caption.connect(func(text): note("reads",text))
@@ -93,8 +112,8 @@ class Listener extends Desk:
 		if out in ["phone","speaker"]: return "speaker" if night.hands_free and receiver!="beige" else "phone"
 		return out
 	func show() -> void:
-		var state := {"place":night.state.place,"context":night.state,"rain":night.rain,"ringing":night.ringing if receiver!=night.ringing else "","receiver":receiver,
-			"power":true,"lights":true,"fan":true,"time":night.time,"second_hand":night.second_hand()}
+		var state := {"place":night.state.place,"context":night.state,"rain":night.rain,"ringing":night.ringing if receiver!=night.ringing and not early else "","receiver":receiver,
+			"power":night.power,"lights":night.power,"fan":true,"time":night.time,"second_hand":night.second_hand()}
 		if night.state.place:
 			state.grounds = night.state.place in ["yard","poles"]
 			state.echo = .12 if night.state.place=="ride" else (.5 if inside else -1.)
@@ -110,6 +129,8 @@ class Listener extends Desk:
 		talk.tick(dt)
 		show()
 		rest = maxf(0.,rest-dt)
+		rang += dt
+		_reads()
 		_move(dt)
 		_storm(dt)
 		if steps:
@@ -170,6 +191,22 @@ class Listener extends Desk:
 		flashes += 1
 		note("thunder","")
 		ear.thunder_at(Vector3(sin(angle),0.,-cos(angle))*13.2+Vector3.UP*5.41)
+	## What stands on her screen: what is to be done, and what she can answer. An empty one
+	## means that it is gone. Both for whoever lays pictures over the recording.
+	func _reads() -> void:
+		var goal: String = night._goal()
+		if goal!=_goal:
+			_goal = goal
+			note("goal",goal)
+		var answers := " / ".join(night.offered.values())
+		if answers!=_answers:
+			_answers = answers
+			note("answers",answers)
+		var rings: String = night.ringing if receiver!=night.ringing else ""
+		if rings!=_rings:
+			rang = 0.
+			_rings = rings
+			note("rings",rings)
 	func walk(count: int) -> void:
 		for i in count: steps.append(randf_range(.50,.57))
 		rest = count*.55+.3
@@ -190,6 +227,7 @@ class Listener extends Desk:
 				if receiver: do("hangup")
 				ear.aboard = night.state.aboard.size()
 				var dark: float = ear.travel(from+">"+to)
+				note("black","%.2f" % dark)
 				ear.there.hush()
 				inside = false
 				super(what)
@@ -288,6 +326,7 @@ func _listen() -> void:
 		before.leave()
 	var she := Listener.new(night,ear,_heard_so_far)
 	she.eyes = camera
+	she.last = LAST.get(scene,"")
 	if data: night.restore(data.shift)
 	she.show()
 	await create_timer(2.).timeout
@@ -308,9 +347,9 @@ func _listen() -> void:
 	_silent.play()
 	AudioServer.unlock()
 	night.act("begin")
-	var first: String = night.state.list
+	she.early = false
 	var plan := []
-	var idle := 0.
+	var idle := -6.1 if scene=="intro" else 0.	# It rings a second time before she can see the telephone.
 	var pace := 1.6
 	var last := Time.get_ticks_usec()
 	var over := INF
@@ -323,8 +362,8 @@ func _listen() -> void:
 		she.tick(dt)
 		over -= dt
 		if over<=0. or _heard_so_far()>most or night.ending!="": break
-		if is_inf(over) and (night.state.list=="house" or first=="handover" and night.state.list!=first):
-			over = 4.
+		if is_inf(over) and (she.over or night.state.list=="house"):
+			over = 3.5	# Two seconds of the open room, and hear.sh fades the rest.
 		if she.speaking() or night.busy() or night.jumping() or she.rest>0.:
 			idle = 0.
 			continue
@@ -335,7 +374,9 @@ func _listen() -> void:
 			for i in range(plan.size()-1,-1,-1):
 				if plan[i].begins_with("job:"): plan = plan.slice(0,i)+_errands(plan[i].get_slice(":",1))+plan.slice(i)
 		if plan:
-			if she.goes(plan[0]): continue
+			for answer in SAYS:
+				if plan[0].begins_with("say:") and night.offered.has(answer): plan[0] = "say:"+answer
+			if she.goes(plan[0]) or plan[0] in ["red","beige"] and she.rang<RINGS: continue
 			she.do(plan.pop_front())
 			idle = 0.
 			pace = randf_range(1.1,2.8)

@@ -23,7 +23,9 @@ first, then here.
 | silence, but for one thing | `town.sound.only("rain", 4.)`, `town.sound.back(6.)` |
 | the sirens of the valley | `town.sound.siren(n, at)`, n from 0 to 5, each farther off |
 | the wipers of the truck | `town.sound.beat()` at every stroke, or `play("wiper...")` |
-| the pipe to run along a wall | `town.sound.pipe.along(points)`, for the hub |
+| the pipe to run along a wall | `town.sound.pipe.along(points)`, for the hub. Without it: from the clock down the hall to the cord |
+| the loose pipe to hang elsewhere | `mouth("pipe", at)` in `build()`, for the yard. Never knock yourself. The clip snaps by itself when `pipe_fixed` becomes true |
+| the telephone in the yard | it rings by itself while `box` is "ringing": in the lot, dull through the south door, louder down the hall. `mouth("booth", at)` says where it stands, `town.sound.booth(false)` that you ring it yourself with `booth_ring` |
 
 Surfaces: asphalt, gravel, concrete (wet), stairs (wood), wood, boards (old, they creak), planks
 (loose, over water), iron, grating, tile, lino, carpet, mud, water (ankle), deep (knee).
@@ -38,7 +40,8 @@ Truck, for the dark between two places: door, engine_start, engine_off, and engi
 the truck that will not start. A file of the same
 name in `game/sound/town/ride/` wins. Small things: radio_key, radio_off, blanket_unfold,
 blanket_lay, cup_down, pipe_run0 to pipe_run3. Far off: bridge_bell, siren_rise, bridge_crash,
-valley_siren0 to valley_siren5.
+valley_siren0 to valley_siren5. For the yard: booth_ring, booth_ring_door, pipe_clip, and
+palm_glass, a wet palm that lands on the pane and slips.
 
 **Voices.** Nobody has to say where a channel is, unless a thing in your place speaks.
 `phone` and `red` are at her ear, and on the red line every word is there very softly a third
@@ -48,6 +51,14 @@ in the truck it is the loudspeaker in the dash, right of her, and it must not be
 `house_both` comes out of the receiver and out of her radio in the same instant. The pipe
 always takes the same way as his voice. It waits a little when the wipers turn, so that the
 two are never one beat (at least .2 s apart).
+
+**He does not hang up.** After his last word, or when he is cut short, the pipe knocks on in
+the same beat for six seconds and leaves with two softer knocks. The rain comes back slowly
+meanwhile. A receiver that goes down ends it at once, and so does anybody else who speaks on the
+same line; the radio takes it along to the next place. After "Thank you. That's been driving me
+up the wall." it knocks three times, 6 dB above its usual level: that silence is the place for it.
+Out of the radio it is 3.5 dB louder under the open sky than under a roof, or the rain has it.
+As long as it is alone on the line, the fan, the ceiling and the drips of the station keep still.
 
 **Silence.** `only(what, seconds)`: "rain", "clock", "pipe", the number that `loop()` gave
 you, or "" for nothing at all. What she does herself and what is said is heard as always.
@@ -129,5 +140,23 @@ Measured on the mixer of Godot with a dummy device, and never heard by anybody.
 
     godot --headless --path game -s ../tools/town/common/test_sound.gd
 
-counts out the rules without a clock. `listen.gd` records a scene in real time and `measure.py`
-reads the recording: when the pipe is heard and how far the speech stands above the rain.
+counts out the rules without a clock; `-- desk favour booth` does only these three.
+`listen.gd` records a scene in real time and `measure.py` reads the recording: when the pipe is
+heard and how far the speech stands above the rain.
+
+    bash tools/town/common/hear.sh FOLDER intro
+
+plays a part of the night and leaves `FOLDER/intro.mp3`, with everything that is heard: she
+sits, gets up, walks down the hall and across the lot. `intro` goes from the first ring to the end
+of Owen's call, `school` from there on. `FOLDER/intro.json` says when what begins: lines, goals,
+answers, what is in print and where she stands (all kinds are listed on top of hear.gd). The
+rooms are missing, a place that is not built is its echo, its rain and its telephone. Then
+`hear.py` tells what somebody would notice in it: silence, clicks, loops, hiss, a line that
+cannot be understood, a sudden fall, a knock that is not heard. `test_hear.py` puts each of
+these faults into a good minute and looks whether it is found.
+
+**A voice that is cut off does not click.** The mixer takes every player that starts or stops
+through a ramp of 512 samples, 10.7 ms. Measured at 81 cuts in the middle of a word on nine
+channels, by the next line and by silence: no step between two samples is higher than those in the
+word itself. What reaches above 14.5 kHz when an answer is chosen, and what an earlier hear.py
+called a click of -21 dBFS, is the key under her finger, `fx("click")`.

@@ -79,6 +79,17 @@ def main():
     v = voice + .004*noise(SECONDS, 9500, 16000)*(np.abs(voice) > 0)
     expect("a telephone that hisses", found(v, rain, marks) - {"click"}, {"hiss"})
     expect("rain that drowns him", found(voice*.25, rain*1.5, marks), {"line"})
+    # He asks for the pipe, she pushes it into its clip, he thanks her, and it goes on behind him.
+    pipe, rate = sf.read(ROOT/"game/sound/town/common/pipe_radio.ogg")
+    pipe = signal.resample_poly(pipe, 147, 80)
+    asks = [[12., "line", "t_yard_ask_0"], [16., "end", "t_yard_ask_0"], [28., "line", "t_yard_pipe_0"], [30., "end", "t_yard_pipe_0"]]
+    for what, gain, count, wanted in [("the pipe after his thanks", .17, 3, set()), ("the pipe as low as ever", .085, 3, {"knock"}),
+                                      ("one knock instead of three", .17, 1, {"knock"}), ("a pipe that the rain covers", .004, 3, {"knock"})]:
+        v, m = voice.copy(), marks + asks
+        for at, loud in [(16.9, .085), (20.1, .085), *[(30.5 + 1.8*n, gain) for n in range(count)]]:
+            v[round(at*RATE):round(at*RATE) + len(pipe)] += loud*pipe
+            m = m + [[at, "pipe", "his"]]
+        expect(what, found(v, rain, m) - {"line"}, wanted)
     x = rain.copy()
     x[30*RATE:] *= .1
     expect("everything falls away", found(voice, x, marks) - {"click"}, {"fall"})
