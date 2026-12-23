@@ -215,27 +215,25 @@ func _check_pair(state: Dictionary, mesh: MeshInstance3D, key: String, label: St
 			failed = 1
 			push_error("Manual test lens hidden at "+label)
 
-# This scene isolates the pane without the physical desk lamp or its halo.
-# Rain under the shade can warm. The middle pane and blackout stay unchanged.
+# This scene has the panes and no room, so the picture of the lamp itself is not
+# in them. Its light lies on the dust and the breath of all three, and nothing of
+# it stays when the switch or the mains go.
 func _check_task(state: Dictionary, cool: Image) -> void:
 	state.lamp = true
 	var on := _still(state,"task_on")
 	state.lamp = false
 	var off := _still(state,"task_off")
-	var size := on.get_size()
-	var lit := .0
-	for y in range(roundi(.365*size.y),roundi(.47*size.y)):
-		for x in range(roundi(.714*size.x),roundi(.782*size.x)):
+	var warm := .0
+	var seen := 0
+	for y in range(0,on.get_height(),7):
+		for x in range(0,on.get_width(),7):
 			var gain := on.get_pixel(x,y)-off.get_pixel(x,y)
-			lit = maxf(lit,gain.r-gain.b)
-	print("Task lamp / warm droplet lift ",snappedf(lit,.001))
-	if lit<.08 or off.get_data()!=cool.get_data():
+			warm += gain.r-gain.b
+			seen += 1
+	print("Task lamp / warmth on the glass ",snappedf(warm/seen,.0001))
+	if warm/seen<.0004 or off.get_data()!=cool.get_data():
 		failed = 1
-		push_error("Task lamp glints missing or still lit after switch-off")
-	var middle := Rect2i(0,0,roundi(size.x*.56),size.y)
-	if on.get_region(middle).get_data()!=off.get_region(middle).get_data():
-		failed = 1
-		push_error("Task lamp glints spilled onto the middle pane")
+		push_error("The task lamp does not reach the glass, or stays on it after the switch")
 
 func _signals() -> void:
 	const County = preload("res://storm/county.gd")
@@ -266,7 +264,7 @@ func _signals() -> void:
 	state.lamp = true
 	if _still(state,"task_blackout").get_data()!=dark.get_data():
 		failed = 1
-		push_error("Task lamp glints survived the blackout")
+		push_error("The task lamp survived the blackout")
 	state.time = 6020.
 	state.context.water = 7.1
 	for x: float in [-1.565,-.4875,.6175]:
