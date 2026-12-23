@@ -12,17 +12,18 @@ uniform bool joined = false;
 
 // The hand die has two dates. The rolls stop at the exact time the
 // dispatcher tears off the desk copy. No OUT can be read before comparison.
-float digit(float column, vec2 local) {
+float digit(float column, vec2 local, vec2 dx, vec2 dy) {
 	float glyph = 10.;
 	if (column!=2. && column!=5.) {
 		float pair = column<2. ? issued.x : (column<5. ? issued.y : issued.z);
 		glyph = mod(column,3.)<1. ? floor(pair*.1) : mod(pair,10.);
 	}
 	vec2 point = vec2((glyph+local.x)/11.,local.y*.25);
-	return texture(print_die,point).r;
+	return textureGrad(print_die,point,dx/vec2(11.,4.),dy/vec2(11.,4.)).r;
 }
 
 float impression(vec2 uv, bool right) {
+	vec2 dx = dFdx(uv)*vec2(30.307,9.082), dy = dFdy(uv)*vec2(30.307,9.082);	// To digits.
 	vec2 p = (uv - vec2(right?.729:.271,.802))*vec2(2.64,5.28);
 	p.y += p.x*(right?.086:-.072);
 	p += .5;
@@ -36,7 +37,7 @@ float impression(vec2 uv, bool right) {
 	}
 	vec2 at = (p-vec2(.152,.346))*vec2(11.48,1.72);
 	if (at.x>0. && at.x<8. && at.y>0. && at.y<1.) {
-		ink = max(ink,digit(floor(at.x),vec2(fract(at.x),at.y)));
+		ink = max(ink,digit(floor(at.x),vec2(fract(at.x),at.y),dx,dy));
 	}
 	return ink;
 }

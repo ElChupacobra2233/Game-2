@@ -11,6 +11,7 @@ uniform sampler2D dye : repeat_disable, filter_linear_mipmap_anisotropic, hint_d
 varying vec3 figure_right;
 varying vec3 figure_up;
 varying vec3 figure_still;	// The point before anything has moved it.
+varying flat float figure_kind;	// Past a rim UV2 runs on into the next kind.
 
 const float FIGURE_STEEP = 1.25;
 // Oilskin, its inside, soaked cotton, skin, moulded plastic, cord, hair, rubber.
@@ -22,6 +23,7 @@ const float FIGURE_FILM[8] = {.85,.0,.35,.45,.70,.40,.55,.8};
 #define FIGURE_VERTEX NIGHT_VERTEX \
 	{ \
 		float over = determinant(mat3(MODEL_MATRIX))<0. ? -1. : 1.; \
+		figure_kind = floor(UV2.x); \
 		figure_right = (mat3(MODEL_MATRIX)*TANGENT)*vec3(1.,over,1.); \
 		figure_up = (mat3(MODEL_MATRIX)*BINORMAL)*vec3(1.,over,1.); \
 	}
@@ -69,8 +71,8 @@ struct Figure {
 // What the cloth is at this place once rain and silt have been at it.
 Figure figure_made(vec2 uv, vec2 uv2, vec3 p, vec3 eye, vec3 flat_, vec4 tone, float now) {
 	vec4 form = texture(relief,uv);
-	int kind = clamp(int(uv2.x),0,7);
-	vec2 see = clamp(vec2(fract(uv2.x),uv2.y)*1.02,vec2(0.),vec2(1.));
+	int kind = clamp(int(figure_kind),0,7);
+	vec2 see = clamp(vec2(uv2.x-figure_kind,uv2.y)*1.02,vec2(0.),vec2(1.));
 	vec3 v = normalize(eye-p);
 	vec3 paint = night_linear(clamp(tone.rgb,0.,1.))*night_linear(texture(dye,uv).rgb);
 	float rough = FIGURE_ROUGH[kind];

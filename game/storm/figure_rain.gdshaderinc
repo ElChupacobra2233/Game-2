@@ -4,7 +4,7 @@
 // the top of whatever is round and wet. Nothing gets into the hood, and
 // nothing that hangs in the air is counted in front of it.
 bool figure_hollow(vec2 uv2) {
-	int kind = int(uv2.x);
+	int kind = int(figure_kind);
 	return kind==1 || kind==6;
 }
 

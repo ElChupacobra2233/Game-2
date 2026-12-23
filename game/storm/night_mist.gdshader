@@ -19,7 +19,10 @@ void fragment() {
 	float h = p.y-storm_state.w;
 	if (h<0.) discard;
 	float t = runoff_phase(TIME);
-	float along = atan(p.x,-p.z)*radius;
+	float turn_ = atan(p.x,-p.z);
+	// The two sheets in the south lie across the place where the angle starts over.
+	if (turn_<0. && (abs(radius-13.05)<.2 || abs(radius-22.4)<.2)) turn_ += 6.2831853;
+	float along = turn_*radius;
 	// The scraps of land_valley.webp, 70 m of them to a turn. They lie flat
 	// here, and each sheet has its own stretch and its own pace.
 	vec2 uv = vec2((along+t*(.55+.11*sin(radius)))/70.+radius*.317,

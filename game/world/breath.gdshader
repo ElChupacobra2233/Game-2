@@ -16,7 +16,7 @@ void fragment() {
 	vec2 q = m-vec2(breath.x,-breath.y);
 	q /= q.y>0. ? vec2(.150,.150) : vec2(.150,.112);
 	float film = texture(runs,UV).a;
-	float fine = texture(runs,fract(UV*3.7+vec2(.31,.17))).a;
+	float fine = texture(runs,abs(fract((UV*3.7+vec2(.31,.17))*.5)*2.-1.)).a;
 	float rim = 1.9*breath.z-dot(q,q)*(.75+1.5*(1.-breath.z))+1.1*(film-.5)+.35*(fine-.5);
 	float veil = smoothstep(-.35,1.75,rim)*smoothstep(0.,.25,breath.z);
 	// It shows the storm behind it without the drops, the wire or an outline.

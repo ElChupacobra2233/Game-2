@@ -102,7 +102,8 @@ void fragment() {
 	vec2 at = UV, dx = dFdx(UV), dy = dFdy(UV);
 	// The sheet's own axes, found again in the room.
 	vec3 px = dFdx(p), py = dFdy(p);
-	float turned = dx.x*dy.y-dx.y*dy.x < 0. ? -1. : 1.;
+	// Products of two pixel steps are tiny. Lift them over what room_unit() takes for nothing.
+	float turned = dx.x*dy.y-dx.y*dy.x < 0. ? -1e4 : 1e4;
 	vec3 along = room_unit((px*dy.y-py*dx.y)*turned,vec3(1.,0.,0.));
 	vec3 down = room_unit((py*dx.x-px*dy.x)*turned,vec3(0.,-1.,0.));
 	float size = length(abs(dx)+abs(dy));

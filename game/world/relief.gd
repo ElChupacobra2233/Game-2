@@ -119,6 +119,7 @@ func _seat() -> void:
 	var vinyl := ShaderMaterial.new()
 	vinyl.shader = preload("res://world/task_chair.gdshader")
 	vinyl.set_shader_parameter("vinyl",preload("res://world/finishes/vinyl.png"))
+	vinyl.set_shader_parameter("folds",preload("res://world/finishes/room_set_folds.png"))
 	vinyl.set_shader_parameter("pressure",1.)
 	for part: MeshInstance3D in chair.find_children("*","MeshInstance3D",true,false):
 		part.layers = FIGURE_LAYER
