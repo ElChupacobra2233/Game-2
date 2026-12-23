@@ -11,9 +11,19 @@ const Wing := preload("res://world/wing.gd")
 const Goods := preload("res://world/wing_stock.gd")
 ## Nothing on this layer takes light from any lamp but the torch.
 const LAYER := Wing.LAYER
-const SHELL := ["shell","skirting","frame","door","stop","beams","services","switch","ladder","striplight","hood","emergency","mats","webs","pencils","traces","flies"]
+const SHELL := ["shell","skirting","frame","stop","beams","services","switch","ladder","striplight","hood","emergency","mats","webs","pencils","traces","flies"]
 const GEAR := ["rack","meters","battery","terminals","spares","stool","board"]
+## The pins the door turns in, how wide it is and how far it stands open, counted
+## from the wall. Whoever works the board sees it from EYE, in the glass and out.
+const PIN := Vector3(1.076,0.,6.1115)
+const LEAF := .895
+const OPEN := 83.
+const EYE := Vector2(5.889,6.01)
+## So much further closed it leaves half of the doorway.
+const AJAR := 23.
 var panel: BOARD
+var _leaf: Node3D
+var _leant := 0.
 var _bodies: Array[Node] = []
 var _maps := {}
 
@@ -28,9 +38,13 @@ func _ready() -> void:
 	_hardware = Goods.hardware()
 	_finish("coil","373532",.54,.13)
 	for title in SHELL+GEAR: _fixture(self,title)
+	_leaf = _at(self,Vector3.ZERO,0.,true)
+	_leaf.name = "Leaf"
+	_fixture(_leaf,"door")
 	_solid()
 	_racks()
 	_batch_static()
+	_batch_unit(_leaf)
 	add_child(preload("res://world/wing_desk_copy.gd").new())
 	if _hall: _trim()
 	panel = _board()
@@ -80,6 +94,7 @@ func enable(value: bool) -> void:
 		panel.leave()
 
 func sync(state: Dictionary) -> void:
+	lean(AJAR if state.get("director_memory",{}).has("ajar") else 0.)
 	panel.sync(state.get("patch",[0,0,0,0,0,0]))
 	panel.tower_check(state.get("context",{}).get("lamp",{}),state.get("reduced_flashes",false))
 
@@ -95,7 +110,18 @@ func _is_hardware(mat: StandardMaterial3D) -> bool:
 func _solid() -> void:
 	for wall in [_at(self,Vector3(2.89,0,4.156)),_at(self,Vector3(2.89,0,7.97),180.),_at(self,Vector3(4.75,0,6.063),-90.)]:
 		_hit(wall,Vector3(0,1.425,-.046),Vector3(3.845,2.85,.092))
-	_hit(_at(self,Vector3(1.48,0,6.149),180.),Vector3(0,1.071,0),Vector3(.92,2.142,.082))
+	_hit(_at(_leaf,Vector3(1.48,0,6.149),180.),Vector3(0,1.071,0),Vector3(.92,2.142,.082))
+
+## The door comes to stand this many degrees further closed, with the box that a
+## shoulder meets. The director sees to it that nobody is looking.
+func lean(degrees: float) -> void:
+	if degrees==_leant: return
+	_leant = degrees
+	var turn := Basis(Vector3.UP,deg_to_rad(degrees))
+	_leaf.transform = Transform3D(turn,PIN-turn*PIN)
+	var way := deg_to_rad(OPEN-degrees)
+	var free := Vector2(PIN.x+LEAF*sin(way),PIN.z-LEAF*cos(way))
+	panel.behind(EYE.y+(free.y-EYE.y)*(EYE.x-1.056)/(EYE.x-free.x))
 
 ## The side of the doorway that faces the hall.
 func _trim() -> void:

@@ -7,9 +7,9 @@ const Wing := preload("res://world/wing.gd")
 const Hall := preload("res://world/hall.gd")
 ## Numbers that wing_hardware.gdshader knows. Paint on iron is the rest.
 const STUFF := {"steel":1,"tin":1,"chrome":1,"copper":5,"brass":5,"jack":5,"grip":8,"zinc":6,"mortar":9,
-	"stoved":7,"porcelain":7,"seal":3,"rubber":3,"void":3,"cove":3,"bakelite":3,"urea":3,"pvc":3,"lead":3,"ivory":3,"wine":3,"coil":3,"joint":3,"empty":3,
+	"stoved":7,"porcelain":7,"nickel":2,"ebonite":10,"pitch":10,"enamel":12,"flex":3,"seal":3,"rubber":3,"void":3,"cove":3,"bakelite":3,"urea":3,"pvc":3,"lead":3,"ivory":3,"wine":3,"coil":3,"joint":3,"empty":3,
 	"cloth":4,"twine":4,"strap":4,"paper":4,"ticket":4,
-	"strap_lead":6,"salt":9,"bulb":7,"jar":3,"stick":3,"clear":3,"bottle":3,"enamel_black":3,"rag":4,"form":4,"strand":4,"cord":4}
+	"strap_lead":6,"salt":9,"bulb":11,"stick":3,"clear":3,"bottle":11,"enamel_black":3,"rag":4,"form":4,"strand":4,"cord":4}
 ## Tint, roughness, metal and, under paint, the repeat of its mottle in metres.
 const STOCKS := {
 	"zinc":["999c96",.50,.80,.0],"tin":["b3b5ae",.36,.80,.0],"grip":["c9a873",.24,.90,.0],"void":["060606",.95,.0,.0],
@@ -17,7 +17,8 @@ const STOCKS := {
 	"stoved":["d3cbb4",.38,.0,.0],"urea":["c9bd9c",.42,.0,.0],"porcelain":["dcd6c4",.22,.0,.0],"hood":["39443c",.42,.05,.47],
 	"lead":["5b5d5c",.62,.0,.0],"cloth":["41342a",.90,.0,.0],"pvc":["6a6b66",.50,.0,.0],"twine":["8f7e60",.85,.0,.0],"bakelite":["221712",.30,.0,.0],
 	"rack":["5b645c",.46,.05,.62],"kick":["777b6f",.44,.05,.55],"cabinet":["66706a",.46,.05,.66],"tray":["6b6f64",.60,.05,.58],"shelf":["34332c",.66,.0,.51],
-	"jar":["5a574c",.44,.0,.0],"strap_lead":["7f8385",.60,.45,.0],"salt":["ffffff",.95,.0,.0],"bulb":["b9b6a6",.20,.0,.0],"clear":["59615c",.16,.0,.0],"enamel_black":["121311",.26,.0,.0],
+	"nickel":["cdc5b4",.19,.94,.0],"ebonite":["211f1d",.37,.0,.0],"pitch":["100e0c",.15,.0,.0],"enamel":["dcd8cb",.16,.0,.0],"flex":["1c1b19",.34,.0,.0],
+	"strap_lead":["7f8385",.60,.45,.0],"salt":["ffffff",.95,.0,.0],"bulb":["8f948c",.09,.0,.0],"clear":["59615c",.16,.0,.0],"enamel_black":["121311",.26,.0,.0],
 	"desk":["555a51",.47,.05,.64],"stick":["ffffff",.52,.0,.0],"rag":["ffffff",.95,.0,.0],"form":["ffffff",.88,.0,.0],"strand":["ffffff",.70,.0,.0],"cord":["ffffff",.90,.0,.0]
 }
 ## Finishes with a sheet: the shader and what lies on it.

@@ -35,6 +35,15 @@ global uniform vec4 wing_power;		// Tubes, strip, emergency lens, hall.
 const vec3 ROOM_LAMP = vec3(1.,.66,.33);
 const vec3 ROOM_BULB = vec3(4.1,2.2,6.01);
 const vec2 WING_TOE = vec2(1.4,.035);
+// The lamps over the board as the film sees them. Traced a little too yellow, and
+// a lamp may be dyed after the fact, for every channel travels by itself.
+const vec3 WING_AMBER = vec3(.935,1.020,1.230);
+// Middle of the hood. Its tin is thinner than a cell of the volume.
+const vec3 WING_HOOD = vec3(4.118,2.205,6.010);
+// The red glass over the door. What it does to its own wall within a hand's width
+// is finer than the volume and is worked out on the spot.
+const vec3 WING_RUBY_AT = vec3(1.112,2.412,5.630);
+const vec3 WING_RUBY = vec3(1.,.280,.240);
 // Lights that cast live shadows carry this value in light_specular.
 const float ROOM_SHADOWED = 1.09375;
 
@@ -169,6 +178,16 @@ float room_covers(vec3 p, vec3 a, vec3 b, float radius) {
 	return radius*((size-x)/length(vec2(size-x,d))+x/length(vec2(x,d)))/(6.2831853*d);
 }
 
+// The red glass lights the wall that it hangs on at a low angle: strongest within a
+// hand's width, gone after a metre. Whatever looks up at it from below gets a little.
+vec3 room_ruby(vec3 p, vec3 n) {
+	vec3 l = WING_RUBY_AT-p;
+	float d = length(l);
+	if (d>1.15) return vec3(0.);
+	float up = max(dot(n,l)/d,0.);
+	return WING_RUBY*(.0575*wing_power.z/(wing_power.z+.6)*sqrt(up)*pow(max(d,.07),-1.3)*smoothstep(1.15,.2,d));
+}
+
 RoomLight room_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 	vec3 at = clamp((p+g*ROOM_REACH-WING_ORIGIN)/WING_SPAN,vec3(.006),vec3(.994));
 	// x follows the bumps, y the flat face behind them, z the reflection.
@@ -197,14 +216,23 @@ RoomLight room_lit(vec3 p, vec3 g, vec3 n, vec3 r) {
 		vec2 due = vec2(room_covers(p,WING_TUBE_A,WING_TUBE_B,WING_TUBE_RADIUS)*WING_DUE.x+room_covers(p,WING_TUBE_C,WING_TUBE_D,WING_TUBE_RADIUS)*WING_DUE.y,
 				room_covers(p,WING_ROW_A,WING_ROW_B,WING_ROW_RADIUS)*WING_DUE.z);
 		light.seen = smoothstep(vec2(.35),vec2(.95),mean.xy/max(due,vec2(1e-9)));
+		// Do not let the lamps shine through the tin of their own hood. Only its lip
+		// takes some light, round the edge.
+		vec3 off = p-WING_HOOD;
+		if (abs(off.x)<.112 && abs(off.y)<.105 && abs(off.z)<.975) {
+			float shut = smoothstep(-.02,.02,dot(g,off*vec3(1.,1.,.08)))*mix(.72,1.,smoothstep(-.036,-.026,off.y));
+			fall.y *= 1.-shut;
+			light.toward.y *= 1.-shut;
+			light.seen.y *= 1.-shut;
+		}
 	}
 	light.tubes = room_tone(tone.xy*tone.xy);
-	light.strip = room_tone(tone.zw*tone.zw);
+	light.strip = room_tone(tone.zw*tone.zw)*WING_AMBER;
 	light.falling = room_mix(fall,light.tubes,light.strip);
 	// The grading of the game loses the darkest tenth of what film would keep.
 	// Give it back here, where a lamp only reaches by detours.
 	light.falling *= 1.+WING_TOE.x*exp(-dot(light.falling,vec3(.2126,.7152,.0722))/WING_TOE.y);
-	light.falling += torch_return(p,n);
+	light.falling += torch_return(p,n)+room_ruby(p,n);
 	light.around = room_mix(light.toward,light.tubes,light.strip);
 	return light;
 }
@@ -295,9 +323,33 @@ vec3 room_lamps(vec3 p, vec3 n, vec3 v, float grit, vec3 f0, RoomLight light) {
 		seen += WING_TUBE_NEW*(wing_power.x*light.seen.x*room_line(p,n,v,s,t,WING_TUBE_A,WING_TUBE_B,WING_TUBE_RADIUS,alpha));
 		seen += WING_TUBE_OLD*(wing_power.x*light.seen.x*room_line(p,n,v,s,t,WING_TUBE_C,WING_TUBE_D,WING_TUBE_RADIUS,alpha));
 	}
-	if (light.seen.y>0.) seen += WING_ROW*(wing_power.y*light.seen.y*room_line(p,n,v,s,t,WING_ROW_A,WING_ROW_B,WING_ROW_RADIUS,alpha));
+	if (light.seen.y>0.) seen += WING_ROW*WING_AMBER*(wing_power.y*light.seen.y*room_line(p,n,v,s,t,WING_ROW_A,WING_ROW_B,WING_ROW_RADIUS,alpha));
 	float facing = clamp(dot(n,v),.03,1.);
 	return seen*(f0+(1.-f0)*pow(1.-facing,5.))*share;
+}
+
+// The same glass in the gloss of the casing under it. Brush marks and runs in the
+// paint stand upright and draw it out into a thin streak.
+vec3 room_ruby_run(vec3 p, vec3 n, vec3 v, float grit, vec3 f0) {
+	vec3 l = WING_RUBY_AT-p;
+	float d = length(l);
+	if (d>2.3 || p.x>2.1) return vec3(0.);
+	l /= d;
+	// The pressed edge round the opening is rolled over nine millimetres. From
+	// across the room that is all there is of it, too little for the mesh to hold.
+	float jamb = abs(p.z-WING_RUBY_AT.z)-.450;
+	if (abs(p.x-1.069)<.004 && jamb>-.003 && jamb<.012 && p.y<2.17) {
+		n = normalize(vec3(1.,0.,-sign(p.z-WING_RUBY_AT.z)*1.2*smoothstep(.0095,.0,jamb)));
+		grit = min(grit,.36);
+	}
+	vec3 h = normalize(l+v);
+	float nh = clamp(dot(n,h),.05,1.);
+	float a = grit*grit+.030/d;
+	float rise = h.y-n.y*nh;
+	float lean = (max(1.-nh*nh-rise*rise,0.)+rise*rise/40.)/(nh*nh*a*a);
+	float red = 8.*wing_power.z/(wing_power.z+.6)*(f0.x+(1.-f0.x)*pow(1.-clamp(dot(v,h),0.,1.),5.))/((1.+lean)*(1.+lean)*(1.+1.6*d*d))
+			*smoothstep(0.,.05,dot(n,l))*(1.-smoothstep(1.2,2.3,d))*(1.-smoothstep(.55,.8,grit));
+	return WING_RUBY*(red/(1.+red/.22));
 }
 
 // For steam and fine hair in the finishes of the dispatch room.
@@ -370,8 +422,16 @@ RoomSurface room_surface(vec3 normal, vec3 view, mat4 to_world, vec2 pixel, vec3
 	// Where the normal turns half round inside one pixel, its direction there is
 	// a matter of luck. Do not let it find a lamp that the face does not see.
 	around = mix(around,min(around,light.falling),smoothstep(.12,.5,change));
-	vec3 shine = fresnel*around+room_lamps(room_position,n,v,s.grit,s.mirror,light);
-	s.seen = s.base*light.falling+shine*mix(cavity,1.,.3)+glow;
+	vec3 shine = fresnel*around+room_lamps(room_position,n,v,s.grit,s.mirror,light)+room_ruby_run(room_position,n,v,s.grit,s.mirror);
+	// White tin a hand away from a lamp is many times brighter than white on film.
+	// Where it ends within a pixel the mean of the two would still be white, and the
+	// edge a staircase. Bend it over before that mean is taken.
+	vec3 dull = s.base*light.falling;
+	float top = max(dull.r,max(dull.g,dull.b));
+	dull *= top>.55 ? (.55+.62*(1.-exp(-(top-.55)/.62)))/top : 1.;
+	shine *= mix(cavity,1.,.3);
+	shine /= 1.+max(shine.r,max(shine.g,shine.b))*.22;
+	s.seen = dull+shine+glow;
 	s.seen = max(vec3(0.),s.seen*(1.+room_grain(pixel)*.03));
 	return s;
 }

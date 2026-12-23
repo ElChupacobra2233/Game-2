@@ -8,7 +8,7 @@ const vec3 NEW = vec3(.76,1.,.94);
 const vec3 OLD = vec3(1.,.90,.70);
 const vec3 PINK = vec3(1.,.60,.47);
 const vec3 WARM = vec3(1.,.56,.21);
-const vec3 LENS = vec3(1.,.060,.018);
+const vec3 LENS = vec3(1.,.090,.042);
 
 void fragment() {
 	float facing = clamp(dot(normalize(NORMAL),normalize(VIEW)),0.,1.);
@@ -26,15 +26,18 @@ void fragment() {
 		glow += vec3(.9,.24,.06)*exp(-pow((end-.020)/.008,2.))*wing_power.x*.018;
 	} else if (COLOR.g>.5) {
 		// Showcase lamps: a stretched filament behind clear glass gone brown.
+		// The third has burnt longest. Its wire has blackened the end over the holder.
 		bool black = abs(UV.y-.6667)<.1;
-		float wire = exp(-pow((1.-facing)/.16,2.))*smoothstep(.06,.12,UV.x)*smoothstep(.93,.86,UV.x);
-		glow = WARM*wing_power.y*(black ? .006 : .019)*(.35+1.8*wire);
-		albedo = black ? vec3(.030,.024,.018) : vec3(.16,.12,.08);
+		float wire = exp(-pow((1.-facing)/.30,2.))*smoothstep(.05,.13,UV.x)*smoothstep(.94,.85,UV.x);
+		float spent = black ? .93*smoothstep(.34,.06,UV.x)+.30 : .75*smoothstep(.10,.02,UV.x);
+		glow = mix(WARM,vec3(1.,.74,.44),wire)*wing_power.y*(.0042+.0125*wire)*(1.-.97*min(spent,1.));
+		albedo = mix(vec3(.16,.12,.08),vec3(.030,.024,.018),min(spent,1.));
 	} else {
 		// A small lamp behind ribbed red glass.
 		float rib = .5+.5*cos(UV.x*6.2831853);
 		albedo = vec3(.150,.012,.008)*(.7+.4*rib);
-		glow = LENS*wing_power.z*(.10+1.05*pow(facing,3.))*(.55+.75*rib);
+		// On mains it burns at a trickle, on the battery at its full nine watts.
+		glow = LENS*3.6*wing_power.z/(wing_power.z+1.6)*(.12+1.05*pow(facing,2.4))*(.55+.75*rib);
 		rough = .22;
 	}
 	ROOM_SURFACE(albedo*.6,rough,0.,1.,glow)

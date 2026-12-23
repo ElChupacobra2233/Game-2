@@ -80,7 +80,8 @@ var _cache := {}
 ## One line of characters behind glass. It answers to the names of a label.
 class Readout extends MeshInstance3D:
 	const Display := preload("res://desk/terminal.gd")
-	const Light := preload("res://world/wing.gd")
+	const Hall := preload("res://world/hall.gd")
+	const SMOKED := preload("res://world/wing_display.gdshader")
 	var _glass := Display.new(true)
 	var _columns := 1
 	var text := "":
@@ -89,10 +90,14 @@ class Readout extends MeshInstance3D:
 			_glass.write((" ".repeat(maxi(0,(_columns-value.length())/2))+value).rpad(_columns))
 
 	## The characters are lower than the glass, so its picture runs on past them.
-	func fit(glass: Rect2, columns: int, high: float, tint: Color) -> Readout:
+	## The doorway behind the player stands in the glass at the place called door.
+	func fit(glass: Rect2, columns: int, high: float, tint: Color, door: Vector2) -> Readout:
 		_columns = columns
-		_glass.shader = Light.shader("res://desk/phosphor.gdshader")
+		_glass.shader = SMOKED
 		_glass.set_shader_parameter("phosphor",tint)
+		_glass.set_shader_parameter("grit",Hall.GRIT)
+		_glass.set_shader_parameter("pane",Vector4(glass.position.x,glass.position.y,glass.size.x,glass.size.y))
+		_glass.set_shader_parameter("door",door)
 		var over := (glass.size.y/high-1.)*.5
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -176,8 +181,8 @@ func _wire(finish: Material, shade: Material) -> MeshInstance3D:
 
 func _live() -> void:
 	for m in [_flex_shade,_cast]: m.shader = CAST
-	_led = Readout.new().fit(LINE_GLASS,50,.056,Color("86f5c2"))
-	_check_display = Readout.new().fit(CHECK_GLASS,24,.050,Color("ffac46"))
+	_led = Readout.new().fit(LINE_GLASS,50,.056,Color("86f5c2"),Vector2(-.742,-.4577))
+	_check_display = Readout.new().fit(CHECK_GLASS,24,.050,Color("ffac46"),Vector2(.262,.4753))
 	_led.position.z = .0024
 	_check_display.position.z = .0024
 	add_child(_led)
@@ -243,6 +248,12 @@ func sync(paths: Array) -> void:
 		_numbers[i].text = "%02d"%(from+1) if from>=0 else "--"
 	if _camera==null or _steady: _roll(11.)
 	_refresh()
+
+## Both panes hold the open doorway of the room behind the player. This is where
+## the free edge of the door cuts it off, on the scale of the room's own z.
+func behind(edge: float) -> void:
+	for glass: ShaderMaterial in [_led.material_override,_check_display.material_override,_surface.get(_mat.get("board"))]:
+		if glass: glass.set_shader_parameter("leaf_edge",edge)
 
 # The host owns the result of every TEST. This second window reports the
 # carrier state without covering the current destination or replacement.

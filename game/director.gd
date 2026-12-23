@@ -10,6 +10,11 @@ const LEANS := 3.4
 ## The light under the south door, and how long she looks before she has seen it.
 const GAP := AABB(Vector3(-.47,.0,7.9),Vector3(.94,.06,.1))
 const SEEN := .8
+## The air that the door of the line room turns in, and where its pins stand. Out
+## of its reach nobody can be touched by it.
+const SWEEP := AABB(Vector3(1.,.0,5.12),Vector3(1.02,2.2,1.06))
+const PINS := Vector2(1.076,6.111)
+const REACH := 1.35
 var memory := {}
 var routine := preload("res://afterimage/routine.gd").new()
 var at_clock:=0.0
@@ -28,6 +33,7 @@ var register := 0.0
 var leaning := 0.0	# How long she has looked past them.
 var boots := 0.0	# How much of the light under the door they take away.
 var minded := 0.0	# How long she has looked at that.
+var at_board := false	# Whether she stood at the tie lines a moment ago.
 var watching := Vector3.ZERO
 
 func _init() -> void:
@@ -60,6 +66,7 @@ func restore(data:Dictionary={}) -> void:
 	leaning = 0
 	boots = 0
 	minded = 0
+	at_board = false
 
 ## Something in the room that has to be seen or heard at its own speed.
 func occupied()->bool:
@@ -145,6 +152,21 @@ func step(dt:float,shift,camera:Camera3D) -> void:
 		if hidden and (memory.has("boots") or not empty): boots=0.
 	elif hidden and empty and not memory.has("boots") and memory.hold<=0. and not occupied(): boots=1.
 
+## The dark glass of the tie-line board holds the open doorway behind whoever
+## works there. Once, late in the longer night and never before her third time at
+## the board, the door has come half way when she steps up to it: the glass has it
+## from the first moment, and so has the room when she turns round. It stays as it
+## is from then on. It can be walked past, and nothing tells of it.
+func ajar(shift,player,board:bool,free:bool) -> void:
+	var arrived := board and not at_board
+	at_board = board
+	if not arrived or memory.has("ajar"): return
+	memory.boards = int(memory.get("boards",0))+1
+	if memory.boards<3 or shift.state.get("chapter",1)<5 or shift.ending!="" or not free or memory.hold>0. or occupied(): return
+	if Vector2(player.position.x,player.position.z).distance_to(PINS)<REACH or not last.unseen(player.camera,SWEEP): return
+	memory.ajar = true
+	postpone(24.)
+
 ## Whether she can see a place in the south hall from where she is.
 func _in_the_hall(camera:Camera3D,place:Vector3) -> bool:
 	if not camera or not camera.is_position_in_frustum(place): return false
@@ -171,7 +193,9 @@ func frame(dt:float,shift,player,items:Dictionary,modal:String,speech:bool,occup
 	# door all the same, and nothing there may move meanwhile.
 	var eye:Camera3D=null if modal in ["peephole","strike"] else player.camera
 	step(dt,shift,eye)
-	if not shift.state.get("campaign",false):
+	if shift.state.get("campaign",false):
+		ajar(shift,player,modal=="patch",not speech and not occupied and not muted and items.receiver=="" and shift.ringing=="" and not pair.playing)
+	else:
 		last.frame(dt,shift,eye,not speech and not occupied and not muted and shift.ringing=="" and not pair.playing)
 	if other:
 		at_clock=0.

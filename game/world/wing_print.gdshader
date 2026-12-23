@@ -13,5 +13,7 @@ void fragment() {
 	vec4 pores = wing_grit(at,dFdx(at),dFdy(at));
 	vec3 albedo = room_linear(page.rgb)*COLOR.rgb;
 	float dull = 1.-smoothstep(.02,.20,dot(albedo,vec3(.33)));
-	ROOM_SURFACE(albedo,clamp(roughness+.10*dull+.08*pores.w,.2,.95),0.,1.,vec3(0.))
+	// Alpha of the vertices is below one on cloth, which has no gloss at all.
+	float cloth = 1.-smoothstep(.55,.75,COLOR.a);
+	ROOM_SURFACE(albedo,clamp(roughness+.10*dull+.08*pores.w+.5*cloth,.2,.97),0.,1.,vec3(0.))
 }

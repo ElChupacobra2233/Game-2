@@ -12,6 +12,15 @@ const vec3 BODY = vec3(.074,.062,.047);
 const vec3 LATER = vec3(.094,.060,.040);	// A few were replaced from another box.
 const vec3 WAX = vec3(.128,.086,.034);
 
+// Middle and half the size of the two mats that lie on it.
+const vec4 RUNNER = vec4(3.652,6.046,.4785,1.1950);
+const vec4 STAND = vec4(2.180,5.188,.6955,.4200);
+
+float beside(vec2 at, vec4 mat_) {
+	vec2 q = abs(at-mat_.xy)-mat_.zw;
+	return length(max(q,vec2(0.)))+min(max(q.x,q.y),0.);
+}
+
 void fragment() {
 	vec3 g = normalize(room_normal);
 	vec3 p = room_position;
@@ -53,7 +62,17 @@ void fragment() {
 	float split = (mark.a-.5)*.06;
 	float open = wing_crack(split,.012*(body.r-.5),.0016,pixel);
 	albedo = mix(albedo,vec3(.008),.9*open);
+	// Wet shoes come in from the hall and cross to the board. The film they leave
+	// lies in the low places of every tile and has dried at the joints.
+	float damp = smoothstep(.38,.78,.55*smoothstep(.10,.62,path)+.62*body.a+.16*pores.z-.10*mark.r)*(1.-.8*gap)*(1.-dirt*.6);
+	albedo *= 1.-.34*damp;
+	rough = mix(rough,.24+.05*pores.w,.82*damp);
+	// The mats lie close on it. One corner of the runner has curled.
+	float near = min(beside(at,RUNNER),beside(at,STAND));
+	float curl = max(0.,1.-length(at-RUNNER.xy+RUNNER.zw)/.34);
+	float under = exp(-max(near,0.)/(.008+.030*curl))*mix(1.,.8,curl);
+	albedo = mix(albedo,vec3(.026,.022,.016),.55*exp(-max(near,0.)/.022)*(.5+.6*body.a));
 	vec2 slope = (shape.rg*2.-1.)*(1.-.45*worn)+pores.xy*mix(.035,.09,worn);
 	NORMAL = mat3(VIEW_MATRIX)*wing_bump(g,slope);
-	ROOM_SURFACE(albedo,clamp(rough,.16,.97),0.,shape.a*(1.-.6*open),vec3(0.))
+	ROOM_SURFACE(albedo,clamp(rough,.16,.97),0.,shape.a*(1.-.6*open)*(1.-.72*under),vec3(0.))
 }
