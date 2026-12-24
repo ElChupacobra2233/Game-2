@@ -337,7 +337,136 @@ def hum():
     return d.seam(d.band(x, 160, 3000)+.10*d.noise(t, 400, 3000)), -31
 
 
-CALL = {"screen": .010, "platter": .012, "stair": .02, "handle": .012}
+# The knife --------------------------------------------------------------------
+
+def clink(x, at, size, gain, held=.4):
+    """A piece of a table service against others. held: how much of its ring the rest of the heap takes."""
+    base = 1180/size**.6*d.random(.86, 1.18)
+    s = d.ticks(.42)
+    ring = d.modes(s, (base, base*1.71, base*2.74, base*3.9, base*5.3), (.030+.075*size)*(1.25-held), .02, .22)
+    ring += .55*d.noise(s, 2100, 10200)*np.exp(-s/.0016)
+    return d.add(x, ring*d.ramp(s, .0003, .05), at, gain)
+
+
+def drawer():
+    """Fir on fir that has swollen in the rain: it sticks, gives, and all that lies in it goes on
+    when the drawer has stopped. One heap against the front board, then it settles."""
+    t = d.ticks(2.25)
+    x = np.zeros_like(t)
+    thump(x, .02, .75, 96, (143, 261, 432), .03, .3)                     # it gives
+    way = d.shape(t, [0, .05, .16, .52, .60, 2.25], [0, .25, 1., .85, 0, 0])
+    slip = d.impact(len(t), 210, 1.3)*way
+    x += .26*d.norm(d.ring(slip, 214, .016))*way+.17*d.norm(d.ring(slip, 468, .010))*way
+    x += .10*d.noise(t, 260, 2100)*way*d.contour(t, 38, .3, 1.)          # the runners
+    for k in range(30):                                                  # everything in it begins to slide
+        at = .10+.46*d.random()**.75
+        clink(x, at, d.random(.35, 1.), .48*(.30+at), .7)
+    x += .13*d.noise(t, 2600, 9000)*d.shape(t, [0, .12, .45, .62, .72, 2.25], [0, .2, .8, 1., 0, 0])*d.contour(t, 90, .1, 1.)**2
+    thump(x, .60, 1.7, 88, (131, 246, 418, 690), .04, .5)                # the stop
+    for k in range(26):                                                  # and the heap arrives
+        clink(x, .605+.13*d.random()**1.8, d.random(.3, 1.), d.random(.55, 1.35), .5)
+    at = .80
+    while at < 1.55:                                                     # it settles
+        clink(x, at, d.random(.4, 1.), .55*np.exp(-(at-.8)*3.1)*d.random(.5, 1.), .4)
+        at += d.random(.035, .06)*(1+2.4*(at-.8))
+    clink(x, 1.02, 1.5, .55, 0.)                                         # the long one rolls off the others
+    return d.wet(x, .014, .16), -18
+
+
+def creak_up():
+    """Somebody upstairs in a cane chair sits up."""
+    t = d.ticks(1.5)
+    pitch = d.shape(t, [0, .3, .62, .9, 1.5], [236, 312, 288, 344, 300])*(1+.03*d.contour(t, 17, -1, 1))
+    phase = np.cumsum(pitch)/d.SR
+    slip = np.diff(np.floor(phase+.10*d.contour(t, 50, -1, 1)), prepend=0) > 0
+    pulse = slip*d.shape(t, [0, .06, .34, .44, .60, .95, 1.2, 1.5], [0, .8, .5, 0, .9, .6, 0, 0])*d.contour(t, 15, .4, 1.)
+    x = d.norm(d.ring(pulse, 402, .012))+.6*d.norm(d.ring(pulse, 868, .008))
+    thump(x, 1.12, 1.3, 66, (96, 178, 301), .05, .05)                    # a foot comes down
+    return d.wet(d.band(x, 70, 1250), .027, .3), -27                      # through a ceiling
+
+
+def blade(x, at, gain, decay=.16):
+    """Thin old carbon steel, held at one end: it hardly rings."""
+    s = d.ticks(.7)
+    b = d.modes(s, (612, 1685, 3310, 5460, 8130), decay, .01, .3)+.3*d.noise(s, 2500, 10000)*np.exp(-s/.0015)
+    return d.add(x, b*d.ramp(s, .0004, .08), at, gain)
+
+
+def knife_take():
+    x = d.zero(1.0)
+    t = d.ticks(.34)
+    scrape = d.noise(t, 2300, 9500)*d.contour(t, 60, .1, 1.)*np.sin(np.pi*t/.34)**.8
+    d.add(x, scrape, .05, .30)
+    for at in (.03, .11, .20, .36): clink(x, at, d.random(.4, .9), d.random(.2, .45), .5)
+    blade(x, .37, .55, .22)
+    return d.wet(x, .013, .14), -25
+
+
+def knife_cut():
+    """The tablet gives with a tick, the edge stops in the wood."""
+    x = d.zero(.7)
+    s = d.ticks(.09)
+    d.add(x, d.noise(s, 1500, 9800)*np.exp(-s/.0035), .010, 1.5)
+    thump(x, .026, 1.5, 128, (322, 588, 960, 1490), .022, .5)
+    blade(x, .026, .16, .05)
+    return d.add(x, shake(4, (2300, 3900), .3), .05, .5), -22
+
+
+def knife_tap():
+    """The same, and nothing lies there."""
+    x = d.zero(.6)
+    thump(x, .012, 1.4, 118, (286, 531, 870), .026, .25)
+    blade(x, .012, .10, .04)
+    return x, -25
+
+
+def knife_board():
+    x = d.zero(.8)
+    thump(x, .02, .9, 132, (322, 588, 960, 1490), .024, .4)              # the handle first
+    thump(x, .105, .5, 150, (361, 702, 1180), .018, .5)
+    blade(x, .105, .34, .10)
+    return d.wet(x, .012, .12), -26
+
+
+def knife_down():
+    """On the boards of the landing. Whoever sits behind the door knows what that is."""
+    x = d.zero(1.7)
+    thump(x, .015, 1.5, 82, (124, 236, 402, 688), .05, .5)
+    for k, (at, gain) in enumerate(((.10, 1.), (.185, .55), (.245, .32), (.285, .18), (.312, .10))):
+        thump(x, at, .55*gain, 104, (188, 362, 640), .03, .5)
+        blade(x, at, .85*gain, .20)
+    return wire.room(d.wet(x, .019, .24), .95, .30, 2600., .014), -19    # stair well and hall
+
+
+def tick(stuff):
+    """What a kitchen knife does to a house: little."""
+    x = d.zero(.7)
+    if stuff == "wood":
+        thump(x, .01, 1.3, 104, np.array([212, 391, 683, 1120])*d.random(.94, 1.07), .026, .7)
+        blade(x, .01, .30, .07)
+    elif stuff == "wall":
+        thump(x, .01, 1.1, 88, np.array([148, 263, 420])*d.random(.94, 1.07), .022, .4)
+        s = d.ticks(.3)
+        d.add(x, d.impact(len(s), 90, 3.)*np.exp(-s/.09)*3.+.5*d.noise(s, 1200, 6000)*np.exp(-s/.010), .014, .7)
+        blade(x, .01, .16, .04)
+    elif stuff == "china":
+        s = d.ticks(.5)
+        base = d.random(1540, 1760)
+        d.add(x, d.modes(s, (base, base*1.62, base*2.53, base*3.4), .06, .01)+.4*d.noise(s, 2600, 9800)*np.exp(-s/.0014), .01, 1.)
+        blade(x, .01, .4, .06)
+    elif stuff == "cloth":
+        s = d.ticks(.3)
+        d.add(x, d.noise(s, 160, 1500)*np.exp(-s/.030)+.35*d.noise(s, 1500, 5200)*np.sin(np.pi*np.clip(s/.16, 0, 1))**2, .01, 1.)
+        thump(x, .02, .4, 72, (96, 170), .03, .05)
+    else:
+        s = d.ticks(.6)
+        base = d.random(395, 455)
+        d.add(x, d.modes(s, (base, base*1.93, base*3.4, base*5.6), .09, .02)+.5*d.noise(s, 1900, 9000)*np.exp(-s/.0018), .01, 1.)
+        blade(x, .01, .6, .12)
+    return d.wet(x, .015, .16), {"cloth": -29}.get(stuff, -24)
+
+
+CALL = {"screen": .010, "platter": .012, "stair": .02, "handle": .012, "drawer": .014}
 ALL = {
     "screen": (screen, "wood stopped by wood three times, hook, wire cloth and spring from damped modes"),
     "platter": (platter, "noise burst, 34 pieces with their own modes, a rim that lies down"),
@@ -362,6 +491,14 @@ ALL = {
     "receiver_up": (lambda: receiver(True), "the wall phone taken off its hook, bells touched"),
     "receiver_down": (lambda: receiver(False), "the wall phone hung up"),
     "platter_roll": (platter_roll, "stoneware rolling on its rim"),
+    "drawer": (drawer, "swollen fir that sticks and slips, 56 pieces of cutlery with five modes each: they slide, arrive after the stop, settle"),
+    "creak_up": (creak_up, "stick and slip in a chair and one foot, through a ceiling"),
+    "knife_take": (knife_take, "a blade drawn off other steel"),
+    "knife_cut": (knife_cut, "a tablet gives, an edge stops in a board"),
+    "knife_tap": (knife_tap, "an edge on an empty board"),
+    "knife_board": (knife_board, "a kitchen knife laid on a breadboard"),
+    "knife_down": (knife_down, "handle and blade on floor boards, five bounces, stair well"),
+    **{f"tick_{stuff}{i}": (lambda stuff=stuff: tick(stuff), f"the point of a kitchen knife on {stuff}") for stuff in ("wood", "wall", "china", "cloth", "steel") for i in range(2)},
     "rain": (rain, "loop: rain on shingles and a gutter"),
     "drip": (drip, "loop: a leak into an enamel pan"),
     "murmur": (murmur, "loop: the cadence of a man on the telephone behind a door, no words"),
