@@ -1,0 +1,50 @@
+# The two mistakes of the house itself, the handle and the stair: for real.gd, not walk.sh (night_goal counts them)
+use front!
+go 3.6,2.9
+go 3.6,-8.8
+go 1.2,-8.8
+use screen
+wait .7
+go .92,-6.9
+wait 4
+go -.5,-6.4
+go -.6,-5.1
+go -2.2,-5.2
+go -2.41,-1.4
+use knob
+wait quiet
+say county
+wait quiet
+use knob
+wait quiet
+night_goal
+use knob
+wait quiet
+night_goal
+go -2.41,-5.1
+go .3,-4.9
+use white
+use cutter
+go -2.2,-5.2
+go -2.41,-1.4
+use gap
+wait quiet
+go -2.41,-5.1
+go -.6,-5.1
+go .3,-1.5
+use curtain
+wait 2
+go -.6,-5.1
+go -2.2,-5.2
+go -2.41,-1.4
+use knob
+say boots
+wait quiet
+wait 6
+go -2.41,-5.1
+go -.6,-5.1
+wait 1
+go -2.2,-5.2
+go -2.41,-2.4
+wait quiet
+night_goal

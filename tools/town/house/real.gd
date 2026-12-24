@@ -131,7 +131,7 @@ func _do(command: String) -> void:
 			if night.state.list!="home" or not "alice" in night.state.come: fail("The night does not take Alice in")
 			return
 		"night_goal":
-			print("REAL  goal: ",night.goal())
+			print("REAL  goal: ",night.goal(),"  mistakes: ",night.slips("house"))
 			return
 	if command.begins_with("board"): return
 	await super(command)

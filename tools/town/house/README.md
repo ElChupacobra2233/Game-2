@@ -39,6 +39,7 @@ Screen door slaps, platter breaks, fifth stair cries, handle turns, half a table
     ... alice.txt      # her door, the hem on the stair
     ... yard.txt       # outside
     ... wrong.txt      # somebody who does everything wrong, with loads on the stair
+    ... ninth.txt      # her empty room, after three mistakes. --flags=house_called,house_done,house_lost
     ... cost.txt       # triangles from the seven worst spots outside
     ... moments.txt    # platter, receiver, toes, boots; WALK_SIZE=1600x900. The hem is in alice.txt
     tools/town/house/real.sh       # the house in the real night, both orders, one minute

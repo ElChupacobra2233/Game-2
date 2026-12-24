@@ -457,6 +457,12 @@ def her_room():
         return p+np.stack([0*up, up*(.105*pillow-.012*np.exp(-((p[:, 2]+.1)/.5)**2)), 0*up], 1)
     k.add("spread", lay(box(.94, .24, 1.86, .035, 4, cut=(18, 3, 40)).warp(smooth).move((a+b)/2, y+.47, (foot+head)/2)))
     for x, way in ((a+.004, -1), (b-.004, 1)): k.add("spread", lay(quad((x, y+.16, foot+.05), (0, 0, head-foot-.10), (0, .25, 0), (way, 0, 0))))
+    # Her slippers, side by side, the toes to the door.
+    for z, lean in ((-1.215, .03), (-1.105, -.02)):
+        wide = lambda t: .043*np.sqrt(np.clip(1-((t-.5)/.5)**4, 0, 1))*(1.06-.22*t)		# t from the toe to the heel
+        sole = box(.245, .016, .084, .007, 3, cut=(24, 0, 6)).warp(lambda p: np.stack([p[:, 0], p[:, 1], p[:, 2]/.042*(wide(np.clip(p[:, 0]/.245+.5, .004, .996))), ], 1))
+        upper = sheet(lambda u, v: (-.121+.002+.150*v-.022*np.sin(pi*u)*v, .006+(.012+.050*np.sqrt(np.clip(v, 0, 1)))*np.clip(np.sin(pi*u), 0, 1)**.7, -np.cos(pi*u)*1.02*wide(.012+.61*v)), 18, 12, thick=.005)
+        for m in (sole, upper): k.add("slipper", m.turn("y", np.degrees(lean)).move(-.93, y+.0085, z))
 
 
 # --- What things.py makes ------------------------------------------------------------

@@ -24,4 +24,4 @@ const FINISH := {
 	"plastic": {"kind":"glass","tint":Vector3(0.93,0.95,0.92),"rough":0.17,"haze":0.085,"cast":false},
 	"net": {"kind":"glass","tint":Vector3(0.3,0.31,0.3),"rough":0.6,"haze":0.3,"cast":false},
 }
-const MODEL := "ef8334c443"
+const MODEL := "c4aceb14ad"

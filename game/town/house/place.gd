@@ -82,7 +82,7 @@ var _truck: Node3D
 var _skin: Array[Node3D] = []		# Its clapboard
 var _front: Array[Node3D] = []	# The front porch
 var _sofa: Node3D
-var _slippers: Node3D	# without her
+var _walls := false	# of her room
 var _flood: Array[Node3D] = []	# The river, when she has gone
 var _far: Array[Node3D] = []		# What of the outside no window shows
 var _set: Node3D
@@ -705,10 +705,8 @@ func _empty() -> void:
 	for id in ["knob","gap"]:
 		for node: Node in find_children("*","CollisionObject3D",true,false):
 			if str(node.get_meta("action",""))==id: _free(node,true)
-	if _slippers: return
-	_slippers = People.hem(self,Vector3(-.95,UPPER,-1.16),-PI/2,{"solid":false})
-	_slippers.get_node("Gown").visible = false
-	_dye(_slippers)
+	if _walls: return
+	_walls = true
 	# She can go in and look.
 	for wall in [[-1.86,UPPER-.10,-2.80,.62,UPPER,-.06],[.56,UPPER,-2.80,.68,5.3,-.06],[-1.80,UPPER,-2.86,.62,5.3,-2.74],[-1.80,UPPER,-.12,.62,5.3,0.],
 			[-.46,UPPER,-2.18,.52,UPPER+.62,-.16],[-1.80,UPPER,-1.68,-1.05,UPPER+2.,-1.56]]:
@@ -800,7 +798,6 @@ func _sort(at: Vector3) -> void:
 	_set.get_node("dark").visible = _set.get_node("stair").visible and not _lost()
 	_set.get_node("room").visible = up_there and _lost()
 	_set.get_node("hung").visible = _set.get_node("kitchen").visible and _lost()
-	if _slippers: _slippers.visible = up_there
 	if _lost(): _boots.visible = false
 	if _far.size() and _far[0].visible!=yard:
 		for each in _far: each.visible = yard

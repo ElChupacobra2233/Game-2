@@ -15,3 +15,9 @@
 - `wrong.txt` leaves by the back door. Nobody can climb out of the window.
 - The real night: `tools/town/house/real.sh` plays the house with `night.gd`, Alice before Ora and after, `walk.txt` and `wrong.txt` each, from the arrival to the truck and home to the sheet. All four pass. It has the place, the story and the saves, not `main.gd` with its menus and its sound.
 - What `hear.sh` still finds is not from the house. The list for the sound builder: `tools/town/house/heard.txt`.
+
+## Losing Alice
+- A minute: the whole pill, the yellow one (both by the story), the handle of her door after she has asked twice what she takes at ten, and going back up past the fifth step once she comes down behind.
+- `ninth.txt` shows what is left (start with --flags=house_called,house_done,house_lost). `solve.gd` has `wrong()`. `whole.py shut --lose house` passes.
+- Weak: the traced shadow of the dangling receiver stays on the wall when it hangs on its hook. The bot only knows the yellow pill; the handle and the stair are counted in the real night by `slips.txt` with `real.gd`. No bolt is to be seen on her door.
+- At the open screen door 161,339 triangles since the merge with a3ad143: the shared trees grew by about 4,600.
