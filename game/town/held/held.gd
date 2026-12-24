@@ -18,8 +18,8 @@ extends Node3D
 ## same lens and from the same corners (held_light.gdshaderinc). The light that the
 ## flashlight throws comes from world/torch.gd as before, only the beam starts at the glass.
 
-## Nothing of this is loaded or seen before this says true.
-const SHOWN := false
+## Nothing of this is loaded or seen while this says false.
+const SHOWN := true
 
 const Poses := preload("res://town/held/poses.gd")
 const PlaceLight := preload("res://town/place_light.gd")
@@ -170,6 +170,9 @@ func swing() -> bool:
 	_met = false
 	main.sound.there.strike(load(AIR),Vector3.INF,BLOWS[_shows].air*(.56 if _stops else 1.))
 	return not _stops
+
+## While a blow is on its way, there and back.
+func swings() -> bool: return _swings>=0.
 
 ## True when it begins. The place plays the sound .26 seconds later, when it is down.
 func press() -> bool:

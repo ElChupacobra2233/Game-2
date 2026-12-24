@@ -1,7 +1,7 @@
 # Things in the hand: where it stands and what comes next
 
-24 December, 08:45 UTC. What it is for: docs/town/HELD.md. The owner has a picture of both new hands and has not answered yet.
-The module is finished but SWITCHED OFF: `const SHOWN := false` in `game/town/held/held.gd`. A yes costs that one word.
+24 December. What it is for: docs/town/HELD.md. Both things and both hands are in the game since update 1.3.
+One word switches them off: `const SHOWN` in `game/town/held/held.gd`.
 
 ## How it is made
 

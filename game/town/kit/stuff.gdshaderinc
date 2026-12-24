@@ -108,7 +108,7 @@ void light() {
 	float turned = dot(NORMAL,LIGHT);
 	if (turned>0. && ATTENUATION>0.) {
 		bool torch = torch_is(SPECULAR_AMOUNT);
-		vec3 falling = torch ? torch_falling(at)*torch_shade(at,ATTENUATION)*3.14159265 : LIGHT_COLOR*ATTENUATION*near_ring(at);
+		vec3 falling = torch ? torch_falling(at)*torch_lids(at)*torch_shade(at,ATTENUATION)*3.14159265 : LIGHT_COLOR*ATTENUATION*near_ring(at);
 		vec3 h = normalize(LIGHT+VIEW);
 		float nh = clamp(dot(NORMAL,h),0.,1.);
 		float a = min(1.,rough*rough+(torch ? .04 : .06));

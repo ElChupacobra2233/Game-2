@@ -42,6 +42,15 @@ vec3 torch_falling(vec3 p) {
 	return TORCH_COLOUR*(torch_at.w*beam/(d*d));
 }
 
+// Eyes that have waited in the dark close for what it shows an arm's length away, or
+// pale wood would be a white hole and a note on a door a lamp. Multiply what falls on it
+// with this. From TORCH_LIDS metres on they are as open as they get tonight.
+const float TORCH_LIDS = 1.6;
+float torch_lids(vec3 p) {
+	float near = min((distance(p,torch_at.xyz)+TORCH_NEAR)/(TORCH_LIDS+TORCH_NEAR),1.);
+	return near*sqrt(near);
+}
+
 // The renderer's own fall-off goes with the square of the distance and has a
 // flat cone. What is left of it after that is the shadow.
 float torch_shade(vec3 p, float attenuation) {
