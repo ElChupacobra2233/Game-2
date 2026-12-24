@@ -66,3 +66,30 @@ func _end() -> void:
 	# Its own handler holds it.
 	for each: Dictionary in night.hush.get_connections()+night.line.get_connections(): each.signal.disconnect(each.callable)
 	await super()
+
+## A save in the middle of Ora's call, once while she speaks and once with the answers on
+## the screen. After the load the telephone rings and nothing else (saves-7 of HUNT.md).
+var _rung := false
+func _do(command: String) -> void:
+	await super(command)
+	if command!="use phone6" or _rung: return
+	_rung = true
+	await _wait(.3)
+	if not night.works.saying.any(_hers): fail("Ora does not speak, the case cannot be tried")
+	await _call_again()
+	await super("wait quiet")
+	if not night.offered.has("six_a"): fail("No answers on the screen, the case cannot be tried")
+	await _call_again()
+
+func _hers(each: Dictionary) -> bool: return each.scene.begins_with("six_phone")
+
+func _call_again() -> void:
+	var saved: Dictionary = str_to_var(var_to_str({"night":night.dump(),"place":town.dump()}))
+	night.host.queue.clear()
+	night.restore(saved.night)
+	if not town.restore(saved.place): fail("The place did not come back")
+	await _wait(.3)
+	if night.works.saying.any(_hers): fail("Ora speaks out of a telephone that rings")
+	if night.works.offer or night.offered: fail("Answers of a call that nobody has taken")
+	await super._do("expect goal telephone")
+	await super._do("use phone6")

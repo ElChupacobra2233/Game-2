@@ -90,5 +90,5 @@ Triangles include rain and sky. Two budgets are missed. Room six alone holds 115
   opening, losing and loading give it all back.
 - From the hunt (`docs/town/HUNT.md`): "Stay with him." stands there until Ora is out of the room; at the gap the goal names
   the key that puts the bottle down; the hints follow the work; a load in the middle of Ora's call lets the telephone ring
-  and nothing else; with Reduce flashes the fir swells (1 fall of the light in a second instead of 7) and the flashlight
+  and nothing else (tried by `night.gd` in `check.sh`); with Reduce flashes the fir swells (1 fall of the light in a second instead of 7) and the flashlight
   in Ora's hand sinks slowly.
