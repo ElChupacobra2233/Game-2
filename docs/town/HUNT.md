@@ -2648,7 +2648,7 @@ Four readers played both scenes with real keys and clicks before anybody else sa
 - The rush of air came before the axe did. It begins with the way down.
 - The first blow at Owen's door silenced everybody except Owen's own voice in the pocket recorder.
 - After a load the little door went on falling into the water while it stood in its frame. Every sound that has begun in a place ends with a load (`out_there.gd`, `cut()`).
-- Taking the axe up again at the kitchen door made no sound (`axe_up`), nor did the little hammer when it swung against the case (`pane`).
+- Taking the axe up again at the kitchen door made no sound (`axe_up`), nor did the little hammer on its chain (`pane`).
 - The knife was taken from the breadboard and from the landing with the sound of a drawer full of others (`knife_lift`).
 - Quick keys piled up sounds: eight in a second at the breadboard, pane and axe on top of each other.
 - Between 1.0 and 1.7 metres the little door had its name, and a blow met only air. What has its name under the cross is struck from as far as that.
@@ -2657,6 +2657,16 @@ Four readers played both scenes with real keys and clicks before anybody else sa
 - The pad in Kit's kitchen said "Biscuit." although she had come through the door. It says "Three blows."
 - When the curtain in the parlor opened, the picture stood still for a fifth of a second (measured without a graphics card): the second light of the house was loaded in that moment. The house has it at hand from the start, as the motel does.
 - PLAY.txt said "While you carry something, F puts it down.", which is not true for the iron, the knife and the axe.
+- Whoever had cut the tablet, laid the knife on the landing and then took hold of the yellow bottle had lost the half and could not take the knife up again. The half stays a half, whichever bottle she takes hold of.
+- With quick hands the knife hung in the air a metre beside the breadboard, because the drawer it came from was still sliding.
+- With the kitchen telephone at her ear the flashlight and the knife both stayed in the picture. Both hands go down.
+- With the hands switched off after the first blow the little door fell to a key while the axe lay at the other end of the school.
+- "Drawing" stood before the little door before any drawing lay there.
+- Whoever drove out to West Bench once more after bringing her home was told to take Alice to the truck.
+- A stab at Alice's door that was saved before he had said what it costs was forgotten with the load. It stands in the save (`struck`).
+- Key R after somebody was lost started the pocket recorder again, and the black waited for it. In the ninth minute it does not start.
+- "You won't need that." came right behind the last child of the roll call. He waits for .8 s of silence.
+- Whoever loaded out of the black after losing Owen still heard the spark for three seconds. Only the sound of her own death rings out (`out_there.gd`, `cut()`).
 
 ## What the second readers found besides
 

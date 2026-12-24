@@ -114,6 +114,7 @@ var _cut := -1.				# since the knife went down on the tablet
 var _hush := 0.				# seconds in which nobody behind the door makes a sound
 const HE_TOO := 1.5			# and the last of them in which he does
 var _breath := 0.			# how long nobody has said anything
+var _owes := false			# struck, and saved before he has said what it costs
 var _heard := 0.			# and until she has understood that the knife lies there
 var _errand := false		# taken up again to cut something
 var _came_up := false		# with it, after she has asked
@@ -497,9 +498,9 @@ func use(what: String) -> bool:
 		"pillbox":
 			play("pillbox",Vector3(1.04,1.13,-4.95))
 		"white","yellow":
-			if what=="white" and pill=="half": return true		# the half stays a half
-			pill = "whole" if what=="white" else "yellow"
 			play("pills",Vector3(.9,1.14,-4.7))
+			if pill=="half": return true		# the half stays a half, whichever bottle she takes hold of
+			pill = "whole" if what=="white" else "yellow"
 		"cutter":
 			if pill=="whole":
 				pill = "half"
@@ -637,6 +638,10 @@ func _hang() -> void:
 func _line_over() -> void:
 	stop(_talk)
 	stop(_mutter)
+
+
+## With the receiver at her ear neither the light nor the knife is seen in a hand, and nothing is struck.
+func arms_full() -> bool: return did.get("lifted",false)
 
 
 ## Behind the curtain, two toes under the hem, until the player is on the way down with her.
@@ -796,7 +801,7 @@ func _take_knife() -> void:
 ## Her tablet, the knife, one cut. Without a tablet the knife stays there.
 func _at_the_board() -> void:
 	if _cut>=0. or _rest>0.: return
-	if knife=="board": _take_knife()
+	if knife=="board" and not did.get("told",false): _take_knife()
 	elif not _in_her_hand():
 		play("knife_tap",BOARD+Vector3.UP*BOARD_TOP)
 	elif pill=="whole":
@@ -854,6 +859,9 @@ func _mind_knife(at: Vector3, dt: float) -> void:
 	_heard = maxf(0.,_heard-dt)
 	_rest = maxf(0.,_rest-dt)
 	_breath = 0. if night.busy() else _breath+dt
+	if _owes:
+		_owes = false
+		_slip()
 	if _hush>0.:
 		if _hush>HE_TOO and _hush-dt<=HE_TOO: _slip()
 		_hush -= dt
@@ -895,7 +903,7 @@ func _slide_open(at: Vector3, dt: float) -> void:
 	# What lies in it comes a moment later.
 	var late := pow(clampf((_slide-.16)/.52,0.,1.),1.5)
 	_extra.get_node("drawer/heap").position.x = (way-late)*.05
-	_knife.position.x = IN_DRAWER.origin.x+(way-late)*.06
+	if knife=="": _knife.position.x = IN_DRAWER.origin.x+(way-late)*.06		# quick hands have it on the board already
 	if at.z<-5.68 and at.z>-6.78 and at.x>_drawer.position.x-BODY and at.x<FACE:
 		player.global_position.x = to_global(Vector3(_drawer.position.x-BODY,0.,0.)).x
 	if before<.75 and _slide>=.75: _lay_out_done()
@@ -1294,7 +1302,7 @@ func _nudge() -> void:
 
 func goal() -> String:
 	if _lost(): return ""		# the night knows where to now
-	if not _can(): return "" if not night.has("house_done") else "Take Alice to the truck."
+	if not _can(): return "" if not night.has("house_done") else "Get back in the truck."		# she sits in it, or next door
 	if not did.get("screen",false): return "Find a way into the house."
 	if not did.get("knob",false): return "Go up to Alice."
 	if _must_lay(): return "Lay the knife down."
@@ -1325,6 +1333,7 @@ func dump() -> Dictionary:
 	var out := {"did":kept,"pill":pill,"stair":stair}
 	if knife!="": out.knife = knife
 	if knife=="hand" and _errand: out.errand = true
+	if _owes or _hush>HE_TOO: out.struck = true
 	return out
 
 
@@ -1336,6 +1345,7 @@ func restore(data: Dictionary) -> void:
 	knife = str(data.get("knife",""))
 	if knife not in ["hand","board","landing"]: knife = ""
 	_errand = knife=="hand" and data.has("errand")
+	_owes = data.has("struck")
 	# What she was just saying goes on from the save, and nobody says it a second time.
 	_came_up = did.get("asked",false)
 	did.erase("spoke")

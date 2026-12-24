@@ -325,7 +325,7 @@ func hush() -> void:
 ## nobody hears it fall any more. What is at her ear rings out.
 func cut() -> void:
 	for player in get_children():
-		if player is AudioStreamPlayer3D and player.has_meta("once"): _free(player)
+		if player.has_meta("once"): _free(player)
 
 ## Where the voice of a line is, or INF for one that is at her ear.
 func spot(channel: String) -> Vector3:

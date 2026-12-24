@@ -962,6 +962,9 @@ func _red(place: String) -> String: return "alice_red_knife" if place=="house" a
 ## Whoever broke his door with the axe does not hear another word from him tonight.
 func mute(who: String) -> bool: return who=="owen" and has("owen_axe")
 
+## The ninth minute counts its silences, and nobody counts as long as the pocket recorder runs.
+func replay() -> bool: return state.list!="ninth" and super()
+
 ## Key R, the pocket recorder. In a place it is the call from there. While two are waiting
 ## it is one and then the other. When nobody waits it is the last call, as it is now.
 func tape() -> String:

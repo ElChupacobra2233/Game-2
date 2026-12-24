@@ -34,8 +34,6 @@ go .3,-4.9
 use cutter
 use yellow
 use white
-use cutter
-use cutter
 save
 load
 use yellow

@@ -68,6 +68,7 @@ var _leaf: Node3D
 var _swing := 1.			# his door, 0 shut, 1 open
 var _made := {}				# models that move, by name
 var _guard: Node			# his door, as long as it is shut
+var _drawn: Area3D			# his drawing, as soon as it lies there
 var _shelf := {}
 var _stocks := {}
 var _sheet: Texture2D
@@ -150,6 +151,7 @@ func _set_out() -> void:
 	_made.lever.rotation.x = 0. if live else deg_to_rad(148.)
 	_made.card.visible = not card and not passed
 	_made.drawing.visible = (passed or gone and blows==0) and seen; _made.drawing_back.visible = (passed or gone and blows==0) and not seen
+	_drawn.get_child(0).set_deferred("disabled",not (_made.drawing.visible or _made.drawing_back.visible))
 	_made.owen.visible = opened and blows<3 and not (carried or done)
 	_made.night_light.visible = not done or gone
 	_made.blanket.visible = gone or blows>2 and (carried or done)
@@ -206,7 +208,7 @@ func use(id: String) -> bool:
 		"door_1","door_2":
 			play("knock",Plan.CUPBOARD[id.right(1).to_int()-1]); return true
 		"door_3":
-			if blows>0 and not _can_strike():
+			if blows>0 and not _can_strike() and (axe==1 or not knows_axe()):
 				if _chips>.6: _strike_door()	# No hands on the screen: it is a key like any other.
 			else: _knock()
 			return true
@@ -713,12 +715,13 @@ func _mind_axe(dt: float) -> void:
 		_splash -= dt
 		if _splash<=0. and _surf: _surf.collision_layer = 0
 	if _word>0.:
-		_word -= dt
-		if _word<=0.:
-			# He says it once, and only into silence. The roll call of half a minute may just be running.
-			if done or carried or blows>0: _word = -1.
-			elif night.busy() or night.get("offered"): _word = DEAR
-			else: told = true; _word = -1.; night.say("school_axe")
+		# He says it once, and only into silence. The roll call of half a minute may just be running, and
+		# he does not come in right behind the last child.
+		if done or carried or blows>0: _word = -1.
+		elif night.busy() or night.get("offered"): _word = DEAR
+		else:
+			_word -= dt
+			if _word<=0.: told = true; _word = -1.; night.say("school_axe")
 	if _fallen<1.: _fallen = minf(1.,_fallen+dt/.74)
 	if blows>2: _tip(_fallen)
 	if knows_axe() and _hands!=town.held.main.prefs.hands: _set_out()
@@ -870,7 +873,7 @@ func _equip() -> void:
 	_soft(self,Plan.RECEIVER+Vector3(0,-.3,.02),Vector3(.3,.66,.2),"receiver")
 	_soft(self,Vector3(6.4,Plan.COUNTER+.06,1.86),Vector3(.26,.14,.26),"receiver"); named("receiver","Telephone")
 	for title in ["drawing","drawing_back"]: _made[title] = _put(title,Plan.DRAWING,PI/2+.1)
-	_soft(self,Plan.DRAWING+Vector3(0,.03,0),Vector3(.34,.08,.34),"drawing"); named("drawing","Drawing")
+	_drawn = _soft(self,Plan.DRAWING+Vector3(0,.03,0),Vector3(.34,.08,.34),"drawing"); named("drawing","Drawing")
 	# The kindergarten.
 	for i in 6:
 		var at := Vector3(-13.1+(i%3)*1.35,Plan.NURSERY,9.55+(i/3)*1.75)

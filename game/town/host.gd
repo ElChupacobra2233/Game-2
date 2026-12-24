@@ -683,7 +683,8 @@ func _dies(how: String) -> void:
 	main.sound.only("",.2)
 	main.hud.caption("",DIES.get(how,""),main.prefs.caption_size)
 	var path := "res://sound/town/common/died_%s.ogg" % how
-	if ResourceLoader.exists(path): main.sound.there.strike(load(path),Vector3.INF,1.)
+	# It rings out, although she is back at her desk before it is over.
+	if ResourceLoader.exists(path): main.sound.there.strike(load(path),Vector3.INF,1.).remove_meta("once")
 
 func _lies_there(dt: float) -> void:
 	_gone += dt

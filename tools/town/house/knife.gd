@@ -152,6 +152,7 @@ func _run() -> void:
 	await _away()
 	await _afterwards()
 	await _without_hands()
+	await _odd_orders()
 	await _the_third()
 	g.queue_free()
 	await preload("../qa/silent.gd").wait(self)
@@ -385,6 +386,10 @@ func _against_the_door() -> void:
 	await use_answer("boots")
 	await quiet()
 	check(place.did.get("told",false) and place._parts.knife.get_child(0).disabled,"after she has told of the boots nobody takes it any more")
+	place._rest = 0.
+	place._at_the_board()
+	await secs(.1)
+	check(place.knife=="board" and held.holds()=="" and heard("knife_tap") and not heard("knife_lift"),"nor from the board, and there it does not sound as if she did")
 
 ## Everything is over with the third one: it goes black at once, even while the pocket recorder runs, and
 ## until then nobody behind that door begins to murmur again.
@@ -410,6 +415,7 @@ func _the_third() -> void:
 	var past := 0.
 	while not night.lost("alice") and past<8.: await process_frame; past += root.get_process_delta_time()
 	check(night.lost("alice") and night.replaying=="","she is lost (%.1f s), and the recorder is silent" % past)
+	check(not night.replay() and night.replaying=="","nor does it start again now")
 	past = 0.
 	var murmurs := false
 	while g.town.shade<1. and past<40.:
@@ -423,6 +429,95 @@ func _the_third() -> void:
 		if not g.town.travelling and g.town.shade<=0.: break
 		await process_frame
 	await quiet()
+
+## What nobody does who plays it in the order in which it is meant.
+func _odd_orders() -> void:
+	print("Odd orders")
+	await begin()
+	await open_and_take()
+	await stand(LOW,place.BOARD)
+	await use("white")
+	await use("board")
+	await secs(1.3)
+	await stand(UP,Vector3(-1.86,4.1,-1.1))
+	await secs(.3); await quiet(); await secs(.4)
+	await use("gap","Lay the knife down")
+	await secs(1.8)
+	check(place.pill=="half" and place.knife=="landing","she has the half, and the knife lies on the landing")
+	await stand(LOW,Vector3(.92,1.14,-4.67))
+	for bottle: String in ["white","yellow"]:
+		await use(bottle)
+		check(place.pill=="half","the %s bottle does not take the half from her" % bottle)
+	await stand(UP,Vector3(-1.94,2.99,-1.1))
+	await use("gap","Push the half tablet under")
+	check(place.did.get("half",false),"no dead end")
+	await quiet()
+
+	# On the board before the drawer has come to rest.
+	await begin()
+	await stand(SINK,Vector3(1.1,1.42,-6.23))
+	await use("drawer","Drawer")
+	for i in 120:
+		if not place._parts.knife.get_child(0).disabled: break
+		await process_frame
+	await use("knife","Knife")
+	for i in 60:
+		if place._rest<=0.: break
+		await process_frame
+	await look(place.BOARD+Vector3(0.,.012,0.))
+	await use("board","Lay the knife down")
+	check(place.knife=="board" and place._slide>0.,"quick hands: it is on the board while the drawer still comes out (%.2f)" % place._slide)
+	await secs(2.)
+	var off: float = place._knife.position.distance_to(place.BOARD+Vector3(.045,place.BOARD_TOP,.085))
+	check(off<.02,"and lies there two seconds later (%.2f m beside it)" % off)
+
+	# The telephone in the kitchen, with both hands full.
+	await begin()
+	await open_and_take()
+	g.player.torch.visible = true
+	await secs(.8)
+	check(held._up.x>.9 and held._up.y>.9,"light and knife")
+	await stand(Vector3(-1.,.36,-6.15),place.PHONE)
+	await use("extension")
+	await secs(.8)
+	check(place.did.get("lifted",false) and held._up.x<=0. and held._up.y<=0.,"with the receiver at her ear no third hand is seen %s" % held._up)
+	await click()
+	check(held._swings<0.,"and she strikes nothing with it")
+	await stand(LOW,place.BOARD)
+	await secs(1.2)
+	check(not place.did.get("lifted",false) and held.holds()=="knife" and held._up.x>.9 and held._up.y>.9,"on the cord again: both are back %s" % held._up)
+	await quiet()
+
+	# A stab, and the night is saved before he has said what it costs.
+	for late: float in [.5,1.8]:
+		await begin()
+		await open_and_take()
+		await stand(UP,Vector3(-1.86,4.1,-1.1))
+		await secs(.2); await quiet(); await secs(.5)
+		await use("knob","Lay the knife down")
+		await secs(1.8)
+		await stand(UP,place.ON_LANDING)
+		await use("knife","Knife")
+		await secs(.6)
+		await stand(UP,Vector3(-1.86,4.1,-1.1))
+		await secs(.2)
+		var paid: int = night.slips("house")
+		await click()
+		for i in 60:
+			if place._hush>0.: break
+			await process_frame
+		await secs(late)
+		check(place._hush>place.HE_TOO and night.slips("house")==paid,"struck, and he has not said yet what it costs")
+		var data: Dictionary = bytes_to_var(var_to_bytes(g.town.dump()))
+		check(g.town.restore(data),"loaded %.1f s after it" % late)
+		await here_again()
+		check(night.slips("house")==paid+1,"it is counted all the same (%d)" % (night.slips("house")-paid))
+		check(not place.dump().has("struck"),"and only once")
+
+	# Somebody who drives out there once more after bringing her home.
+	night.flag("house_done")
+	check(place.goal()=="Get back in the truck.","nobody is waiting here any more: %s" % place.goal())
+	night.state.flags.erase("house_done")
 
 func heard(id: String) -> bool:
 	return g.sound.there.get_children().any(func(each) -> bool: return (each is AudioStreamPlayer3D or each is AudioStreamPlayer) and each.playing and each.stream and each.stream.resource_path.ends_with(id+".ogg"))

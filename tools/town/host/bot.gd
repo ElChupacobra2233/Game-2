@@ -102,6 +102,8 @@ func reach(id: String) -> bool:
 	return false
 func use(id: String):
 	if await reach(id): await key(KEY_E)
+	# Whoever looks for the way out while standing in it has gone through it on foot.
+	elif ">" in id and (g.town.travelling or g.town.way==id): note("on foot: "+id)
 	else:
 		fail("cannot reach %s from %.2v, %s" % [id,g.player.position,_why(id)])
 		g.use(id)
