@@ -4,6 +4,7 @@ render_mode fog_disabled, depth_draw_opaque;
 // ripples two fingers wide that do not travel, strongest where the pipe goes
 // into the water, and they beat a little slower than the hum does.
 #include "res://town/school/inside.gdshaderinc"
+#include "res://town/school/age.gdshaderinc"
 uniform float live : hint_range(0.,1.) = 0.;
 uniform vec2 source = vec2(1.,-1.24);	// Where the pipe goes in, x and z of the place.
 uniform vec3 origin = vec3(-700.,0.,-100.);
@@ -59,10 +60,25 @@ void fragment() {
 	vec3 there = vec3(0.);
 	float spread = (.0016+.010*shake*(1.-seen))*(1.+far_off*.12);
 	for (int i = 0; i<5; i++) there += air_radiance(texture(mirror,clamp(look_up+vec2(.12,1.)*spread*float(i-2),.001,.999)).rgb)*.2;
+	// Dust, silt and what has come off the walls, in rafts that hardly move. Whoever wades
+	// tears them open.
+	vec2 raft = p+vec2(sin(TIME*.021+p.y*.7),cos(TIME*.017+p.x*.6))*.10;
+	float skin = .62*cloud(raft*1.15+3.)+.25*cloud(raft*4.3)+.13*cloud(raft*17.);
+	skin = smoothstep(.43,.66,skin)*smoothstep(.20,.75+.35*wader.z,far+.12*cloud(p*9.));
+	float dust = skin*(.35+.65*smoothstep(.35,.75,cloud(raft*95.)))*mix(1.,.55,smoothstep(.002,.012,blur));
+	// Crumbs of plaster and pencil shavings, a few in a square foot.
+	vec2 cell = floor(raft*8.), in_ = fract(raft*8.)-.5;
+	vec4 luck = fract(sin(vec4(dot(cell,vec2(12.7,78.2)),dot(cell,vec2(39.3,11.1)),dot(cell,vec2(73.2,52.2)),dot(cell,vec2(27.1,94.7))))*4375.5);
+	in_ -= (luck.xy-.5)*.7;
+	float turn = luck.z*6.28;
+	in_ = mat2(vec2(cos(turn),-sin(turn)),vec2(sin(turn),cos(turn)))*in_;
+	float crumb = step(.72-.25*skin,luck.w)*smoothstep(1.,.7,length(in_/vec2(.05+.05*luck.x,.022+.02*luck.y)))*(1.-smoothstep(.006,.02,blur));
+	float lies = clamp(max(dust*.62,crumb*.9),0.,1.);
 	float glance = clamp(dot(normalize(eye-at),n),0.,1.);
 	// A little more than clean water would: river water carries a skin of oil and dust.
 	float share = .05+.95*pow(1.-glance,3.4);
-	INSIDE(n,night_linear(deep),.03+.20*shake*(1.-seen),0.,vec3(0.))
+	share *= 1.-lies*.85;
+	INSIDE(n,mix(night_linear(deep),mix(vec3(.175,.148,.104),vec3(.21,.18,.125),crumb),lies),mix(.03+.20*shake*(1.-seen),.8,lies),0.,vec3(0.))
 	// The mirror has been through the air and the eye already.
 	air_seen = air_seen*(1.-share)+there*share;
 	IRRADIANCE = vec4(air_seen,1.);
@@ -70,5 +86,5 @@ void fragment() {
 	// Brown water: a hand deep it still shows the floor, at the knee no more.
 	vec4 under = INV_PROJECTION_MATRIX*vec4(vec3(SCREEN_UV,texture(depths,SCREEN_UV).r)*2.-1.,1.);
 	float through = max(0.,length(under.xyz/under.w)-length(VERTEX));
-	ALPHA = clamp(max(share,1.-.93*exp(-through*4.2)),0.,1.);
+	ALPHA = clamp(max(max(share,lies),1.-.93*exp(-through*4.2)),0.,1.);
 }

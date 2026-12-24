@@ -7,6 +7,7 @@ Plan in metres and what stands where: `game/town/school/plan.gd`. Rules, state a
     $PY tools/town/school/classroom.py    9 s   letters, paintings, blackboard, clock
     $PY tools/town/school/walls.py       21 s   tile, plaster, floor, ceiling
     $PY tools/town/school/stuffs.py       3 s   oak, enamel, fleece, denim
+    $PY tools/town/school/cupboard.py    25 s   paint, scratches and crayon on the three little cupboards
     $PY tools/town/school/yard.py         8 s   the ground outside, the name over the doors, a lighter truck
     $PY tools/town/school/things.py       6 s   things.glb: what moves
     $PY tools/town/school/bake.py        19 s   still.glb: the building, what stands still, the light on it
@@ -15,7 +16,7 @@ Plan in metres and what stands where: `game/town/school/plan.gd`. Rules, state a
     tools/town/school/check.sh           10 s   both walks with the stand-in of walk.gd, no pictures
     tools/town/school/play.sh             5 s   truck to truck with the real night.gd
     tools/town/school/sheet.sh LIST      20-60 s   pictures of LIST.txt on one sheet, imports what is new.
-                                         Lists: shots_out shots_near shots_hall shots_rooms shots_owen shots_carry shots_gone
+                                         Lists: shots_out shots_near shots_hall shots_rooms shots_owen shots_carry shots_gone shots_steps_a shots_steps_b
     tools/town/school/whole.sh ENDING    5 min   the whole night headless, the school real, the rest gray rooms
                                          SAVES as second word: a load at every step. EARLY=1, SECOND=1, UNTIL=house: see whole.gd
     ENDING=shut FPS=30 tools/town/host/run.sh bot.gd 900    2 min   the shared bot, with solve.gd here for the school. The rest gray

@@ -44,6 +44,11 @@
   "loop": false,
   "source": "tools/town/school/sounds.py"
  },
+ "hammer": {
+  "how": "The flat of a fist on the small plywood door, five times, the latch jumping",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
  "hum": {
   "how": "60 Hz and its even partials, with a shiver of noise that opens at 120 Hz",
   "loop": true,

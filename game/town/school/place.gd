@@ -11,6 +11,7 @@ const Mirror := preload("res://town/school/mirror.gd")
 const OpenAir := preload("res://town/open_air.gd")
 const People := preload("res://town/people/people.gd")
 const SPEAKER := Vector3(3.2,2.06,-1.15)
+const TORCH := Vector3(3.4,2.25,1.05)	# his flashlight, along its beam
 const IDLE := 60.			# after so long something small happens
 var live := true			# the water
 var greeted := false		# "They chain the front."
@@ -92,8 +93,11 @@ func build() -> void:
 	_equip()
 	_leaf = _put("leaf",Vector3(16.72,1.05,.78))
 	# bake.py knows where these are: his flashlight behind a shut door and an open one, sign, street.
-	lamp(0,Vector3(-14.86,.17,12.06),Vector3(1.9,1.2,.52),Vector3.RIGHT,Vector2(-3.,-2.),0.,0,.03)
-	lamp(3,Vector3(-14.86,.17,12.06),Vector3(1.9,1.2,.52),Vector3.RIGHT,Vector2(-3.,-2.),0.,1,.03)
+	# It lies on its side: a beam along the floor of the cupboard, and a little past the glass.
+	var torch := Vector3(-14.90,.055,12.03)
+	lamp(0,torch,Vector3(1.9,1.2,.52),Vector3.RIGHT,Vector2(-3.,-2.),0.,0,.03)
+	lamp(3,torch,TORCH,Vector3(.105,.19,-.976),Vector2(.50,.97),0.,1,.03)
+	lamp(4,torch,TORCH*.10,Vector3.RIGHT,Vector2(-3.,-2.),0.,1,.03)
 	lamp(1,Vector3(-12.88,1.95,0.),Vector3(.80,.062,.034),Vector3.RIGHT,Vector2(-.2,.3),0.,2,.09)
 	air.lamp(2,Plan.LAMP,air.SODIUM*.9,Vector3.DOWN,Vector2(-.03,.40),1.8,1.,3)
 	loop("water",Vector3(0.,-.1,0.),22.,-8.)
@@ -128,7 +132,9 @@ func _set_out() -> void:
 	_hang(_swing)
 	_pools.set_shader_parameter("live",1. if live else 0.)
 	lamp_level(0,0. if done or opened else 1.)
-	lamp_level(3,1. if opened and (gone or not done) else 0.)
+	for index in [3,4]: lamp_level(index,1. if opened and (gone or not done) else 0.)
+	# The other two have come open by a hand while she had him on her back. Nobody was in there.
+	for i in 2: _made["door_%d"%(i+1)].rotation.y = -deg_to_rad([17.,11.][i]) if carried or done and not gone else 0.
 	lamp_level(1,1.)
 	if live and _hum<0: _hum = loop("hum",Vector3(7.,.2,0.),24.)
 	elif not live and _hum>=0:
@@ -184,7 +190,7 @@ func _power_off() -> void:
 
 func _knock() -> void:
 	if passed or carried or done or night.busy(): return
-	play("knock",Plan.CUPBOARD[2])
+	if not (talk>1 and not card and pressed>0): play("knock",Plan.CUPBOARD[2])
 	if talk==0:
 		talk = 1; night.say("owen_who")
 	elif talk==1:
@@ -194,7 +200,7 @@ func _knock() -> void:
 		pressed += 1
 		if pressed==1: night.say("owen_ask")
 		else:
-			play("child_shift",Plan.CUPBOARD[2]); night.slip()
+			play("hammer",Plan.CUPBOARD[2]); play("child_shift",Plan.CUPBOARD[2]); night.slip()
 	else:
 		# His answer comes out the same way, before he opens.
 		card = false; passed = true; _paper = 0.
@@ -405,8 +411,8 @@ func _put(title: String, at: Vector3, yaw := 0., label := "") -> Node3D:
 	return holder
 
 const ROUGH := {"metal":.36,"iron":.5,"plastic":.38,"rubber":.72,"glass":.08,"pane":.06,"porcelain":.13,"opal":.2,"stone":.82}
-const STUFF := {"wood":"oak","wood_level":"oak","paint":"enamel","iron":"enamel","fleece":"fleece","denim":"denim"}
-const WIDE := {"wood":Vector3(1.,1.,1.),"wood_level":Vector3(8.,.42,.42),"fleece":Vector3.ONE*.12,"denim":Vector3.ONE*.12}
+const STUFF := {"wood":"oak","wood_level":"oak","wood_cross":"oak","coat":"cupboard","paint":"enamel","iron":"enamel","fleece":"fleece","denim":"denim"}
+const WIDE := {"wood":Vector3(1.,1.,1.),"wood_level":Vector3(1.9,.62,.62),"wood_cross":Vector3(.62,.62,1.5),"fleece":Vector3.ONE*.12,"denim":Vector3.ONE*.12}
 
 ## The finish of a stock. Baked is for still.glb, whose corners know the lamps.
 func _stock(kind: String, baked: bool) -> ShaderMaterial:
@@ -425,6 +431,8 @@ func _stock(kind: String, baked: bool) -> ShaderMaterial:
 			m.set_shader_parameter("dressed",true)
 			m.set_shader_parameter("metres",WIDE.get(kind,Vector3.ONE*.5))
 			for part in ["tone","shape"]: m.set_shader_parameter(part,load("res://town/school/%s_%s.webp" % [STUFF[kind],part]))
+		if kind=="wood_cross": m.set_shader_parameter("across",true)
+		if kind=="coat": m.set_shader_parameter("coat",4 if baked else 1)
 		if kind=="stone": m.set_shader_parameter("aged",true)
 		# Wet cloth. By flashlight he is hardly more than a shape.
 		if kind=="fleece": m.set_shader_parameter("dye",Vector3(.20,.055,.055))
@@ -495,6 +503,7 @@ func _equip() -> void:
 	# The kindergarten.
 	for i in 6:
 		var at := Vector3(-13.1+(i%3)*1.35,Plan.NURSERY,9.55+(i/3)*1.75)
+		if i==2: at.x = -10.72
 		_hit(self,at+Vector3(0,.27,0),Vector3(.32,.54,.32))
 	_hit(self,Vector3(-11.75,.06,12.55),Vector3(.9,.5,.9))
 	_hit(self,Vector3(-8.62,.18,10.4),Vector3(.62,.72,.95))
@@ -508,8 +517,12 @@ func _equip() -> void:
 		_made[id] = _put(id,Plan.BENCH+Vector3(.231,0.,-1.2+1.2*i+.58))
 		var body := _hit(self,Plan.CUPBOARD[i],Vector3(.5,.95,1.16),id)
 		named(id,"Little door")
+		for piece in _made[id].get_children():
+			if piece is MeshInstance3D and piece.material_override==_stocks.get("coat"):
+				piece.material_override = _stocks.coat.duplicate(); piece.material_override.set_shader_parameter("coat",i+1)
 		if i==2: _guard = body
-	_made.night_light = _put("night_light",Vector3(-14.9,-.016,12.08))
+	_made.night_light = _put("night_light",Vector3(-14.918,.016,12.175))
+	_made.night_light.basis = Basis(Vector3.UP,-.107)*Basis(Vector3.RIGHT,-PI/2)
 	_made.blanket = _put("blanket",Plan.BOY+Vector3(.02,0.,.03),0.)
 	_made.owen = People.crouched(self,"owen",Plan.BOY,-PI/2,{"mirror":true,"solid":false,"light":"air","sky":0.,"seen":Vector4(0.,1.,0.,0.)})	# His back to whoever opens. The second group is his flashlight.
 
