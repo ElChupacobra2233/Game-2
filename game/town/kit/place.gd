@@ -712,7 +712,7 @@ func _show(now := false) -> void:
 	_parts.cup_zone.collision_layer = 0 if night.has("kit_cup") else 1
 	_pose()
 
-func dump() -> Dictionary: return {"pots":Array(_lift),"gas":_gas_open,"pulled":_pulled}
+func dump() -> Dictionary: return {"gas":_gas_open,"pots":Array(_lift),"pulled":_pulled}
 
 func restore(data: Dictionary) -> void:
 	var pots: Array = data.get("pots",[])
