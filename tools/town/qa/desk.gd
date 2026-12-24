@@ -30,6 +30,10 @@ var loads := 0
 var hangups := 0
 var dice := RandomNumberGenerator.new()
 var ends := ""	# "shut", "open" or "out": what she does at the last door. "" leaves it to the dice.
+var mistakes := 0.	# How often her work goes wrong in a place,
+var deadly := .2	# and how many of these times she does not come out of it.
+var deaths := 0		# In all nights.
+var _fate := ""		# What the night has said and the host has to do: "ninth" or "died".
 var _plain: Dictionary
 var _left := 0.
 var _minute := 0
@@ -67,6 +71,7 @@ func _new() -> void:
 	seated = false
 	_runs = false
 	_since = -1.
+	_fate = ""
 	night.line.connect(_line)
 	night.effect.connect(_effect)
 	night.checkpoint.connect(_checkpoint)
@@ -99,6 +104,7 @@ func _effect(id: String) -> void:
 	if id=="clack":
 		clacks += 1
 		_rung += 1
+	if id in ["ninth","died"]: _fate = id
 	note("   * "+id)
 
 func _checkpoint() -> void: retry = save(true)
@@ -153,6 +159,31 @@ func wait(seconds: float) -> void:
 		_speak(FRAME)
 		if night.hands_free and receiver=="beige": receiver = ""
 		_look_at_clock()
+		_dark()
+
+## What the host does while the screen is black. The ninth minute happens. Or she has died, and
+## then she is back at the desk, at the time at which she got into the truck, with the red
+## receiver at her ear. The third time she stays there.
+func _dark() -> void:
+	var what := _fate
+	_fate = ""
+	if what=="ninth": night.act("did:ninth")
+	if what!="died": return
+	deaths += 1
+	if night.state.deaths>=3:
+		night.act("did:died")
+		return
+	if retry.is_empty() or retry.place not in ["ride",""]: fault("the way back from death leads to '%s'" % retry.get("place","?"))
+	var back := retry.duplicate(true)
+	back.shift = night.back_from(back.shift)
+	back.place = ""
+	back.queue = []
+	load_from(back)
+	loads -= 1
+	seated = true
+	night.state.seated = true
+	if night.ringing!="red": fault("the red phone does not ring after her death at "+here())
+	else: lift("red")
 
 func _speak(dt: float) -> void:
 	if rows.is_empty(): return
@@ -183,6 +214,7 @@ func settle(limit := 120.) -> void:
 		_listen(FRAME)
 		if night.hands_free and receiver=="beige": receiver = ""
 		_look_at_clock()
+		_dark()
 		most -= FRAME
 	if most<=0.: fault("nobody stops speaking, or the clock never stands: "+here())
 
@@ -320,7 +352,7 @@ func ways() -> Array:
 		if to=="station" and night.state.get("barred",false): continue
 		if place=="yard" and to=="ride" and (not night.state.get("truck_key",false) or _no_bottle() or night.state.get("finale","")!=""): continue
 		if place=="ride" and to!="station":
-			if not night.state.aboard.is_empty(): continue	# One rescue at a time.
+			if night.full(): continue	# One rescue at a time.
 			if to=="exchange" and not night.has("exchange_called"): continue
 		if way=="exchange>poles" and not night.has("exchange_done"): continue
 		out.append(way)
@@ -351,6 +383,14 @@ func _in_place(id: String) -> void:
 func _work() -> void:
 	var about: Dictionary = _plain[place]
 	if not about.has("steps") or not night.has(place+"_called") or night.has(place+"_done"): return
+	if dice.randf()<mistakes:
+		if dice.randf()<deadly:
+			note("> dies in "+place)
+			night.die({"motel":"fall","cells":"water","kit":"kit","exchange":"valley"}.get(place,"shock"))
+		else:
+			note("> does something wrong")
+			night.slip()
+		return
 	var count: int = int(night.state.get("work_"+place,0))+1
 	night.state["work_"+place] = count
 	night.clack(dice.randi_range(0,2))
@@ -452,7 +492,7 @@ func _towards(there: String) -> bool:
 ## The open town.
 func _roam() -> bool:
 	var state: Dictionary = night.state
-	if state.aboard: return _homewards() if place!="" else false
+	if night.full(): return _homewards() if place!="" else false
 	var waiting: Array = night._open_calls()
 	if waiting.is_empty():
 		if place=="exchange": return to("poles")
@@ -502,5 +542,6 @@ func _scene(what: String) -> bool:
 			if dice.randf()<.8: use("cord")
 			else: use("bolt")
 		"_run_clock": wait(21.)
+		"_happens","_dies": wait(1.)
 		_: return false
 	return true
