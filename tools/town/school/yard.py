@@ -50,7 +50,9 @@ def ground():
     light = np.dstack([sky, 0*sky, 0*sky, 0*sky])
     for name, a in (("stuff", stuff), ("lie", lie), ("light", light)):
         p = Image.fromarray((np.clip(a, 0, 1)*255+.5).astype("u1"), "RGBA")
-        if name == "light": p = p.resize((W//4, H//4), Image.BOX)		# Nothing in it is smaller than a metre.
+        # Nothing in it is smaller than a metre. One channel at a time: with all four Pillow multiplies
+        # by the alpha first, and that is 0 here.
+        if name == "light": p = Image.merge("RGBA", [c.resize((W//4, H//4), Image.BOX) for c in p.split()])
         p.save(OUT/f"yard_{name}.png", optimize=True)
 
 def name():

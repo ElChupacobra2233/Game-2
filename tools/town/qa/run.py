@@ -42,6 +42,7 @@ def heard(text):
 
 STAGES = {
     "notes": [sys.executable, "tools/town/qa/notes.py"],
+    "pictures": [sys.executable, "tools/town/qa/pictures.py"],
     "lines": [sys.executable, "tools/town/lines.py", "--check"],
     "shaders": [*GODOT, "../tools/town/qa/shaders.gd"],
     "engine": [*GODOT, "../tools/town/test_story.gd"],

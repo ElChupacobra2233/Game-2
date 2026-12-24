@@ -3,7 +3,7 @@ render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabl
 // The morning after, right behind the glass: fog that is lighter low down than
 // above, moves too slowly to be sure of it, and lets a row of poles and the edge of
 // trees through and takes them away again. The film of the night still runs on it.
-uniform sampler2D runs : filter_linear_mipmap, repeat_enable;
+uniform sampler2D runs : filter_linear_mipmap, repeat_disable;
 uniform vec2 size = vec2(1.);
 uniform float near = 0.;		// 1 for the pane of the south door.
 uniform float day = 0.;
