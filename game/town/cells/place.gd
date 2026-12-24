@@ -55,6 +55,7 @@ const People := preload("res://town/people/people.gd")
 ## Where the answers to her blows come from, one after the other. After the last of these
 ## one more knock is right beside her, and then nobody answers any more.
 const NEARER := [END+.3,-13.4,-12.2]
+const PIPE := Vector2(-2.03,.72)	# Its axis along the wall, x and y.
 const QUIET := 1.4		# So long it waits until it is sure that she has finished.
 
 ## All there is to remember.
@@ -90,6 +91,7 @@ var _stood := Vector3.INF
 var _todo: Array = []	# [seconds, callable]
 var _blows: Array[float] = []	# How long after the one before it each of her blows came,
 var _quiet := 0.				# and how long the last of them is ago.
+var _answer: Array = []			# What is still to be knocked: [seconds after the one before it, sound, where].
 var _mouth := Vector3.INF
 var _paced := 0.
 var _burns := 1.
@@ -307,11 +309,11 @@ func _lot() -> void:
 	for body in truck.find_children("*","MeshInstance3D",true,false): body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_far.append(truck)
 	# Nobody goes round the building, and the fence closes the lot.
-	_hull(Vector3(3.3,-.2,.1),Vector3(8.7,2.2,.3))
-	_hull(Vector3(-6.2,-.2,.2),Vector3(-6.,2.2,9.))
-	_hull(Vector3(-6.,-.2,.1),Vector3(-3.3,2.2,.3))
-	_hull(Vector3(8.7,-.2,.1),Vector3(8.9,2.2,9.))
-	_hit(self,Vector3(1.3,1.,9.35),Vector3(15.,3.,.3))
+	_hull(Vector3(3.3,-.2,.1),Vector3(8.7,2.2,.3),"wood")
+	_hull(Vector3(-6.2,-.2,.2),Vector3(-6.,2.2,9.),"wood")
+	_hull(Vector3(-6.,-.2,.1),Vector3(-3.3,2.2,.3),"wood")
+	_hull(Vector3(8.7,-.2,.1),Vector3(8.9,2.2,9.),"wood")
+	_hit(self,Vector3(1.3,1.,9.35),Vector3(15.,3.,.3)).set_meta("stuff","wood")
 	exit(self,Vector3(1.3,.9,8.9),Vector3(4.,2.2,.5),"cells>ride")
 	named("cells>ride","The truck")
 
@@ -334,18 +336,19 @@ func _office() -> void:
 	_hull(Vector3(-3.3,2.8,-5.25),Vector3(3.3,3.,.25))
 	room(Vector3(0.,1.4,-2.5),Vector3(6.2,3.,5.),.3)
 	# The public stands east of the counter. The way in is along the wall.
-	_hull(Vector3(-3.,0.,-2.03),Vector3(.9,1.06,-1.47))
-	_hull(Vector3(-1.05,0.,-3.93),Vector3(.45,.76,-3.17))
-	_hull(Vector3(-2.98,0.,-3.6),Vector3(-2.38,.9,-2.5))
-	_hull(Vector3(2.77,.7,-4.),Vector3(3.,2.,-2.5))
-	_hull(Vector3(-3.,0.,-4.8),Vector3(-2.3,1.45,-3.98))
-	_hull(Vector3(-1.05,0.,-3.),Vector3(-.45,.9,-2.35))
-	_hull(Vector3(-1.4,0.,-3.45),Vector3(-1.05,.39,-3.09))
+	_hull(Vector3(-3.,0.,-2.03),Vector3(.9,1.06,-1.47),"wood")
+	_hull(Vector3(-1.05,0.,-3.93),Vector3(.45,.76,-3.17),"steel")
+	_hull(Vector3(-2.98,0.,-3.6),Vector3(-2.38,.9,-2.5),"wood")
+	_hull(Vector3(2.77,.7,-4.),Vector3(3.,2.,-2.5),"wood")
+	_hull(Vector3(-3.,0.,-4.8),Vector3(-2.3,1.45,-3.98),"steel")
+	_hull(Vector3(-1.05,0.,-3.),Vector3(-.45,.9,-2.35),"steel")
+	_hull(Vector3(-1.4,0.,-3.45),Vector3(-1.05,.39,-3.09),"steel")
 	_hit(self,Vector3(-.35,.86,-3.62),Vector3(.5,.24,.34),"radio")
 	named("radio","Sheriff's radio")
 
-## Only to be walked on or bumped into. Another file has modelled it.
-func _hull(a: Vector3, b: Vector3) -> void: _hit(self,(a+b)*.5,(b-a).abs())
+## Only to be walked on or bumped into. Another file has modelled it. What it is made of is
+## what a blow against it sounds like.
+func _hull(a: Vector3, b: Vector3, stuff := "wall") -> void: _hit(self,(a+b)*.5,(b-a).abs()).set_meta("stuff",stuff)
 
 func _stairs() -> void:
 	var still := []
@@ -383,7 +386,7 @@ func _corridor() -> void:
 		if i>0: _hull(Vector3(-.7,-1.2,z+1.15),Vector3(DEEP,1.5,z+1.3))
 		# Bars that stand, in front of the southern part, and a door that rolls behind them.
 		_hit(self,Vector3(-.7,.245,z+.42),Vector3(.06,2.41,1.48),["cell_one","cell_two","cell_three"][i])
-		_hit(self,Vector3(-.7,.245,z-1.12),Vector3(.06,2.41,.07))
+		_hit(self,Vector3(-.7,.245,z-1.12),Vector3(.06,2.41,.07)).set_meta("stuff","bars")
 		var leaf := _at(self,Vector3(-.62,.245,z-.75),0.,true)
 		_fixture(leaf,"celldoor")
 		_hit(leaf,Vector3.ZERO,Vector3(.05,2.41,.86),["cell_one","cell_two","cell_three"][i])
@@ -621,40 +624,69 @@ func _roll(i: int) -> void:
 func _knock() -> void:
 	var at := Vector3(-2.,.72,clampf(here().z,-14.,-7.3))
 	play("knock_pipe",at)
+	if int(s.nearer)>NEARER.size(): return	# After the one beside her nobody answers any more.
 	# Whoever answers is further along, not where Dell is.
 	_after(1.4,func() -> void: play("answer_pipe",Vector3(-2.,.72,END+.3)))
 
+## With the iron in her hand a click on these is a blow. What somebody has to say about the
+## lock of two and about three, he says to her hand first.
+func strikes(what: String) -> bool:
+	match what:
+		# Not through the leaf that she has just pushed.
+		"": return _door==0. or _door==1. or (here()-FRONT).length()>2.2
+		"pipe","cell_one": return true
+		"cell_two": return "lock" in s.said
+		"cell_three": return "three" in s.said
+		"gate": return s.gate
+	return false
+
+## What the claw has met there. The pipe has no body of its own, the wall behind it has.
+func _sounds_of(p: Vector3, body: Object) -> String:
+	if p.z<STAIR and p.y<_river: return "wade%d" % (randi()%4)
+	var from := eye()
+	if p.x<-1.9 and p.z<-7.1 and Geometry2D.get_closest_point_to_segment(PIPE,Vector2(from.x,from.y),Vector2(p.x,p.y)).distance_to(PIPE)<.05: return "blow_pipe%d" % (randi()%2)
+	var of := str(body.get_meta("action",""))
+	var stuff := "bars" if of=="gate" or of.begins_with("cell_") else "wood" if of=="front" else "steel" if of=="box" or of=="radio" else str(body.get_meta("stuff","wall"))
+	return "blow_%s%d" % [stuff,randi()%2]
+
 ## What she strikes with the iron. Down there it is given back, blow for blow as she has
 ## struck them, and one more.
-func struck(_what: String, at: Vector3, _body: Object) -> void:
+func struck(_what: String, at: Vector3, body: Object) -> bool:
 	var p := to_local(at)
-	var bars := absf(p.x+.7)<.14 and p.z<-7.1 or absf(p.z-GATE.z)<.2 and p.x>GATE.x-.1 and p.x<-.93 and p.y<2.12
-	var on_pipe := p.x<-1.95 and p.z<-7.2 and absf(p.y-.72)<.2
-	var wood := p.z>-4.9 and p.z<-.02 and p.y>.02 and absf(p.x)<2.98
-	play("blow_%s%d" % ["pipe" if on_pipe else "bars" if bars else "wood" if wood else "wall",randi()%2],p)
-	if p.z>-5.3 or over() or int(s.nearer)>NEARER.size(): return
-	if _blows.size()<9: _blows.append(_quiet if _blows else 0.)
+	# Between the ends of the fence there is only the road, and over it nothing.
+	if p.z>9.1 and (p.x>-1.25 and p.x<3.95 or p.y>2.1): return false
+	play(_sounds_of(p,body),p)
+	if p.z>-5.3 or over() or int(s.nearer)>NEARER.size(): return true
+	_blows.append(_quiet if _blows else 0.)
 	_quiet = 0.
+	return true
 
 func _give_back(dt: float) -> void:
-	if not _blows: return
 	_quiet += dt
-	# Nobody talks into it, and it does not talk into anybody.
-	if _quiet<QUIET or night.busy(): return
+	# It does not talk into anybody. If somebody begins, it stops and goes on afterwards.
+	if night.busy(): return
+	if _answer:
+		_answer[0][0] -= dt
+		if _answer[0][0]>0.: return
+		var knock: Array = _answer.pop_front()
+		play(knock[1],knock[2])
+		if _answer: _answer[0][0] += knock[0]
+		else: _quiet = 0.	# It listens again before it answers what she has struck meanwhile.
+		return
+	if not _blows or _quiet<QUIET: return
 	var from := int(s.nearer)
-	s.nearer = from+1
-	if from>=NEARER.size(): play("answer_here",Vector3(-2.,.72,clampf(here().z,-14.,-7.3)))
-	else:
+	if from<NEARER.size():
 		var spot := Vector3(-2.,.72,NEARER[from])
-		var at := 0.
-		for gap in _blows:
-			at += minf(gap,QUIET)
-			_after(at,play.bind("answer_one",spot))
-		_after(at+maxf(.75,minf(_blows[-1],QUIET)*1.25),play.bind("answer_more",spot))
+		for gap in _blows: _answer.append([minf(gap,QUIET),"answer_one",spot])
+		_answer.append([maxf(.75,minf(_blows[-1],QUIET)*1.25),"answer_more",spot])
+	# The last one is beside her. While she is upstairs it waits for her.
+	elif here().z>-6.9: return
+	else: play("answer_here",Vector3(-2.,.72,clampf(here().z,-14.,-7.3)))
+	s.nearer = from+1
 	_blows.clear()
 
 func _speak_of_three() -> void:
-	if s.turned or night.busy(): return
+	if s.turned or night.busy() or _answer: return	# He listens as well.
 	if _mark("three"): night.say("cells_three")
 
 func _use_blanket() -> void:

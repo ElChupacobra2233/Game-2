@@ -9,6 +9,10 @@ extends RefCounted
 ## (place.gd), so the flashlight is the only light that comes and goes. Nothing in
 ## the place is moved or switched. Only the renderer is told, and the truth again
 ## at the end.
+##
+## What hangs on her eyes, her arms (held/held.gd), comes along into every place. It has
+## been drawn before the title, but in the fog of the station, and out here there is none.
+## And it goes where the few real lamps are, so it is drawn under one of those as well.
 
 const Rehearsal := preload("res://world/rehearsal.gd")
 ## Microseconds of a frame after which the next one begins. What the disk has
@@ -30,8 +34,12 @@ static func run(place: Node3D, player) -> int:
 	for i in 2: await tree.process_frame
 	if not _stands(place): return 0
 	var spare := _leaves(place)
-	var things := place.find_children("*","GeometryInstance3D",true,false)
+	var hers: Array[Node] = player.camera.find_children("*","GeometryInstance3D",true,false)
+	var things := place.find_children("*","GeometryInstance3D",true,false)+hers
 	var kinds := {}
+	var worn_by_her := {}
+	for thing in hers:
+		for kind: String in Rehearsal.kinds(thing): worn_by_her[kind] = true
 	var torch: SpotLight3D = player.torch
 	# An eye that does not see the layer of a lamp does not see its light either.
 	var layers := torch.layers
@@ -51,14 +59,22 @@ static func run(place: Node3D, player) -> int:
 	var beam := RenderingServer.instance_create2(light,place.get_world_3d().scenario)
 	RenderingServer.instance_set_layer_mask(beam,torch.layers)
 	RenderingServer.instance_set_transform(beam,Transform3D(Basis(Vector3.RIGHT,-PI*.5),place.global_position+Vector3.UP*BEAM))
+	var glow := RenderingServer.omni_light_create()
+	RenderingServer.light_set_param(glow,RenderingServer.LIGHT_PARAM_RANGE,Rehearsal.HEIGHT)
+	var bulb := RenderingServer.instance_create2(glow,place.get_world_3d().scenario)
+	RenderingServer.instance_set_layer_mask(bulb,layers)
+	RenderingServer.instance_set_transform(bulb,Transform3D(Basis.IDENTITY,place.global_position+Vector3.UP*BEAM))
+	RenderingServer.instance_set_visible(bulb,false)
 	_say(things+[torch],false)
 	RenderingServer.viewport_attach_camera(view.get_viewport_rid(),eye)
 	var since := Time.get_ticks_usec()
 	for kind: String in kinds:
 		_say(kinds[kind],true)
-		for lit in [true,false]:
-			RenderingServer.instance_set_visible(beam,lit)
-			RenderingServer.force_draw(false,.02)
+		for near in ([false,true] if worn_by_her.has(kind) else [false]):
+			RenderingServer.instance_set_visible(bulb,near)
+			for lit in [true,false]:
+				RenderingServer.instance_set_visible(beam,lit)
+				RenderingServer.force_draw(false,.02)
 		_say(kinds[kind],false)
 		if Time.get_ticks_usec()-since<BUSY: continue
 		await tree.process_frame
@@ -68,7 +84,7 @@ static func run(place: Node3D, player) -> int:
 	RenderingServer.viewport_attach_camera(view.get_viewport_rid(),own.get_camera_rid() if own else RID())
 	if is_instance_valid(spare): spare.free()
 	_say(things+[torch])
-	for each: RID in [beam,light,eye]: RenderingServer.free_rid(each)
+	for each: RID in [bulb,glow,beam,light,eye]: RenderingServer.free_rid(each)
 	return kinds.size()
 
 ## Some finishes of a place are put on only later: whoever steps before a lamp, or gets

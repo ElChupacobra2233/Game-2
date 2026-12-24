@@ -84,9 +84,13 @@ func drives() -> bool: return false
 ## True while both her arms carry something. Then nothing else is seen in her hands.
 func arms_full() -> bool: return false
 
+## With something to strike in her hand a click on this is a blow, and E still takes hold
+## of it. "" is nothing that is of use.
+func strikes(what: String) -> bool: return what==""
+
 ## What she holds has hit something, body, at this spot of the world. The place knows how
-## that sounds, and who hears it.
-func struck(_what: String, _at: Vector3, _body: Object) -> void: pass
+## that sounds, and who hears it. False where nothing is to be seen that it could have met.
+func struck(_what: String, _at: Vector3, _body: Object) -> bool: return true
 
 ## The eye of whoever drives. It may move with every frame.
 func seat() -> Transform3D: return Transform3D(Basis.IDENTITY,Vector3.UP*1.2)

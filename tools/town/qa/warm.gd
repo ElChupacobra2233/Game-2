@@ -27,6 +27,7 @@ class Night extends RefCounted:
 var warm: GDScript
 var town
 var player
+var arm: MeshInstance3D
 var bad := 0
 var worn := {}
 var gray := PackedStringArray()
@@ -52,6 +53,14 @@ func _run() -> void:
 	root.add_child(town)
 	town.bind(player)
 	town.night = Night.new()
+	# Her arms hang on her eyes. Something like them stands in for them here.
+	arm = MeshInstance3D.new()
+	arm.name = "Arm"
+	arm.mesh = BoxMesh.new()
+	arm.layers = 2048
+	arm.material_override = StandardMaterial3D.new()
+	player.camera.add_child(arm)
+	arm.visible = false
 	for id: String in places if places else PLACES: await _enter(id)
 	await _gone_meanwhile()
 	if places.is_empty(): _finishes(release)
@@ -75,7 +84,7 @@ func _enter(id: String) -> void:
 		var things: Array = town.place.find_children("*","GeometryInstance3D",true,false)
 		if lit: print("%-9s %4d things of %3d kinds, %d ms" % [id,things.size(),drawn,Time.get_ticks_msec()-began])
 		if things.size()<FEW or drawn<1: wrong(id,"there is nothing to draw")
-		_told_the_truth(id,things)
+		_told_the_truth(id,things+[arm])
 		if lit: _in_the_picture(id,things)
 	_look_at_finishes(town.place)
 	var leaves: Node3D = warm._leaves(town.place)

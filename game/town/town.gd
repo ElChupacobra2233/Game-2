@@ -30,7 +30,7 @@ const PRINT := {
 	"cells/answer_here":"[ A knock on the pipe, beside you. ]"
 }
 const PAUSE := 8000	# Milliseconds of quiet after which the same thing is written again.
-const SINGLE := ["motel/bottle_down","house/stair"]	# But these every time: the second one was not her.
+const SINGLE := ["motel/bottle_down","house/stair","cells/answer_more"]	# But these every time: the second one was not her.
 const AGAIN := 5000	# And after which it is, when something else was written in between.
 const LATE := 12000	# What was heard so long ago is not written any more.
 const HOME := {"at":Vector3(0.,.005,7.2),"yaw":0.,"pitch":-.06}

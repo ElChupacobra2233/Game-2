@@ -280,7 +280,8 @@ func hang(torch: MeshInstance3D) -> void:
 	var hook := get_node("HookBoard/Flashlight")
 	for part: MeshInstance3D in hook.get_children():
 		if part.name!="solid":
-			part.queue_free()
+			# At once: in this very frame world/rehearsal.gd begins to count what the station has.
+			part.free()
 			continue
 		var data := part.mesh.surface_get_arrays(0)
 		var at: PackedVector3Array = data[Mesh.ARRAY_VERTEX]

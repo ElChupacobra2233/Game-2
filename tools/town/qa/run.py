@@ -54,8 +54,11 @@ STAGES = {
     "look": [*GODOT[:2], "--fixed-fps", "60", *GODOT[2:], "../tools/town/test_look.gd"],
     "travel": [*GODOT, "../tools/town/qa/travel.gd"],
     "warm": [*GODOT, "../tools/town/qa/warm.gd"],
+    # What only a real graphics card does before the title and before a place.
+    "rehearse": [*GODOT[:2], "--fixed-fps", "60", "--audio-driver", "Dummy", *GODOT[2:], "../tools/town/qa/rehearse.gd", "--", "--rehearse"],
     "pins": [*GODOT, "../tools/map/town_pins.gd"],
     "held": [*GODOT, "../tools/town/test_held.gd"],
+    "blows": [*GODOT[:2], "--fixed-fps", "60", "--audio-driver", "Dummy", *GODOT[2:], "../tools/town/cells/blows.gd"],
 }
 
 

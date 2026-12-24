@@ -1099,8 +1099,9 @@ func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool
 		return true
 	if action=="use" or pad==JOY_BUTTON_A or mouse==MOUSE_BUTTON_LEFT:
 		if town.away():
-			# A click on nothing that is of use is a blow with what she holds.
-			if player.target=="" and action!="use" and town.held and town.held.holds()!="": town.held.swing()
+			# A click on nothing that is of use is a blow with what she holds. What else iron
+			# strikes instead of using it, the place knows.
+			if action!="use" and town.held and town.held.holds()!="" and town.place.strikes(player.target): town.held.swing()
 			else: main.use(player.target)
 			return true
 		if main.items.receiver!="":

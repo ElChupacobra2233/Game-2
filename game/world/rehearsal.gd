@@ -377,7 +377,8 @@ func _blank() -> void:
 	RenderingServer.force_draw(false,.02)
 
 func _give_back() -> void:
-	for item: Array in _items: _say(item[0],item[1].is_visible_in_tree())
+	for item: Array in _items:
+		if is_instance_valid(item[1]): _say(item[0],item[1].is_visible_in_tree())
 	_light(Light.AS_FOUND)
 	for entry: Array in _views:
 		var view: Viewport = entry[0]

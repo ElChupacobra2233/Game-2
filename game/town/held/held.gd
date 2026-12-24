@@ -158,8 +158,7 @@ func _land() -> void:
 	ask.exclude = [main.player.get_rid()]
 	var there := eye.get_world_3d().direct_space_state.intersect_ray(ask)
 	if not there: return
-	_met = true
-	place.struck(holds(),there.position,there.collider)
+	_met = place.struck(holds(),there.position,there.collider)
 
 func save() -> Dictionary: return {"right":holds()} if holds()!="" else {}
 

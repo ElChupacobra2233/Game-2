@@ -391,7 +391,8 @@ def _iron(name):
            "door": lambda: plate(58, 3900, 34, .24, .02),
            "bar": lambda: plate(280, 5600, 14, .075, .0),
            "case": lambda: plate(190, 5200, 15, .028, .15),
-           "bolt": lambda: plate(105, 4200, 17, .05, .12)}[name]()
+           "bolt": lambda: plate(105, 4200, 17, .05, .12),
+           "sheet": lambda: plate(104, 3400, 28, .11, .02)}[name]()
     d.rng = keep
     return out
 
@@ -744,6 +745,16 @@ def blow_wood():
     return inside(x, "office", .4)
 
 
+def blow_steel():
+    """On a steel desk or a filing cabinet. It is a box, so it booms, and what is in the drawers jumps."""
+    x = bare(1.5)
+    d.add(x, struck([(hz*d.random(.97, 1.03), tau, gain) for hz, tau, gain in _iron("sheet")], .0006, .6, (600, 5000)), .004, 1.)
+    d.add(x, struck(_iron("bar"), .0003, .6), .004, .6)
+    d.add(x, thud(d.random(72, 84), .045, .8), .004, .34)
+    rattle(x, d.random(.05, .07), .3, 5, "case")
+    return inside(x, "office", .45)
+
+
 def hammer():
     x = bare(3.7)
     at = .004
@@ -976,6 +987,7 @@ BLOWS = {
     "blow_pipe": (blow_pipe, -4., "The water pipe under a 0.32 ms contact with the modes of the crooked iron in it, one spring back, concrete corridor"),
     "blow_bars": (blow_bars, -4., "The gate's 30 modes and the iron's own under a 0.3 ms contact, four weaker rattles, concrete corridor"),
     "blow_wall": (blow_wall, -5., "The iron's modes cut short, a hard thud, a burst of grit and five falling chips, concrete corridor"),
+    "blow_steel": (blow_steel, -4.5, "28 modes of a sheet steel box, the iron's own under a 0.3 ms contact, a low thud, five rattles of drawers, small room"),
     "blow_wood": (blow_wood, -5., "Five damped wood modes, a low thud, the iron and three small things that jump, small room"),
 }
 for _name, _entry in BLOWS.items():

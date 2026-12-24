@@ -319,6 +319,22 @@
   "frames": 21216,
   "sha256": "fef8bcd1f7a4066381ed16dd97882954dac154e2b21a69ae1df41610e58f21d9"
  },
+ "blow_steel0": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "28 modes of a sheet steel box, the iron's own under a 0.3 ms contact, a low thud, five rattles of drawers, small room",
+  "loop": false,
+  "frames": 13780,
+  "sha256": "76e9804c67e17e4f313863f2608559269443a5fdc95ab421b0f71447ba4a69e4"
+ },
+ "blow_steel1": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "28 modes of a sheet steel box, the iron's own under a 0.3 ms contact, a low thud, five rattles of drawers, small room",
+  "loop": false,
+  "frames": 15320,
+  "sha256": "b4fbcbdeadf6dd7cafc8831a6a78fd6ffd6a7a95acb1d6a0c0f17009e9431161"
+ },
  "blow_wood0": {
   "source": "tools/town/cells/sounds.py",
   "licence": "Original synthesis, no recorded or third-party material",

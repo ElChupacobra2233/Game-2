@@ -315,7 +315,9 @@ class Loaded extends "res://town/place.gd":
 class Listens extends Loaded:
 	var blows := []
 	func arms_full() -> bool: return false
-	func struck(what: String, at: Vector3, body: Object) -> void: blows.append([what,at,body])
+	func struck(what: String, at: Vector3, body: Object) -> bool:
+		blows.append([what,at,body])
+		return true
 
 ## A place without a traced light, with a floor, a wall and a roof over one half of it. Her
 ## hands may be as bright as what stands round them, and no brighter.
