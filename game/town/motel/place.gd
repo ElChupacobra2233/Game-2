@@ -623,6 +623,10 @@ func restore(data: Dictionary) -> void:
 	_edge = 0
 	_sank = 0
 	_no_shades()
+	# The telephone rings again, so nobody speaks in it and nobody waits for an answer.
+	if _s.stage=="rings" and night.has_method("_cut"):
+		night.offer({})
+		night._cut(func(each: Dictionary) -> bool: return each.scene.begins_with("six_phone"))
 	if _lost() and _s.stage!="over": _empty()
 	_show()
 
@@ -1240,7 +1244,8 @@ func _weak(dt: float) -> void:
 	var burns := FAINT*(1.+.10*sin(_clock*2.3)+.07*sin(_clock*5.9+1.)+.05*sin(_clock*17.))
 	var sinks := fmod(_clock,FAILS)
 	if sinks>=.45 and sinks-dt<.45 and here().z>-10.: _sank += 1
-	if sinks<.9: burns *= 1.-.72*sin(PI*sinks/.9)*(.75+.25*sin(_clock*41.))
+	if air.calm(): burns = FAINT*(1.+.10*sin(_clock*2.3))*(1.-.5*sin(PI*minf(sinks/1.8,1.)))
+	elif sinks<.9: burns *= 1.-.72*sin(PI*sinks/.9)*(.75+.25*sin(_clock*41.))
 	player.torch._heat = clampf(sqrt(burns),.05,1.)-dt/player.torch.WARM
 
 func _over() -> void:
@@ -1268,6 +1273,7 @@ func _blink() -> void:
 	var t := fmod(_clock,2.6)
 	var on := 1. if t<1.7 else 0.
 	if fmod(_clock,13.)<.5: on = 1. if sin(_clock*61.)>.2 else .25
+	if air.calm(): on = air.blink()
 	if _dread>0.: on = 0.
 	lamp_level(0,on)
 	if _looks.get("court"): _looks.court.fir(on)
@@ -1336,20 +1342,23 @@ func goal() -> String:
 	if night.has("motel_done"): return "Get in the truck."
 	if not _waits(): return "The walkway is chained off. Go back to the truck." if not night.has("motel_called") else "Fetch a full oxygen bottle first."
 	match _now():
-		"look","plank": return "Get the oxygen across to the Pine Rest."
+		# He has stopped her at the gap. The key belongs to it: the next step in the dark is her last.
+		"look","plank": return "Put the bottle down and look. {light}" if _s.carry and _edge>0 else "Get the oxygen across to the Pine Rest."
 		"lay": return "Lay the plank over the gap."
 		"bottle": return "Go back for the oxygen bottle."
 		"key","turn","door": return "Get into room six."
 		"bring","old_valve","collar","new_valve": return "Change the oxygen bottle in room six."
-		"wait","coming": return "Stay with him."
+		"wait","asks","answer","coming","stands": return "Stay with him."
 		"rings": return "Answer the telephone."
-		"stands","gone","along": return "Take Ora across to the truck." if _s.stage!="stands" else ""
+		"gone","along": return "Take Ora across to the truck."
 		"back": return "Go in front. Don't turn around."
 	return ""
 
 func hints() -> Array:
 	match _now():
-		"look","plank","lay","bottle": return ["catwalk_1","catwalk_2","catwalk_3"]
+		"look": return ["catwalk_1" if _on_walkway(here()) else "catwalk_there","catwalk_2","catwalk_3"]
+		"plank","lay": return ["catwalk_3","catwalk_3","catwalk_3"]
+		"bottle": return ["catwalk_there","catwalk_there","catwalk_there"]
 		"key","turn","door": return ["court_1","court_2","court_3"]
 		"bring","old_valve","collar","new_valve": return ["six_1","six_2","six_3"]
 		"": return []
