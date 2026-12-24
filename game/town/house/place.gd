@@ -67,6 +67,7 @@ var _hung := 0.
 var _from := -1.				# the side it was opened from: -1 porch, 1 kitchen
 var _roll := -1.			# seconds since the platter began to move
 var _turn := 0.
+var _held := 0.				# seconds at the foot of the stair, where she does not come
 var _back := -1.			# seconds since a pill was pushed out again
 var _was_y := 0.
 var _still := 0.
@@ -452,6 +453,7 @@ func use(what: String) -> bool:
 		"pillbox":
 			play("pillbox",Vector3(1.04,1.13,-4.95))
 		"white","yellow":
+			if what=="white" and pill=="half": return true		# the half stays a half
 			pill = "whole" if what=="white" else "yellow"
 			play("pills",Vector3(.9,1.14,-4.7))
 		"cutter":
@@ -511,11 +513,8 @@ func _at_her_door(what: String) -> void:
 		if what=="knob" and pill=="":
 			_turn = 1.
 			play("handle",_door.position+Vector3(0,.95,.7))
-			# Once she says again what she wants to know. After that somebody is at her door.
-			if not did.get("again",false):
-				did.again = true
-				night.say("house_prove")
-			else: _slip()
+			# She says again what she wants to know. Nobody has said that asking is wrong.
+			night.say("house_prove")
 		elif pill!="":
 			_push()
 	elif did.get("curtain",false):
@@ -654,9 +653,10 @@ func _dark_upstairs() -> void:
 ## She comes when the player is down, and is only heard. When somebody steps back
 ## to the stair she waits, and there is nobody to be seen on it.
 func _descend(at: Vector3, dt: float) -> void:
-	# "I don't like anybody behind me on the stairs." Back up past the fifth is a mistake.
+	# "I don't like anybody behind me on the stairs." Back up past the fifth is a mistake,
+	# but only once she has set out: until then going to look is the natural thing.
 	if at.y<FLOOR+.3: did.below = true
-	elif did.get("below",false) and at.x<-1.9 and at.y>_tread(6).y-.05:
+	elif did.get("below",false) and stair<12 and at.x<-1.9 and at.y>_tread(6).y-.05:
 		did.below = false
 		_slip()
 		if _lost(): return
@@ -664,7 +664,13 @@ func _descend(at: Vector3, dt: float) -> void:
 	_alice.visible = stair<=HEM and not by_stair and not did.get("left",false)
 	if by_stair or night.busy():
 		_waits = 0.
+		# Whoever stays at the foot hears that she stands up there and waits for the way to be free.
+		_held = _held+dt if by_stair and at.y<FLOOR+.3 and not night.busy() and not did.get("spoke",false) else 0.
+		if _held>6.:
+			_held = -9.
+			play("wood",_tread(maxi(stair,6)))
 		return
+	_held = 0.
 	_waits += dt
 	if _waits<2.2: return
 	if stair>HEM:
@@ -741,8 +747,17 @@ func _seen(point: Vector3, narrow := .45) -> bool:
 
 # ---------------------------------------------------------------- every frame
 
+## The name of her door says what the next press gives away.
+func _in_hand() -> void:
+	var gives: String = {"yellow":"Push the yellow tablet under","whole":"Push the whole tablet under","half":"Push the half tablet under"}.get(pill,"")
+	if not did.get("prove",false) or did.get("half",false): gives = ""
+	named("knob",gives if gives!="" else "Alice's door")
+	named("gap",gives if gives!="" else "Under the door")
+
+
 func frame(dt: float) -> void:
 	var at := here()
+	_in_hand()
 	_sort(at)
 	_screen_door(at,dt)
 	_plate(at,dt)
@@ -912,7 +927,7 @@ func goal() -> String:
 	if not did.get("half",false): return "Show Alice you're no burglar." if did.get("prove",false) else "Get Alice to open the door."
 	if not did.get("curtain",false): return "Look behind the left curtain in the parlor."
 	if not did.get("over",false): return "Tell Alice what is behind the curtain."
-	return "Go down first." if not did.get("boots_gone",false) else "Wait for Alice downstairs."
+	return "Go down first." if not did.get("boots_gone",false) else "Wait for Alice in the parlor."
 
 
 func hints() -> Array:
