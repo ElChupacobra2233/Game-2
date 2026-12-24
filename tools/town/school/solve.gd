@@ -20,7 +20,7 @@ func solve(place, _night) -> Array:
 	return ["go -14.2,%s,11.7" % NURSERY,"use door_3","wait .5","wait quiet","wait 2"]
 
 ## One mistake: hammering at his door once he has asked for the name. The first time he only
-## asks again. The live water is a warning and then her death, it costs no minute.
+## asks again, the second time Kit says where the name is. The live water is a warning and then her death, it costs no minute.
 func wrong(place, _night) -> Array:
 	var out := []
 	if place.live: out += ["go 15.25,.005,-1.9","use switch","wait .5"]
@@ -28,7 +28,7 @@ func wrong(place, _night) -> Array:
 	out += ["wait quiet","go -14.2,%s,11.7" % NURSERY]
 	if place.talk==0: out += ["use door_3","wait .5","wait quiet"]
 	if place.talk<2: out += ["say dispatch","wait .5","wait quiet","wait .5","wait quiet"]
-	if place.pressed==0: out += ["use door_3","wait .5","wait quiet"]
+	for i in 2-mini(place.pressed,2): out += ["use door_3","wait .5","wait quiet"]
 	return out+["use door_3","wait .5"]
 
 ## The live water twice. Only as long as the power is on.

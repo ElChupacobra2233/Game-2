@@ -21,6 +21,7 @@ var rolled := false			# the roll has been called to its end
 var seen := false			# his drawing was turned over: the fish are up, not the words
 var talk := 0				# 0 nobody knocked, 1 he asked who it is, 2 he asked for the rabbit
 var card := false			# in the hand
+var read := false			# she knows what it says, in her hand or not
 var passed := false			# under his door
 var opened := false		# his door
 var carried := false
@@ -30,6 +31,7 @@ var done := false
 var pressed := 0			# how often she knocked again when he had asked for the name
 var gone := false			# the ninth minute: nobody waits here any more
 var _wary := false			# after a shock: the water only bites again when she has stepped back
+var _pushes := false		# she has pushed the card while somebody spoke
 var _called := false
 var _still := 0.
 var _calm := 0.				# after a shock, before the next one
@@ -45,6 +47,7 @@ var _shelf := {}
 var _stocks := {}
 var _sheet: Texture2D
 var _mirror: Mirror
+var _mirrors := true
 var _pools: ShaderMaterial
 var _stirred := 0.
 var _was := Vector3.ZERO
@@ -171,7 +174,7 @@ func use(id: String) -> bool:
 			return true
 		"card":
 			if passed or card: return true
-			card = true; play("card",Plan.CARD); night.note("Rabbit: Biscuit."); night.tell("card"); night.clack(1)
+			play("card",Plan.CARD); _take_card()
 			_set_out(); return true
 		"door_1","door_2":
 			play("knock",Plan.CUPBOARD[id.right(1).to_int()-1]); return true
@@ -183,27 +186,42 @@ func use(id: String) -> bool:
 			night.say("owen_who_b"); return true
 	return false
 
+## Her eyes have rested on something. Across the room the card is only a white spot.
+func looked(what: String) -> void:
+	if what=="card" and _called and not done and to_local(player.camera.global_position).distance_to(Plan.CARD)<2.5: read = true
+
 func _power_off() -> void:
 	live = false
 	play("spark",Vector3(1.,0.,-1.2)); play("switch",Plan.SWITCH)
 	night.flag("school_power"); night.tell("switch"); night.clack(1)
 	_set_out()
 
+func _take_card() -> void:
+	card = true; read = true; night.note("Rabbit: Biscuit."); night.tell("card"); night.clack(1)
+
 func _knock() -> void:
-	if passed or carried or done or night.busy(): return
-	if not (talk>1 and not card and pressed>0): play("knock",Plan.CUPBOARD[2])
+	if passed or carried or done: return
+	if night.busy():
+		# With the card she need not wait until Kit has told her to push it under the door.
+		_pushes = talk==2 and (card or read)
+		return
+	_pushes = false
+	if not (talk>1 and not read and pressed>1): play("knock",Plan.CUPBOARD[2])
 	if talk==0:
 		talk = 1; night.say("owen_who")
 	elif talk==1:
 		night.offer(WHO)
-	elif not card:
-		# Once he asks again. After that it is somebody who hammers at a child's door.
+	elif not (card or read):
+		# Once he asks again, once Kit says where the name is. After that it is somebody who
+		# hammers at a child's door.
 		pressed += 1
-		if pressed==1: night.say("owen_ask")
+		if pressed<3: night.say(["owen_ask","owen_ask_2"][pressed-1])
 		else:
 			play("hammer",Plan.CUPBOARD[2]); play("child_shift",Plan.CUPBOARD[2]); night.slip()
 	else:
-		# His answer comes out the same way, before he opens.
+		# Whoever has read the card has it with her, taken or not: nobody pays for a key not
+		# pressed. His answer comes out the same way, before he opens.
+		if not card: _take_card()
 		card = false; passed = true; _paper = 0.
 		play("card_under",Plan.CUPBOARD[2]); play("paper",Plan.DRAWING); night.clack(1)
 		night.tell("drawing"); night.flag("school_drawing"); night.say("owen_yes")
@@ -255,6 +273,7 @@ func frame(dt: float) -> void:
 	if not _called or done: return
 	# He still waits for an answer when she went away with his question and comes back to his door.
 	if talk==1 and night.offered.is_empty() and not night.busy() and at.distance_to(Plan.CUPBOARD[2])<2.4: night.offer(WHO)
+	if _pushes and not night.busy(): _knock()
 	# The night counts her as here only once the screen is light.
 	if not greeted and _clock>.8 and not within:
 		greeted = true; night.say("school_there")
@@ -301,20 +320,28 @@ func goal() -> String:
 	if not rolled or talk==0: return "Find Owen."
 	if talk<2: return "Tell Owen who you are."
 	if passed: return "Pick Owen up."
-	return "Push the card under Owen's door." if card else "Find out what his rabbit is called."
+	return "Push the card under Owen's door." if card or read else "Find out what his rabbit is called."
 
 func hints() -> Array:
 	if not night.has("school_called") or done or passed: return []
 	if not hummed: return ["school_there","school_there_1","school_there_2","school_there_3"]
 	if live: return ["school_hum_1","school_hum_2","school_hum_3"]
-	if talk<2: return ["school_find_1","school_find_2","school_find_3"]
+	if not rolled: return ["school_find_2","school_find_3"]	# Nobody has answered yet.
+	if talk==0: return ["school_find_1","school_find_2","school_find_3"]
+	# Before his door he asks again himself.
+	if talk==1: return ["owen_who"] if here().distance_to(Plan.CUPBOARD[2])<2.4 else ["school_find_3"]
+	if card or read: return ["owen_ask_3"]
 	return ["owen_ask_1","owen_ask_2","owen_ask_3"]
 
 func dump() -> Dictionary:
-	return {"back":back,"card":card,"carried":carried,"done":done,"gone":gone,"greeted":greeted,"hummed":hummed,"last":last,"live":live,"opened":opened,"passed":passed,"pressed":pressed,"rolled":rolled,"seen":seen,"talk":talk}
+	return {"back":back,"card":card,"carried":carried,"done":done,"gone":gone,"greeted":greeted,"hummed":hummed,"last":last,"live":live,"opened":opened,"passed":passed,"pressed":pressed,"read":read,"rolled":rolled,"seen":seen,"talk":talk}
 
 func restore(data: Dictionary) -> void:
 	for key in dump(): if data.has(key): set(key,data[key])
+	read = data.get("read",card)	# Nights saved before 24 December do not know it.
+	# Saved in the water that has let her go once: it does not bite before she has stepped back.
+	_pushes = false
+	_wary = live and night.has("shocked")
 	# Saved while he was still answering: his door stands open.
 	if passed: opened = true
 	_paper = 1.
@@ -362,6 +389,10 @@ func _move(dt: float, at: Vector3) -> void:
 	_was = at
 	# Only somebody in the building, or at its door, sees the water.
 	var wet := at.x<19. and (at.z<6. or at.x<-8.2)
+	# "Window reflections" off: the place is not drawn a second time, the water is only brown.
+	var mirrors: bool = town.get("mirrors")!=false
+	if mirrors!=_mirrors: _mirrors = mirrors; _pools.set_shader_parameter("mirrored",1. if mirrors else 0.)
+	wet = wet and mirrors
 	_mirror.render_target_update_mode = SubViewport.UPDATE_ALWAYS if wet else SubViewport.UPDATE_DISABLED
 	if wet: _mirror.follow(player.camera,global_position.y+Plan.WATER,player.camera.cull_mask)
 	_stirred = move_toward(_stirred,clampf(speed/1.9,0.,1.) if at.y<Plan.WATER else 0.,dt*1.6)

@@ -11,6 +11,7 @@ uniform vec3 origin = vec3(-700.,0.,-100.);
 uniform vec4 wader = vec4(0.,0.,0.,0.);	// x and z of who walks in it, how much she stirs it.
 uniform sampler2D depths : hint_depth_texture, filter_nearest, repeat_disable;
 uniform sampler2D mirror : filter_linear, repeat_disable;	// mirror.gd: as on a screen, upside down.
+uniform float mirrored : hint_range(0.,1.) = 1.;	// 0: nobody draws the mirror.
 uniform vec3 deep = vec3(.17,.15,.112);
 
 void vertex() { INSIDE_VERTEX }
@@ -59,7 +60,7 @@ void fragment() {
 	// Nothing in here is still: a hand of blur upwards and downwards.
 	vec3 there = vec3(0.);
 	float spread = (.0016+.010*shake*(1.-seen))*(1.+far_off*.12);
-	for (int i = 0; i<5; i++) there += air_radiance(texture(mirror,clamp(look_up+vec2(.12,1.)*spread*float(i-2),.001,.999)).rgb)*.2;
+	if (mirrored>0.) for (int i = 0; i<5; i++) there += air_radiance(texture(mirror,clamp(look_up+vec2(.12,1.)*spread*float(i-2),.001,.999)).rgb)*.2;
 	// Dust, silt and what has come off the walls, in rafts that hardly move. Whoever wades
 	// tears them open.
 	vec2 raft = p+vec2(sin(TIME*.021+p.y*.7),cos(TIME*.017+p.x*.6))*.10;
@@ -80,7 +81,7 @@ void fragment() {
 	share *= 1.-lies*.85;
 	INSIDE(n,mix(night_linear(deep),mix(vec3(.175,.148,.104),vec3(.21,.18,.125),crumb),lies),mix(.03+.20*shake*(1.-seen),.8,lies),0.,vec3(0.))
 	// The mirror has been through the air and the eye already.
-	air_seen = air_seen*(1.-share)+there*share;
+	air_seen = mix(air_seen,there,share*mirrored);
 	IRRADIANCE = vec4(air_seen,1.);
 	air_mirror = vec3(.027);
 	// Brown water: a hand deep it still shows the floor, at the knee no more.
