@@ -14,7 +14,7 @@ update.gd, and a path that is not in the pack is read from the folder. update.gd
 over the old files before the main scene is read.
 
 What an update cannot bring is read before that: project.godot, the sheets that it names (shader
-globals) and new names of classes. Every setting that matters has to be named with
+globals) and new names of classes. When a setting has changed, the tool asks for it with
 --setting "[section] key=value", otherwise nothing is written.
 """
 import gzip
@@ -109,12 +109,23 @@ def pack_of(path, home):
     return out
 
 
+def settings_of(pack, where):
+    """What project.godot became in the pack: name of the setting -> md5 of its value."""
+    with open(pack, "rb") as f:
+        f.seek(where)
+        assert f.read(4) == b"ECFG"
+        text = lambda: f.read(struct.unpack("<I", f.read(4))[0])
+        return {text().rstrip(b"\0").decode(): hashlib.md5(text()).hexdigest() for _ in range(struct.unpack("<I", f.read(4))[0])}
+
+
 def listing(path, home):
-    """{"sizes": [length of the pack], "files": {path in the game: [size, md5]}}"""
+    """{"sizes": [length of the pack], "files": {path in the game: [size, md5]}, "settings": {name: md5}}"""
     if path.suffix == ".gz":
         return json.loads(gzip.decompress(path.read_bytes()))
     pack = pack_of(path, home)
-    return {"sizes": [pack.stat().st_size], "files": {k: v[1:] for k, v in directory(pack).items()}}
+    files = directory(pack)
+    return {"sizes": [pack.stat().st_size], "files": {k: v[1:] for k, v in files.items()},
+            "settings": settings_of(pack, files["project.binary"][0])}
 
 
 def too_early(changed):
@@ -147,8 +158,11 @@ def main():
         changed = sorted(k for k, v in new.items() if old.get(k) != v[1:] and k != "project.binary")
         gone = sorted(k for k in old if k not in new)
         trouble = [f"{k} has changed, and it is read before an update" for k in too_early(changed)]
-        if old.get("project.binary") != new["project.binary"][1:] and not settings:
-            trouble.append("project.godot has changed: name what matters with --setting, or --setting '' if nothing does")
+        before, now = delivered["settings"], settings_of(pack, new["project.binary"][0])
+        for key in sorted(k for k in before.keys() | now.keys() if before.get(k) != now.get(k) and k != "application/config/version"):
+            section, _, rest = key.partition("/")
+            if not any(s.startswith((f"[{section}] {rest}=", f"-{key}")) for s in settings):
+                trouble.append(f"the setting {key} has changed: --setting '[{section}] {rest}=...' or, if it does not matter, --setting -{key}")
         for line in trouble:
             print("UPDATE  NOT OK ", line)
         if trouble:
@@ -180,7 +194,7 @@ def main():
             return 1
         (folder / "update.gd").write_text(LOADER.format(sizes=delivered["sizes"], game=FOLDER, version=version))
         config = {"[autoload]": ['Update="*res://update.gd"']}
-        for line in filter(None, settings):
+        for line in (s for s in settings if s.startswith("[")):
             section, _, rest = line.partition(" ")
             config.setdefault(section, []).append(rest)
         (folder / "override.cfg").write_text("\n".join(f"{k}\n" + "\n".join(v) + "\n" for k, v in config.items()), newline="\r\n")

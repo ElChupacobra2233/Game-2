@@ -337,7 +337,9 @@ length of the pack first: over another version than the one it was made for it d
 Tried on 23 December with 0593503, on Linux and under Wine: both had the new file. Three
 things are read before the update and cannot be changed by it: `project.godot`, the sheets
 that it names for all shaders (room light and the beam of the flashlight) and new `class_name`s.
-The tool stops when one of them has changed.
+The tool stops when one of them has changed, and with a setting it says which.
+A build of the same files gives the same bytes: e51ba32 differs from 0593503 in the three
+scripts that were edited, and the update has 48 KB.
 
 The credits show the version. `tools/package.py` writes it into every download, the update
 writes its own over it.
