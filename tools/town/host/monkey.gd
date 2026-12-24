@@ -390,6 +390,9 @@ func use(id: String):
 	if g.town.travelling: return
 	if await reach(id): await key(KEY_E)
 	else:
+		for i in 30:	# The chair is none while she is still getting up from it.
+			if find(id): break
+			await frames(2)
 		if not find(id): fail("she should use '%s', and there is none" % id)
 		g.use(id)
 	await frames(4)
@@ -570,8 +573,10 @@ func photo() -> Dictionary:
 		"call":not g.shift.works.talk.is_empty(),"jumps":g.shift.jumping() or _last_word(),"dark":g.town.travelling,"moves":g.player.cinematic or g.player.seated}
 
 ## What is being said ends in a moment, also after a load, and then the night goes on. Whoever
-## skips every sentence has skipped it before anybody can look.
+## skips every sentence has skipped it before anybody can look. The same with the silence
+## after a red call.
 func _last_word() -> bool:
+	if g.shift.works.hold: return true
 	return g.dialogue.busy() and g.dialogue.queue.is_empty() and (mood==1 or g.dialogue.remaining<.5)
 
 func compare(before: Dictionary, how: String):
