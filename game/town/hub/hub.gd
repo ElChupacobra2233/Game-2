@@ -9,6 +9,7 @@ extends "res://world/fixtures.gd"
 
 const Wing := preload("res://world/wing.gd")
 const AXE_BESIDE := 522./2048.	# So far his other drawing lies to the right of the first on papers.png.
+const AXE_FROM := Rect2(1000./2048.,0.,514./2048.,.5)	# The drawing without it, in papers.png.
 const THINGS := preload("res://town/hub/things.glb")
 const PAPERS := preload("res://town/hub/papers.png")
 const SHADES := preload("res://town/hub/shades.png")
@@ -323,7 +324,8 @@ func _with_axe(board: Node3D) -> Node3D:
 		for i in part.mesh.get_surface_count():
 			var arrays: Array = part.mesh.surface_get_arrays(i)
 			var at: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-			for k in at.size(): at[k].x += AXE_BESIDE
+			# The strips of tape have their own place on papers.png and keep it.
+			for k in at.size(): if AXE_FROM.has_point(at[k]): at[k].x += AXE_BESIDE
 			arrays[Mesh.ARRAY_TEX_UV] = at
 			moved.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 		part.mesh = moved
