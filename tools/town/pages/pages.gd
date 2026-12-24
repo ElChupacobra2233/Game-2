@@ -17,6 +17,8 @@ const SAID := [{"at":"23:47:00","who":"Kit","words":"Evening. I see you found th
 	{"at":"00:03:00","who":"Kit","words":"Don't tell me what he said. Tell me what was behind him. You can play it again."}]
 const GOAL := "Call Bus 7 on the beige phone. The number is in the green book."
 const LONG := "Put a pin for each: Alice Dunn, Ora Bell and Dell Haskins. Then drive to West Bench."
+const WARNS := "\nYou can still make one mistake."	# The second line, see warning() in town/night.gd.
+const LAST := "\nThe next mistake is the last."
 const SPOKEN := "That's your bridge, then. It was there this morning. Tell him to stay where he is and to keep all of them in their seats."
 
 var tonight := true
@@ -35,12 +37,12 @@ func _ready() -> void:
 	for page in [documents,keypad,screen,menu]: add_child(page)
 
 func all() -> Array:
-	return ["title","title_open","pause","pause_first","settings0","settings1","settings2","settings3","settings4","capture","help0","help1",
-		"credits","load","retry","over","discard","notebook","said"]
+	return ["title","title_open","title_lost","pause","pause_first","settings0","settings1","settings2","settings3","settings4","capture","help0","help1",
+		"credits","load","retry","over","discard","part","nobody","notebook","said"]
 
 ## What stands on the screen while she plays.
 func screens() -> Array:
-	return ["goal","goal_long","goal_small","sounds","window","outside","answers","one_answer","map","map_no_pin","map_no_goal","book","dial","dial_said","keypad","keypad_said"]
+	return ["goal","goal_long","goal_small","goal_warns","goal_last","sounds","window","outside","answers","one_answer","map","map_no_pin","map_no_goal","book","dial","dial_said","keypad","keypad_said"]
 
 func open(id: String) -> void:
 	menu.clear()
@@ -56,6 +58,7 @@ func open(id: String) -> void:
 	match id.rstrip("0123456789"):
 		"title": _front(false)
 		"title_open": _front(true)
+		"title_lost": menu.night(false,true)
 		"pause": menu.pause_menu(true,true,"00:03:00",GOAL)
 		"pause_first": menu.pause_menu(false,false,"23:47:00","Answer the phone.")
 		"settings": menu.settings(prefs,int(id.right(1)))
@@ -67,6 +70,8 @@ func open(id: String) -> void:
 		"load": menu.confirm("load","Load the saved night? What you did since then is lost.","Load")
 		"retry": menu.confirm("retry","Go back to the last call? What you did since then is lost.","Go back")
 		"over": menu.confirm("night","Start over? The night you are in is lost.","Begin the night")
+		"part": menu.part_over()
+		"nobody": menu.somebody_hung_up()
 		"discard": menu.confirm("discard","The night could not be saved. Quit anyway? What you did since the last save is lost.","Quit anyway")
 		"notebook","said": documents.journal("",LOG,GOAL,"00:03:00",false,["archive","map","directory","photo"],SAID,id=="said")
 		"dial","dial_said":
@@ -93,7 +98,7 @@ func show_screen(id: String, captions := true) -> void:
 	var heard: bool = id in ["sounds","dial","keypad","outside"]
 	screen.message("[ A door, somewhere above you. ]" if heard else "",9. if heard else 0.)
 	var d := {"id":"window" if id=="window" else "red" if id=="answers" else "","word":"Look outside" if id=="window" else "Red telephone" if id=="answers" else "","fresh":true,
-		"receiver":"beige" if modal=="dial" else "","ringing":"beige" if id=="sounds" else "red" if id in ["dial_said","keypad_said"] else "","goal":"" if id=="map_no_goal" else LONG if id in ["goal_long","goal_small"] else GOAL,
+		"receiver":"beige" if modal=="dial" else "","ringing":"beige" if id=="sounds" else "red" if id in ["dial_said","keypad_said"] else "","goal":"" if id=="map_no_goal" else LONG if id in ["goal_long","goal_small"] else LONG+LAST if id=="goal_last" else GOAL+WARNS if id=="goal_warns" else GOAL,
 		"keys":[] if id=="map_no_goal" or (pad and modal=="dial") else ["replay","help"],"first":["walk","look","use"] if id=="goal" else [],
 		"listed":false,"pins":id=="map","panel":id.begins_with("dial"),"skips":true,"guide":true,"stay":id!="goal_small","asked":0.,"free":modal=="","modal":modal,
 		"answers":answers,"picked":-1,"direct":true,"speaking":speaking,"shape":null,"dark":0.}

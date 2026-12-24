@@ -1159,6 +1159,166 @@ def finish(x, rms, peak, loop):
     return d.master(x, rms, peak, loop)
 
 
+# When something goes wrong -----------------------------------------------------------------
+
+@sound("keys", "the beige telephone: four of its keys go down, one after the other, without haste", None, -9.)
+def keys():
+    x = d.zero(2.4)
+    for at in (.24, .69, 1.12, 1.68):
+        d.add(x, equipment.dial_key(), at, d.random(.86, 1.))
+    return x
+
+
+def shower(t, strength=1.):
+    """Rain on wet boards, as a capsule hears it that somebody carries through it."""
+    x = .5*d.noise(t, 500, 3400)*d.contour(t, 11., .55, 1.)
+    for _ in range(round(t[-1]*19)):
+        struck(x, d.random(0., max(.1, t[-1] - .1)), d.random(.10, .42), np.array([740, 1370, 2240])*d.random(.7, 1.3), .008, 600, 3600, 260.)
+    return x*strength
+
+
+@sound("line/planks", "red line: rain on a walkway, four slow steps over boards, the last one gives a little", None, -9.5)
+def line_planks():
+    t = d.ticks(5.2)
+    x = shower(t, .17)
+    for at, strength in ((.55, .72), (1.62, .80), (2.72, .86), (3.98, 1.)):
+        d.add(x, d.norm(planks()), at, strength)
+    creak(x, 1.74, .34, .16, 260, 330)
+    creak(x, 4.14, .78, .42, 215, 345)
+    return wire_(hall(x, .5, .16), .013, 5.1)
+
+
+@sound("line/river", "red line: a foot that finds no board, nothing for a second, and then the river, first from above and then from below", None, -7.5)
+def line_river():
+    t = d.ticks(6.6)
+    above = d.shape(t, [0., 1.50, 1.56, 6.6], [1., 1., 0., 0.])
+    x = shower(t, .20)*above
+    struck(x, .30, 1., [262, 431, 790, 1370, 2290], .040, 240, 4200, 74., .4)  # The edge of the last one.
+    slide(x, .34, .20, .42, 420, 3400, 48.)
+    struck(x, .62, .34, [590, 1190, 2350], .024, 500, 4300, 150.)  # Something of hers against a post.
+    k = d.ticks(1.5)
+    d.add(x, d.noise(k, 260, 3600, 1)*np.exp(-k*3.4)*d.contour(k, 24., .45, 1.)*d.ramp(k, .003, .3), 1.50, 2.1)
+    struck(x, 1.50, 1.6, [250, 390, 560], .07, 240, 1500, 26., .4)
+    under = d.ticks(4.9)
+    d.add(x, d.noise(under, 240, 620, 2)*d.contour(under, 3.2, .35, 1.)*d.shape(under, [0., .35, 2.6, 4.9], [0., 1., .8, .25]), 1.66, .62)
+    bubbles(x, 1.72, 3.6, 1.1, 90, 250, 760)
+    return wire_(x, .010, 6.4)
+
+
+@sound("line/ring_far", "red line: the red telephone rings in the station, twice, heard through its own line from the other end", None, -9.)
+def line_ring_far():
+    x = d.zero(6.9)
+    for at in (.35, 3.75):
+        d.add(x, d.norm(equipment.telephone(True)), at, .9)
+    return wire_(hall(x, 1.5, 1.1, 1500., .02), .016, 6.7)
+
+
+@sound("line/picked_up", "red line: the receiver is lifted; a clock, rain on a window, somebody who breathes in and listens", None, -12.)
+def line_picked_up():
+    x = d.zero(4.2)
+    d.add(x, d.norm(equipment.handset(True)), .12, 1.)
+    t = np.arange(len(x))/d.SR
+    x += .055*d.noise(t, 420, 2600)*d.contour(t, 8., .5, 1.)*d.shape(t, [0., .4, .8, 4.2], [0., 0., 1., 1.])
+    for at in (.95, 1.95, 2.95, 3.95):
+        struck(x, at, .10, [1480, 2620], .007, 1200, 4400, 420.)
+    k = d.ticks(1.05)
+    d.add(x, d.noise(k, 640, 2700, 1)*np.sin(np.pi*(k/1.05)**.8).clip(0)**1.5*d.contour(k, 13., .7, 1.), 1.35, .30)
+    return wire_(x, .013, 4.1)
+
+
+@sound("line/laid_down", "red line: the receiver goes back into its cradle, and nobody is there any more", None, -9.)
+def line_laid_down():
+    x = d.zero(2.4)
+    d.add(x, d.norm(equipment.handset(False)), .42, 1.)
+    y = wire_(x, .014, 2.4)
+    t = np.arange(len(y))/d.SR
+    return y*d.shape(t, [0., .97, .985, 2.4], [1., 1., 0., 0.])  # The line goes with it.
+
+
+# Not on any line. This is what she hears herself, and it ends when she does.
+
+def heart(x, at, strength):
+    """Two beats of one's own heart, felt more than heard."""
+    for late, level in ((0., 1.), (.19, .62)):
+        t = d.ticks(.30)
+        d.add(x, d.wave(t, 64*(1. + .7*np.exp(-t*30)))*np.exp(-t*15)*d.ramp(t, .006, .06) + .20*d.noise(t, 60, 260)*np.exp(-t*20), at + late, strength*level)
+
+
+@sound("died_shock", "the hum closes round her and breaks off, a high tone in the ears, the heart beats twice and stops", None, -5.)
+def died_shock():
+    x = d.zero(3.6)
+    t = d.ticks(.52)
+    grip = np.tanh(3.*humming(t, 60.*np.ones_like(t))) + .9*d.noise(t, 700, 6800)*np.maximum(0., d.wave(t, 120.*np.ones_like(t)))**2
+    d.add(x, grip*d.ramp(t, .002, .004), .0, 1.)
+    struck(x, .52, 1.2, [310, 640, 1430], .03, 300, 6000, 60., .6)
+    t = d.ticks(2.9)
+    d.add(x, d.wave(t, 3170.*np.ones_like(t))*d.shape(t, [0., .05, .8, 2.9], [0., 1., .55, 0.]), .60, .050)
+    heart(x, 1.02, .85)
+    heart(x, 2.04, .55)
+    return x
+
+
+@sound("died_fall", "a board goes, air for a second, and the river, which closes over her", None, -5.)
+def died_fall():
+    x = d.zero(4.4)
+    struck(x, .01, 1., [196, 344, 701, 1290, 2310], .045, 180, 5200, 70., .5)
+    slide(x, .05, .22, .4, 300, 3600, 44.)
+    t = d.ticks(1.05)
+    d.add(x, d.noise(t, 240, 1900, 1)*(t/1.05)**1.6*d.contour(t, 9., .7, 1.)*d.ramp(t, .1, .01), .16, .55)
+    k = d.ticks(1.3)
+    d.add(x, d.noise(k, 60, 6200, 1)*np.exp(-k*4.6)*d.ramp(k, .002, .3), 1.21, 2.0)
+    struck(x, 1.21, 1.9, [62, 97, 148], .13, 60, 900, 18., 1.1)
+    under = d.ticks(3.)
+    d.add(x, d.noise(under, 50, 300, 2)*d.contour(under, 2.6, .4, 1.)*d.shape(under, [0., .25, 1.6, 3.], [0., 1., .7, 0.]), 1.38, 1.0)
+    bubbles(x, 1.40, 2.2, .55, 80, 170, 620)
+    heart(x, 2.9, .5)
+    return x
+
+
+@sound("died_water", "the water reaches the ceiling; two gulps, everything far away, the heart beats twice and stops", None, -6.)
+def died_water():
+    x = d.zero(4.4)
+    t = d.ticks(1.1)
+    d.add(x, (d.noise(t, 200, 3800)*d.contour(t, 14., .1, 1.)**2 + .8*d.noise(t, 90, 500)*d.contour(t, 5., .2, 1.))*d.shape(t, [0., .2, .85, 1.1], [.4, 1., 1.5, 0.])*d.ramp(t, .01, .03), 0., .9)
+    under = d.ticks(3.4)
+    d.add(x, d.noise(under, 45, 260, 2)*d.contour(under, 2.2, .45, 1.)*d.shape(under, [0., .2, 2.2, 3.4], [0., 1., .7, 0.]), .95, 1.1)
+    for at, pitch in ((1.12, 235), (1.71, 188)):
+        k = d.ticks(.42)
+        d.add(x, d.wave(k, pitch*(1. + 1.0*(k/.42)**2))*np.sin(np.pi*k/.42), at, .55)
+    bubbles(x, 1.05, 2.0, .42, 70, 170, 700)
+    heart(x, 2.35, .8)
+    heart(x, 3.50, .45)
+    return x
+
+
+@sound("died_kit", "a chair behind her is pushed back over the boards, two steps, and the light goes out", None, -6.)
+def died_kit():
+    x = d.zero(3.2)
+    creak(x, .04, .52, .62, 205, 262)
+    slide(x, .02, .62, .30, 220, 2600, 34., 520.)
+    struck(x, .80, .52, [148, 296, 540], .04, 140, 1500, 80., .5)
+    for at, strength in ((1.42, .85), (2.02, 1.)):
+        town.weight(x, at, .62*strength, 74, 17)
+        struck(x, at, .34*strength, [104, 187, 342, 610], .05, 110, 1500, 90.)
+    struck(x, 2.42, .30, [1450, 2630, 4100], .008, 1100, 6800, 300.)  # The switch of the lamp.
+    return hall(x, .4, .16)
+
+
+@sound("died_valley", "the dam: a long way off, then under the floor, then the windows, and nothing", None, -4.5)
+def died_valley():
+    x = d.zero(4.1)
+    t = d.ticks(3.0)
+    comes = d.shape(t, [0., 1.2, 2.3, 2.96, 3.0], [.05, .28, .8, 1.5, 0.])
+    d.add(x, (d.noise(t, 32, 210, 1)*d.contour(t, 5., .6, 1.) + .55*d.noise(t, 200, 2600, 1)*(t/3.)**2.4*d.contour(t, 12., .5, 1.))*comes, 0., 1.)
+    at = 1.5
+    while at < 2.86:
+        struck(x, at, .15 + .5*(at - 1.5)/1.4, np.array([92, 171, 330, 618])*d.random(.8, 1.3), .06, 90, 1800, 50., .3)
+        at += d.random(.06, .24)
+    for n in range(26):
+        struck(x, 2.55 + .40*d.random()**.7, d.random(.12, .42), np.array([1650, 2860, 4400])*d.random(.7, 1.3), .02, 1300, 7600, 150.)
+    return x
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("names", nargs="*", help="Beginnings of names")

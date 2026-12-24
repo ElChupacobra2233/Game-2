@@ -56,6 +56,10 @@ func cue(_sound_id: String) -> bool: return false
 
 func frame(_dt: float) -> void: pass
 
+## The ninth minute of the call from here, while it is black: it was too late. Whoever waited
+## here is not here any more, and nothing in here asks for anything.
+func ninth() -> void: pass
+
 ## One short sentence: what to do now.
 func goal() -> String: return ""
 
