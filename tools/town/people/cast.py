@@ -84,6 +84,14 @@ def ora_stands():
     return b, p
 
 
+def alice_steps():
+    """on a stair, one foot a little before the other, her weight on the back one. Only seen up to the hip"""
+    b = PEOPLE['alice']
+    p = standing(b, hips=(6., 7., -4.), loin=(3., -3., 3.), ribs=(6., -2., 1.), neck=(8., 0., 0.), head=(6., 0., 0.))
+    p['foot_l'] = (.070, b.foot, .035); p['foot_r'] = (-.068, b.foot, -.030); p['toe_l'] = (.16, 0., 1.); p['toe_r'] = (-.20, 0., 1.)
+    return b, p
+
+
 def dell_stands():
     """behind the bars, woken by a light in his face: one forearm across his eyes from the side, its shoulder drawn up, his
     head turned away behind it"""

@@ -101,12 +101,9 @@ def everybody(want):
         r = .150 + .055 * (1 - y) + .016 * np.sin(a * 9 + y * 2) * (1.05 - y)
         shoe = lambda s: skin(np.array([[s * .062, .036, -.045, s * .070, .034, .110, .036, .042], [s * .062, .045, -.040, s * .062, .055, -.020, .034, .032]]), .02, 0., .010, .5, above=0.)
         write('hem_alice', ('Gown', 'cotton', GOWN, grid(np.stack([np.sin(a) * r * 1.15, y, np.cos(a) * r * .85], -1))), ('Slipper_l', 'felt', (.42, .20, .22), shoe(1)), ('Slipper_r', 'felt', (.42, .20, .22), shoe(-1)))
-    if go('wall_phone'):
-        black = (.055, .055, .058)
-        t = np.linspace(-.10, .10, 9)
-        c = np.array([[*(0, a, .030 - .012 * (1 - (a / .1) ** 2)), *(0, b, .030 - .012 * (1 - (b / .1) ** 2)), .017, .017] for a, b in zip(t, t[1:])] + [[0, .10, .026, 0, .10, .004, .026, .025], [0, -.10, .026, 0, -.10, .004, .026, .025]])
-        write('wall_phone', ('Body', 'plastic', black, box((0, 0, .045), (.105, .135, .045))), ('Dial', 'plastic', (.35, .35, .34), box((0, -.02, .094), (.050, .050, .005))), ('Hook', 'steel', (.5, .5, .5), box((0, .118, .100), (.035, .014, .022))),
-              ('Receiver', 'plastic', black, skin(c, .010, 0., .006, .6)))
+    if go('wall_phone'):        # has a maker of its own
+        import phone
+        phone.main()
 
 
 if __name__ == '__main__':

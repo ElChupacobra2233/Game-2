@@ -13,15 +13,15 @@ const FINISH := {
 	"rug": {"kind":"laid","sheet":"carpet","size":Vector2(0.9,0.9),"tint":Vector3(1.22,1.63,2.19),"rough":1,"relief":1,"by":"place","thin":0,"sheen":0.25,"worn":"6b5a40","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"amber": {"kind":"glass","tint":Vector3(0.92,0.55,0.2),"rough":0.1,"haze":0.16,"cast":false},
 	"green_glass": {"kind":"glass","tint":Vector3(0.52,0.72,0.54),"rough":0.08,"haze":0.16,"cast":false},
-	"flame": {"kind":"glow","colour":Vector3(1,0.70588,0.35294),"group":0,"power":7,"cast":false},
 	"dark_water": {"kind":"glass","tint":Vector3(0.72,0.74,0.72),"rough":0.03,"haze":0.02,"cast":false},
 	"paper_parlor": {"kind":"laid","sheet":"wallpaper","size":Vector2(1.06,1.06),"tint":Vector3(0.7,0.8,0.74),"rough":1,"relief":1,"by":"place","thin":0,"sheen":0.002,"worn":"b7ab92","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"boards": {"kind":"laid","sheet":"res://town/house/boards","size":Vector2(0.83,2.49),"tint":Vector3(1,1,1),"rough":1,"relief":1,"by":"place","thin":0,"sheen":0,"worn":"8a7355","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"drape": {"kind":"laid","sheet":"curtain","size":Vector2(0.6,0.6),"tint":Vector3(1.11,1.31,1.71),"rough":1,"relief":1,"by":"uv","thin":0.05,"sheen":0.2,"worn":"5a4c3a","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"gap": {"kind":"glow","colour":Vector3(1,0.6902,0.37647),"group":1,"power":1.3,"cast":false},
 	"spread": {"kind":"laid","sheet":"chenille","size":Vector2(0.64,0.64),"tint":Vector3(0.94,0.95,0.92),"rough":1,"relief":1,"by":"uv","thin":0,"sheen":0.25,"worn":"base","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
+	"flame": {"kind":"glow","colour":Vector3(1,0.70588,0.35294),"group":0,"power":7,"cast":false},
 	"brocade": {"kind":"laid","sheet":"upholstery","size":Vector2(0.4,0.4),"tint":Vector3(1.5,1.6,1.5),"rough":1,"relief":1,"by":"uv","thin":0,"sheen":0.3,"worn":"6b5a40","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"plastic": {"kind":"glass","tint":Vector3(0.93,0.95,0.92),"rough":0.17,"haze":0.085,"cast":false},
 	"net": {"kind":"glass","tint":Vector3(0.3,0.31,0.3),"rough":0.6,"haze":0.3,"cast":false},
 }
-const MODEL := "c4aceb14ad"
+const MODEL := "24b27f6ce5"

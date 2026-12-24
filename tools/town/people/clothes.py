@@ -126,8 +126,9 @@ def knitted(b, p, h, long=.66, ease=1.07, sleeve=1., buttons=True):
     return c, x, ties, None
 
 
-def skirt(b, p, h, top=.045, hem=.36, flare=1.35, density=.24, wide=1.03):
-    """a front and a back from the waist down, held at the waist"""
+def skirt(b, p, h, top=.045, hem=.36, flare=1.35, density=.24, wide=1.03, full=1., waves=11):
+    """a front and a back from the waist down, held at the waist. full: how much wider it is than what it is
+    gathered to, in so many waves"""
     j, _ = joints(b, standing(b))
     waist = j['loin'][1] + top
     w = girth(b, standing(b), waist) / 4 * wide
@@ -148,6 +149,10 @@ def skirt(b, p, h, top=.045, hem=.36, flare=1.35, density=.24, wide=1.03):
             a = q[:, 0] / r * np.pi / 2
             s = 1 if front else -1
             rx, rz = r * 2 / np.pi * 1.10, r * 2 / np.pi * .92
+            if full > 1:
+                ripple = np.sqrt(2 * (full ** 2 - 1)) / waves
+                g = (1 + ripple * np.sin(waves * (a if front else np.pi - a) + 1.1 * np.sin(2 * a))) / full
+                rx, rz = rx * g, rz * g
             way = np.stack([np.sin(a), 0 * a, s * np.cos(a)], 1)
             return np.stack([mid[0] + rx * np.sin(a), waist - q[:, 1], mid[2] + s * rz * np.cos(a)], 1), way
         return go

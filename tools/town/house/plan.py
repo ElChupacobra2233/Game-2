@@ -6,7 +6,7 @@ comes in low over the boots.
 import numpy as np
 from light import ball, rod, pane, sky
 
-BOX = ((-3.05, .26, -8.05), (1.95, 5.46, .15))
+BOX = ((-3.02, .26, -8.05), (1.95, 5.46, .15))
 ROOM = ((-1.80, .36, -7.80), (1.70, 2.74, -4.06))
 VIEW = (-.1, 1.75, -5.9)
 CELL = .10
@@ -19,6 +19,7 @@ LAMPS = [
     pane((-2.935, 3.46, -2.92), (0, 0, -.36), (.40, .55, 0), (6.5, 7.6, 8.6), group=3, samples=32),	# the small window on the stair, down onto the steps
     pane((-1.50, 1.05, -.30), (0, 1.35, 0), (.17, 0, 0), (6., 6.8, 7.4), group=3, samples=24),	# past the edge of the right curtain, along the sofa
     pane((.59, 4.05, -1.75), (0, 0, .62), (0, .80, 0), (1.5, 1.75, 1.95), group=3, samples=24),	# her window, seen only when she is gone
+    pane((-1.3, 2.70, -3.6), (2.9, 0, 0), (0, 0, 3.0), (.070, .080, .090), group=3, samples=24),	# black is not empty: what the night leaves in the parlor
 ]
 
 

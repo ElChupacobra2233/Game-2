@@ -425,6 +425,7 @@ def stair():
     k.add("boards", quad((e, UPPER, HERS[2]), (.20, 0, 0), (0, 0, HERS[0]-HERS[2]), (0, 1, 0)))
     k.add("ceiling", quad((w, ROOF, no), (e-w, 0, 0), (0, 0, so-no), (0, -1, 0)))
     casing(n, "e", WAY, e)
+    casing(n, "e", LOW, e, .055, .014)		# where one looks through to the parlor, going up
     casing(n, "w", UPSTAIRS, w, .07, sill=True); lining(n, "x", UPSTAIRS, w-.12, w, True); sash(n, UPSTAIRS, "w", w-.06)
     k.add("night", quad((w-.115, UPSTAIRS[1], UPSTAIRS[2]), (0, 0, UPSTAIRS[0]-UPSTAIRS[2]), (0, UPSTAIRS[3]-UPSTAIRS[1], 0), (1, 0, 0)))
     # Behind her door there is nothing that gives light back, but a strip of it on the floor.
@@ -473,7 +474,7 @@ STOCK = {"enamel": "iron_white", "rubber": "rubber", "chrome": "chrome", "steel"
          "porcelain": "porcelain", "oak": "oak", "velvet": "drape", "rubber_wet": "boot", "mud": "mud", "brocade": "brocade", "plastic": "plastic", "cotton": "chintz", "gown": "gown",
          "slipper": "slipper"}
 WHERE = {"kitchen": ["icebox", "drainboard", "table", "pillbox", "white", "yellow", "cutter", "glasses", "glass", "oil", "phone", "pan", "mat"],
-         "parlor": ["photographs", "rods"], "stair": ["stairs", "casing", "chair"]}
+         "parlor": ["photographs", "rods"], "stair": ["stairs", "casing"]}
 
 
 def printed_(mesh, name):
@@ -483,8 +484,9 @@ def printed_(mesh, name):
     return out
 
 
-def bring(title, fx, change=lambda m: m):
+def bring(title, fx, change=lambda m: m, only=None, but=()):
     for kind, meshes in things.fixtures[title].items():
+        if kind in but or only and kind not in only: continue
         for m in meshes:
             m = change(m)
             if kind == "rubber_wet": m = Mesh(m.p, m.n, m.t, 0., m.uv, m.tone)		# at 0 no dust settles on them
@@ -506,7 +508,12 @@ def furniture():
     for make in (things.icebox, things.drainboard, things.platter, things.table, things.phone, things.pan, things.stairs, things.her_door, things.chair, things.curtains,
                  things.boots, things.mat, things.sofa, things.photographs, things.alice): make()
     for room, titles in WHERE.items():
-        for title in titles: bring(title, TRIM[room] if title in ("stairs", "casing") else ROOMS[room], (lambda m: m.move(.10, FLOOR, -7.54)) if title == "mat" else lambda m: m)
+        for title in titles: bring(title, TRIM[room] if title in ("stairs", "casing") else ROOMS[room], (lambda m: m.move(.10, FLOOR, -7.54)) if title == "mat" else lambda m: m,
+                                 but=("brass", "flame") if title == "oil" else ())
+    # Burner and flame stand millimetres from the light itself. Would they give light back in the trace,
+    # one ray that finds them by chance burns an orange spot into a wall across the room.
+    bring("oil", shop.fixture("burner", casts=False), only=("brass", "flame"))
+    bring("chair", shop.fixture("chair", (-2.67, UPPER, -.24), moves=True, casts=False))
     bring("sofa", shop.fixture("sofa", (-1.38, FLOOR, -2.15), moves=True), lambda m: m.move(1.38, -FLOOR, 2.15))
     bring("drape_right", ROOMS["parlor"], lambda m: m.move(-.85, FLOOR, -.36))
     bring("drape_left", shop.fixture("drape", (.85, FLOOR, -.36), moves=True, states="a"))
@@ -518,11 +525,11 @@ def furniture():
     bring("shards", shop.fixture("shards", (.86, FLOOR, -6.1), moves=True, casts=False))
     bring("her_door", shop.fixture("door", (-1.86, UPPER, -1.51), moves=True, corner=.5))
     bring("knob", shop.fixture("knob", (-.022, .97, .75), moves=True, parent="door"))
-    hang = shop.fixture("receiver", (-1.745, 1.505, -6.15), moves=True)
+    hang = shop.fixture("receiver", (-1.745, 1.505, -6.15), moves=True, casts=False)		# or its shade stays on the wall
     bring("cord_down", hang)
-    bring("receiver", hang, lambda m: m.turn("x", 180).turn("y", 40).move(-.022, -.725, 0))
+    bring("receiver", hang, lambda m: m.turn("x", 180).turn("y", 40).move(*things.DANGLE))
     hung = shop.fixture("hung", (-1.695, 1.625, -6.15), moves=True, casts=False)		# after the ninth minute
-    bring("receiver", hung)
+    bring("receiver_up", hung, lambda m: m.move(1.695, -1.625, 6.15))
     bring("cord_up", hung, lambda m: m.move(1.695, -1.625, 6.15))
     shop.fixture("given", (-2.02, UPPER+.0005, -1.1), moves=True, casts=False).add("pill_white", plate([(.0045*cos(a), .0045*sin(a)) for a in np.linspace(0, pi, 12)], .0036, .0006).turn("x", -90))
 

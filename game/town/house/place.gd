@@ -24,7 +24,7 @@ const PACE := .95			# seconds that she takes for a stair
 
 # Stock of outside.glb: colour as on a screen, and what air/plain.gdshader knows.
 const WEATHERED := {
-	"siding":["bdbbae",{"rough":.62,"grain":.35}], "trim":["b4b2a5",{"rough":.55,"grain":.3}], "roof":["3b3a39",{"rough":.92}],
+	"siding":["bdbbae",{"rough":.62,"grain":.10}], "trim":["b4b2a5",{"rough":.55,"grain":.3}], "roof":["3b3a39",{"rough":.92}],
 	"boards":["8f9188",{"rough":.75,"grain":.7,"rain":.1}], "deck":["6a6c69",{"rough":.6,"grain":.8}], "stone":["6e6c66",{"rough":.9}],
 	"brick":["6b4a40",{"rough":.9}], "iron":["4a4d4c",{"rough":.5,"metal":.6}], "door":["3e4f47",{"rough":.4,"grain":.3,"rain":.2}],
 	"void":["060708",{"rough":.9,"rain":0.}]}
@@ -82,6 +82,8 @@ var _truck: Node3D
 var _skin: Array[Node3D] = []		# Its clapboard
 var _front: Array[Node3D] = []	# The front porch
 var _sofa: Node3D
+var _chair: Node3D		# on the landing
+var _chair_box: StaticBody3D
 var _walls := false	# of her room
 var _flood: Array[Node3D] = []	# The river, when she has gone
 var _far: Array[Node3D] = []		# What of the outside no window shows
@@ -127,10 +129,10 @@ func _dye(who: Node3D) -> void:
 	for stuff: ShaderMaterial in who.materials:
 		if stuff.resource_name=="cotton":
 			stuff.set_shader_parameter("folds",load("res://town/people/crease_relief.webp"))
-			stuff.set_shader_parameter("steep",.95)
-			stuff.set_shader_parameter("lay",Vector4(4.2,1.3,.2,.4))
+			stuff.set_shader_parameter("steep",.30)
+			stuff.set_shader_parameter("lay",Vector4(1.7,1.0,.2,.4))
 			stuff.set_shader_parameter("dye",Vector3(.92,.88,.74))
-		else: stuff.set_shader_parameter("dye",Vector3(.42,.62,.66))
+		elif stuff.resource_name=="felt": stuff.set_shader_parameter("dye",Vector3(.42,.62,.66))
 
 
 ## Only the obstacle. What is seen there is modelled in tools/town/house/set.py.
@@ -326,7 +328,8 @@ func _upstairs() -> void:
 	_soft(self,Vector3(-1.94,UPPER+.05,-1.1),Vector3(.16,.12,.8),"gap")
 	_given = _set.get_node("given")
 	# A straight chair at the end of the landing.
-	_bar(Vector3(-2.88,UPPER,-.44),Vector3(-2.46,UPPER+.45,-.04),"chair")
+	_chair = _set.get_node("chair")
+	_chair_box = _bar(Vector3(-2.88,UPPER,-.44),Vector3(-2.46,UPPER+.45,-.04),"chair")
 
 
 func _names() -> void:
@@ -363,6 +366,7 @@ func _settle() -> void:
 	_part_curtain(1. if did.get("curtain",false) else 0.)
 	_stand_boots()
 	_hang()
+	_draw_up()
 	# Whoever comes back after she has gone finds her window dark. The mat is wet
 	# and there is nothing on it.
 	var over: bool = did.get("left",false)
@@ -387,6 +391,15 @@ func _free(body: CollisionObject3D, yes: bool) -> void:
 	for child in body.get_children():
 		if child is CollisionShape3D:
 			child.set_deferred("disabled",yes)
+
+
+## The straight chair stands at the end of the landing. Whoever has spoken to her, gone down and
+## comes back finds it close beside her door, turned to it, as if to listen. Nobody has moved it.
+func _draw_up() -> void:
+	var near: bool = did.get("seat",false)
+	_chair.position = Vector3(-2.17,UPPER,-.37) if near else Vector3(-2.67,UPPER,-.24)
+	_chair.rotation.y = -1.42 if near else 0.
+	_chair_box.position = _chair.position+Vector3(0,.225,0)
 
 
 ## The river has come into the house: the lowest stair is under, and the sofa
@@ -460,7 +473,7 @@ func use(what: String) -> bool:
 		"curtain_right":
 			play("curtain",Vector3(-.85,1.4,-.36))
 		"chair":
-			play("wood",Vector3(-2.67,UPPER+.4,-.2))
+			play("wood",_chair.position+Vector3(0,.4,0))
 		"knob","gap":
 			_at_her_door(what)
 		"say:county":
@@ -787,7 +800,7 @@ func _sort(at: Vector3) -> void:
 	# Yard and trees show indoors only through the window whose curtain is drawn.
 	var yard: bool = not indoors or did.get("curtain",false) and at.y<1.5 and at.z>-5.5 and _open_to(WINDOW)
 	var under := at.y>.2		# a porch roof hides the roof
-	for each in _skin: each.visible = not indoors and not (under and String(each.name).begins_with("roof"))
+	for each in _skin: each.visible = not indoors and not (under and (String(each.name).begins_with("roof") or String(each.name).begins_with("chimney")))
 	# Rain is seen from indoors through the drawn curtain and the screen door.
 	if air.rain: air.rain.visible = yard or at.z<-6.
 	var drawn: bool = did.get("curtain",false)
@@ -796,6 +809,7 @@ func _sort(at: Vector3) -> void:
 	_door.visible = _set.get_node("stair").visible and (at.x<-1. or _lost())
 	var up_there: bool = _set.get_node("stair").visible and at.y>FLOOR+1.2
 	_set.get_node("dark").visible = _set.get_node("stair").visible and not _lost()
+	_chair.visible = _set.get_node("stair").visible
 	_set.get_node("room").visible = up_there and _lost()
 	_set.get_node("hung").visible = _set.get_node("kitchen").visible and _lost()
 	if _lost(): _boots.visible = false
@@ -805,6 +819,9 @@ func _sort(at: Vector3) -> void:
 	var near := at.z<=-7.95 and at.x<4.2 and _open_to(DOOR)
 	var deep := near and 1.36+minf(0.,1.36-at.x)*3.9/maxf(.05,-7.9-at.z)>-1.2
 	var up := at.y>UPPER-.6
+	if did.get("prove",false) and not did.get("seat",false) and at.y<FLOOR+.3 and not _lost():
+		did.seat = true
+		_draw_up()
 	for pair in [["kitchen",(indoors or near) and not (at.z>-3.8 and at.x>-1.8 and at.y<1.5 and not _open_to(OPENING))],["parlor",(indoors or deep) and not up],["stair",indoors and (at.x<.9 or at.z>-4.2 or up)]]:
 		if _set.get_node(pair[0]).visible!=pair[1]:
 			_set.get_node(pair[0]).visible = pair[1]
