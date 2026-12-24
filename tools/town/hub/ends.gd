@@ -99,7 +99,7 @@ func _out():
 	await seconds(1.)
 	tell_("out")
 	var place = g.town.place
-	place.use("booth_door")
+	if place._door_to<.5: place.use("booth_door")	# Once she has opened it, it stays open.
 	await seconds(9.5)
 	g.player.position = place.to_global(Vector3(-7.5,-.21,1.22))
 	await frames(4)
