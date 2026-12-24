@@ -145,7 +145,6 @@ func _bolt():
 	await picture("morning_before_the_bolt")
 	tell_("before the bolt")
 	night.act("use:bolt")
-	if not night.state.get("door_open",false): night.state.door_open = true	# Until the story does it by itself.
 	for i in 5:
 		await process_frame
 		tell_("bolt")
