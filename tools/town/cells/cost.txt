@@ -1,0 +1,19 @@
+# What it costs from five places
+flag cells_called
+cost
+go 1.45,-1
+look -1.4,.8,-5
+cost
+go 1.1,-4.3
+use key_blank
+cost
+go -1.2,-4.3
+use gate
+wait 7
+go -1.4,-7.4
+look -.4,.4,-14.6
+torch on
+cost
+go -1.4,-13.2
+look .6,.4,-13.4
+cost

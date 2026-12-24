@@ -1,0 +1,25 @@
+# What the flashlight does to the bars, the plate and the wool
+flag cells_called
+go 1.45,2
+go 1.45,-1
+go 1.1,-4.3
+use key_blank
+go -1.2,-4.3
+use gate
+wait 7
+go -1.4,-7.4
+look -.4,.4,-14.6
+shot d01
+torch on
+shot d02
+go -1.4,-10.4
+look .2,.3,-10.8
+shot d03
+go -1.5,-11.4
+look -.2,.2,-13.5
+shot d04
+go -1.4,-13.2
+look -1.1,.5,-14.6
+shot d05
+look -1.4,.5,-6
+shot d06

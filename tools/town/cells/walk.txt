@@ -1,0 +1,91 @@
+# The whole way, with wrong tries, a save in the middle and the clue at the end
+flag cells_called
+expect goal cell two
+go 1.45,2.2
+go 1.45,-1.3
+wait quiet
+go 1.5,-2.6
+go 1.1,-4.3
+go -1.2,-4.5
+use gate
+expect goal key to the barred gate
+go .75,-4.4
+use key_cells
+go -1.2,-4.5
+use gate
+go .75,-4.4
+use key_blank
+wait 4
+go -1.2,-4.5
+use gate
+expect goal cell two open
+wait 5
+go -1.4,-5.4
+go -1.4,-7.9
+go -1.4,-10.6
+use cell_two
+wait quiet
+use pipe
+wait 3
+expect goal another way
+go -1.4,-13.6
+use release
+wait quiet
+wait 2
+wait quiet
+expect goal handle
+save
+load
+survey
+go -1.4,-7.9
+go -1.4,-4.6
+go 1.1,-4.3
+go 1.4,-2.6
+go 1.4,.1
+use iron
+wait 3
+expect goal square stub
+go 1.4,-1.4
+wait 3
+wall 1.45,1.
+use front
+wait 1.2
+go 1.45,2.4
+wait 5
+wall 1.45,-1.
+use front
+wait 1.2
+go 1.45,-1.4
+go 1.4,-2.6
+go 1.1,-4.3
+go -1.4,-4.6
+go -1.4,-7.9
+go -1.4,-13.6
+use release
+expect goal turn the iron
+save
+load
+use release
+wait 11
+wait quiet
+expect goal cable end
+go -1.2,-14.1
+use blanket
+wait 2
+save
+load
+go -1.4,-7.9
+go -1.4,-4.6
+go 1.1,-4.3
+go 1.4,-2.6
+wait quiet
+go 1.45,-1.6
+use cable
+expect flag cells_done
+expect goal station
+wait 6
+go 1.45,-.6
+use front
+wait 1.2
+go 1.45,2.2
+go 1.4,7.5

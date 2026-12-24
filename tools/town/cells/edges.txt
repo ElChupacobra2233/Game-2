@@ -1,0 +1,21 @@
+# The lot from its corners, the way back, and the office from behind the counter
+flag cells_called
+go -5,8
+look 2,1.3,0
+shot e01
+go 1.45,2.6
+look 1.6,1.,9
+shot e02
+torch on
+look 6,.9,9
+shot e03
+go 1.45,-1
+go 2.2,-2.
+look 2.9,1.35,-3.3
+shot e04
+go 1.1,-4.3
+look .75,1.45,-5
+shot e05
+go -.8,-4.4
+look -.4,.8,-3.5
+shot e06
