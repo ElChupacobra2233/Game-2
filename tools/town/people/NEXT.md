@@ -27,9 +27,8 @@ the truck.
 - `seated` `"on":"bench"` for Owen, Alice and Ora: the blanket is as large as Dell's and hangs over the edge of the
   cushion. `hang.hooded(who, "bench", wide=, long=)`: about 1.25 x 1.10 for Owen, 1.45 x 1.20 for Alice, 1.75 x 1.35
   for Ora.
-- Owen asleep is the weakest of those that are made: by flashlight from above one sees a striped blanket with a low
-  hump, hardly a child. His hair has to show at the pillow (`OWENS` in `make.py`: `up` smaller) and the shoulder has
-  to stand out more (thinner cloth, `B` smaller).
+- Owen asleep: his hair and an ear show at the pillow and the shoulder stands out since `OWENS` in `make.py` has a thin
+  cloth and a small `up`. From straight above it is still mostly blanket.
 - Seen from the front nobody has a face. That cannot be repaired here: the places must not let the player in front.
 - The gap is dark in its upper half: Dell stands 10 cm behind the door (`hang.CROWD`), the flashlight gets there only
   from straight in front.
@@ -42,3 +41,6 @@ the truck.
 garment pays two to five minutes a piece), then heads, boots, hems and the darkness of the folds, then the GLB. After
 that `godot --headless --path game --import`, then `shoot.sh`. Judge in the light of the place, not in the
 flashlight at arm's length.
+
+`reopen.py [--write] [NAME ...]` reckons only the darkness again, from the finished file, in seconds. It has taken out
+the black marks where wool had sunk a few millimetres into the cot or the chair (`lifted` in `finish.py`).

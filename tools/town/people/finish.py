@@ -153,7 +153,24 @@ def basis(d):
     return np.stack([0 * x + 1, x, y, z, x * y, y * z, z * x, x * x - y * y, 3 * z * z - 1], 1)
 
 
-def visible(parts, ground=(), far=.9, off=.004):
+def lifted(P, ground, deep=.035):
+    """cloth sinks a few millimetres into whatever it lies on. From in there it would see nothing at all and be
+    black: such a point looks from just outside of the box it is in. ground: boxes, twelve triangles each"""
+    P = np.array(P, float)
+    for box in np.asarray(ground, float).reshape(-1, 36, 3):
+        lo, hi = box.min(0), box.max(0)
+        if len(np.unique(box.round(6), axis=0)) != 8 or not np.isin(box.round(6), np.stack([lo, hi]).round(6)).all():
+            continue                        # not a box that stands straight
+        to = np.concatenate([P - lo, hi - P], 1)
+        i = np.flatnonzero((to > -.002).all(1))
+        side = to[i].argmin(1)
+        near = to[i, side] < deep
+        i, side = i[near], side[near]
+        P[i, side % 3] = np.where(side < 3, lo[side % 3] - .002, hi[side % 3] + .002)
+    return P
+
+
+def visible(parts, ground=(), far=.9, off=.004, sunk=True):
     """for every corner of the parts: how open it lies (with the ground), and nine numbers of what
     cloth_sees() finds in every direction. ground: boxes it stands on, as triangles"""
     D = around()
@@ -166,6 +183,7 @@ def visible(parts, ground=(), far=.9, off=.004):
     M = basis(D)
     for q in parts:
         P = q.p + q.n * off
+        Z = lifted(P, ground) if g is not None and sunk else P
         k = len(P)
         cos = q.n @ D.T
         V = np.zeros((k, len(D)), bool); G = np.ones((k, len(D)), bool)
@@ -175,7 +193,7 @@ def visible(parts, ground=(), far=.9, off=.004):
             r = s.run(P[i].astype('f4'), way, output=1)
             V[i, j] = (r['primID'] < 0) | (r['tfar'] > far)
             if g is not None:
-                r = g.run(P[i].astype('f4'), way, output=1)
+                r = g.run(Z[i].astype('f4'), way, output=1)
                 G[i, j] = (r['primID'] < 0) | (r['tfar'] > .5)
         w = np.maximum(cos, 0)
         open_ = (w * (V & G)).sum(1) / w.sum(1)
