@@ -49,7 +49,10 @@ func bottle() -> void:
 	await stand(Vector3(-3.9,-.24,13.),Vector3(-3.94,.2,14.28))
 	# Whoever comes with the light on must not lose the bottle to it.
 	if not g.player.torch.visible: await key(KEY_F)
-	for i in 2: await use("bottle_2")
+	await use("bottle_2")
+	if g.town.place.words.bottle_2!="Take this bottle": fail("the bottle does not say what a second press does")
+	await secs(.8)
+	await use("bottle_2")
 	if g.player.torch.visible: fail("the light stays on with the bottle in her arms")
 	if not night.has("bottle_full"): return fail("no full bottle in the shed")
 	await save_and_load("shed, bottle in her arms")

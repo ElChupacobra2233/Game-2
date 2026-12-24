@@ -349,7 +349,7 @@ def frame(f):
     f.add("glass", sheet(lambda u, v: (x0+u, head+.05+.30*v, 0*u+.180), 1, 1, back=False))
     f.add("prints", card("wire", 1., .30, u=(0, 1), v=(0, .9)).move(1.45, 2.32, .1815))
     f.add("rubber", quad((x0, head+.05, .15), (1, 0, 0), (0, .30, 0)).shade(.10))
-    f.add("steel", run([(.045, -.01), (.045, .004), (.075, .013, .003), (.255, .013, .003), (.325, .001)], x0, x1, .002, ticks=(1.1, 1.3, 1.5, 1.7)).shade(dirt(90, .25, .45)))
+    f.add("lead", run([(.045, -.01), (.045, .004), (.075, .013, .003), (.255, .013, .003), (.325, .001)], x0, x1, .002, ticks=(1.1, 1.3, 1.5, 1.7)).shade(dirt(90, .25, .45)))
     # Mastic along the brick, and what has crept out of it.
     wob = lumps(91, .2)
     for x in (.877, 2.023): f.add("concrete", tube([(x+.002*wob(np.array([[0, y, 0]]))[0], y, FRONT-.006) for y in np.linspace(-.1, 2.54, 9)], .008, n=4).shade((.6, .57, .5)))
@@ -734,7 +734,7 @@ def reel():
         edge = np.linspace(-R, R, 5)
         for i in range(4):
             a, b = edge[i]+.0006, edge[i+1]-.0006
-            c1 = np.linspace(a, b, 5)
+            c1 = R*np.sin(np.linspace(np.arcsin(max(-1., a/R)), np.arcsin(min(1., b/R)), 9))
             c0 = np.sqrt(np.maximum(0, R*R-c1**2))
             pts = [(-c, u) for c, u in zip(c0, c1)][::-1]+[(c, u) for c, u in zip(c0, c1)]
             pts = [q for k, q in enumerate(pts) if hypot(q[0]-pts[k-1][0], q[1]-pts[k-1][1]) > .003]
@@ -756,7 +756,7 @@ def reel():
         c = thick+.0015+r+k*(tall-2*thick-.003-2*r)/(n-1)
         out = .112+rng.normal(0, .0010)-(.007 if k in (8, 9) else 0)
         line += [(out+r*cos(t), c+r*sin(t)) for t in pts[:3]]
-    q, ang, wob = np.array(line), np.arange(14)*2*pi/13, lumps(507, .16)
+    q, ang, wob = np.array(line), np.arange(25)*2*pi/24, lumps(507, .16)
     rows = np.stack([np.stack([q[:, 0]*sin(a), q[:, 1]+.0010*wob(np.stack([q[:, 1], 0*q[:, 0]+cos(a)*.1, 0*q[:, 0]+sin(a)*.1], 1)), q[:, 0]*cos(a)], 1) for a in ang])
     rows[-1] = rows[0]
     normal = np.stack([np.stack([np.cos(pts)*sin(a), np.sin(pts), np.cos(pts)*cos(a)], 1) for a in ang])

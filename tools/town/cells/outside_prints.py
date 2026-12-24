@@ -128,9 +128,9 @@ def build():
     for i in range(-1, 9):
         for j in range(-1, 9):
             at = lambda a, b: ((i+a)*pitch, (j+b)*pitch)
-            for a, b in (((0, .3), (.5, 0)), ((.5, 0), (1, .3)), ((0, .3), (0, .7)), ((0, .7), (.5, 1)), ((.5, 1), (1, .7))): d.line([at(*a), at(*b)], 255, 5)
+            for a, b in (((0, .3), (.5, 0)), ((.5, 0), (1, .3)), ((0, .3), (0, .7)), ((0, .7), (.5, 1)), ((.5, 1), (1, .7))): d.line([at(*a), at(*b)], 255, 3)
     m = np.asarray(page.resize((w, h), Image.BOX), float)/255
-    put("wire", (np.ones((h, w, 3))*rgb("7d7f78"), np.clip(m*1.5, 0, .9)))
+    put("wire", (np.ones((h, w, 3))*rgb("34352f"), np.clip(m*1.5, 0, .9)))
     # Flange of the reel: lettering round the hub, upright, over the joints of the boards.
     w, h = size("reel")
     m = letters(w, h, [("BELLWETHER COUNTY", 78, 40, BOLD, 1.5), ("TELEPHONE CABLE", 134, 50, BOLD, 2.),
@@ -169,7 +169,7 @@ def build():
     w, h = size("oil")
     y, x = np.mgrid[-1:1:h*1j, -1:1:w*1j]
     a = smooth(1., .35, np.hypot(x, y)+.7*(noise(w, h, 50, 112)-.5))
-    put("oil", (np.ones((h, w, 3))*rgb("070707"), a*.8))
+    put("oil", (np.ones((h, w, 3))*rgb("3a3936"), a*.8))
     # Colour runs on under the clear parts, so that no fringe shows when it is seen from far.
     near = nd.distance_transform_edt(alpha < .02, return_distances=False, return_indices=True)
     colour = np.where((alpha < .02)[..., None], colour[near[0], near[1]], colour)

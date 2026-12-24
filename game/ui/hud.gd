@@ -240,6 +240,8 @@ func _place_prompt(id:String) -> void:
 	var width:=374. if solid_back.get_meta("enabled",false) else 340.
 	if id in ["radio","notes","names","photo","peephole"]:
 		width=maxf(164.,ceilf(prompt.get_combined_minimum_size().x)+44.)
+	# A long name takes the room that it needs.
+	else: width=maxf(width,ceilf(prompt.get_combined_minimum_size().x)+28.)
 	prompt_bg.position=Vector2(640.-width*.5,220. if id=="radio" else 396.).round()
 	prompt_bg.size.x=width
 	prompt.size.x=width

@@ -67,7 +67,10 @@ func run() -> void:
 	check(await until(func() -> bool: return game.sound.there.ringing and not game.sound.there._bells.is_empty(),12.),"It rings")
 	town.use("booth_door")
 	await stand(Vector3(-7.5,-.21,1.22),Vector3(-8.0,.9,1.35))
+	check(not town.place._prints.visible,"Nobody has gone in yet")
 	town.use("receiver")
+	await seconds(.1)
+	check(town.place._prints.visible,"Wet soles on the landing")
 	if OS.get_environment("EARLY"):
 		# She looks round in the silence, before he has told her to.
 		await stand(Vector3(-7.5,-.21,1.22),Vector3(-3.72,1.69,.24))
@@ -96,12 +99,19 @@ func run() -> void:
 	check(await until(func() -> bool: return town.where=="" and not town.travelling),"Home again")
 	# The bottle.
 	night.state.list = ""
-	for flag in ["school_done","motel_called"]: night.flag(flag)
+	for flag in ["school_called","school_done","motel_called"]: night.flag(flag)
 	town.land("station>yard")
 	await seconds(.5)
+	check(not town.place._prints.visible,"The landing has dried")
 	check(town.use("yard>ride") and town.where=="yard","The truck waits for the bottle")
-	for i in 2: town.use("bottle_2")
+	for i in 3: town.use("bottle_1")
+	check(night.slips("motel")==0 and town.place.words.bottle_1=="Take this bottle","Three hasty presses only knock")
+	town.use("bottle_2")
+	check(town.place.words.bottle_1=="Knock on this bottle" and town.place.words.bottle_2=="Take this bottle","Only the last one offers itself")
+	await seconds(.8)
+	town.use("bottle_2")
 	check(night.has("bottle_full"),"She has the full one")
+	check(town.place.words.bottle_1=="Oxygen bottle","Nobody has to knock any more")
 	check(not town.use("yard>ride") or town.where!="yard" or town.travelling,"The truck goes")
 	await until(func() -> bool: return not town.travelling,20.)
 	# The last way home.
@@ -111,6 +121,7 @@ func run() -> void:
 	game.host._arrived("yard")
 	check(await until(func() -> bool: return night.state.finale=="outside",20.),"Somebody sits at her desk")
 	await seconds(.5)
+	check(town.place.shell.hall!=null and town.place.shell._there==1.,"Somebody stands in the hall behind the bolted door")
 	check(not game.storm._truck[0].visible and town.place.ground.truck.position.y<-40.,"The water has taken the truck")
 	check(town.place.shell.sitter.figure!=null and town.place.shell.sitter.figure.visible,"One sees who")
 	await stand(Vector3(0.,-.03,9.3),Vector3(0.,1.4,8.))

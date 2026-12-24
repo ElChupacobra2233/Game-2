@@ -52,8 +52,8 @@ var _strip_stuff: ShaderMaterial
 var _time := 0.
 var _shown := ""
 var _lean := 0.
+var gap := false	# The door is open a hand's width, wool in the gap, and the cord hangs out of it.
 var _cold := false	# The heater is off.
-var closed := false	# A hand's width of door, wool and the cord.
 var _cot: Node3D
 var _free: Node3D
 var _blankets: Node3D
@@ -333,20 +333,15 @@ func _gap() -> void:
 	_wool.material_override = hub.ending.stuff(false,.013)
 	add_child(_wool)
 
-## The host opens the door in the morning, and only while she looks away. Until then
-## wool and cord hang there as before.
-func _parted() -> bool: return hub.host==null or hub.host._lean<45.
-
 func sync(state: Dictionary) -> void:
 	var guests: Array = state.get("guests",[])
 	var finale := str(state.get("finale",""))
 	var lost: Array = state.get("lost",[])
-	closed = finale in GAP or finale=="kit" and not _parted()
-	var told := var_to_str([guests,finale,lost,closed])
+	gap = _narrow(finale)
+	var told := var_to_str([guests,finale,lost,gap])
 	if told==_shown: return
 	_shown = told
 	var count := guests.size()
-	var gap := closed
 	var morning := finale in MORNING and not gap
 	var empty := finale in EMPTY
 	for id in PLACES: _folk[id].visible = id in guests and not empty and not gap
@@ -397,11 +392,13 @@ func _look(bed: Node3D, how: String) -> void:
 	for state in ["Down","Slept"]:
 		if bed.has_node(state): bed.get_node(state).visible = how==state.to_lower()
 
+## In the morning it stays like that until she looks away. Then the host has the door wide open.
+func _narrow(finale: String) -> bool:
+	return finale in GAP or finale=="kit" and hub.host!=null and "_lean" in hub.host and hub.host._lean>45.
+
 func frame(dt: float) -> void:
 	_time += dt
-	if closed and str(hub._state.get("finale",""))=="kit" and _parted():
-		sync(hub._state)
-		hub.ending.sync(hub._state)
+	if gap and str(hub._state.get("finale",""))=="kit" and not _narrow("kit"): sync(hub._state)
 	_shift(dt)
 	# The bar of an old heater is never quite the same.
 	_bar.set_shader_parameter("lit",Vector3.ZERO if _cold else Vector3(2.4,.50,.075)*(.94+.06*sin(_time*1.7)*sin(_time*.61)))

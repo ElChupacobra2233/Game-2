@@ -88,6 +88,16 @@ var _stray := Vector2.ZERO
 var turning := false
 var menu_clock := 0.0
 var oriented := true
+## The feet move sixty times a second, whatever the screen does. With this the eyes
+## glide from one of those places to the next, and keys and sticks turn the view with
+## every picture. Off for tools, which count on eyes that stand where the feet are.
+var smooth := false
+var _glides := false	# There are two places to glide between:
+var _eye := [Vector3.ZERO,Vector3.ZERO]	# of the head,
+var _nod := [Vector3.ZERO,Vector3.ZERO]	# of the camera in it,
+var _stood := Vector3.ZERO	# and of the feet, at the last tick.
+var wary := false	# Off for tools, whose sticks come from nowhere.
+var pressed_on := {}	# Devices that somebody has pressed a button on. See trusts().
 ## Away from the station: kerbs, haste, and ground that may lie at any height.
 var roaming := false
 var outdoors := false
@@ -105,6 +115,7 @@ var _falling := 0.
 
 func _ready() -> void:
 	name = "Dispatcher"
+	process_priority = -1	# Before anybody asks where the eyes are.
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = BODY_RADIUS
 	capsule.height = 1.64
@@ -326,9 +337,14 @@ func wish() -> Vector2:
 	move += _stick(JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y)
 	return move.limit_length()
 
+## Pedals, a throttle or a worn stick report all the time without being touched. A device
+## counts as a controller from the first press of one of its buttons.
+func trusts(id:int) -> bool: return not wary or pressed_on.has(id)
+
 func _stick(x:JoyAxis, y:JoyAxis) -> Vector2:
 	# A single radial dead zone keeps fine diagonal aim available around the
 	# edge of a telephone key. Avoid a second cutoff after the response curve.
+	if not trusts(device): return Vector2.ZERO
 	var raw := Vector2(Input.get_joy_axis(device,x),Input.get_joy_axis(device,y))
 	var magnitude := raw.length()
 	if magnitude <= dead_zone: return Vector2.ZERO
@@ -414,7 +430,42 @@ func _bend() -> void:
 	_lowering = lower
 	_afoot = walking
 
+## Keys, a stick or a turn of the whole body move the view.
+func _turn_view(delta:float) -> void:
+	var stick := _stick(JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y)+_arrows(delta)
+	if not stick.is_zero_approx():
+		look(stick*delta*1460.0*look_speed/sensitivity)
+	if turning:
+		var prior := _turn_at(_turn_phase)
+		_turn_phase = minf(1.,_turn_phase+delta/TURN_TIME*PI/_turn.x)
+		var step := _turn*(_turn_at(_turn_phase)-prior)
+		_face_by(step.x)
+		pitch += step.y
+		head.rotation.x = pitch
+		turning = _turn_phase<1.
+		if not turning: _settle()
+
+func _process(delta:float) -> void:
+	if not smooth or cinematic: return
+	if walking: _turn_view(minf(delta,.1))
+	# Somebody has put her elsewhere since the last tick, or something carries her.
+	if driven or not _glides or position!=_stood: return
+	var share := clampf(Engine.get_physics_interpolation_fraction(),0.,1.)
+	head.position = basis.inverse()*(_eye[0].lerp(_eye[1],share)-position)
+	camera.position = _nod[0].lerp(_nod[1],share)
+
+## Where the eyes are after a tick. A leap is not a step.
+func _glide() -> void:
+	if not smooth: return
+	var now := position+basis*head.position
+	var on:bool = _glides and now.distance_to(_eye[1])<.35
+	_eye = [_eye[1] if on else now,now]
+	_nod = [_nod[1] if on else camera.position,camera.position]
+	_stood = position
+	_glides = true
+
 func _physics_process(delta:float) -> void:
+	if position!=_stood or driven or cinematic: _glides = false
 	if cinematic:
 		_afoot = false
 		walks_on = false
@@ -425,18 +476,7 @@ func _physics_process(delta:float) -> void:
 	if walking:
 		_walk_on(delta)
 		if _steps(): _held += delta
-		var stick := _stick(JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y)+_arrows(delta)
-		if not stick.is_zero_approx():
-			look(stick*delta*1460.0*look_speed/sensitivity)
-		if turning:
-			var prior := _turn_at(_turn_phase)
-			_turn_phase = minf(1.,_turn_phase+delta/TURN_TIME*PI/_turn.x)
-			var step := _turn*(_turn_at(_turn_phase)-prior)
-			_face_by(step.x)
-			pitch += step.y
-			head.rotation.x = pitch
-			turning = _turn_phase<1.
-			if not turning: _settle()
+		if not smooth: _turn_view(delta)
 		move = wish()
 	if driven:
 		_ride_along(delta)
@@ -500,6 +540,7 @@ func _physics_process(delta:float) -> void:
 	camera.position.y = (-cos(travel*TAU)*.009*bob+sin(_breath)*.0022)*sway
 	camera.rotation.z = lerpf(camera.rotation.z,-move.x*.009*bob*sway,1-exp(-6*delta)) if sway>0. else 0.
 	camera.fov = lerpf(camera.fov,resting_fov() * (0.57 if zoom else 1.0),1-exp(-12*delta))
+	_glide()
 	if walking:
 		target = ray_target()
 

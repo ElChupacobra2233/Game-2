@@ -31,8 +31,9 @@ func solve(place, night) -> Array:
 func wrong(place, _night) -> Array:
 	var s: Dictionary = place.s
 	if not s.gate:
-		var out := [] if s.key=="cells" else IN+["go .75,0.01,-4.4","use key_cells"]
-		return out+["go -1.2,0.01,-4.5","use gate"]
+		# Each wrong key costs once, and nothing while Kit still says what the last one has cost.
+		for key in ["cells","front","boiler"]:
+			if not "no_"+key in s.said: return IN+["go .75,0.01,-4.4","use key_"+key,"go -1.2,0.01,-4.5","use gate","wait 1","wait quiet"]
 	return DOWN+["go -1.4,-0.95,-10.6","use cell_two","wait 1","wait quiet","use cell_two"]
 
 ## Up to her death, the whole way in one: all that is right, up the steps, and down

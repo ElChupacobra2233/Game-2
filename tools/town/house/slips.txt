@@ -1,4 +1,4 @@
-# The two mistakes of the house itself, the handle and the stair: for real.gd, not walk.sh (night_goal counts them)
+# Asking again at her door is free, going up against her on the stair costs a minute: for real.gd, not walk.sh (night_goal counts them)
 use front!
 go 3.6,2.9
 go 3.6,-8.8
@@ -20,11 +20,21 @@ wait quiet
 night_goal
 use knob
 wait quiet
+use knob
+wait quiet
 night_goal
 go -2.41,-5.1
 go .3,-4.9
+use yellow
+wait .2
+night_goal
 use white
+wait .2
+night_goal
 use cutter
+use white
+wait .2
+night_goal
 go -2.2,-5.2
 go -2.41,-1.4
 use gap
@@ -41,9 +51,15 @@ use knob
 say boots
 wait quiet
 wait 6
+go -2.41,-5.38
+wait 20
+night_goal
+go -2.2,-5.2
+go -2.41,-2.4
+night_goal
 go -2.41,-5.1
 go -.6,-5.1
-wait 1
+wait 4
 go -2.2,-5.2
 go -2.41,-2.4
 wait quiet

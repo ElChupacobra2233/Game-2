@@ -19,7 +19,6 @@ import hall_papers as shop  # noqa: E402
 from hall_papers import BOLD, SANS, TYPE, font, noise, paper, rgb, smooth  # noqa: E402
 
 OUT = ROOT/"game/town/hub/papers.png"
-SEEN = ROOT/"game/town/papers"
 SIZE = 2048
 CELLS = {
     "sheet": (4, 4, 990, 1281),
@@ -135,25 +134,16 @@ def sheet():
     return laid(page, lines, RULE, .80, 9, .55, .45), .86
 
 
-def brought(name, fit=False):
-    """A paper she has seen out there, as whoever drew it for its place has left it in game/town/papers."""
-    w, h = CELLS[name][2:]
-    art = Image.open(SEEN/f"{name}.png").convert("RGB")
-    wide = round(art.width*h/art.height) if fit else w
-    page = np.asarray(art.resize((wide, h), Image.LANCZOS), float)/255
-    if wide < w:  # The slip is narrower than its place here: its own bare rim goes on to both sides.
-        left = (w-wide)//2
-        rim = 12
-        a = np.pad(page[:, :rim], ((0, 0), (left, 0), (0, 0)), "symmetric")[:, :left]
-        b = np.pad(page[:, -rim:], ((0, 0), (0, w-wide-left), (0, 0)), "symmetric")[:, rim:]
-        page = np.concatenate([a, page, b], 1)
-    return page
+def hung(key, box=None):
+    """The very sheet that she has seen out there, as its place has drawn it."""
+    art = Image.open(ROOT/f"game/town/papers/{key}.png").convert("RGB")
+    return np.asarray(art.resize(CELLS[key][2:], Image.LANCZOS, box), float)/255
 
 
 def drawing():
     """Owen's. Somebody has stuck a gold star on its corner."""
     w, h = CELLS["drawing"][2:]
-    page = damp(crease(brought("drawing"), (.5,), (.5,)), 4, .30)
+    page = damp(crease(hung("drawing"), (.5,), (.5,)), 4, .30)
     # The star: gummed foil, a little creased, put on when the paper had long been folded.
     y, x = np.mgrid[0:h, 0:w]
     u, v = x-(w-34), y-34
@@ -168,13 +158,13 @@ def drawing():
     return page, .80
 
 
-def chart(): return crease(damp(brought("chart"), 9, .25), (.5,), ()), .84
+def chart(): return crease(damp(hung("chart"), 9, .25), (.5,), ()), .84
 
 
-def pad(): return damp(brought("pad"), 12, .25), .85
+def pad(): return damp(hung("pad"), 12, .25), .85
 
 
-def order(): return crease(damp(brought("order", True), 17, .2), (), (.34, .67)), .85
+def order(): return crease(damp(hung("order", (0, 90, 720, 1047)), 17, .2), (), (.34, .67)), .85
 
 
 def photo():

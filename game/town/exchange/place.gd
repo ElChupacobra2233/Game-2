@@ -330,8 +330,9 @@ func goal() -> String:
 	if not called(): return "It's locked. Go back to the truck."
 	if done(): return "Go home along the poles."
 	if turned: return "Listen."
-	# Without a goal of the place the story would send her for a drive.
-	if silent(): return "Listen." if board.child_done else "Pull the cord."
+	# Without a goal of the place the story would send her for a drive. Whoever has walked off or taken
+	# the headset down has pulled the cord with it, and begins again at the lamp.
+	if silent() and (board.child_done or told): return "Listen." if board.child_done else "Pull the cord."
 	if here().z>-.25 and not opened: return "Go into the old exchange."
 	if not headset and cleared<6 and here().x<2.2: return "Find the light in the old exchange."
 	if board.child_done: return "Turn the brass key."
@@ -409,7 +410,7 @@ func _lamp(dt: float) -> void:
 func _show() -> void:
 	_hush()
 	_lamp(INF)
-	for i in 7: named("jack_%d" % (i+1),"Cord" if i==plugged else "DISPATCH" if i==CHILD else "Lamp")
+	for i in 7: named("jack_%d" % (i+1),"Pull the cord" if i==plugged else "DISPATCH" if i==CHILD else "Lamp")
 	shell.show_state()
 	board.show_state()
 	valley.show_state()

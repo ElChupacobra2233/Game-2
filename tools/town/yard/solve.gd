@@ -20,4 +20,4 @@ func _into_the_box(place) -> Array:
 ## A knock on the one that does not ring, and once more to take it.
 func _the_bottle(place) -> Array:
 	var lines := ["go -3.66,-.3,10.3","use shed_door","wait .9"] if place._shed_to<.5 else []
-	return lines+["go -3.9,-.24,13.","use bottle_%d" % place.FULL,"use bottle_%d" % place.FULL]
+	return lines+["go -3.9,-.24,13.","use bottle_%d" % place.FULL,"wait .8","use bottle_%d" % place.FULL]

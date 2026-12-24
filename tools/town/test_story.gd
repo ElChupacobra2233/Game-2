@@ -1065,9 +1065,12 @@ func _too_quick() -> void:
 		desk.leave()
 	# Nights of version 0593503 that already stand still there. They go on as soon as nobody has
 	# said a word for five seconds, with a load and without one.
-	for loading in [true,false]:
+	# Saved after a long silence, with both his unasked words used up, it goes on as well.
+	for loading in [true,false,"late"]:
+		var late: bool = loading is String
 		var desk := _reach("the ringing booth",_waits("place:box_lift"))
 		desk.night.state.box = "lifted"
+		if late: desk.tick(.1); desk.night.works.still = 100.; desk.night.works.nudged = 2
 		if loading: desk.do("load")
 		desk.pass_by(6.)
 		_check(desk.night.waits_for()!="place:box_lift","she has lifted it long ago")
@@ -1076,6 +1079,7 @@ func _too_quick() -> void:
 		desk.leave()
 		desk = _reach("the key",_waits("place:truck_key"))
 		desk.night.state.truck_key = true
+		if late: desk.tick(.1); desk.night.works.still = 100.; desk.night.works.nudged = 2
 		if loading: desk.do("load")
 		desk.pass_by(6.)
 		_same(desk.night.state.box,"","she has had it for a long time")

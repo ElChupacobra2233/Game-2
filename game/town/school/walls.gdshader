@@ -38,6 +38,19 @@ void fragment() {
 	c *= .86+.22*cloud(broad*.55+7.)+.06*cloud(broad*2.3);
 	// The corners are never washed: dirt lies along the ceiling.
 	if (!level) c *= 1.-.22*smoothstep(.28,0.,2.36-at.y);
+	if (kind==0 && !level && at.x>14.4 && at.x<16.2 && at.z<-2.8) {
+		// Behind the main switch: thirty years of hands, heat and one bad night. Rust runs
+		// from its foot, soot stands over it.
+		vec2 q = vec2(at.x-15.3,at.y-1.3); float fine = cloud(vec2(at.x*38.,at.y*2.2)), rag = cloud(q*9.);
+		float soot = 1.25*exp(-pow(abs(q.x)/(.20+.10*max(q.y,0.)+.05*rag),2.))*smoothstep(-.25,.25,q.y)*exp(-max(q.y-.2,0.)*1.7);
+		float hands = exp(-dot((q-vec2(.26,.02))/vec2(.16,.24),(q-vec2(.26,.02))/vec2(.16,.24)))*(.5+.7*rag);
+		float rust = smoothstep(.15,.10,abs(q.x)+.05*rag)*smoothstep(-.18,-.23,q.y)*exp(-(-q.y-.2)*(1.1+2.6*fine))*(.25+.9*fine);
+		float flake = cloud(q*24.+4.)*.55+cloud(q*61.)*.30+cloud(q*140.)*.15, close_ = smoothstep(.85,.15,length(q*vec2(1.,.8)));
+		float bubble = smoothstep(.70-.17*close_,.73-.17*close_,flake)*close_, rim = smoothstep(.65-.17*close_,.70-.17*close_,flake)*close_*(1.-bubble);
+		c = mix(c,vec3(.33,.31,.27)*(.75+.4*rag),bubble*.8); c *= 1.-.45*rim;
+		c *= 1.-.82*clamp(soot,0.,1.); c = mix(c,vec3(.035,.026,.017),clamp(hands,0.,1.)*.5); c = mix(c,vec3(.13,.045,.014),clamp(rust*1.5,0.,1.)*.9);
+		s.b = mix(s.b,.85,bubble);
+	}
 	if (kind==1) c *= vec3(.55,.52,.46);	// Seen through the river, with its mud on it.
 	if (kind==3) {
 		vec2 lie = level ? at.xz : vec2(dot(at,right),-at.y);

@@ -2,6 +2,7 @@ extends "../walk.gd"
 ## The walk tool with three more words for the yard, which reads the story's state:
 ##	state KEY VALUE		as the story would put it: state box "ringing"
 ##	expect said SCENE	he has been asked for that scene since the last time
+##	expect unsaid SCENE	he has not
 ##	expect told EVENT	the yard has told it since the last time
 ## With STATION=1 in the environment the real rooms stand behind the windows.
 
@@ -50,6 +51,8 @@ func _expect(what: String) -> void:
 		if not night.told.erase(what.get_slice(" ",1)): fail("Nobody was told "+what.get_slice(" ",1))
 	elif kind=="said":
 		if not night.said.erase(what.get_slice(" ",1)): fail("Nobody said "+what.get_slice(" ",1))
+	elif kind=="unsaid":
+		if night.said.has(what.get_slice(" ",1)): fail("Somebody said "+what.get_slice(" ",1))
 	elif kind=="state":
 		var key := what.get_slice(" ",1)
 		var wanted: Variant = str_to_var(what.substr(7+key.length()))

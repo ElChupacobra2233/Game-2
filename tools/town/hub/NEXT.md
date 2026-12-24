@@ -18,7 +18,7 @@ Not done or not seen:
 3. hub.sitter(on) is built, nobody calls it yet: host.gd or the yard, while finale is "outside". It is the
    model "bed" (hair in a knot, collar); "desk" is a bald piece without colours. Seen only from the west, 4 m away.
    From before the north window one might see that there is no face: not looked at, keep the player away or the blind down.
-4. The yellow coat after "A yellow coat.", the pad "Clear the six.", the chair that is still turning inside.
+4. The yellow coat after "A raincoat. Yellow, I think.", the pad "Clear the six.", the chair that is still turning inside.
 5. At "dawn" and "kit" Owen and Ora (Sol, if Ora is missing) lie asleep on the cots, the others still sit, turned a little.
 6. Sounds of its own: none. Four small ones from next door were written and taken out again unheard (e3e68c8f).
    The knocking gets its way through pipe.along, nobody has listened to it.

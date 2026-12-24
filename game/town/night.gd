@@ -295,7 +295,7 @@ func _whole(list: String) -> Array:
 			["set","finale","knock"],
 			["ring","beige","kit_last","Answer the phone."],
 			["ask","","look:glass|look:door|look:palm|still:20","Look at the door."],
-			["offer",{"coat":"A yellow coat."},{"coat":"kit_last_a"}],
+			["offer",{"coat":"A raincoat. Yellow, I think."},{"coat":"kit_last_a"}],
 			["drop"],
 			["mark"],
 			["call","_knock"],
@@ -479,6 +479,9 @@ func _wake() -> void:
 ## Saved while the bridge goes: she hears and sees it go from the beginning.
 func restore(data: Dictionary) -> void:
 	super(data)
+	# A night of an older version can stand still here, and in the save the five quiet seconds
+	# that bring it on are over long ago. They count anew.
+	if works.still>=5. and _stands_still(): works.still = 0.
 	if state.list!="handover" or state.step<1: return
 	var before: Array = _steps(state.list).slice(state.step-1,state.step)
 	if before.is_empty() or before[0]!=["call","_bridge_goes"]: return
@@ -621,31 +624,27 @@ func _line() -> String:
 ## Five seconds of silence where somebody should be speaking: the sentence was cut
 ## off by something nobody thought of. The step begins once more.
 func _lost() -> bool:
+	if not _stands_still(): return false
+	var step := _step()
+	if step and step[0] in ["clack","until"]: _next()
+	else: _begin()
+	return true
+
+## Nothing is on its way, and she is not the one who is waited for.
+func _stands_still() -> bool:
 	if busy(): return false
 	var step := _step()
-	if step.is_empty():
-		if state.list=="": return false
-		_begin()	# Behind the end of a list that has become shorter since.
-		return true
+	if step.is_empty(): return state.list!=""	# Behind the end of a list that has become shorter since.
 	match step[0]:
-		"clack","until":
-			if jumping(): return false
-			_next()
-			return true
-		"say": pass
-		"ring":
-			if not state.spoken and not _bell(step[1]).is_empty(): return false
-		"ask":
-			if not _is_done(step[2]) and state.spoken and (step.size()<7 or not works.offer.is_empty()): return false
-		"offer":
-			if state.answer=="" and not works.offer.is_empty(): return false
+		"clack","until": return not jumping()
+		"ring": return state.spoken or _bell(step[1]).is_empty()
+		"ask": return _is_done(step[2]) or not state.spoken or step.size()>6 and works.offer.is_empty()
+		"offer": return state.answer!="" or works.offer.is_empty()
 		# These wait for her, or for something that takes its time.
-		"call":
-			if step[1] in ["_rattle","_happens","_dies","_knock","_opened","_run_clock","_comes_up","_in_the_wall"]: return false
+		"call": return step[1] not in ["_rattle","_happens","_dies","_knock","_opened","_run_clock","_comes_up","_in_the_wall"]
 		"wait": return false
-		# Nobody ever stands on one of the others. A saved night of an older version can, when the
-		# list has become another one since. Then it goes on from there.
-	_begin()
+	# Nobody ever stands on one of the others but for a sentence. A saved night of an older version
+	# can, when the list has become another one since. Then it goes on from there.
 	return true
 
 ## Hung up too soon. Nothing is lost: it rings again and goes on where it stopped,

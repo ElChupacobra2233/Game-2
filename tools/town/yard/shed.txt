@@ -2,6 +2,7 @@ go 0,11.7
 go -2,11
 go -5.2,9.6
 # the shed
+flag school_called
 flag motel_called
 go -3.66,10.4
 use shed_door
@@ -11,9 +12,14 @@ torch on
 shot shed
 use bottle_1
 use bottle_1
+expect unsaid shed_empty
+wait .8
+use bottle_1
+expect said shed_empty
 expect no flag bottle_full
 use bottle_2
 expect no flag bottle_full
+wait .8
 use bottle_2
 expect flag bottle_full
 state truck_key true

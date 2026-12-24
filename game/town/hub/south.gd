@@ -20,7 +20,6 @@ var _marks: MeshInstance3D
 var _strokes: ShaderMaterial
 var _marked := false
 var _wanted := false	# To stand open, as soon as it is dark enough.
-var _stop: StaticBody3D
 var _yellow := false
 var _eye: Camera3D	# From which the yard is kept.
 var _pilot: StandardMaterial3D
@@ -32,6 +31,7 @@ var _frame: Node3D
 var _other
 var _solid := {}
 var _outside: Array[ShaderMaterial] = []
+var _sill: StaticBody3D
 var _time := 0.
 ## Meshes of the station that hold a piece of the shut leaf: whole, and without it.
 var _cut := {}
@@ -62,11 +62,12 @@ func build(owner_) -> void:
 	_outer(s,hung)
 	hub._hit(_leaf,Vector3(-.505,1.07,0.),Vector3(1.01,2.14,.1))
 	_step()
-	# She leaves by the host, which sees her walk up to it (host.gd _door). Nobody gets any further.
-	_stop = hub._hit(_frame,Vector3(0.,1.07,.03),Vector3(1.10,2.14,.06))
 	# The leaf that answered to the key is gone while it stands open.
 	hub.touch(_frame,"door",Vector3(0,1.10,.04),Vector3(.92,2.05,.05))
 	hub.offer("door",false)
+	# There is no ground behind it. Only from "opened" the host takes her out into the yard.
+	_sill = hub._hit(_frame,Vector3(0,1.1,-.10),Vector3(1.1,2.2,.10))
+	_sill.collision_layer = 0
 	hub.touch(_shut,"bolt",Vector3(-.386,1.206,.13),Vector3(.24,.15,.09))
 	for body: StaticBody3D in _shut.find_children("*","StaticBody3D",true,false): _solid[body] = body.collision_layer
 	# The shut leaf without its casing and its sill.
@@ -205,7 +206,6 @@ func show_open(on: bool) -> void:
 	for body in _solid: body.collision_layer = 0 if on else _solid[body]
 	# Whoever goes for the open door means the way out.
 	for body in _leaf.find_children("*","StaticBody3D",true,false): body.collision_layer = 1 if on else 0
-	_stop.collision_layer = 1 if on else 0
 
 func sync(state: Dictionary) -> void:
 	_count(state.get("sheet",[]))
@@ -215,6 +215,7 @@ func sync(state: Dictionary) -> void:
 	_yellow = str(state.get("finale","")) in COAT
 	_dress()
 	hub.offer("door",str(state.get("finale",""))=="opened")
+	_sill.collision_layer = 1 if _wanted and str(state.get("finale",""))!="opened" else 0
 
 ## The title and the other nights have the same pane, and a black coat behind it.
 func _dress() -> void:
@@ -252,6 +253,7 @@ func frame(dt: float) -> void:
 	for made in [_other.pane,_other.enamel]: made.set_shader_parameter("storm",storm)
 	for made in _outside:
 		made.set_shader_parameter("day",hub.ending._day)
+		made.set_shader_parameter("wet",1.-hub.ending._day)
 		made.set_shader_parameter("seconds",_time)
 		made.set_shader_parameter("flash",storm.z)
 		made.set_shader_parameter("mains",storm.w)

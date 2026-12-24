@@ -21,6 +21,7 @@ from shapes import Mesh, box, curve, dirt, join, lathe, lumps, mitred, plate, ro
 
 OUT = ROOT/"game/town/house/things.glb"
 FLOOR, UPPER, RISE, TREAD, FOOT, STAIR_X = .36, 2.94, .215, .24, -4.6, -2.41
+DANGLE = np.array([-.012, -.725, 0.])		# the middle of the receiver under PHONE of place.gd
 fixtures = {}
 
 
@@ -230,39 +231,39 @@ def lamp(name, x, y, z):
 
 
 def phone():
+    """The set that hangs in the kitchen: tools/town/people/phone.py in ivory gone yellow. It faces +X."""
+    sys.path.insert(0, str(ROOT/"tools/town/people"))
+    import phone as rotary
+    # Its middle on the wall, so that the cord leaves it where place.gd has PHONE.
+    x, y, z = -1.80, 1.505+rotary.STUB-rotary.SOCKET[1], -6.15+rotary.SOCKET[0]
+
+    def of(part, tone=lambda t: t/.066, pick=None):
+        """x to the right and z out of the wall becomes -z and +x"""
+        f = part.f if pick is None else part.f[pick(part.tint[part.f].mean((1, 2)))]
+        use, inv = np.unique(f, return_inverse=True)
+        turn = lambda q: np.stack([q[:, 2], q[:, 1], -q[:, 0]], 1)
+        return Mesh(turn(part.p[use]), turn(part.n[use]), inv.reshape(-1, 3), 1., None, np.clip(tone(part.tint[use]), 0, 1.15))
     n = "phone"
-    x, y, z = -1.80, 1.62, -6.15
-    # Wall set of the fifties, ivory gone yellow. It faces +X.
-    shell = box(.150, .215, .085, .022, 4, cut=(3, 4, 0)).warp(lambda p: p*np.stack([1-.10*(p[:, 1]+.107)/.215*(p[:, 2] > 0), 1+0*p[:, 1], 1-.32*(p[:, 1]+.107)/.215], 1))
-    add(n, "ivory", shell.turn("y", 90).move(x+.043, y-.01, z).shade(dirt(8, .12, .18)))
-    dial = [lathe([(0, .004), (.017, .004), (.018, .0055), (.020, .003), (.036, .003), (.038, 0)], 26, axis="x")]
-    add(n, "chrome", dial[0].move(x+.082, y-.035, z))
-    add(n, "void", lathe([(0, .002), (.041, .002), (.044, 0)], 26, axis="x").move(x+.0805, y-.035, z).shade(3.))
-    for k in range(10):
-        a = .9+k*.52
-        add(n, "ivory", lathe([(0, .0012), (.0048, .0012), (.0052, 0)], 12, axis="x").move(x+.0852, y-.035+.0275*cos(a), z+.0275*sin(a)).shade(.75))
-    for s in (-1, 1):
-        add(n, "chrome", box(.030, .012, .012, .004, 3).move(x+.075, y+.088, z+.034*s))
+    wheel, chrome = rotary.dial()
+    add(n, "ivory", of(rotary.body()).move(x, y, z).shade(dirt(8, .12, .18)))
+    add(n, "ivory", of(wheel, lambda t: t/.70, lambda t: t > .3).move(x, y, z))
+    add(n, "rubber", of(wheel, lambda t: t/.066, lambda t: t <= .3).move(x, y, z))
+    for part in (chrome, rotary.hook()): add(n, "chrome", of(part, lambda t: t/.36).move(x, y, z))
     # The receiver has its own origin: it is lifted.
-    r = "receiver"
-    bar = tube(curve([(0, .085, 0), (.022, .055, 0), (.028, 0, 0), (.022, -.055, 0), (0, -.085, 0)], 8), .012, .016, 14, up=(0, 0, 1))
-    add(r, "ivory", bar)
-    for s in (-1, 1):
-        cup = lathe([(0, -.002), (.026, -.002), (.030, .002), (.030, .012), (.022, .022), (.0, .026)], 26, .002, 2, axis="x").move(-.022, 0, 0).turn("z", -12*s).move(0, .092*s, 0)
-        add(r, "ivory", cup)
-        for k in range(6): add(r, "void", lathe([(0, .0003), (.0018, .0003)], 6, axis="x").turn("z", 180).move(-.0243, .092*s+.010*cos(k*pi/3), .010*sin(k*pi/3)))
-    add("cord_down", "ivory", coil([(0, 0, 0), (.004, -.02, 0), (.002, -.30, 0), (0, -.60, 0), (0, -.625, 0)], 60))
-    # Its own origin is where the cord leaves the set. The receiver hangs by its mouthpiece.
-    hang = [(x+.05, y-.115, z-.045), (x+.055, y-.35, z-.05), (x+.06, y-.60, z-.02), (x+.055, y-.36, z+.02), (x+.07, y-.13, z+.005)]
-    add("cord_up", "ivory", coil(hang, 84))
-
-
-def coil(points, turns):
-    t = np.linspace(0, 1, turns*5)
-    hang = curve(points, 60)
-    path = np.stack([np.interp(t, np.linspace(0, 1, len(hang)), hang[:, i]) for i in range(3)], 1)
-    a = t*2*pi*turns
-    return tube(path+.0062*np.stack([np.cos(a), 0*a, np.sin(a)], 1), .0016, n=4).shade(.85)
+    held = rotary.receiver()
+    add("receiver", "ivory", of(held).shade(dirt(5, .10, .14)))
+    lay = np.array([[0, 1., 0], [-1., 0, 0], [0, 0, 1.]])
+    add("receiver_up", "ivory", of(held.turned(lay, rotary.HOOK)).move(x, y, z).shade(dirt(5, .10, .14)))
+    add("cord_up", "ivory", of(rotary.cord_short(), lambda t: t/.077).move(x, y, z).shade(.8))
+    # Pulled out by its own weight, round the point where it leaves the set, down to the mouthpiece.
+    low = np.array([.006, .147, 0.])
+    a = 40*pi/180
+    low = np.array([low[0]*cos(a), low[1], -low[0]*sin(a)])+DANGLE
+    t = np.linspace(0, 1, 60)
+    e = np.sin(pi*t)**2
+    path = np.outer(t, low)+[0, .001, 0]+np.stack([.0045*np.sin(t*8.3+2)*e, 0*t, .0050*np.sin(t*11+.6)*e], 1)
+    long = rotary.coiled(path, 8, slim=.0042, segs=6)
+    add("cord_down", "ivory", Mesh(long.p, long.n, long.f).shade(.8))
 
 
 def pan():
@@ -361,7 +362,7 @@ def her_door():
 
 def chair():
     n = "chair"
-    cx, cz, y = -2.67, -.24, UPPER
+    cx, cz, y = 0., 0., 0.		# it is moved
     seat = box(.40, .022, .38, .009, 3, cut=(8, 0, 8)).warp(lambda p: p-np.stack([0*p[:, 0], .010*np.exp(-(p[:, 0]/.13)**2-(p[:, 2]/.13)**2)*(p[:, 1] > 0), 0*p[:, 0]], 1))
     add(n, "oak", seat.move(cx, y+.445, cz))
     for sx in (-1, 1):
@@ -480,12 +481,12 @@ def sofa():
     for a, b, r in parts:
         size = np.subtract(b, a)
         cut = tuple(int(max(2, s/.19)) for s in size)
-        m = box(*size, r, 2, cut=cut).move(*(np.add(a, b)/2))
+        m = box(*size, r, 2, cut=tuple(min(c, 4) for c in cut)).move(*(np.add(a, b)/2))
         soft = lambda p, a=np.array(a), b=np.array(b): p+np.stack([0*p[:, 0], .014*np.prod(np.sin(pi*np.clip((p[:, [0, 2]]-a[[0, 2]])/(b-a)[[0, 2]], 0, 1)), 1)*(p[:, 1] > a[1]+.05), 0*p[:, 0]], 1)
         m = m.warp(soft)
         add(n, "brocade", m)
         size = size+.012
-        film = box(*size, r+.005, 3, cut=tuple(int(max(3, s/.15)) for s in size)).move(*(np.add(a, b)/2)).warp(soft)
+        film = box(*size, r+.005, 2, cut=tuple(int(max(3, s/.15)) for s in size)).move(*(np.add(a, b)/2)).warp(soft)
         film = film.warp(lambda p: p*1.+.0030*crease[0](p)[:, None]*np.array([.4, 1, .4])+.0012*np.abs(crease[1](p))[:, None]*np.array([.5, 1, .5]))
         add(n, "plastic", film)
     for z in (-3.02, -1.28):

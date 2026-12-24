@@ -35,7 +35,7 @@ func still():
 		if g.dialogue.busy(): g.dialogue.skip()
 		await seconds(.1)
 func tell_(what: String): print("        %s: finale %s, list %s:%s, door open %s, wool %s, cord %s, lean %s, shade %.2f" % [what,night.state.finale,night.state.list,night.state.step,
-	hub.south.open,hub.waiting._wool.visible,hub.ending._cord.visible,g.host._lean,g.town.shade])
+	hub.south.open,hub.waiting.gap,hub.ending._cord.visible,g.host._lean,g.town.shade])
 const DOOR := Vector3(0.,1.45,8.)
 func run():
 	g = load("res://main.tscn").instantiate(); root.add_child(g)

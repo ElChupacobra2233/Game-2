@@ -47,6 +47,8 @@ var _person_lamps := {}
 var _low: MeshInstance3D	# Fields as far as one sees, under the edge of the laid ground
 var _low_at := 1000.
 var _ladder: Node3D
+var _chair: Node3D
+var _board_at: Transform3D	# The board at the end of our lot, seen from the lot
 var _rungs := []		# Where it leans, from the road inwards
 var _guides := {}		# [road, way] -> the board at the end of it
 
@@ -262,6 +264,7 @@ func _guide_sign(node: String, arm: Dictionary, middle: Vector3) -> void:
 	node3.rotation.y = atan2(-ahead.x+right.x*0.,-ahead.z)
 	node3.visible = false
 	_guides[[arm.id,-arm.way]] = node3
+	if arm.id=="lot" and -arm.way==-1: _chair_at(node3.position+Vector3.UP*.15,ahead,right)
 
 func _board(rows: Array) -> Node3D:
 	var it := Node3D.new(); it.name = "Guide"
@@ -506,6 +509,39 @@ func _backdrop(id: String, d: float, side: float) -> void:
 	air._plant(it,parts)
 	it.set_meta("at",ground(id,d,side*20.)); _far.append(it)
 
+## A kitchen chair where every drive begins. On the first it stands off at the trees with its
+## back to her. Then it is nearer and has turned, on the fifth it looks at her with a folded
+## blanket on it, and on the sixth it is gone. It has to be seen by accident.
+const CHAIR := [[5.2,3.4,.35],[4.4,1.9,1.5],[3.7,.6,2.5],[3.1,-.8,2.95],[2.5,-1.9,3.10]]	# To the right of the board, behind it, turned
+func _chair_at(foot: Vector3, ahead: Vector3, right: Vector3) -> void:
+	_board_at = Transform3D(Basis(right,Vector3.UP,-ahead),foot)
+	chair(place.trips)
+	# Between the trunks behind it one saw the pale end of the world.
+	var line := []
+	for x: float in [-16.,-8.,0.,8.,16.]: line.append(foot+right*x+ahead*20.-Vector3.UP*.5)
+	if line.all(func(p: Vector3) -> bool: return _off_road(p,4.)):
+		var it := Node3D.new(); it.name = "Dark"; add_child(it)
+		air._thicket(it,line)
+		it.set_meta("at",foot); _far.append(it)
+
+func _off_road(p: Vector3, least: float) -> bool:
+	for id in place.drive.roads:
+		for q: Vector3 in place.drive.roads[id].line:
+			if Vector2(q.x-p.x,q.z-p.z).length()<least: return false
+	return true
+
+func chair(trip: int) -> void:
+	if _chair:
+		_far.erase(_chair); _chair.free(); _chair = null
+	if trip>CHAIR.size(): return
+	var it: Array = CHAIR[clampi(trip-1,0,CHAIR.size()-1)]
+	_chair = preload("res://town/ride/chair.gd").make(air,self,trip==CHAIR.size(),9.)
+	_chair.transform = _board_at*Transform3D(Basis(Vector3.UP,it[2]),Vector3(it[0],0.,-it[1]))
+	for i in 12:
+		if _off_road(_chair.position,4.4): break
+		_chair.position -= _board_at.basis.z*.5
+	_chair.set_meta("at",_chair.position); _far.append(_chair)
+
 ## A row of old apple trees that comes up to the road at a slant, and a picking
 ## ladder. With every trip it leans on the next tree.
 func _orchard() -> void:
@@ -601,4 +637,4 @@ func frame(dt: float) -> void:
 		if _burning[i]<0: continue
 		_dim[i] = move_toward(_dim[i],1.,dt*1.5)
 		var beat: float = lamps[_burning[i]][6]
-		place.lamp_level(i,_dim[i]*(1. if beat==0. or fmod(_clock+i*.37,beat)<beat*.36 else 0.))
+		place.lamp_level(i,_dim[i]*(1. if beat==0. else air.blink(beat,beat*.36,i*.37)))

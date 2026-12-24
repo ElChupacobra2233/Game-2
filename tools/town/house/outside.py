@@ -86,9 +86,11 @@ def clad(origin, along, out, spans, foot, seed):
                 up = np.array([0, 1., 0])
                 sag = r.normal(0, .0012)
                 p = [lo+up*(y+sag)+out*lap, hi+up*(y+sag)+out*lap, hi+up*(y+step+.004)+out*.003, lo+up*(y+step+.004)+out*.003]
-                faces.append(p); m = out+up*.12; normals.append(m/np.linalg.norm(m))
-                tone = r.normal(.97, .05)*(1 if r.random() > .05 else .80)
-                tones.append(tone*(1-.35*np.exp(-(y-foot)/.35)))
+                m = out+up*.12; m = m/np.linalg.norm(m)
+                tone = r.normal(.97, .05)*(1 if r.random() > .05 else .80)*(1-.35*np.exp(-(y-foot)/.35))
+                # Under the next board it is dark and dirty. From above that is all one sees of the lap.
+                low, high = p[0]+(p[3]-p[0])*.89, p[1]+(p[2]-p[1])*.89
+                faces += [[p[0], p[1], high, low], [low, high, p[2], p[3]]]; normals += [m, m]; tones += [tone, tone*.42]
                 faces.append([lo+up*(y+sag), hi+up*(y+sag), hi+up*(y+sag)+out*lap, lo+up*(y+sag)+out*lap])
                 normals.append([0, -1, 0]); tones.append(tone*.35)
         y += step
@@ -131,19 +133,21 @@ def walls():
     def kitchen(y):
         reach = WING if y < 2.72 else N-(3.30-y)/(3.30-2.72)*(N-WING)
         return [(reach, N)] if N-reach > .05 else []
-    skins.append(clad((E_, 0, 0), (0, 0, 1), (1, 0, 0), gable([], lambda y: [(WING, -7.34), (-6.38, N)] if 1.56 < y < 2.60 else kitchen(y)), FLOOR+.02, 2))
+    skins.append(clad((E_, 0, 0), (0, 0, 1), (1, 0, 0), gable([], lambda y: [(WING, -7.34), (-6.38, N)] if 1.60 < y < 2.60 else kitchen(y)), FLOOR+.02, 2))
     skins.append(clad((W, 0, 0), (0, 0, 1), (-1, 0, 0), gable([(-3.42, -2.78, 3.3, 4.3)]), FLOOR+.02, 3))
     skins.append(clad((WING_W, 0, 0), (0, 0, 1), (-1, 0, 0), lambda y: kitchen(y) if y < 3.25 else None, FLOOR+.02, 4))
     skins.append(clad((0, 0, WING), (1, 0, 0), (0, 0, -1), lambda y: cut(WING_W, E_, [(.40, 1.44, 0, 2.50)])(y) if y < 2.72 else None, FLOOR+.02, 5))
     skins.append(clad((0, 0, N), (1, 0, 0), (0, 0, -1), lambda y: ([(W, WING_W)] if y < 3.30 else [(W, E_)]) if y < EAVE else None, FLOOR+.02, 6))
-    for faces, normals, tones in skins: quads(faces, normals, tones, sky=lambda p: np.where((p[:, 1] < 2.8) & (((p[:, 2] > 0) & (p[:, 2] < 2)) | ((p[:, 2] < WING+.05) & (p[:, 0] > -.5))), .35, .8))
+    for k, (faces, normals, tones) in enumerate(skins):
+        # The south wall goes with the front porch: nobody sees it from behind the house.
+        quads(faces, normals, tones, "siding" if k else "porch", sky=lambda p: np.where((p[:, 1] < 2.8) & (((p[:, 2] > 0) & (p[:, 2] < 2)) | ((p[:, 2] < WING+.05) & (p[:, 0] > -.5))), .35, .8))
     # Corner boards, the foundation, and the water table over it.
     for x, z, top in ((W, S, EAVE), (E_, S, EAVE), (W, N, EAVE), (E_, WING, 2.74), (WING_W, WING, 2.74)):
         sx, sz = (-1 if x < -.5 else 1), (1 if z == S else -1)
         add("trim", "trim", block((min(x+sx*.022, x-sx*.09), FLOOR, z+sz*.0), (max(x+sx*.022, x-sx*.09), top, z+sz*.024)).shade(dirt(int(abs(x*z)*9), .5, .14, FLOOR+.5, FLOOR)), sky=.8)
         add("trim", "trim", block((x, FLOOR, min(z+sz*.024, z-sz*.09)), (x+sx*.024, top, max(z+sz*.024, z-sz*.09))).shade(.95), sky=.8)
     for a, b in (((W+.02, -.1, N+.02), (E_-.02, FLOOR-.02, S-.02)), ((WING_W+.02, -.1, WING+.02), (E_-.02, FLOOR-.02, N+.1))):
-        add("trim", "stone", box(*np.subtract(b, a), .01, 1, cut=(8, 0, 8)).move(*(np.add(a, b)/2)).shade(dirt(9, .3, .3)), sky=.6)
+        add("trim", "stone", box(*np.subtract(b, a), .01, 1, cut=(4, 0, 4)).move(*(np.add(a, b)/2)).shade(dirt(9, .3, .3)), sky=.6)
 
 
 def window(name, at, w, h, face, lit=False, plain=False):
@@ -234,7 +238,7 @@ def roofs():
     # Gutter along the front eave, and the chimney.
     for z0, yy in ((S+o+.05, EAVE-drop+.045), (2.25, 2.745)):
         add("roof", "iron", tube([(x0+.02, yy, z0), (x1-.02, yy-.03, z0)], .055, .045, 10, caps=True))
-    add("roof", "iron", tube([(x1-.05, EAVE-drop, S+o+.05), (x1-.05, EAVE-drop-.12, S+o), (E_+.055, EAVE-drop-.42, S-.06), (E_+.055, 3.5, S-.06), (E_+.055, .16, S-.06), (E_+.16, .07, S+.10)], .036, n=8, caps=True))
+    add("roof", "iron", tube([(x1-.05, EAVE-drop, S+o+.05), (x1-.05, EAVE-drop-.12, S+o), (E_+.055, EAVE-drop-.42, S-.06), (E_+.055, 3.5, S-.06), (E_+.055, .16, S-.06), (E_+.16, .07, S+.10)], .036, n=7, caps=True))
     add("chimney", "brick", box(.56, 2.2, .46, .006, 1, cut=(3, 14, 3)).move(-1.5, RIDGE-.05, MID-.35).shade(lambda p: np.where((p[:, 1]*1.0/.078 % 1) < .16, .72, 1.)*(1+.12*lumps(3, .2)(p))))
     add("chimney", "brick", block((-1.83, RIDGE+1.0, MID-.63), (-1.17, RIDGE+1.10, MID-.07), .008))
     add("chimney", "iron", tube([(-1.5, RIDGE+1.1, MID-.35), (-1.5, RIDGE+1.36, MID-.35)], .10, n=14, caps=True))
@@ -288,7 +292,7 @@ def porches():
     for a, b in (((x0-.11, FLOOR, S-.01), (x0, 2.40, S+.035)), ((x1, FLOOR, S-.01), (x1+.11, 2.40, S+.035)), ((x0-.13, 2.375, S-.01), (x1+.13, 2.53, S+.045))):
         add("front", "trim", block(a, b, .004), sky=.35)
     add("front", "deck", block((x0-.05, FLOOR, S-.02), (x1+.05, FLOOR+.022, S+.09), .004), sky=.35)
-    add("front", "iron", lathe([(0, .06), (.020, .058), (.028, .045), (.024, .028), (.010, .018), (.022, .004), (.024, 0)], 20, axis="z").move(x1-.07, FLOOR+.96, S+.03), sky=.35)
+    add("front", "iron", lathe([(0, .06), (.020, .058), (.028, .045), (.024, .028), (.010, .018), (.022, .004), (.024, 0)], 14, axis="z").move(x1-.07, FLOOR+.96, S+.03), sky=.35)
     # Back porch.
     n = "back"
     planks(n, (-.42, FLOOR-.028, -9.72), (1.97, FLOOR+.002, WING), .092, "z", 53)
@@ -305,9 +309,9 @@ def porches():
         add(n, "trim", block(a, b, .004).shade(dirt(22, .3, .2, 1., .4)), sky=.3)
     add(n, "deck", block((.46, FLOOR-.01, WING-.05), (1.38, FLOOR+.012, WING+.15), .004).shade(.8), sky=.3)
     # What stands about on a back porch.
-    add(n, "iron", lathe([(0, .012), (.12, .012), (.135, .26), (.142, .262), (.142, .268), (.13, .268), (.115, 0), (0, 0)], 26).move(-.05, FLOOR, -9.30), sky=.4)
+    add(n, "iron", lathe([(0, .012), (.12, .012), (.135, .26), (.142, .262), (.142, .268), (.13, .268), (.115, 0), (0, 0)], 18).move(-.05, FLOOR, -9.30), sky=.4)
     broom = block((-.012, .25, -.012), (.012, 1.38, .012), .005)
-    add(n, "boards", broom.turn("z", -8).move(.05, FLOOR, WING-.10), block((-.15, 0, -.03), (.15, .27, .03), .01, 2).turn("z", -8).move(.05, FLOOR+.01, WING-.10).shade(.8), sky=.3)
+    add(n, "boards", broom.turn("z", -8).move(.05, FLOOR, WING-.10), block((-.15, 0, -.03), (.15, .27, .03), .01, 1).turn("z", -8).move(.05, FLOOR+.01, WING-.10).shade(.8), sky=.3)
 
 
 def sheets():

@@ -25,6 +25,10 @@ func _paint(colour: Color, rough: float, metal: float) -> StandardMaterial3D:
 	paint.albedo_color = colour.darkened(.68)	# The room of the booth is brighter than its picture.
 	paint.roughness = rough
 	paint.metallic = metal*.6
+	# What the tube overhead gives to it: pale paper and a glint of brass in the dark flap.
+	paint.emission_enabled = true
+	paint.emission = colour
+	paint.emission_energy_multiplier = .15+.14*metal
 	return paint
 
 func _put(mesh: PrimitiveMesh, paint: Material, at: Vector3, turn: Vector3) -> void:

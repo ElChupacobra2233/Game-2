@@ -43,6 +43,7 @@ var _turn := 0.
 var _dial := 0.
 var _way := 0.
 var _breath := 0.
+var wide: Area3D		# The whole door with its window. It answers only at a stop
 
 func make(place) -> void:
 	var model: Node3D = preload("res://town/ride/cab/cab.glb").instantiate()
@@ -65,6 +66,8 @@ func make(place) -> void:
 	_radio = StandardMaterial3D.new(); _radio.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; _radio.albedo_color = Color(1.,.50,.12)
 	bead.material_override = _radio
 	place._soft(self,Vector3(-.80,1.09,-.30),Vector3(.12,.16,.26),"door")
+	wide = place._soft(self,Vector3(-.80,1.24,-.10),Vector3(.12,1.30,1.10),"door")
+	wide.collision_layer = 0
 
 # Glass. ----------------------------------------------------------------------
 

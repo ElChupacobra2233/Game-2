@@ -4,7 +4,6 @@ extends Node3D
 const Room := preload("res://world/room.gd")
 const HALL := "res://town/hub/hall.gdshader"
 const HALL_LAYER := 64
-## In the other two endings it is still night, and it rains.
 const MORNING := ["dawn","kit"]
 ## Where the gap is: the edge of the door next door, as seen from the hall.
 const GAP := Vector3(.930,1.50,5.270)
@@ -88,10 +87,9 @@ func stuff(printed := false, breath := 0.) -> ShaderMaterial:
 
 func sync(state: Dictionary) -> void:
 	_finale = str(state.get("finale",""))
-	_cord.visible = hub.waiting.closed
+	# The next night, or an older save, does not begin in the gray of the last one.
+	if _finale not in MORNING: _day = 0.
 	hub.offer("cord",_finale=="still")
-	# The papers on the board are for her eyes. There is nothing there to press a key for.
-	hub.offer("cork",false)
 
 func use(id: String) -> bool:
 	if id=="cord": _pull = 1.
@@ -107,6 +105,7 @@ func frame(dt: float) -> void:
 	_cord.position.y = GAP.y-.055*sin(minf(1.,_pull*1.4)*PI)
 	var day := 1. if _finale in MORNING else 0.
 	_day = move_toward(_day,day,dt/9.) if dt>0. else day
+	_cord.visible = hub.waiting.gap
 	for i in _fog.size():
 		# The last one hangs on the south door, and goes with the shut leaf.
 		_fog[i].visible = _day>.002 and not (i==_fog.size()-1 and hub.south and hub.south.open)
