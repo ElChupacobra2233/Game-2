@@ -49,7 +49,9 @@ def ground():
     sky = 1-.5*np.exp(-np.minimum(wall, wing)/1.3)
     light = np.dstack([sky, 0*sky, 0*sky, 0*sky])
     for name, a in (("stuff", stuff), ("lie", lie), ("light", light)):
-        Image.fromarray((np.clip(a, 0, 1)*255+.5).astype("u1"), "RGBA").save(OUT/f"yard_{name}.png", optimize=True)
+        p = Image.fromarray((np.clip(a, 0, 1)*255+.5).astype("u1"), "RGBA")
+        if name == "light": p = p.resize((W//4, H//4), Image.BOX)		# Nothing in it is smaller than a metre.
+        p.save(OUT/f"yard_{name}.png", optimize=True)
 
 def name():
     f = ImageFont.truetype(str(ROOT/"game/ui/fonts/BarlowCondensed-ExtraBold.ttf"), 128); m = Image.new("L", (2048, 192)); d = ImageDraw.Draw(m)
