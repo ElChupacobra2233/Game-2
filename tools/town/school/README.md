@@ -15,7 +15,7 @@ Plan in metres and what stands where: `game/town/school/plan.gd`. Rules, state a
     tools/town/school/check.sh           10 s   both walks with the stand-in of walk.gd, no pictures
     tools/town/school/play.sh             5 s   truck to truck with the real night.gd
     tools/town/school/sheet.sh LIST      20-60 s   pictures of LIST.txt on one sheet, imports what is new.
-                                         Lists: shots_out shots_near shots_hall shots_rooms shots_owen shots_carry
+                                         Lists: shots_out shots_near shots_hall shots_rooms shots_owen shots_carry shots_gone
     tools/town/school/whole.sh ENDING    5 min   the whole night headless, the school real, the rest gray rooms
                                          SAVES as second word: a load at every step. EARLY=1, SECOND=1, UNTIL=house: see whole.gd
     ENDING=shut FPS=30 tools/town/host/run.sh bot.gd 900    2 min   the shared bot, with solve.gd here for the school. The rest gray

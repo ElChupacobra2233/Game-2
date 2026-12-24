@@ -117,6 +117,18 @@ def cupboards():
     lamp.add("paint", lathe([(.0, .0), (.019, 0), (.019, .10), (.030, .125), (.030, .145)], 20).shade((.12, .22, .42)))
     lamp.add("glow", lathe([(.029, .143), (.016, .147), (0, .148)], 20))
 
+def blanket():
+    """What is left where he sat: gray wool, pushed back in folds round a hollow. 40 deep, 62 wide. Origin: middle of the foot."""
+    r = np.random.default_rng(77); waves = [(r.uniform(5, 17), r.uniform(-9, 9), r.uniform(0, 6.3), r.uniform(.4, 1.)) for _ in range(9)]
+    def at(u, v):
+        x, z = 2*u-1, 2*v-1; edge = np.maximum(np.abs(x), np.abs(z))
+        fold = sum(a*np.sin(p*x+q*z+f+1.3*np.sin(2.1*z+f)) for p, q, f, a in waves)/3.2
+        ring = np.exp(-((np.hypot(x*1.05-.08, z)-.62)/.24)**2)		# Highest round the place he sat in.
+        high = (.006+.075*ring+.030*ring*fold+.010*fold)*(1-np.clip((edge-.80)/.20, 0, 1)**1.6)
+        out = 1+.10*np.sin(4.*np.arctan2(z, x)+.7)+.05*np.sin(9.*np.arctan2(z, x))
+        return x*.20*out, np.maximum(high, .001)+.004, z*.31*out
+    f = Fixture("blanket"); f.add("denim", sheet(at, 26, 36, back=False).shade((.62, .60, .56)))
+
 def furniture():
     c = Fixture("chair")			# Seat at 28 cm.
     seat = sheet(lambda u, v: ((u-.5)*.30, .280+.010*(2*u-1)**2-.012*np.exp(-((v-.95)/.12)**2)+.008*v, (v-.5)*.29), 10, 8, thick=.008).shade(PLY)
@@ -377,7 +389,7 @@ def shelter(rays=72, reach=.35):
         for m in meshes: m.tone = m.tone*seen[start:start+len(m.p)][:, None]; start += len(m.p)
 
 def make_all():
-    for make in (fish, hooks, cage, cupboards, furniture, lessons, outside, wall_gear, pipe, corridor, phone): make()
+    for make in (fish, hooks, cage, cupboards, blanket, furniture, lessons, outside, wall_gear, pipe, corridor, phone): make()
 
 def main():
     make_all()

@@ -7,7 +7,7 @@ mark=$here/build/town/school/imported
 if [ ! -e "$mark" ] || [ -n "$(find "$here/game/town/school" "$here/game/sound/town/school" -newer "$mark" ! -name '*.gd*' ! -name '*.import' -type f | head -1)" ]; then
 	godot --headless --path "$here/game" --import 2>&1 | grep "^ERROR"; touch "$mark"
 fi
-WALK_SIZE=${WALK_SIZE:-960x540} LP_NUM_THREADS=${LP_NUM_THREADS:-4} "$here/tools/town/walk.sh" "ride>school" --flags=school_called --script="$here/tools/town/school/$1.txt" --dir="../build/town/school/$1" --quiet | grep -E "^(FAIL|ERROR|WALK  (ok|NOT)|COST)"
+WALK_SIZE=${WALK_SIZE:-960x540} LP_NUM_THREADS=${LP_NUM_THREADS:-4} "$here/tools/town/walk.sh" "ride>school" --flags=${FLAGS:-school_called} --script="$here/tools/town/school/$1.txt" --dir="../build/town/school/$1" --quiet | grep -E "^(FAIL|ERROR|WALK  (ok|NOT)|COST)"
 python3 - "$out" "$here/tools/town/school/$1.txt" <<'P'
 import sys,pathlib
 from PIL import Image

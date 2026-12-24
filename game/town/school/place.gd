@@ -25,6 +25,9 @@ var carried := false
 var back := false			# the hum came back, with the switch down
 var last := false			# "Is that everybody?"
 var done := false
+var pressed := 0			# how often she knocked again when he had asked for the name
+var gone := false			# the ninth minute: nobody waits here any more
+var _wary := false			# after a shock: the water only bites again when she has stepped back
 var _called := false
 var _still := 0.
 var _calm := 0.				# after a shock, before the next one
@@ -99,7 +102,7 @@ func build() -> void:
 ## The one state of the things, from the variables alone. Safe to call at any time.
 func _set_out() -> void:
 	_called = night.has("school_called")
-	var open: bool = _called and not done
+	var open: bool = _called and (not done or gone)
 	if open and _shut:
 		_shut.queue_free(); _shut = null
 	elif not open and not _shut:
@@ -112,19 +115,20 @@ func _set_out() -> void:
 		_bar.queue_free(); _bar = null
 	_made.lever.rotation.x = 0. if live else deg_to_rad(148.)
 	_made.card.visible = not card and not passed
-	_made.drawing.visible = passed and seen; _made.drawing_back.visible = passed and not seen
+	_made.drawing.visible = (passed or gone) and seen; _made.drawing_back.visible = (passed or gone) and not seen
 	_made.owen.visible = opened and not (carried or done)
-	_made.night_light.visible = not done
-	if opened and not carried and not _reach:
+	_made.night_light.visible = not done or gone
+	_made.blanket.visible = gone
+	if opened and not carried and not gone and not _reach:
 		_reach = _hit(self,Plan.BOY+Vector3(.1,.3,0.),Vector3(.5,.62,.5),"owen"); named("owen","Owen")
-	elif _reach and carried:
+	elif _reach and (carried or gone):
 		_reach.queue_free(); _reach = null
 	if opened and _guard:
 		_guard.queue_free(); _guard = null
 	_hang(_swing)
 	_pools.set_shader_parameter("live",1. if live else 0.)
 	lamp_level(0,0. if done or opened else 1.)
-	lamp_level(3,1. if opened and not done else 0.)
+	lamp_level(3,1. if opened and (gone or not done) else 0.)
 	lamp_level(1,1.)
 	if live and _hum<0: _hum = loop("hum",Vector3(7.,.2,0.),24.)
 	elif not live and _hum>=0:
@@ -135,6 +139,7 @@ func enter(way: String) -> Dictionary:
 	var truck := way=="ride>school"
 	if town.sound: town.sound.rain("rain_open","rain_in_school")
 	mouth("loudspeaker",SPEAKER); mouth("door",Plan.CUPBOARD[2]+Vector3(.3,0.,0.))
+	if night.has("school_lost"): ninth()
 	return {"at":Plan.TRUCK+(Vector3(0,.02,-1.6) if truck else Vector3(0,.02,-2.2)),"yaw":0.,"pitch":0.}
 
 func use(id: String) -> bool:
@@ -153,7 +158,7 @@ func use(id: String) -> bool:
 		"receiver":
 			play("receiver",Plan.RECEIVER); return true
 		"drawing":
-			if not passed: return true
+			if not passed and not gone: return true
 			seen = not seen
 			play("paper",Plan.DRAWING); _set_out()
 			return true
@@ -178,14 +183,18 @@ func _power_off() -> void:
 	_set_out()
 
 func _knock() -> void:
-	if passed or carried or night.busy(): return
+	if passed or carried or done or night.busy(): return
 	play("knock",Plan.CUPBOARD[2])
 	if talk==0:
 		talk = 1; night.say("owen_who")
 	elif talk==1:
 		night.offer({"dispatch":"It's dispatch.","somebody":"I've come to get you."})
 	elif not card:
-		night.say("owen_ask")
+		# Once he asks again. After that it is somebody who hammers at a child's door.
+		pressed += 1
+		if pressed==1: night.say("owen_ask")
+		else:
+			play("child_shift",Plan.CUPBOARD[2]); night.slip()
 	else:
 		# His answer comes out the same way, before he opens.
 		card = false; passed = true; _paper = 0.
@@ -203,6 +212,13 @@ func heard(scene: String) -> void:
 		"owen_who_a","owen_who_b":
 			talk = 2; night.say("owen_ask")
 		"owen_yes": _open_up()
+
+## It was too late. His door stands open, his blanket and his flashlight are in there, and
+## the drawing lies before it with the words up. Also after a load, and more than once.
+func ninth() -> void:
+	gone = true; done = true; opened = true; carried = false; live = false; seen = false
+	_swing = 1.; _paper = 1.; _rolling = false
+	_set_out()
 
 func _open_up() -> void:
 	if opened: return
@@ -235,8 +251,9 @@ func frame(dt: float) -> void:
 		greeted = true; night.say("school_there")
 	if within and not hummed:
 		hummed = true; night.clack(1)
-	if live and within and at.x<Plan.SHOCK_X+.05 and _calm<=0.:
-		_calm = 7.
+	if at.x>Plan.SHOCK_X+.35: _wary = false
+	if live and within and at.x<Plan.SHOCK_X+.05 and _calm<=0. and not _wary:
+		_calm = 7.; _wary = true
 		play("shock",Vector3(12.6,Plan.WATER,at.z)); night.tell("school_shock"); night.say("school_shock")
 	if not live and not rolled and not _rolling and at.x<9.5 and within and not night.busy():
 		_rolling = true; night.say("school_roll")
@@ -285,7 +302,7 @@ func hints() -> Array:
 	return ["owen_ask_1","owen_ask_2","owen_ask_3"]
 
 func dump() -> Dictionary:
-	return {"back":back,"card":card,"carried":carried,"done":done,"greeted":greeted,"hummed":hummed,"last":last,"live":live,"opened":opened,"passed":passed,"rolled":rolled,"seen":seen,"talk":talk}
+	return {"back":back,"card":card,"carried":carried,"done":done,"gone":gone,"greeted":greeted,"hummed":hummed,"last":last,"live":live,"opened":opened,"passed":passed,"pressed":pressed,"rolled":rolled,"seen":seen,"talk":talk}
 
 func restore(data: Dictionary) -> void:
 	for key in dump(): if data.has(key): set(key,data[key])
@@ -322,7 +339,7 @@ func _move(dt: float, at: Vector3) -> void:
 		var home: Vector3 = _drift[i].get_meta("home")
 		_drift[i].position = home+Vector3(.09*sin(_clock*.10+i*2.),.006+.002*sin(_clock*1.2+i),.09*cos(_clock*.08+i))
 		_drift[i].rotation = Vector3(.10*sin(_clock*.8+i),_clock*.03+i*1.3,.08*sin(_clock*.6+i*2.))
-	if passed:
+	if passed or gone:
 		_paper = minf(1.,_paper+dt/2.6)
 		var out := 1.-pow(1.-_paper,2.4)
 		var lies := Plan.DRAWING+Vector3(-.52*(1.-out)+.012*sin(_clock*.21),.0012*sin(_clock*1.1),.018*cos(_clock*.17))
@@ -493,6 +510,7 @@ func _equip() -> void:
 		named(id,"Little door")
 		if i==2: _guard = body
 	_made.night_light = _put("night_light",Vector3(-14.9,-.016,12.08))
+	_made.blanket = _put("blanket",Plan.BOY+Vector3(.02,0.,.03),0.)
 	_made.owen = People.crouched(self,"owen",Plan.BOY,-PI/2,{"mirror":true,"solid":false,"light":"air","sky":0.,"seen":Vector4(0.,1.,0.,0.)})	# His back to whoever opens. The second group is his flashlight.
 
 ## Tiles, paint and plaster for what the building is made of: wall, floor, top, brick.
