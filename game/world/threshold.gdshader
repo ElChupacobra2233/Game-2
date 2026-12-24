@@ -22,6 +22,7 @@ uniform vec4 contact = vec4(0.);	// shape, pressure, water displaced, retreat
 uniform vec4 storm = vec4(.85,.38,0.,1.);	// rain, flood, lightning, mains
 uniform float water_time = -1.;
 uniform float strike = 0.;	// Which channel the last flash took.
+uniform float oilskin = 0.;	// 1 when the coat out there is the yellow one
 
 const vec2 PANE = vec2(.782,.784);
 const vec2 OPEN = vec2(.378,.378);	// half the daylight between the gaskets
@@ -31,6 +32,7 @@ const float LANES = 32.;
 varying vec3 point;
 varying vec3 wet;		// normal of the water, seen from inside
 varying vec3 catches;	// wire, drops, falling rain
+varying float cloth;	// wet oilskin behind it all, from the collar down
 
 void vertex() {
 	point = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -310,10 +312,14 @@ void fragment() {
 	hall_seen = colour;
 	wet = normalize(NORMAL+(VIEW_MATRIX*vec4(-slope.x,slope.y,0.,0.)).xyz);
 	catches = vec3(wire,1.-straight,(.6*close.g+.4*close.b)*block);
+	// Down is positive. The hood stays black, and so does whatever is in it.
+	cloth = 0.;
+	if (oilskin>0. && FRONT_FACING) cloth = oilskin*there*(1.-past)*block*smoothstep(-.06,.06,p.y)*(.30+3.*shape.a)*(1.-.7*wire)*mix(.55,1.,straight);
 }
 
 // The torch finds the wire, the water and its own reflection. It does not find
 // whoever is there: a black coat against the sky stays black behind a lit pane.
+// Only on the last night of the town it is a yellow one (oilskin).
 void light() {
 	if (torch_is(SPECULAR_AMOUNT)) {
 		vec3 beam = 3.*torch_falling(hall_position)*torch_shade(hall_position,ATTENUATION);
@@ -323,6 +329,7 @@ void light() {
 		float glint = pow(max(dot(wet,middle),0.),70.)*catches.y;
 		float sum = facing*(.0075*catches.x+.00004+.0004*catches.z)+.045*glint;
 		sum += .42*pow(mirror,3800.)+.00025*pow(mirror,50.);
-		SPECULAR_LIGHT += hall_step(beam*sum,SPECULAR_AMOUNT);
+		vec3 coat = vec3(1.,.62,.05)*cloth*facing*.050;
+		SPECULAR_LIGHT += hall_step(beam*(sum+coat),SPECULAR_AMOUNT);
 	}
 }
