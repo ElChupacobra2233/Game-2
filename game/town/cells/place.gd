@@ -411,6 +411,7 @@ func _things() -> void:
 		# What lies there is what she has in her hand afterwards.
 		for part in iron.get_children(): part.visible = false
 		_bar = town.held.thing("iron")
+		_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		iron.add_child(_bar)
 		_parts.iron_hit.position.x = 1.72
 		_parts.iron_hit.get_child(0).shape.size = Vector3(.58,.24,.34)

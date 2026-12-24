@@ -158,13 +158,16 @@ vec3 torch_return(vec3 p, vec3 n) {
 
 // Out in the county the eye gains where there is little light (air_eyes there). In the open
 // it sees less and less colour: what is left of a hand in the dark is the grey blue of the
-// night. While her own light burns that is half as much. Between walls it takes near blackness,
-// and under a red lamp a hand is red.
+// night, half as much while her own light burns and hardly any beside a bright lamp. Between
+// walls it takes near blackness. By a red lamp a hand is red: the part of the eye that sees
+// in the dark is blind to it.
 vec3 held_eyes(vec3 seen) {
 	float level = max(seen.r,max(seen.g,seen.b));
 	float lamp = min(held[HELD_HAZE].w*100.,1.);
-	float black = (1.-lamp)*exp(-90.*level)*(1.-smoothstep(2.,4.,seen.r/max(seen.g,1e-5)))*min(held[HELD_WHERE].y+held[HELD_WHERE].z,1.);
-	float night = max(mix(.75,.42,lamp)*exp(-16.*level)*held[HELD_FILL].w,.75*black);
+	vec3 light = (held_plus[0]+held_plus[1]+held_plus[2]+held_minus[0]+held_minus[1]+held_minus[2])/6.;
+	float bright = smoothstep(.04,.09,dot(light,vec3(.2126,.7152,.0722)));	// Of the whole hand, or its shades would be blue.
+	float black = (1.-lamp)*exp(-90.*level)*(1.-smoothstep(1.5,3.,light.r/max(light.g,1e-5)))*min(held[HELD_WHERE].y+held[HELD_WHERE].z,1.);
+	float night = max(mix(.75-.52*bright,.42,lamp)*exp(-16.*level)*held[HELD_FILL].w,.75*black);
 	seen = mix(seen,vec3(.92,1.24,1.50)*dot(seen,vec3(.27,.63,.10)),night);
 	return seen*(1.+held[HELD_WHERE].w*exp(-9.*level));
 }

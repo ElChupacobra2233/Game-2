@@ -391,6 +391,8 @@ func _light_up(body: MeshInstance3D, dt: float) -> void:
 	var where := _where(at)
 	# The rays start a hand in front of the wall.
 	_around(rows,where,_hung[body],at+(main.player.camera.global_position-at).limit_length(.15),dt)
+	# It lies among what the place has painted, and in most of them that does not gain in the dark.
+	if main.town.place and main.town.place.id not in EYES_IN: rows[12].w = 0.
 	_tell(body.material_override,rows,where,_traced(at))
 
 ## Whose light it is, and what falls there where nobody has traced any.

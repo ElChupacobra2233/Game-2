@@ -1,6 +1,6 @@
 # Things in the hand: where it stands and what comes next
 
-24 December, 06:10 UTC. What it is for: docs/town/HELD.md. The owner has a picture of both new hands and has not answered yet.
+24 December, 08:45 UTC. What it is for: docs/town/HELD.md. The owner has a picture of both new hands and has not answered yet.
 The module is finished but SWITCHED OFF: `const SHOWN := false` in `game/town/held/held.gd`. A yes costs that one word.
 
 ## How it is made
@@ -38,8 +38,11 @@ wall by the hall and for the sheriff's door. They work whether the hands are swi
   out are the head lamps of cars and what burns under water.
 - Outside, under a porch too (`outside()`), the eyes get as much out of the dark as those of night_air.gdshaderinc. A place
   whose rooms use that as well belongs in `EYES_IN` in held.gd. Out there the skin loses its colour to the grey blue of the
-  night (`held_eyes`), and what comes back of her own light loses two thirds of its orange (`HELD_PALE`): bare hands looked like
-  leather gloves on Kit's porch. Never do that between walls: in the school they looked dead at once, and grey under a red lamp.
+  night (`held_eyes`, half as much while her light burns), and what comes back of her own light loses two thirds of its orange
+  (`HELD_PALE`): bare hands looked like leather gloves on Kit's porch. Never do that between walls, in the school they looked
+  dead at once. Only in near blackness, without her light, a hand is grey there too, and never by a red lamp. Beside a bright
+  lamp (the motel's walk) hardly any colour goes. `held_eyes` asks the six sides how red and how bright the light is, one
+  answer for the whole hand: asked of each point of the skin, the shades on it turn blue.
 - `held_flesh`: a lamp of one colour (street lamps, the bulb in the cells) shows skin in its own colour, not red times red.
 - On top the lit patch and what walls give back, never a constant that would shine in the dark: without the flashlight's
   light it is a tenth.

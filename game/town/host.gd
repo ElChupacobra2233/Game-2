@@ -153,6 +153,7 @@ func _give_hands() -> void:
 	if not ResourceLoader.exists(HELD) or not load(HELD).wanted(): return
 	town.held = load(HELD).new()
 	town.held.setup(main)
+	if hub: hub.hang(town.held.thing("flashlight"))
 
 ## The station has its hub only in this night.
 func show(on: bool) -> void:

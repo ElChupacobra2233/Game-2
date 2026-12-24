@@ -367,12 +367,13 @@ func _bottle_made() -> void:
 	add_child(_case)
 	_case.global_transform = global_transform*Transform3D(Basis.IDENTITY,LAID_LIGHT).looking_at(LAID_AT,Vector3.UP)*Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(0.,0.,.12))
 	if town and town.held:
-		# The one that she had in her hand.
-		var lies := _case.global_transform*Transform3D(Basis(Vector3.RIGHT,PI*.5)*Basis(Vector3.UP,-PI*.5),Vector3(0.,-.10,0.))
+		# The one that she had in her hand, on the rim of its head and the edge of its cap.
 		_case.queue_free()
 		_case = town.held.thing("flashlight")
+		_case.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		add_child(_case)
-		_case.global_transform = lies
+		var ahead := ((LAID_AT-LAID_LIGHT)*Vector3(1.,0.,1.)).normalized()+Vector3.UP*.028
+		_case.transform = Transform3D(Basis.looking_at(ahead)*Basis(Vector3.UP,-PI*.5)*Basis(Vector3.RIGHT,PI),Vector3(LAID_LIGHT.x,.029,LAID_LIGHT.z)-ahead*.2)
 	_case.visible = false
 	_bottle = _at(self,Vector3.ZERO,0.,true)
 	var body := MeshInstance3D.new()

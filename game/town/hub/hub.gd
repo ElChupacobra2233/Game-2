@@ -274,6 +274,29 @@ func _hooks() -> void:
 	gleam.position = Vector3(-.006,.004,.030)
 	lens.add_child(gleam)
 
+## What she takes off the hook is what she has in her hand afterwards (held/held.gd). Of the
+## one that hung there before only the ring in its tail stays.
+func hang(torch: MeshInstance3D) -> void:
+	var hook := get_node("HookBoard/Flashlight")
+	for part: MeshInstance3D in hook.get_children():
+		if part.name!="solid":
+			part.queue_free()
+			continue
+		var data := part.mesh.surface_get_arrays(0)
+		var at: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+		var ring := PackedInt32Array()
+		var faces: PackedInt32Array = data[Mesh.ARRAY_INDEX]
+		for i in range(0,faces.size(),3):
+			if minf(at[faces[i]].y,minf(at[faces[i+1]].y,at[faces[i+2]].y))>-.00995: ring.append_array(faces.slice(i,i+3))
+		data[Mesh.ARRAY_INDEX] = ring
+		part.mesh = ArrayMesh.new()
+		part.mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data)
+	hook.add_child(torch)
+	# Its glass down, the switch to the front, the ring in the hollow of its cap.
+	torch.transform = Transform3D(Basis(Vector3.UP,-.87)*Basis(Vector3.BACK,PI*.5),Vector3(0.,-.1201,0.))
+	_hits.flashlight.position.y = -.02
+	_hits.flashlight.get_child(0).shape.size.y = .36
+
 # --- What they had with them --------------------------------------------
 
 func _cork() -> void:

@@ -58,6 +58,19 @@ func run() -> void:
 	var player = g.player
 	var night = g.shift
 	check(player.torch.hand.x<-.05,"the light comes from the side of the hand that has the lamp")
+	# On the wall of the station hangs what she has in her hand afterwards.
+	var hub = g.host.hub
+	var hook: Node3D = hub.get_node("HookBoard/Flashlight")
+	var lamp: MeshInstance3D = held.thing("flashlight")
+	hub.hang(lamp)
+	var ring: Mesh = hook.get_node("solid").mesh
+	var box: AABB = lamp.transform*lamp.get_aabb()
+	check(ring.get_faces().size()>60 and ring.get_faces().size()*4<hub._things.flashlight.solid.get_faces().size() and ring.get_aabb().size.y<.03,"of the old flashlight only its ring is left")
+	check(box.end.y>-.0095 and box.end.y<0. and box.position.y>-.34 and box.position.z>-.0305,"the new one hangs from it, in front of the board")
+	for has: bool in [false,true]:
+		hub.sync({"torch":has})
+		check(lamp.is_visible_in_tree()!=has,"it is %s" % ["on the hook","taken"][int(has)])
+	hub.sync(night.state)
 	player.seated = false
 	player.seat_blend = 0.
 	player.cinematic = false
