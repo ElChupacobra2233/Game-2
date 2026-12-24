@@ -169,13 +169,13 @@ def case():
 
 def broken(f, points, move=lambda m: m):
     """A piece of the pane: what one looks through, and the edges, in which all the light of a pane is."""
-    m = move(plate(points, .003))
-    f.add("shard", m)
-    q = np.array(points); r = np.random.default_rng(int(abs(q.sum())*1e6) % 9999)
+    q = np.array(points); r = np.random.default_rng(int(abs(q.sum())*1e6) % 9999); own = np.random.default_rng(int(abs(q).sum()*1e6) % 9973).uniform(.02, .98, 3)
+    # Its colour is no colour: which way it hangs askew, and how dusty it is (pane.gdshader).
+    f.add("shard", move(plate(points, .003)).shade(own))
     for i in range(len(q)):
         u, v = q[i], q[(i+1) % len(q)]
         if np.linalg.norm(v-u) < .004: continue
-        f.add("rim", move(tube([(*u, .0015), (*v, .0015)], r.uniform(.0005, .0012), r.uniform(.0005, .0012), 3)).shade(np.array((.40, .56, .50))*r.uniform(.25, 1.1)))
+        f.add("rim", move(tube([(*u, .0015), (*v, .0015)], r.uniform(.0005, .0012), r.uniform(.0005, .0012), 3)).shade(np.ones(3)*r.uniform(.25, 1.)))
 
 def panes():
     x0, x1, y0, y1 = HOLE; z = D-.003

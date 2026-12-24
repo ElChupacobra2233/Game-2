@@ -337,16 +337,18 @@ func _without_hands() -> void:
 	check(place.blows==0 and place.talk==1,"before that a click is a knock")
 	g.prefs.hands = true
 	await quiet()
+	# Only as long as the owner has not seen it (TO_COME in town/held/held.gd): then the school is as it always was.
 	held.all = false
-	for data: Dictionary in [{},{"blows":2,"axe":1,"pane":true}]:
-		await fresh(data)
-		check(not place._made.has("axe_case") and held.holds()=="","no axe is known, no case hangs there")
-		check(place._brought==(data.size()>0),"and nothing of it is loaded unless his door is split")
-		if data:
-			await stand(AT_DOOR,DOOR); await press_e(); await secs(.2)
-			check(place.opened,"but his door can still be opened")
-	await fresh()
-	check(place.dump().keys()==["back","card","carried","done","gone","greeted","hummed","last","live","opened","passed","pressed","read","rolled","seen","talk"],"the same words in the file")
+	if not held.knows("axe"):
+		for data: Dictionary in [{},{"blows":2,"axe":1,"pane":true}]:
+			await fresh(data)
+			check(not place._made.has("axe_case") and held.holds()=="","no axe is known, no case hangs there")
+			check(place._brought==(data.size()>0),"and nothing of it is loaded unless his door is split")
+			if data:
+				await stand(AT_DOOR,DOOR); await press_e(); await secs(.2)
+				check(place.opened,"but his door can still be opened")
+		await fresh()
+		check(place.dump().keys()==["back","card","carried","done","gone","greeted","hummed","last","live","opened","passed","pressed","read","rolled","seen","talk"],"the same words in the file")
 	held.all = true
 
 func _old_and_leaving() -> void:

@@ -557,7 +557,6 @@ func _coat(n: int) -> ShaderMaterial:
 ## What hangs in the hall has no light from his cupboard, only from the sign and the street.
 func _dim(piece: Node3D) -> void:
 	for part: MeshInstance3D in piece.get_children():
-		if part.material_override.shader.resource_path.ends_with("glass.gdshader"): continue
 		part.material_override = part.material_override.duplicate()
 		part.material_override.set_shader_parameter("lent",Vector4(0.,0.,1.,0.))
 
@@ -750,7 +749,7 @@ func _put(title: String, at: Vector3, yaw := 0., label := "") -> Node3D:
 	dress(holder)
 	return holder
 
-const ROUGH := {"metal":.36,"iron":.5,"plastic":.38,"rubber":.72,"glass":.08,"rim":.12,"back":.62,"pane":.06,"porcelain":.13,"opal":.2,"stone":.82}
+const ROUGH := {"metal":.36,"iron":.5,"plastic":.38,"rubber":.72,"glass":.08,"back":.62,"pane":.06,"porcelain":.13,"opal":.2,"stone":.82}
 const STUFF := {"wood":"oak","wood_level":"oak","wood_cross":"oak","split":"oak","coat":"cupboard","paint":"enamel","iron":"enamel","fleece":"fleece","denim":"denim"}
 const WIDE := {"wood":Vector3(1.,1.,1.),"split":Vector3(.31,.31,1.1),"wood_level":Vector3(1.9,.62,.62),"wood_cross":Vector3(.62,.62,1.5),"fleece":Vector3.ONE*.12,"denim":Vector3.ONE*.12}
 
@@ -758,10 +757,16 @@ const WIDE := {"wood":Vector3(1.,1.,1.),"split":Vector3(.31,.31,1.1),"wood_level
 func _stock(kind: String, baked: bool) -> ShaderMaterial:
 	var key := kind+(" still" if baked else "")
 	if _stocks.has(key): return _stocks[key]
-	if kind in ["clear","shard"]:		# The pane of the case.
-		_stocks[key] = air.finish("glass",{"runs":load("res://storm/pane_runs.png"),"rain":0.,"dirt":.02 if kind=="clear" else .10,"tint":Vector3(.030,.036,.034) if kind=="clear" else Vector3(.05,.085,.07)})
-		return _stocks[key]
 	var m := ShaderMaterial.new()
+	if kind in ["clear","shard","rim"]:		# The pane of the case: whole, in pieces, and where it broke.
+		m.shader = load("res://town/school/pane.gdshader")
+		m.set_shader_parameter("runs",load("res://storm/pane_runs.png"))
+		m.set_shader_parameter("baked",false)
+		m.set_shader_parameter("dust",.045 if kind=="clear" else .11)
+		m.set_shader_parameter("askew",0. if kind=="clear" else .09)
+		m.set_shader_parameter("edge",kind=="rim")
+		_stocks[key] = m
+		return m
 	m.shader = load("res://town/school/%s.gdshader" % ("print" if kind in ["print","exit","scrap","name","case"] else "stuff"))
 	m.set_shader_parameter("baked",baked)
 	if kind in ["print","exit","scrap","name","case"]:

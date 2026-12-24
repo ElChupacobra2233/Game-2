@@ -12,7 +12,7 @@ Plan in metres and what stands where: `game/town/school/plan.gd`. Rules, state a
     $PY tools/town/school/things.py       6 s   things.glb: what moves
     $PY tools/town/school/bake.py        19 s   still.glb: the building, what stands still, the light on it
     $PY tools/town/school/ears.py        20 s   owen_ears.glb: Owen, both hands over his ears (the kit of tools/town/people, but not one of its figures)
-    $PY tools/town/school/split.py       40 s   axe.glb, axe_case.webp: the fire axe's case, his door after each blow. Needs pymeshlab and libopengl0
+    $PY tools/town/school/split.py       40 s   axe.glb, axe_case.webp: the fire axe's case, his door after each blow. Needs pymeshlab and libopengl0. The colour of a splinter is no colour but how it hangs askew and how dusty it is: town/school/pane.gdshader
     python3 tools/town/school/sounds.py   5 s   or only NAMES
 
     tools/town/school/check.sh           10 s   both walks with the stand-in of walk.gd, no pictures
