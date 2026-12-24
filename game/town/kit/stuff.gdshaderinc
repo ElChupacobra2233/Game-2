@@ -21,6 +21,7 @@ varying float rough;
 varying vec3 seen;
 
 const vec3 GAS = vec3(.46,.68,1.);
+const float RING = 5.;			// So many lamps stand for the one ring of flames (place.gd).
 const vec3 WALLS = vec3(.95,1.,.92);
 const vec3 HEAD = vec3(1.,.84,.58);
 
@@ -38,6 +39,27 @@ vec3 returned(vec3 n) {
 	return vec3(.30,.52,1.)*WALLS*(even*(flame+pilot*.012)*5.2);
 }
 
+// The sky in the two windows, for eyes that have been in the dark for a while.
+// Middle of the pane in the world, the way into the room, what of the sky is in it.
+uniform vec3 pane_east;
+uniform vec3 pane_south;
+uniform vec3 sky_at;				// The thin place in the clouds, for the outside of the door.
+uniform vec3 sky_is = vec3(0.);
+uniform float gray = 1.;
+vec3 sky_in(vec3 n) {
+	vec3 sum = vec3(0.);
+	for (int i=0; i<2; i++) {
+		vec3 to = (i==0 ? pane_east : pane_south)-at;
+		vec3 in_ = i==0 ? vec3(-1.,0.,0.) : vec3(0.,0.,-1.);
+		float d2 = dot(to,to);
+		vec3 l = to/sqrt(d2+1e-4);
+		// Not only the pane: the lit reveal and the sill send some on as well.
+		float gets = max(0.,dot(n,l)*.85+.15)*max(0.,dot(in_,-l));
+		sum += vec3(.050,.062,.074)*((i==0 ? 1. : .62)*gets/(3.14159*d2+.9));
+	}
+	return sum*gray+vec3(.00042,.00050,.00060)*gray;
+}
+
 // Light for a face whose base, mirror and rough are set. w is its normal in the
 // world, open how much of the room it sees.
 vec3 arrive(vec3 w, vec3 v, float open) {
@@ -46,6 +68,8 @@ vec3 arrive(vec3 w, vec3 v, float open) {
 	vec3 round_;
 	if (outside) {
 		falls += night_dome(w)*open;
+		vec3 up_ = sky_at-at;
+		falls += sky_is*(max(0.,dot(w,normalize(up_))*.8+.2)/(NIGHT_PI*dot(up_,up_)))*open;
 		vec3 to = beam_at-at;
 		float d2 = dot(to,to);
 		vec3 l = to/sqrt(d2);
@@ -59,9 +83,9 @@ vec3 arrive(vec3 w, vec3 v, float open) {
 		seen_ = HEAD*mirror*(shaft*max(0.,dot(w,l))*min(a*a/(NIGHT_PI*d*d)*.6,14.));
 		round_ = night_deck(reflect(-v,w))*open;
 	} else {
-		falls += returned(w)*open;
+		falls += (returned(w)+sky_in(w))*open;
 		seen_ = vec3(0.);
-		round_ = returned(reflect(-v,w))*open*1.2;
+		round_ = (returned(reflect(-v,w))*1.2+sky_in(reflect(-v,w))*1.6)*open;
 	}
 	float edge = pow(1.-clamp(dot(w,v),0.,1.),5.);
 	vec3 f = mirror+(max(vec3(1.-rough),mirror)-mirror)*edge;
@@ -95,7 +119,15 @@ void light() {
 		vec3 sum = (base*.318309886+f*shape)*turned*falling;
 		// This renderer adds shadowed lamps after the encoding. What it gets is the
 		// step they make there.
-		SPECULAR_LIGHT += night_linear(max(vec3(0.),night_film(seen+sum)-night_film(seen)));
+		// The lamps of the ring share one step between them.
+		float share = torch ? 1. : RING;
+		vec3 adds = (night_film(seen+sum*share)-night_film(seen))/share;
+		// Each of them alone can be less than the picture has steps for.
+		float loose = fract(52.9829189*fract(dot(FRAGCOORD.xy+LIGHT_COLOR.r+vec2(17.,29.)*dot(LIGHT,vec3(3.1,1.7,2.3)),vec2(.06711056,.00583715))));
+		adds = max(vec3(0.),adds+(loose-.5)/255.*step(1.5,share)*step(1e-5,adds.b));
+		// The renderer encodes a lamp with a curve that swallows the darkest steps.
+		// This is that curve turned round, to the letter.
+		SPECULAR_LIGHT += torch ? night_linear(adds) : pow((adds+.055)/1.055,vec3(2.4))*step(vec3(1e-6),adds);
 	}
 }
 #endif

@@ -55,3 +55,10 @@ goes through the whole of it with the checks. Pictures land in `build/town/kit/`
 
 - A minute each (`night.slip()`): every wrong flowerpot, once, until the key is found; the left burner, which has no pilot, left hissing for nine seconds. The third mistake is `die("kit")`.
 - Death: through the broken rail into the river. The current brings her back to the lane once, the second time it is `die("river")` (`"water"` as long as the story has no scene `self_river`). The river gets loud at the gap. The place remembers the first time after she has left, too.
+
+## Light in the kitchen
+
+- The burner is a ring of five lamps (`RING`, the same number in `stuff.gdshaderinc`), so shadows get softer with distance. They shine only on what has the layer `FLAMES`; without that the yard is drawn five times more.
+- The windows let in the gray of the sky (`sky_in`). Her eyes get used to the dark: with the flashlight out and no flame it counts for more (`_eyes`).
+- `lamp(1, SKY_AT, ...)` is the thin place in the clouds over the river. It is there so that the front of the house can be found without a flashlight.
+- A dead level waterline runs round the kitchen 1.66 m over the floor (`stood`), over the calendar and the shirt. Nothing says a word about it. Leave it like that.

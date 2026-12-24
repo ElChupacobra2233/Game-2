@@ -179,14 +179,14 @@ def gloss():
     return p
 
 
-def grained(p,pale,deep,rings=.018,pores=1.):
+def grained(p,pale,deep,rings=.018,pores=1.,strong=1.):
     """Boards along x: rings that open and close, pores, light bands."""
     warp = N(p.cloud(.7,.02,2.,(5.,1.)))*.022
     line = (p.Y+warp)/rings+1.5*N(p.cloud(.30,.004,1.7,(9.,1.)))
     band = .5+.5*np.sin(line*2*np.pi)
     band = band**1.6
     fine = p.cloud(.02,.0008,.7,(26.,1.))
-    p.colour = mix(tint(pale),tint(deep),np.clip(.18+.50*band+.35*N(fine)*.8,0,1)[...,None])
+    p.colour = mix(tint(pale),tint(deep),np.clip(.18+.25*(1-strong)+strong*(.50*band+.28*N(fine)),0,1)[...,None])
     pore = smooth(.70,.82,fine)*(.35+.65*band)*pores
     p.lay(pore*.65,"2a1a0d",.7,None,-.00006)
     p.height += .00005*band
@@ -195,7 +195,10 @@ def grained(p,pale,deep,rings=.018,pores=1.):
 def table():
     """The table top: five boards, varnish gone where the plates have been."""
     p = Paint(1.04,.72,820,17,"6d4a2c",.38)
-    grained(p,"8a6a48","5a4028",.024)
+    # Quiet grain, or it reads as stripes that somebody has pulled long.
+    grained(p,"86653f","5e432a",.013,.45,.42)
+    pore = smooth(.66,.80,p.cloud(.0045,.0006,.8,(7.,1.)))
+    p.lay(pore*.30,"2a1a0d",.62,None,-.00005)
     b = .144
     k = np.minimum((p.Y//b).astype(int),4)
     shift = p.rng.integers(80,700,5)
@@ -234,8 +237,8 @@ def table():
 
 def wood():
     p = Paint(.9,.17,860,19,"7a5230",.42)
-    grained(p,"80603f","4e3521",.014)
-    p.lay(smooth(.50,1.,p.cloud(.08,.002,1.3))*.45,"9c8261",.62)
+    grained(p,"7c5b3a","513823",.012,.6,.55)
+    p.lay(smooth(.50,1.,p.cloud(.08,.002,1.3))*.22,"94795a",.62)
     p.lay(p.scratch(60,.05,.0005,.1,1.)*.5,"b08c62",.6,None,-.00005)
     grime(p,smooth(.6,.9,p.cloud(.12,.003))*.6,.6)
     p.rough += .12*N(p.cloud(.05,.002))

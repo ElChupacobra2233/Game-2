@@ -29,6 +29,10 @@ const PAD := Vector3(TABLE.x+.16,TOP,TABLE.z+.05)
 const OpenAir := preload("res://town/open_air.gd")
 const People := preload("res://town/people/people.gd")
 const HERE := "res://town/kit/"
+const SKY := Vector3(7.4,9.4,11.6)
+const SKY_AT := Vector3(4.,10.5,-9.)
+const FLAMES := 1<<18				# Layer of what the burner shines on.
+const RING := 5					# As RING in stuff.gdshaderinc.
 const FLAME := STOVE+Vector3(.17,1.02,.12)
 const PENCIL := Vector3(TABLE.x+.02,TOP+.004,TABLE.z+.12)
 const BEAM := Vector3(-.56,.93,31.24)	# The truck has one good head lamp.
@@ -42,6 +46,7 @@ var _leaf := 0.
 var _sticks := 0.		# The key and the bolt, before the door moves.
 var _indoors := 0.
 var _flame := 0.
+var _eyes := 7.						# How much her eyes make of the gray in the windows.
 var _gas_open := -1.				# Seconds since the left burner hisses without a flame.
 var _pulled := false				# The current has had her once.
 const GAS := 9.					# So long she may leave it open.
@@ -80,6 +85,8 @@ func build() -> void:
 	room(Vector3(-10.55,FLOOR+1.22,0.),Vector3(4.2,2.45,3.4),.22)
 	_loops_on()
 	dress(self)
+	for mesh: MeshInstance3D in find_children("*","MeshInstance3D",true,false):
+		if mesh.material_override in _dyes: mesh.layers |= FLAMES
 	_show(true)
 
 # Ground, walls and what can be used. ------------------------------------------
@@ -204,6 +211,7 @@ func _put_in(name_: String) -> void:
 	var finish := _dye("stuff",name_=="yard")
 	finish.set_shader_parameter("sheet",load(HERE+name_+"_sheet.png"))
 	finish.set_shader_parameter("relief",load(HERE+name_+"_relief.png"))
+	if name_=="kitchen": finish.set_shader_parameter("stood",to_global(Vector3.UP*(FLOOR+1.66)).y)
 	var wet: ShaderMaterial = air.solid(HERE+name_,false,{"film_gain":0.}) if name_=="yard" else null
 	var model: Node3D = load(HERE+name_+".glb").instantiate()
 	for mesh: MeshInstance3D in model.find_children("*","MeshInstance3D",true,false):
@@ -251,6 +259,10 @@ func _dye(name_: String, outside: bool) -> ShaderMaterial:
 	m.shader = load(HERE+name_+".gdshader")
 	m.set_shader_parameter("outside",outside)
 	m.set_shader_parameter("flame_at",to_global(FLAME))
+	m.set_shader_parameter("sky_at",to_global(SKY_AT))
+	m.set_shader_parameter("sky_is",SKY*13.)		# Dark green paint gives little of it back.
+	m.set_shader_parameter("pane_east",to_global(Vector3(-8.40,1.91,-.55)))
+	m.set_shader_parameter("pane_south",to_global(Vector3(-10.95,1.80,1.76)))
 	m.set_shader_parameter("beam_at",to_global(BEAM))
 	m.set_shader_parameter("beam_way",BEAM_WAY.normalized())
 	m.set_shader_parameter("beam",1.)
@@ -286,7 +298,16 @@ func _ring_of_fire(count: int, wide: float, tall: float, thick: float) -> MeshIn
 func _flame_and_lamp() -> void:
 	_parts.first_chair = _at(self,Vector3(-9.98,FLOOR,.52))
 	_parts.pencil = _at(self,PENCIL,0.,true)
-	_parts.burner = _bulb(self,FLAME,"7fa8ff",0.,7.,true)
+	# A ring of flames, not a point: six lamps, and every shadow gets softer the
+	# farther it falls.
+	_parts.burner = []
+	for i in RING:
+		var off := Vector3(cos(TAU*(i+.4)/RING)*.068,.026*(-1. if i%2 else 1.),sin(TAU*(i+.4)/RING)*.068)
+		_parts.burner.append(_bulb(self,FLAME+off,"7fa8ff",0.,7.,true))
+		_parts.burner[i].shadow_blur = 2.6
+		# Only what has a finish of the house answers to them, or the yard is drawn
+		# five times more for nothing.
+		_parts.burner[i].light_cull_mask = FLAMES
 	_parts.flame = _ring_of_fire(24,.0265,.021,.0062)
 	_parts.flame.position = STOVE+Vector3(.17,.936,.12)
 	_parts.pilot = _ring_of_fire(1,.0,.011,.0035)
@@ -310,7 +331,6 @@ func _high(x: float, z: float) -> float:
 	var wave := .5+.5*sin(x*.63+z*.21)*sin(z*.47-x*.18)
 	var out := smoothstep(2.5,6.5,x)+smoothstep(2.6,8.,-x)*smoothstep(3.7,7.,z)+smoothstep(13.4,17.,-x)
 	var y := minf(out,1.2)*(.35+.45*wave)
-	if absf(x)<2.4 and z>1.: y -= .028*maxf(exp(-pow((x-.16*sin(z*.31)+.78)/.24,2.)),exp(-pow((x-.16*sin(z*.31)-.80)/.24,2.)))
 	if x<-6.4 and absf(z)<2.1: y = -.06
 	var bed := lerpf(-.35,-2.95,smoothstep(-3.4,-7.6,z))+.03
 	return lerpf(y,bed,smoothstep(-3.45,-4.05,z+.12*sin(x*2.1)))
@@ -376,6 +396,9 @@ func _truck() -> void:
 			mesh.set_surface_override_material(i,air.solid("res://storm/car_truck",false,{"film_gain":0.}))
 	lamp(0,BEAM,OpenAir.LOW_BEAM,BEAM_WAY.normalized(),Vector2.ZERO,1.,-1,.075,2.)
 	air._halo(0,BEAM,1.5)
+	# Over the river the clouds are thin. That is all the light there is on the
+	# front of the house, and it is enough to find a door by.
+	lamp(1,SKY_AT,SKY,Vector3(-.75,-.55,.42).normalized(),Vector2(.2,.75),0.,-1,3.)
 	var glass := MeshInstance3D.new()
 	var disc := SphereMesh.new()
 	disc.radius = .085
@@ -618,6 +641,8 @@ func _hear(dt: float) -> void:
 	level(_parts.sound_wipers,-5. if awake else -60.)
 	level(_parts.sound_hum,-8. if awake else -60.)
 	_flame = move_toward(_flame,1. if _burns() else 0.,dt/1.2)
+	# With the flashlight out and no flame her eyes find more, after a while.
+	_eyes = lerpf(_eyes,2.2 if player.torch.visible else (1.8 if _flame>.3 else 7.),1.-exp(-dt*1.6))
 	level(_parts.sound_flame,lerpf(-60.,-9.,sqrt(_flame)))
 
 func _burns() -> bool: return night.has("kit_stove") and _catching<0. and not night.has("kit_home")
@@ -678,7 +703,8 @@ func _pose() -> void:
 	_parts.flame.visible = _flame>.02
 	_parts.flame.scale = Vector3(1.,.35+.65*_flame,1.)
 	_parts.pilot.visible = not night.has("kit_home")
-	_parts.burner.light_energy = 1.7*_flame*flicker if _flame>.02 else .11*float(_parts.pilot.visible)
+	for each: OmniLight3D in _parts.burner:
+		each.light_energy = (1.45*_flame*flicker if _flame>.02 else .11*float(_parts.pilot.visible))/RING
 	_parts.steam.visible = _pour<.3
 	if "Tea" in _parts: _parts.Tea.visible = _pour<.45
 	if "Spill" in _parts:
@@ -691,6 +717,7 @@ func _pose() -> void:
 		m.set_shader_parameter("flame",_flame*flicker)
 		m.set_shader_parameter("pilot",5. if _parts.pilot.visible else 0.)
 		m.set_shader_parameter("clock",_clock)
+		m.set_shader_parameter("gray",_eyes)
 
 ## What the flags look like. Called after each step and after a load.
 func _show(now := false) -> void:
