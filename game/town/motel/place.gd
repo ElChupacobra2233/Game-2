@@ -592,6 +592,7 @@ func _empty() -> void:
 	_s.ora = Vector3.INF
 	_s.open = true
 	_dread = -1.
+	_still(false)
 	_go("over")
 
 func dump() -> Dictionary:
@@ -1290,8 +1291,10 @@ func _before_six(feet: Vector3, dt: float) -> void:
 	if _dread==0.:
 		if _s.key!="held" or off>4. or feet.z>FACE+2.6 or night.busy(): return
 		level(_hum,-60.)
+		_still(true)
 	elif (_s.key!="held" and _turning<=0.) or off>6.:
 		_dread = -1.
+		_still(false)
 		level(_hum,0.)
 		level(_ice,0.)
 		level(_hiss,0.)
@@ -1313,6 +1316,13 @@ func _before_six(feet: Vector3, dt: float) -> void:
 	if was<2.4 and _dread>=2.4: six.lamp(false,.3)
 	_heard = _dread
 	lamp_level(3,1.-smoothstep(2.4,2.7,_dread))
+
+## The rain and the river go as well, and the old bottle in there is all that is left. When
+## that stops too there is nothing. Leaving the place or loading gives everything back by itself.
+func _still(on: bool) -> void:
+	if not town or not town.sound: return
+	if on: town.sound.only(_hiss,1.4)
+	else: town.sound.back(1.5)
 
 ## Somebody who only stands there hears where to go on.
 func _nudge() -> void:
@@ -1343,7 +1353,7 @@ func goal() -> String:
 	if not _waits(): return "The walkway is chained off. Go back to the truck." if not night.has("motel_called") else "Fetch a full oxygen bottle first."
 	match _now():
 		# He has stopped her at the gap. The key belongs to it: the next step in the dark is her last.
-		"look","plank": return "Put the bottle down and look. {light}" if _s.carry and _edge>0 else "Get the oxygen across to the Pine Rest."
+		"look","plank": return "Press {light} to put the bottle down and look." if _s.carry and _edge>0 else "Get the oxygen across to the Pine Rest."
 		"lay": return "Lay the plank over the gap."
 		"bottle": return "Go back for the oxygen bottle."
 		"key","turn","door": return "Get into room six."
@@ -1356,9 +1366,11 @@ func goal() -> String:
 
 func hints() -> Array:
 	match _now():
-		"look": return ["catwalk_1" if _on_walkway(here()) else "catwalk_there","catwalk_2","catwalk_3"]
-		"plank","lay": return ["catwalk_3","catwalk_3","catwalk_3"]
-		"bottle": return ["catwalk_there","catwalk_there","catwalk_there"]
+		# Before the board that rocks there is no last step to ask about.
+		"look": return ["catwalk_1" if here().z<LOOSE else "catwalk_there","catwalk_2","catwalk_3"]
+		"plank": return ["catwalk_1","catwalk_3"] if here().z<LOOSE else ["catwalk_3"]
+		"lay": return ["catwalk_3"]
+		"bottle": return ["catwalk_there"]
 		"key","turn","door": return ["court_1","court_2","court_3"]
 		"bring","old_valve","collar","new_valve": return ["six_1","six_2","six_3"]
 		"": return []

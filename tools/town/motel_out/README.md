@@ -86,6 +86,8 @@ Triangles include rain and sky. Two budgets are missed. Room six alone holds 115
 - The third mistake with the bottle in her arms is played by `solve.gd`, `wrong()`.
 - Now and then `check.sh` reports `Parameter "m" is null` or a leaked mesh when the truck ride is taken down. The state
   before this round does it as well (1 of 18 runs). Only headless; run it again.
+- In front of door six the rain and the river fade as well, the old bottle is left alone and then stops too. Walking away,
+  opening, losing and loading give it all back.
 - From the hunt (`docs/town/HUNT.md`): "Stay with him." stands there until Ora is out of the room; at the gap the goal names
   the key that puts the bottle down; the hints follow the work; a load in the middle of Ora's call lets the telephone ring
   and nothing else; with Reduce flashes the fir swells (1 fall of the light in a second instead of 7) and the flashlight
