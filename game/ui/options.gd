@@ -85,7 +85,7 @@ const TONIGHT := {
 	"ambience":"Adjusts the storm, the water, everything that hums, and the music.",
 	"effects":"Adjusts the telephones, your footsteps, knocks and everything you touch.",
 	"msaa":"Smooths jagged edges.",
-	"reflections":"Show the room reflected in the wet windows and floor of the station.",
+	"reflections":"Show the surroundings reflected in wet windows, floors and water. Off helps a slow computer.",
 	"field":"A wider angle shows more of what is around you.",
 	"hands":"Show your hands at the telephones and on the map.",
 	"hold":"For hurrying, bending down, looking closer and driving. Off: press once to start, once more to stop.",

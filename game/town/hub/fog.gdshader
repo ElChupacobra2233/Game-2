@@ -23,7 +23,8 @@ float cloud(vec2 x) { return soft(x)*.55+soft(x*2.1+7.3)*.30+soft(x*4.3+3.1)*.15
 void fragment() {
 	// The direction of the eye, as if it all stood far away.
 	vec3 way = normalize(p-CAMERA_POSITION_WORLD);
-	vec2 far = vec2(atan(way.x,-way.z),way.y/max(length(way.xz),.1));
+	// The south door looks to where the angle would jump from one end to the other.
+	vec2 far = vec2(near>.5 ? atan(-way.x,way.z) : atan(way.x,-way.z),way.y/max(length(way.xz),.1));
 	float drift = cloud(far*vec2(3.,5.)+vec2(TIME*.012,0.));
 	vec3 gray = mix(vec3(.215,.232,.240),vec3(.120,.136,.150),smoothstep(-.10,.55,far.y+.18*(drift-.5)));
 	// Trees, then poles with their wires, hardly darker than the fog.
@@ -37,7 +38,8 @@ void fragment() {
 	shape = max(shape,pole*.75)*(1.-near);
 	gray *= 1.-.42*shape*smoothstep(.25,.75,drift+.12);
 	// What is left of the rain on the glass.
-	vec4 wet = texture(runs,UV*size*2.3);
+	// The sheet does not close at its edges, so it is laid on mirrored.
+	vec4 wet = texture(runs,abs(fract(UV*size*1.15)*2.-1.));
 	gray *= 1.+.13*(wet.g-.5)*smoothstep(.02,.30,wet.a+wet.g);
 	// Damp in the corners.
 	vec2 rim = min(UV,1.-UV)*size;

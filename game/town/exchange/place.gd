@@ -331,7 +331,8 @@ func goal() -> String:
 	if done(): return "Go home along the poles."
 	if turned: return "Listen."
 	# Without a goal of the place the story would send her for a drive.
-	if silent(): return "Listen." if board.child_done else "Pull the cord."
+	# The cord may have come out with the headset. Then the lines below say what is missing.
+	if silent() and (board.child_done or told): return "Listen." if board.child_done else "Pull the cord."
 	if here().z>-.25 and not opened: return "Go into the old exchange."
 	if not headset and cleared<6 and here().x<2.2: return "Find the light in the old exchange."
 	if board.child_done: return "Turn the brass key."
@@ -434,6 +435,7 @@ func restore(data: Dictionary) -> void:
 	if turned: valley.wake(sung)
 	# Every cord is out after a load, whatever was being said.
 	_hang_up()
+	_bright = -1.	# The pendant stands at once where it belongs.
 	_show()
 
 func leave() -> void:

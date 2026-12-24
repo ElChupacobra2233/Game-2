@@ -400,6 +400,7 @@ func _draw_up() -> void:
 	var near: bool = did.get("seat",false)
 	_chair.position = Vector3(-2.17,UPPER,-.37) if near else Vector3(-2.67,UPPER,-.24)
 	_chair.rotation.y = -1.42 if near else 0.
+	light.loose(_chair,1. if near else 0.)
 	_chair_box.position = _chair.position+Vector3(0,.225,0)
 
 

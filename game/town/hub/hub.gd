@@ -202,6 +202,7 @@ func _tidy() -> void:
 		_log.transform = _log_home
 		if visible: _log.global_transform = Transform3D(Basis(Vector3.UP,-.62)*_log.global_basis,_log.global_position+LOG_AWAY)
 	if not visible and south: south.show_open(false)
+	if south and south._marks: south._marks.visible = visible and not _state.get("sheet",[]).is_empty()
 	if south and south._pilot: south._pilot.emission = south._amber if not visible else Color(.40,.015,.008)
 
 # --- On the desk ---------------------------------------------------------

@@ -28,6 +28,8 @@ const PRINT := {
 	"cells/knock_pipe":"[ A knock on the pipe. ]", "cells/answer_pipe":"[ A knock from further along. ]"
 }
 const PAUSE := 8000	# Milliseconds of quiet after which the same thing is written again.
+const AGAIN := 5000	# And after which it is, when something else was written in between.
+const LATE := 12000	# What was heard so long ago is not written any more.
 const HOME := {"at":Vector3(0.,.005,7.2),"yaw":0.,"pitch":-.06}
 const OUT := .34	# Seconds until it is black.
 const UNDER := .55	# And stays so, at the least.
@@ -51,6 +53,9 @@ var _parts: Array[Node3D] = []	# Of the station. Hidden while the player is away
 var _kept := {}		# What each place remembered when it was left.
 var _turn := 0
 var _heard := {}	# When something of PRINT was last heard.
+var _written := ""	# What of it was written last.
+var _late := ""		# Heard while somebody spoke. It is written after that,
+var _since := 0		# unless that takes too long.
 var _dark := 0.	# How long the sounds of the way have already been heard in the black.
 var _handles := 0
 var _missing := {}
@@ -89,6 +94,7 @@ func go(new_way: String) -> void:
 	# What is heard of the way takes its time, and the picture waits for it.
 	if sound: under = maxf(under,_heard_of(new_way))
 	_dark = 0.
+	_late = ""
 	# One black picture first, or the work is seen as a frozen one.
 	if not await _tick(turn): return
 	_move(new_way)
@@ -316,6 +322,7 @@ func frame(dt: float) -> void:
 	if place.drives(): _drive(dt)
 	place.frame(dt)
 	_hold_light()
+	_write()
 
 ## The lamp in somebody else's hand burns until she has it back.
 func _hold_light() -> void:
@@ -457,9 +464,20 @@ func _print(what: String) -> void:
 	if not PRINT.has(what) or not sound or not sound.ear: return
 	var text: String = PRINT[what]
 	var now := Time.get_ticks_msec()
-	var fresh: bool = what.begins_with("yard/") or now-int(_heard.get(text,-PAUSE))>=PAUSE
+	var quiet := PAUSE if text==_written else AGAIN
+	var fresh: bool = what.begins_with("yard/") or now-int(_heard.get(text,-PAUSE))>=quiet
 	_heard[text] = now
-	if fresh: sound.ear.sound_caption.emit(text)
+	if not fresh: return
+	_written = text
+	_late = text
+	_since = now
+	_write()
+
+## Main shows nothing of this while somebody speaks.
+func _write() -> void:
+	if _late=="" or night and night.busy(): return
+	if Time.get_ticks_msec()-_since<LATE: sound.ear.sound_caption.emit(_late)
+	_late = ""
 
 func loop(from: String, sound_id: String, at: Vector3, reach: float, gain: float) -> int:
 	_handles += 1

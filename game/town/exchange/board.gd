@@ -204,6 +204,7 @@ func _take_chair() -> void:
 	_taken = true
 	_chair.transform = Transform3D(_chair_rest.basis*Basis(Vector3.UP,-1.02),_chair_rest.origin+Vector3(.03,0.,.17))
 	if _chair_body: _chair_body.position += Vector3(.03,0.,.17)
+	place.light.loose(_chair,1.)
 
 ## A paper in use stands before the eyes and turns to them.
 func _follow(node: Node3D, id: String, rest: Vector3, turn: float, dt: float) -> void:
@@ -229,7 +230,7 @@ func _burn() -> void:
 		var lit: bool = place.ringing and not child_done if i==CHILD else not place._gone(i)
 		# The lamp of whoever is on the cord is out until the cord is pulled.
 		if place.plugged==i: lit = false
-		if i==CHILD: lit = lit and fmod(_time,1.1)<.8
+		if i==CHILD: lit = lit and (place.shell.air.calm() or fmod(_time,1.1)<.8)
 		_lamps[i].visible = lit
 
 ## From its hole in the shelf the cord hangs in a bow to the plug.

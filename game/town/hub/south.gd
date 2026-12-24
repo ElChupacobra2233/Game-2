@@ -166,14 +166,14 @@ func _tally() -> void:
 	quad.size = Vector2(.30,.34)
 	_strokes = ShaderMaterial.new()
 	_strokes.shader = preload("res://town/hub/tally.gdshader")
-	_strokes.render_priority = 3
+	_strokes.render_priority = 4	# On this side of the fog of the last morning.
 	_marks = MeshInstance3D.new()
 	_marks.name = "Tally"
 	_marks.mesh = quad
 	_marks.material_override = _strokes
 	_marks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_shut.add_child(_marks)
-	_marks.position = Vector3(.195,1.400,.107)
+	_marks.position = Vector3(.195,1.400,.027)	# A hair before the pane.
 	_marks.visible = false
 
 func _count(rows: Array) -> void:

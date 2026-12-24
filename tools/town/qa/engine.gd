@@ -60,6 +60,27 @@ func pins() -> void:
 	check(at.size()==3 and at.all(func(uv): return uv.distance_to(Vector2(.5,.5))<.01),"The pin goes in where she pressed: %s" % str(at))
 	paper.queue_free()
 
+## Somebody who speaks as long as it is wanted.
+class Talking:
+	var speaks := true
+	func busy() -> bool: return speaks
+
+## Whether the left trigger, pulled all the way, bends her down.
+func bends(player) -> bool:
+	var was := [player.walking,player.holds,player.zoom]
+	Input.parse_input_event(motion(JOY_AXIS_TRIGGER_LEFT,1.))
+	Input.flush_buffered_events()
+	player.walking = true
+	player.holds = true
+	player._bend()
+	var bent: bool = player.zoom
+	Input.parse_input_event(motion(JOY_AXIS_TRIGGER_LEFT,0.))
+	Input.flush_buffered_events()
+	player.walking = was[0]
+	player.holds = was[1]
+	player.zoom = was[2]
+	return bent
+
 func words(menu) -> Array: return menu.actions.map(func(each): return each.text)
 
 func run() -> void:
@@ -86,6 +107,7 @@ func run() -> void:
 	game.gamepad = false
 	game._input(motion(JOY_AXIS_LEFT_Y,-1.))
 	check(not game.gamepad and not player.trusts(0),"A device without a pressed button moves nothing")
+	check(not bends(player),"Nor does it bend her down")
 	var button := InputEventJoypadButton.new()
 	button.device = 0
 	button.button_index = JOY_BUTTON_LEFT_STICK
@@ -94,6 +116,7 @@ func run() -> void:
 	game.gamepad = false
 	game._input(motion(JOY_AXIS_LEFT_Y,-1.))
 	check(game.gamepad and player.trusts(0),"A controller counts from its first button")
+	check(bends(player),"And then its trigger bends her down")
 	player.wary = false
 	game.gamepad = false
 	# What the places are told.
@@ -113,8 +136,32 @@ func run() -> void:
 	game.sound.sound_caption.connect(func(text): read.append(text))
 	for each in ["yard/bottle_ring_1","yard/bottle_ring_3","yard/bottle_full","motel/slipper","motel/slipper","motel/spark"]: game.town._print(each)
 	check(read==["[ It rings. ]","[ It rings. ]","[ It does not ring. ]","[ Slippers. ]"],"The sounds are written: %s" % str(read))
-	for each: String in game.town.PRINT:
-		check(ResourceLoader.exists(game.town.sound_path(each.get_slice("/",0),each.get_slice("/",1))),"There is no sound "+each)
+	# What falls into somebody's words is written after them, once, and not when it is long past.
+	var town = game.town
+	var night = town.night
+	var talking := Talking.new()
+	town.night = talking
+	for since in [0,town.LATE+1]:
+		read.clear()
+		town._heard.clear()
+		talking.speaks = true
+		town._print("motel/third_step")
+		town._write()
+		check(read.is_empty(),"Nobody is written over: %s" % str(read))
+		town._since -= since
+		talking.speaks = false
+		for i in 2: town._write()
+		check(read==(["[ One more step. ]"] if since==0 else []),"The step is written after the words: %s, %d ms later" % [str(read),since])
+	town.night = night
+	# The same words come again sooner when something else was written in between.
+	read.clear()
+	town._heard.clear()
+	for each in ["motel/slipper","motel/slipper_iron"]: town._print(each)
+	town._heard["[ Slippers. ]"] -= town.AGAIN+100
+	for i in 2: town._print("motel/slipper")
+	check(read==["[ Slippers. ]","[ Slippers on the iron stairs. ]","[ Slippers. ]"],"Slippers, stairs, slippers: %s" % str(read))
+	for each: String in town.PRINT:
+		check(ResourceLoader.exists(town.sound_path(each.get_slice("/",0),each.get_slice("/",1))),"There is no sound "+each)
 	# {gas}
 	game.hud.use_pad = false
 	check(game.hud.with_keys("Hold {gas}.")=="Hold %s." % game.hud.keys.forward,"The gas is a key")

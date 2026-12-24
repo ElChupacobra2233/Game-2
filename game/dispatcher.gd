@@ -408,7 +408,7 @@ func _bend() -> void:
 	var mouse := Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
 	# A trigger that trembles on its way presses once.
 	var pulled := .25 if _inspecting and not holds else .45
-	var inspect := mouse or Input.get_joy_axis(device,JOY_AXIS_TRIGGER_LEFT)>pulled
+	var inspect := mouse or trusts(device) and Input.get_joy_axis(device,JOY_AXIS_TRIGGER_LEFT)>pulled
 	var pressed := Input.is_joy_button_pressed(device,JOY_BUTTON_LEFT_STICK)
 	var lower:bool = Input.is_physical_key_pressed(keys.lower) or pressed and not outdoors
 	var rush:bool = outdoors and not driven and (pressed or Input.is_physical_key_pressed(keys.get("hurry",KEY_SHIFT)))
