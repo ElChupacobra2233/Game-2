@@ -31,6 +31,17 @@ Screen door slaps, platter breaks, fifth stair cries, handle turns, half a table
 - The boots change places as soon as the player starts down, out of sight. They stand on the mat by the kitchen door, heels to the wall. `house_parlor` waits until the player looks at the hem or at the mat, at most nine seconds.
 - On a return visit the river stands in the house over the lowest stair (`_rise()`, height from `night.water`), the sofa lifts at one end, her window is dark, the boots are gone. The receiver still hangs and hums.
 
+## The knife
+
+Only while `town.held.knows("knife")` is true (`_knows()` in `place.gd`). While it is false the house is the one of the first edition: same pictures, words and saves.
+
+- Model `knife.glb` from `knife.py`: breadboard, crumbs, a drawer under the drainboard and what lies in it, settled there by a physics solver and pulled forward with a jerk. It is in no trace. It takes its light from the volume, its shelter and the shade of the board on the table are worked out with rays.
+- `_without_cutter()` takes the plastic cutter out of the mesh of the kitchen, and the part of the skirt that would hang through the drawer. The back of the skirt, which nobody sees, pays for the new triangles.
+- `knife` says where hers is: `""` in the drawer, `"hand"`, `"board"`, `"landing"`. `did.drawer`: it has been pulled open. `did.asked`: Alice has asked for the knife. In the save none of these stands before it has happened.
+- Laid down without a cut it can be taken up from the landing again, or the night would have a dead end. Once half a tablet is cut nobody takes it up there any more.
+- At her door a click is a blow only after she has asked. Until then, and while she speaks, it is the hand.
+- Tray, cutlery and knife are drawn only from less than 2.6 m, and the parlor is not drawn while they are and its opening is out of the picture.
+
 ## Check
 
     tools/town/walk.sh house --flags=house_called --script=$PWD/tools/town/house/walk.txt
@@ -43,6 +54,7 @@ Screen door slaps, platter breaks, fifth stair cries, handle turns, half a table
     ... cost.txt       # triangles from the seven worst spots outside
     ... moments.txt    # platter, receiver, toes, boots; WALK_SIZE=1600x900. The hem is in alice.txt
     tools/town/house/real.sh       # the house in the real night, both orders, one minute
+    godot --headless --fixed-fps 60 --path game --audio-driver Dummy -s ../tools/town/house/knife.gd   # stage "knife" of qa/run.py
     tools/town/house/hear.sh       # every line in the rain, then what is wrong with it
 
 `WALK_SIZE=640x360 LP_NUM_THREADS=4` in front makes them finish in about half a minute.
@@ -57,6 +69,7 @@ Synthesized, mono, 24 kHz. Levels and spectra are measured. **Nobody has listene
 
 ## Making it
 
+    python tools/town/house/knife.py [--sheet]   # knife.glb, knife.gd and, with --sheet, breadboard.webp. 15 seconds
     python tools/town/house/prints_of.py      # papers.py draws chart, labels, platter, photographs
     python tools/town/house/sheets_of.py      # beaded boards, floor boards. Notes two colours in tools/kit/means.json
     python tools/town/house/set.py            # the rooms, with the furniture of things.py; wants embreex, scipy and bpy too, for the telephone
