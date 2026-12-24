@@ -8,6 +8,7 @@ extends "res://world/fixtures.gd"
 ## in, and what darkens the floor under a thing comes on a card of its own.
 
 const Wing := preload("res://world/wing.gd")
+const AXE_BESIDE := 522./2048.	# So far his other drawing lies to the right of the first on papers.png.
 const THINGS := preload("res://town/hub/things.glb")
 const PAPERS := preload("res://town/hub/papers.png")
 const SHADES := preload("res://town/hub/shades.png")
@@ -308,6 +309,26 @@ func _cork() -> void:
 		var one := put(board,item[0],item[1])
 		one.rotation.z = deg_to_rad(item[2])
 
+## The same sheet on the same pin, but the one that lay under his blanket: somebody has broken
+## his door with the fire axe (docs/town/HELD.md). It lies beside the other one on papers.png.
+func _with_axe(board: Node3D) -> Node3D:
+	if board.has_node("DrawingAxe"): return board.get_node("DrawingAxe")
+	var other: Node3D = board.get_node("Drawing")
+	var one := put(board,"drawing",other.position)
+	one.name = "DrawingAxe"
+	one.rotation = other.rotation
+	for part: MeshInstance3D in one.get_children():
+		if part.name==&"solid": continue
+		var moved := ArrayMesh.new()
+		for i in part.mesh.get_surface_count():
+			var arrays: Array = part.mesh.surface_get_arrays(i)
+			var at: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+			for k in at.size(): at[k].x += AXE_BESIDE
+			arrays[Mesh.ARRAY_TEX_UV] = at
+			moved.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		part.mesh = moved
+	return one
+
 # --- What the story says ------------------------------------------------
 
 func sync(state: Dictionary) -> void:
@@ -328,6 +349,9 @@ func sync(state: Dictionary) -> void:
 	get_node("HookBoard/Charging").visible = hung.handset
 	var board := get_node("Brought")
 	for pair in [["owen","Drawing"],["alice","Chart"],["ora","Pad"],["lyle","Order"]]: board.get_node(pair[1]).visible = pair[0] in guests
+	var axe: bool = "owen" in guests and state.get("flags",{}).has("owen_axe")
+	if axe or board.has_node("DrawingAxe"): _with_axe(board).visible = axe
+	if axe: board.get_node("Drawing").visible = false
 	offer("cork","owen" in guests)
 	# Up the hall when the night begins, and once more after Alice. None come back.
 	_prints = not state.is_empty() and (not state.get("sheet_date",false) or (guests.size()>=2 and guests.size()<4 and finale==""))

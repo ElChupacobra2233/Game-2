@@ -22,7 +22,7 @@ OUT = ROOT/"game/town/hub/papers.png"
 SIZE = 2048
 CELLS = {
     "sheet": (4, 4, 990, 1281),
-    "drawing": (1002, 4, 510, 390),
+    "drawing": (1002, 4, 510, 390), "drawing_axe": (1524, 4, 510, 390),  # hub.gd moves the other one's corners over to it.
     "chart": (1002, 796, 380, 500), "pad": (1390, 796, 270, 420), "order": (1668, 796, 376, 500),
     "photo": (4, 1294, 520, 400), "tag": (532, 1294, 220, 110), "speaker": (760, 1294, 200, 60), "flash": (760, 1360, 200, 44),
     "charger": (532, 1410, 300, 70), "recorder": (840, 1410, 150, 100), "tape": (532, 1488, 120, 80), "stencil": (1002, 1304, 700, 90), "plate": (1002, 1400, 300, 90),
@@ -140,10 +140,10 @@ def hung(key, box=None):
     return np.asarray(art.resize(CELLS[key][2:], Image.LANCZOS, box), float)/255
 
 
-def drawing():
+def drawing(key="drawing"):
     """Owen's. Somebody has stuck a gold star on its corner."""
     w, h = CELLS["drawing"][2:]
-    page = damp(crease(hung("drawing"), (.5,), (.5,)), 4, .30)
+    page = damp(crease(hung(key), (.5,), (.5,)), 4, .30)
     # The star: gummed foil, a little creased, put on when the paper had long been folded.
     y, x = np.mgrid[0:h, 0:w]
     u, v = x-(w-34), y-34
@@ -255,7 +255,8 @@ def build():
         "county": label("county", "3f463f", "c2bda8", [(12, 26, "BELLWETHER", 2, BOLD)], .4), "note": label("note", "cfc69e", "2f2a22", [(16, 30, "RETURN TO HOOK", 1, BOLD), (66, 22, "NIGHT DESK ONLY", 1, SANS)], .8),
         "tapebit": (np.ones((50, 150, 3))*rgb("c9b988")*(1-.12*noise(150, 50, 18, 5, 3)[..., None]), .35), "back": (paper(160, 160, "d8d1bd", 5, browned=.3, stains=1), .88),
     }
-    made["drawing"] = drawing()
+    for key in ("drawing", "drawing_axe"):
+        made[key] = drawing(key)
     for key, (art, rough) in made.items():
         x, y, w, h = CELLS[key]
         art = np.asarray(art)[..., :3]
