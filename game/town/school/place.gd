@@ -13,6 +13,7 @@ const People := preload("res://town/people/people.gd")
 const SPEAKER := Vector3(3.2,2.06,-1.15)
 const TORCH := Vector3(3.4,2.25,1.05)	# his flashlight, along its beam
 const IDLE := 60.			# after so long something small happens
+const WHO := {"dispatch":"It's dispatch.","somebody":"I've come to get you."}
 var live := true			# the water
 var greeted := false		# "They chain the front."
 var hummed := false
@@ -194,7 +195,7 @@ func _knock() -> void:
 	if talk==0:
 		talk = 1; night.say("owen_who")
 	elif talk==1:
-		night.offer({"dispatch":"It's dispatch.","somebody":"I've come to get you."})
+		night.offer(WHO)
 	elif not card:
 		# Once he asks again. After that it is somebody who hammers at a child's door.
 		pressed += 1
@@ -214,7 +215,7 @@ func heard(scene: String) -> void:
 		"school_roll":
 			_rolling = false; rolled = true; night.tell("roll_done"); night.clack(1)
 		"owen_who":
-			night.offer({"dispatch":"It's dispatch.","somebody":"I've come to get you."})
+			night.offer(WHO)
 		"owen_who_a","owen_who_b":
 			talk = 2; night.say("owen_ask")
 		"owen_yes": _open_up()
@@ -252,6 +253,8 @@ func frame(dt: float) -> void:
 	if absf(thick-_haze)>.002:
 		_haze = thick; air.haze(thick)
 	if not _called or done: return
+	# He still waits for an answer when she went away with his question and comes back to his door.
+	if talk==1 and night.offered.is_empty() and not night.busy() and at.distance_to(Plan.CUPBOARD[2])<2.4: night.offer(WHO)
 	# The night counts her as here only once the screen is light.
 	if not greeted and _clock>.8 and not within:
 		greeted = true; night.say("school_there")
