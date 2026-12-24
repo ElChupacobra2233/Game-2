@@ -1,8 +1,9 @@
 extends SceneTree
 ## She looks where she likes while she walks: forward, backward, sideways and slantwise, with
 ## the mouse and with the arrow keys, and as far as she would standing still. The arrow keys are
-## there for laptops, where Windows stops the touchpad as long as a key is held down.
-## Needs no station: godot --headless --path game -s ../tools/town/test_look.gd
+## there for laptops, where Windows stops the touchpad as long as a key is held down. For the same
+## laptops two quick presses forward keep her walking, with nothing held down.
+## Needs no station: godot --headless --fixed-fps 60 --path game -s ../tools/town/test_look.gd
 const Operator := preload("res://dispatcher.gd")
 const WAYS := {"forward":[KEY_W],"back":[KEY_S],"left":[KEY_A],"right":[KEY_D],"slantwise":[KEY_W,KEY_D],"slantwise back":[KEY_S,KEY_A],"nowhere":[]}
 var checks := 0
@@ -113,5 +114,83 @@ func run() -> void:
 				await physics_frame
 			press([KEY_W],false)
 		want(she.touchpad_stops()==pad,"a %s is taken for the other" % ("touchpad" if pad else "mouse"))
+	# The next time the same laptop has a mouse.
+	press([KEY_W],true)
+	for i in 100:
+		she.mouse_moved()
+		await physics_frame
+	want(she.mouse_follows() and not she.touchpad_stops(),"a mouse is still taken for a touchpad")
+	press([KEY_W],false)
+	await _walk_on()
 	print("looking while walking: %d checks, %d faults" % [checks,bad])
 	quit(1 if bad else 0)
+
+func tap(code: int, down := 4, up := 6) -> void:
+	press([code],true)
+	for i in down: await physics_frame
+	press([code],false)
+	for i in up: await physics_frame
+
+func trod(ticks: int, sweep := 0.) -> float:
+	var from: Vector3 = she.position
+	for i in ticks:
+		if sweep!=0.: she.look(Vector2(sweep,0))
+		await physics_frame
+	return Vector2(she.position.x-from.x,she.position.z-from.z).length()
+
+## Two quick presses forward: she keeps walking, and nothing is held down.
+func _walk_on() -> void:
+	for kind in ["a mouse","a touchpad","press once"]:
+		she.pad_stops = kind=="a touchpad"
+		she.holds = kind!="press once"
+		await stand()
+		await tap(KEY_W)
+		for i in 30: await physics_frame
+		want(await trod(60)<.02,"%s: one press keeps her walking" % kind)
+		await tap(KEY_W)
+		for i in 40: await physics_frame
+		await tap(KEY_W)
+		for i in 30: await physics_frame
+		want(await trod(60)<.02,"%s: two slow presses keep her walking" % kind)
+		await tap(KEY_W)
+		await tap(KEY_W)
+		for i in 30: await physics_frame
+		var yaw: float = she.rotation.y
+		var way := await trod(60,7.)
+		if kind=="a mouse":
+			want(way<.02,"a mouse: two quick presses keep her walking")
+			continue
+		want(way>1.2,"%s: after two quick presses she walked only %.2f m" % [kind,way])
+		want(absf(wrapf(she.rotation.y-yaw,-PI,PI))>.6,"%s: the view does not turn while she keeps walking" % kind)
+		for end: Array in [["W",KEY_W],["S",KEY_S],["the key that uses things",KEY_E]]:
+			if not she.walks_on:
+				await tap(KEY_W)
+				await tap(KEY_W)
+			want(she.walks_on,"%s: she does not start again" % kind)
+			await tap(end[1])
+			for i in 30: await physics_frame
+			want(not she.walks_on and await trod(40)<.02,"%s: %s does not stop her" % [kind,end[0]])
+		await tap(KEY_W)
+		await tap(KEY_W)
+		she.walking = false
+		for i in 3: await physics_frame
+		she.walking = true
+		for i in 30: await physics_frame
+		want(await trod(40)<.02,"%s: she walks on after a page was open" % kind)
+	# Against a wall.
+	she.pad_stops = true
+	she.holds = true
+	await stand()
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(20,4,1)
+	wall.position = Vector3(0,2,-2.5)
+	wall.add_child(shape)
+	root.add_child(wall)
+	await tap(KEY_W)
+	await tap(KEY_W)
+	for i in 60: await physics_frame
+	want(she.walks_on,"she stops before the wall")
+	for i in 150: await physics_frame
+	want(not she.walks_on,"she walks on against a wall")

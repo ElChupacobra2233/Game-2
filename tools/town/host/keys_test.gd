@@ -5,7 +5,9 @@ extends SceneTree
 ## the strip that is free there. Needs no station: godot --headless -s this.
 const GOALS := ["Answer the phone.","Call Bus 7. The number is in the green book.",
 	"Put a pin for each: Alice Dunn, Ora Bell and Dell Haskins. Take a full oxygen bottle from the medics' shed, and then drive to West Bench.",
-	"Call him on the radio."]
+	"Call him on the radio.",
+	"Drive to the sheriff's office for Dell, or to Kit's lane for the key.\nThe next mistake is the last.",
+	"Put a pin for each: Alice Dunn, Ora Bell and Dell Haskins. Then drive to West Bench.\nYou can still make one mistake."]
 var wrong := 0
 func _init(): run.call_deferred()
 func run():

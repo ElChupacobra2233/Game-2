@@ -958,6 +958,7 @@ func _close_night() -> void:
 	if last.is_empty(): return
 	last.erase("checkpoint")
 	last.over = true
+	last.ended = shift.ending_id
 	last.retry = checkpoint_data
 	save_sequence = maxi(save_sequence,_sequence(last))+1
 	last.write_order = save_sequence
@@ -1086,7 +1087,7 @@ func _front_menu() -> void:
 	menu.in_hall = front.hall
 	if host.leads():
 		menu.open_town = true
-		menu.night(_open_night())
+		menu.night(_open_night(),_lost_night())
 		return
 	var saved := _progress(false)
 	menu.front(not saved.is_empty(),profile.has_file(_campaign_ready()),_campaign_ready(),_night(saved))
@@ -1098,6 +1099,11 @@ func _front_menu() -> void:
 func _open_night() -> bool:
 	var saved := _progress("town")
 	return not saved.is_empty() and _night(saved)=="open"
+
+## She died in it for the third time. There is a way back in front of that.
+func _lost_night() -> bool:
+	var saved := _progress("town")
+	return saved.get("ended","")=="lost" and saved.get("over",false)==true and _has("checkpoint","town")
 
 func _remember() -> void:
 	if in_game and not open_town: after.remember(shift,items,director.memory.get("habits",{}))
@@ -1256,6 +1262,7 @@ func _command(id:String) -> void:
 				menu.confirm("campaign_new" if extended else "new","Start over? This replaces the "+which+"autosave, manual save and retry point.","Begin new shift")
 			else: begin({},extended)
 		"night_continue": _load_slot("auto","town")
+		"night_back": _load_slot("checkpoint","town")
 		"night":
 			if not record.recover(_slot("","town")):
 				menu.storage_notice("The saved night could not be read. Check your disk and try again.")

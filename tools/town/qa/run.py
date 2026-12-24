@@ -32,7 +32,8 @@ STAGES = {
     "story": [sys.executable, "tools/town/qa/story.py"],  # After the night, which says what is heard.
     "direction": [*GODOT, "../tools/town/qa/moments.gd", "--", "direction"],
     "time": [*GODOT, "../tools/town/qa/moments.gd", "--", "time"],
-    "look": [*GODOT, "../tools/town/test_look.gd"],
+    # Sixty ticks to the second as in the game, without waiting for the clock on the wall.
+    "look": [*GODOT[:2], "--fixed-fps", "60", *GODOT[2:], "../tools/town/test_look.gd"],
     "travel": [*GODOT, "../tools/town/qa/travel.gd"],
     "warm": [*GODOT, "../tools/town/qa/warm.gd"],
     "pins": [*GODOT, "../tools/map/town_pins.gd"],

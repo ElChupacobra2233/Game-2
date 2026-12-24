@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """The whole night in the real game, from the title to an ending, without a picture.
 
-    python3 tools/town/qa/whole.py                      all three endings in the tree
+    python3 tools/town/qa/whole.py                      all four endings in the tree
     python3 tools/town/qa/whole.py shut --saves         one, with a save and a load at every step
+    python3 tools/town/qa/whole.py open --lose school,motel --die cells
     python3 tools/town/qa/whole.py --pack FILE.zip      inside a finished download
 
 tools/town/host/bot.gd is the player: keys, feet and eyes, nothing else. It has to come to
@@ -10,6 +11,10 @@ the ending it wants, through all the places on the way there, and neither the ga
 player may report a fault. Inside a download this also proves that nothing was left out that
 the night needs. --plain puts gray rooms in place of the nine places. The word "first" plays
 the version that ends at the south door (tools/package.py --first-part).
+
+The player makes no mistakes, unless told so: --lose makes three of them in each of these
+places, and whoever waits there is lost. --die lets her die there, and she has to come back to
+the desk. "lost" is the night in which she dies three times.
 
 One ending takes about five minutes and 1.5 GB. They are played one after the other. The last
 line is WHOLE  ok or WHOLE  NOT OK, and the exit code follows it. Logs lie in build/qa/town.
@@ -26,7 +31,7 @@ import zipfile
 
 from run import FAULT, ROOT
 
-ENDINGS = ("shut", "open", "out")
+ENDINGS = ("shut", "open", "out", "lost")
 FIRST = "first"  # Not an ending of the night, only as far as the south door.
 PLACES = {"yard", "ride", "poles", "school", "house", "motel", "cells", "kit", "exchange"}
 MISSING = re.compile(r"Failed loading resource|Resource file not found|Cannot open file")
@@ -49,6 +54,7 @@ def play(ending, game, options):
             env["HWH_FIRST_PART"] = "1"  # A finished first part knows it by itself.
         if options.plain:
             env["HWH_PLAIN_PLACES"] = "1"
+        env["LOSE"], env["DIE"] = options.lose, options.die or ("school,motel,cells" if ending == "lost" else "")
         call = [os.environ.get("GODOT", "godot"), "--headless", *game, "--audio-driver", "Dummy", "-s", ROOT / "tools/town/host/bot.gd"]
         with log.open("wb") as out:
             try:
@@ -65,6 +71,13 @@ def play(ending, game, options):
         wrong.append("the player never came to the end")
     elif end[4] != ending:
         wrong.append(f"it ended as '{end[4]}' at {end[1]}:{end[2]}")
+    gone = re.search(r"lost: \[(.*?)\], deaths: (\d+)", text)
+    if gone and ending != FIRST:
+        wanted = [name for name in options.lose.split(",") if name]
+        if len(re.findall('"', gone[1])) // 2 != len(wanted):
+            wrong.append(f"{', '.join(wanted) or 'nobody'} should be lost, and it was {gone[1] or 'nobody'}")
+        if int(gone[2]) != len([name for name in env["DIE"].split(",") if name]):
+            wrong.append(f"{gone[2]} deaths")
     been = set(re.findall(r'"(\w+)": [\d.]+', (re.search(r"seconds each place took: (.*)", text) or [""])[0]))
     if ending == FIRST and been:
         wrong.append("it went out to " + ", ".join(sorted(been)))
@@ -73,10 +86,12 @@ def play(ending, game, options):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("ending", nargs="*", metavar="shut|open|out|first")
+    parser.add_argument("ending", nargs="*", metavar="shut|open|out|lost|first")
     parser.add_argument("--saves", action="store_true")
     parser.add_argument("--plain", action="store_true")
     parser.add_argument("--pack", type=pathlib.Path)
+    parser.add_argument("--lose", default="", metavar="PLACE,...")
+    parser.add_argument("--die", default="", metavar="PLACE,...")
     parser.add_argument("--timeout", type=int, default=1200, help="seconds for one ending")
     options = parser.parse_args()
     endings = options.ending or list(ENDINGS)
@@ -100,7 +115,7 @@ def main():
                 print("      " + line, flush=True)
             if wrong:
                 failed.append(ending)
-    # A single ending may leave a place out, all three together may not.
+    # A single ending may leave a place out, all of them together may not.
     unseen = PLACES - everywhere if set(endings) == set(ENDINGS) else set()
     if unseen:
         print("      nobody ever came to " + ", ".join(sorted(unseen)))

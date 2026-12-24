@@ -2,6 +2,7 @@ extends "res://ui/options.gd"
 const TITLE = preload("res://ui/title.png")
 const NIGHT := "SOMEBODY’S COMING"	# The night that leaves the station.
 var help_page:=0
+var pad_stops := false	# See touchpad_stops() in dispatcher.gd.
 var in_hall:=false	# The title is seen from the doorway and not from the desk.
 const HAND := preload("res://ui/fonts/Caveat.ttf")
 const Slip := preload("res://ui/slip.gd")
@@ -86,7 +87,7 @@ func front(saved:bool,archive:bool=false,extended:bool=false,night:String="open"
 	focus_first()
 
 ## The title of the night that leaves the station.
-func night(open:bool) -> void:
+func night(open:bool,lost:bool=false) -> void:
 	clear()
 	active = "title"
 	if in_hall: _hall_back()
@@ -95,6 +96,7 @@ func night(open:bool) -> void:
 	picture(self,TITLE,Rect2(75,86,450,249))
 	label(self,NIGHT,Rect2(80,350,300,24),15,AMBER,MONO)
 	var items := {"night_continue":"Continue","night":"Start over"} if open else {"night":"Begin the night"}
+	if lost: items = {"night_back":"Go back nine minutes","night":"Start over"}
 	items.merge({"settings":"Settings","help":"Controls","credits":"Credits","quit":"Quit"})
 	var y := 382
 	for id in items:
@@ -114,6 +116,20 @@ func part_over() -> void:
 	label(p,"This is as far as this version goes.",Rect2(40,32,600,44),29,CREAM,BOLD)
 	label(p,"Outside are the yard, the truck and six people who are still waiting. They come with the next version.",Rect2(40,90,600,96),22,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	button(p,"back","Back to the title",Rect2(424,218,216,46),"primary",20,true)
+	focus_first()
+
+## She has died for the third time and the night is lost. She can still set out once more, or begin again.
+func somebody_hung_up() -> void:
+	clear()
+	active = "part"
+	var sheet := Rect2(300,196,680,328)
+	behind(sheet,.45)
+	var p := card(self,sheet,DARK)
+	label(p,"Somebody hung up.",Rect2(40,32,600,44),29,CREAM,BOLD)
+	label(p,"You died three times tonight, and he can only ring you twice. You can go back to the last time you got into the truck. Whoever is lost stays lost.",Rect2(40,90,600,110),22,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	button(p,"night_back","Go back nine minutes",Rect2(40,250,262,46),"primary",20,true)
+	button(p,"night","New night",Rect2(318,250,150,46),"dark",19,true)
+	button(p,"back","Title",Rect2(484,250,156,46),"dark",19,true)
 	focus_first()
 
 func _spot() -> Button:
@@ -337,6 +353,7 @@ func _help_tonight(k:Dictionary) -> void:
 		["Save the night",[k.save],["","In the pause menu"]],
 		["Load the saved night",[k.load],["","In the pause menu"]]
 	]
+	if help_page==1 and (pad_stops or not holds): rows.insert(1,["Keep walking, for a touchpad",["","Press",k.forward,"twice"],[]])
 	behind(Rect2(126,38,1028,644))
 	var p := card(self,Rect2(126,38,1028,644),DARK)
 	label(p,"CONTROLS",Rect2(42,16,341,72),48,CREAM,DISPLAY)

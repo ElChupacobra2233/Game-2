@@ -102,6 +102,7 @@ func _red_lamp() -> void:
 	add_child(_lamp)
 
 func lamp(burns: float) -> void:
+	if not is_instance_valid(_key): return	# The real room with its key has just been taken away.
 	var at: Vector3 = _key.global_position+_key.global_basis.orthonormalized()*(_made.LAMP if _real.has("speaker") else LAMP)
 	if _real.has("speaker"):
 		_made.burn(_real.speaker,burns)
