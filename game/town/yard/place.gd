@@ -140,7 +140,6 @@ func use(what: String) -> bool:
 				play("door_out",Vector3(0.,1.,8.2))
 				return false
 			play("door_bolted",Vector3(0.,1.,8.2))
-			play("palm_glass",Vector3(.226,1.50,8.06))	# Her own, wet.
 			night.tell("south_door")
 		"yard>ride":
 			var locked: bool = not _state("truck_key",false) or _state("finale","")!=""
@@ -196,7 +195,6 @@ func _bottle(which: int) -> void:
 		shell.knock(which)
 		return
 	_knocked = 0
-	_call_bottles()
 	play("bottle_lift",shell.bottle_at(which))
 	if which==FULL:
 		_take()
@@ -205,8 +203,9 @@ func _bottle(which: int) -> void:
 	else: night.say("shed_empty")
 	_show()
 
+## What the key does with a bottle: a knock first, and only then it is taken.
 func _call_bottles() -> void:
-	for i in 3: named("bottle_%d" % (i+1),"Take this one" if i+1==_knocked and _wanted() else "Oxygen bottle")
+	for i in 3: named("bottle_%d" % (i+1),"Oxygen bottle" if not _wanted() else "Take this bottle" if i+1==_knocked else "Knock on this bottle")
 
 ## Both arms round it. The light goes out by itself.
 func _take() -> void:
@@ -343,6 +342,7 @@ func _truck() -> void:
 func _show() -> void:
 	_truck()
 	_leaves()
+	_call_bottles()
 	shell.show(night.has("bottle_full"),_state("finale",""))
 	shell.door(night.state)
 	shell.put(_with=="down",_down)

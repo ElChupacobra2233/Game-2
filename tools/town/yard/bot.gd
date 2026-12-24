@@ -50,7 +50,7 @@ func bottle() -> void:
 	# Whoever comes with the light on must not lose the bottle to it.
 	if not g.player.torch.visible: await key(KEY_F)
 	await use("bottle_2")
-	if g.town.place.words.bottle_2!="Take this one": fail("the bottle does not say what a second press does")
+	if g.town.place.words.bottle_2!="Take this bottle": fail("the bottle does not say what a second press does")
 	await secs(.8)
 	await use("bottle_2")
 	if g.player.torch.visible: fail("the light stays on with the bottle in her arms")
