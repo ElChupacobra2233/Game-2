@@ -13,6 +13,7 @@ const Plain := preload("res://town/hub_plain.gd")
 const Keys := preload("res://controls.gd")
 const REACH_SPEED := preload("res://desk/desk.gd").REACH_SPEED
 const PAST := "town_past"	# What outlasts a night.
+const CHAIR := {"at":Vector3(0.,.005,1.24),"yaw":0.,"pitch":-.12,"torch":false,"seated":true}
 const LOOKED := .6		# Seconds until the eyes have rested on a thing.
 const WALKED := 2.
 const TURNED := 2.2		# Radians away from where she looked when the step began.
@@ -54,6 +55,14 @@ const FADED := 31.
 const OUT := .7
 const RAIN := 4.
 const WIND := -1
+## She has died out there: so long it is black before she hears herself on the red phone, and so
+## long it takes until she sees the desk again. The ninth minute is dark at least for so long.
+const GONE := 3.6
+const WAKES := 2.4
+const NINTH := 3.2
+## For whoever reads what is to be heard.
+const DIES := {"shock":"[It hums, and then it cracks.]","fall":"[A board gives way. The river.]","water":"[Water, up to the ceiling.]",
+	"kit":"[A chair is pushed back, right behind you.]","valley":"[The dam.]"}
 
 var main
 var town
@@ -97,6 +106,10 @@ var _bolt_to := 0.
 var _deepest := 0.	# How near the south door she has been since the knock.
 var _over := 0.
 var _channels := {}
+var _gone := 0.		# Seconds since she has died,
+var _hears := false	# she hears herself, and it is still black,
+var _wakes := 0.	# and how black it still is afterwards.
+var _ninth := 0.	# Seconds until the ninth minute is over.
 var _dead := -LATE	# When the line went dead,
 var _passed := -LATE	# and when she last skipped a line over the map or the keypad.
 
@@ -227,6 +240,7 @@ func recall(key: String, otherwise: Variant = null) -> Variant:
 # Beginning and loading. -------------------------------------------------------
 
 func _reset() -> void:
+	main.player.pad_stops = recall("touchpad",false)==true
 	picked = -1
 	asked = 0.
 	_leaves = 0.
@@ -254,6 +268,10 @@ func _reset() -> void:
 	_deepest = 0.
 	_over = 0.
 	_glass = -1.
+	_gone = 0.
+	_hears = false
+	_wakes = 0.
+	_ninth = 0.
 	_yaw = main.player.rotation.y
 
 ## The first moment: inside the south door, with the lit room at the end of the
@@ -348,11 +366,20 @@ func frame(dt: float) -> void:
 	if _leaves>0.:
 		_alone_with_the_rain(dt)
 		return
+	if _gone>0.:
+		_lies_there(dt)
+		return
 	var night = main.shift
 	night.tick(dt)
 	if _last_words():
 		town.shade = 1.
 		main.player.cinematic = true
+	if _hears or _wakes>0.: _wakes_up(dt)
+	if _ninth>0.:
+		_ninth -= dt
+		if _ninth<=0.:
+			main.hud.caption("","",21)
+			tell("did:ninth")
 	if night.ringing!="" and night.ringing==main.items.receiver and not town.away(): _through()
 	main.dialogue.tick(dt)
 	town.frame(dt)
@@ -602,6 +629,78 @@ func tell(event: String) -> void:
 ## What he says at the very end comes out of the dark.
 func _last_words() -> bool: return main.shift.state.get("finale","")=="black"
 
+## The ninth minute. What ended the call on the red phone is heard once more, in the dark, and
+## now it happens. Then whoever waited in this place is not there any more. At the desk
+## there is only the red phone to hear it from.
+func _ninth_minute() -> void:
+	var path: String = main.sound.there.on_the_wire(main.shift.last_heard())
+	var stream: AudioStream = load(path) if ResourceLoader.exists(path) else null
+	var long := maxf(NINTH,stream.get_length()+.5 if stream else 0.)
+	main.hud.caption("",main.shift.words_of(main.shift.last_heard()),main.prefs.caption_size)
+	if not town.away():
+		main.sound.there.strike(stream,main.sound.RED,.5)
+		_ninth = long
+		return
+	main.sound.there.strike(stream,Vector3.INF,1.)
+	town.blink(long,town.place.ninth)
+	_ninth = long+1.
+
+## She has died. From one moment to the next it is black and nothing is heard but that.
+func _dies(how: String) -> void:
+	_gone = .001
+	main.dialogue.clear()
+	if main.modal!="": main._close()
+	main.player.cinematic = true
+	main.player.velocity = Vector3.ZERO
+	town.halt()
+	town.travelling = true
+	town.shade = 1.
+	main.sound.only("",.2)
+	main.hud.caption("",DIES.get(how,""),main.prefs.caption_size)
+	var path := "res://sound/town/common/died_%s.ogg" % how
+	if ResourceLoader.exists(path): main.sound.there.strike(load(path),Vector3.INF,1.)
+
+func _lies_there(dt: float) -> void:
+	_gone += dt
+	main.autosave = 0.
+	town.shade = 1.
+	if _gone<GONE: return
+	_gone = 0.
+	main.hud.caption("","",21)
+	town.travelling = false
+	if main.shift.state.deaths>=main.shift.THRICE: tell("did:died")
+	else: _nine_minutes_before()
+
+## The night as it was saved when she got into the truck. She has not left yet, she sits at
+## the desk, and the red receiver is at her ear before she sees anything.
+func _nine_minutes_before() -> void:
+	# A damaged save can have come without that moment. Then what she has done stays done.
+	var data: Dictionary = (main._snapshot(true) if main.checkpoint_data.is_empty() else main.checkpoint_data).duplicate(true)
+	data.shift = main.shift.back_from(data.shift)
+	data.place = {"id":"","way":"","kept":data.get("place",{}).get("kept",{})}
+	data.player = CHAIR.duplicate()
+	data.queue = []
+	data.erase("checkpoint")
+	# Nor does going back to that moment by herself give her another life.
+	if not main.checkpoint_data.is_empty(): main.checkpoint_data.shift.state.deaths = main.shift.state.deaths
+	data.retry = main.checkpoint_data
+	main.begin_night(data)
+	main.items.receiver = "red"
+	main.items.number = ""
+	main.shift.act("red")
+	main.dialogue.gap = 1./REACH_SPEED+.35
+	_hears = true
+	_wakes = 1.
+	town.shade = 1.
+
+func _wakes_up(dt: float) -> void:
+	var night = main.shift
+	# When she lays the receiver down herself there is nothing left to hear, and it rings again.
+	if _hears: _hears = night.state.list=="dead" and night.state.step==0 and night.works.hold.is_empty() and main.items.receiver=="red"
+	else: _wakes = maxf(0.,_wakes-dt/WAKES)
+	town.shade = smoothstep(0.,1.,_wakes)
+	main.player.cinematic = _hears
+
 ## Black and quiet, and after a while the title. Nobody adds up what was done, but the
 ## title knows from then on.
 func fade_out(dt: float) -> void:
@@ -620,8 +719,10 @@ func fade_out(dt: float) -> void:
 		main.sound.levels(0.,0.,0.,0.)
 	_over += dt
 	if _over<LAST: return
+	var lost: bool = main.shift.ending_id=="lost"
 	main._title()
 	main._apply()
+	if lost: main.menu.somebody_hung_up()
 
 ## The first part ends when she opens the south door. "Continue" brings her back in front
 ## of it.
@@ -822,6 +923,8 @@ func effect(id: String) -> bool:
 		"bridge":
 			if main.storm.has_method("bridge_goes"): main.storm.bridge_goes(9.)
 			main.sound.bridge_goes(9.)
+		"ninth": _ninth_minute()
+		"died": _dies(str(main.shift.state.died))
 		_: main.sound.fx(id)
 	return true
 
@@ -852,8 +955,9 @@ func _question() -> void:
 	var last := {}
 	if stays:
 		for row in main.items.log:
-			if row.get("who","Sound")!="Sound": last = row
-	main.hud.caption(last.get("who",""),last.get("words",""),main.prefs.caption_size)
+			# At the other end of the red line nobody has said anything yet. She has heard it.
+			if row.get("who","Sound")!="Sound" or main.shift.state.list=="lost": last = row
+	main.hud.caption("" if last.get("who","")=="Sound" else last.get("who",""),last.get("words",""),main.prefs.caption_size)
 
 func _choose(index: int) -> bool:
 	var ids: Array = answers().keys()
@@ -907,7 +1011,7 @@ func over(event: InputEvent) -> bool:
 func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool:
 	if town.travelling: return true
 	var asks: bool = action=="help" or pad==JOY_BUTTON_DPAD_UP or (action==null and key==KEY_T and not main.prefs.keys_map.has("help"))
-	if _last_words(): return action!="skip" and pad!=JOY_BUTTON_X
+	if _last_words() and answers().is_empty(): return action!="skip" and pad!=JOY_BUTTON_X
 	if main.modal!="":
 		# He can be asked and heard over an open map, a book and the keypad, too. An
 		# answer is given with the number keys while she bends over the map.
@@ -935,6 +1039,7 @@ func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool
 			if answers().size()==1: return _choose(0)
 			_move(1)
 			return true
+	if _last_words(): return action!="skip" and pad!=JOY_BUTTON_X
 	if asks:
 		_call_him()
 		return true
@@ -999,8 +1104,12 @@ func _call_him() -> void:
 # The picture. -----------------------------------------------------------------
 
 func goal() -> String:
-	var here: String = town.goal() if town.away() else ""
-	return here if here!="" else main.shift.goal()
+	var night = main.shift
+	var here: String = town.goal() if town.away() and not night.over_here() else ""
+	var words: String = here if here!="" else night.goal()
+	# How many more mistakes this one can bear.
+	var warns: String = night.warning() if words!="" else ""
+	return words+"\n"+warns if warns!="" else words
 
 ## An order never stands there twice at the same moment. The old goal leaves at once. The new
 ## one comes when the words that say it have ended, or after five seconds, and at once where
@@ -1075,12 +1184,24 @@ func _practise(dt: float) -> void:
 	var by := absf(wrapf(view.x-_view.x,-PI,PI))+absf(view.y-_view.y)
 	_view = view
 	if main.modal!="" or player.cinematic or town.travelling or player.turning or fmod(player.seat_blend,1.)!=0.: return
+	_touchpad(player)
 	if _times("walk")==0 and player.velocity.length_squared()>.2:
 		_trod += dt
 		if _trod>.5: _count("walk")
 	if _times("look")==0 and by<.5:
 		_swept += by
 		if _swept>.7: _count("look")
+
+## Windows stops the touchpad of many a laptop as long as a key is held down. She is told once
+## what helps, and the game keeps in mind which kind of laptop this is.
+func _touchpad(player) -> void:
+	if player.pad_stops and player.mouse_follows() or not player.pad_stops and player.touchpad_stops():
+		player.pad_stops = not player.pad_stops
+		remember("touchpad",player.pad_stops)
+	main.menu.pad_stops = player.pad_stops
+	if player.pad_stops and _times("touchpad")==0:
+		_count("touchpad")
+		main.hud.message("If your touchpad stops while you walk: press %s twice and you keep walking. The arrow keys look around, too." % main.hud.keys.forward,9.)
 
 ## The story waits for a pin, or a place that has called has none yet.
 func _pin_wanted() -> bool: return main.shift.has_method("wants_pin") and main.shift.wants_pin()
@@ -1094,6 +1215,7 @@ func picture(dt: float) -> void:
 	var down: bool = main.items.receiver!=""
 	var ringing: String = main.shift.ringing if not town.away() and main.items.receiver!=main.shift.ringing else ""
 	main.documents.pins_wanted = _pin_wanted()
+	player.list_open = not answers().is_empty()
 	hud.night_frame(dt,{"id":at,"word":word(at),"fresh":fresh(at) or (down and at!=""),"receiver":main.items.receiver,"ringing":ringing,
 		"goal":goal() if _words.is_empty() or main.modal in ["map","directory"] else "","keys":_keys(),"first":_first(),"listed":main.documents.reading,"skips":not keeps_on(),"guide":main.prefs.guide,"stay":main.prefs.stay,"asked":asked,"free":free,"modal":main.modal,"pins":main.documents.pins_wanted,"panel":main.console.visible,
-		"answers":answers(),"picked":picked,"direct":at=="" and main.modal=="","speaking":main.dialogue.busy(),"shape":player.target_shape,"dark":town.shade})
+		"answers":answers(),"picked":picked,"direct":at=="" and main.modal=="","speaking":main.dialogue.busy(),"shape":player.target_shape,"dark":0. if _last_words() and not answers().is_empty() else town.shade})

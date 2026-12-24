@@ -84,6 +84,31 @@
   "loop": false,
   "seconds": 0.327
  },
+ "died_fall": {
+  "made": "a board goes, air for a second, and the river, which closes over her",
+  "loop": false,
+  "seconds": 4.398
+ },
+ "died_kit": {
+  "made": "a chair behind her is pushed back over the boards, two steps, and the light goes out",
+  "loop": false,
+  "seconds": 2.692
+ },
+ "died_shock": {
+  "made": "the hum closes round her and breaks off, a high tone in the ears, the heart beats twice and stops",
+  "loop": false,
+  "seconds": 3.32
+ },
+ "died_valley": {
+  "made": "the dam: a long way off, then under the floor, then the windows, and nothing",
+  "loop": false,
+  "seconds": 3.071
+ },
+ "died_water": {
+  "made": "the water reaches the ceiling; two gulps, everything far away, the heart beats twice and stops",
+  "loop": false,
+  "seconds": 4.373
+ },
  "door": {
   "made": "the door of an old county truck: the button, the hinge, rain on the tin while it is open, the slam, the glass shakes in it",
   "loop": false,
@@ -154,6 +179,11 @@
   "loop": true,
   "seconds": 24.0
  },
+ "keys": {
+  "made": "the beige telephone: four of its keys go down, one after the other, without haste",
+  "loop": false,
+  "seconds": 1.874
+ },
  "line/breath_old": {
   "made": "beige line: an old woman breathes twice, close to the mouthpiece",
   "loop": false,
@@ -214,10 +244,35 @@
   "loop": false,
   "seconds": 2.4
  },
+ "line/laid_down": {
+  "made": "red line: the receiver goes back into its cradle, and nobody is there any more",
+  "loop": false,
+  "seconds": 1.015
+ },
+ "line/picked_up": {
+  "made": "red line: the receiver is lifted; a clock, rain on a window, somebody who breathes in and listens",
+  "loop": false,
+  "seconds": 4.1
+ },
+ "line/planks": {
+  "made": "red line: rain on a walkway, four slow steps over boards, the last one gives a little",
+  "loop": false,
+  "seconds": 5.1
+ },
  "line/platter": {
   "made": "red line: a heavy platter on a kitchen floor, one shard that turns round until it lies",
   "loop": false,
   "seconds": 2.5
+ },
+ "line/ring_far": {
+  "made": "red line: the red telephone rings in the station, twice, heard through its own line from the other end",
+  "loop": false,
+  "seconds": 6.7
+ },
+ "line/river": {
+  "made": "red line: a foot that finds no board, nothing for a second, and then the river, first from above and then from below",
+  "loop": false,
+  "seconds": 6.4
  },
  "line/screen": {
   "made": "red line: a screen door slaps, two rooms away",

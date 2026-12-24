@@ -42,6 +42,16 @@ var invert := false
 var sway := 0.75
 var field := 63.0
 var look_speed := 1.0
+var list_open := false	# Up and down choose an answer just now.
+var _turns := Vector2.ZERO	# How fast the arrow keys turn the view.
+var _still := 0	# How often the mouse moved while no walking key was down,
+var _under_way := 0	# how often while one was,
+var _held := 0.	# and how long they were down in all.
+var pad_stops := false	# This laptop's touchpad stops under a held key. See touchpad_stops().
+var walks_on := false	# She keeps walking, and no key is held.
+var _ahead := false	# The key forward was down at the last tick,
+var _since := 9.	# went down so long ago,
+var _stuck := 0.	# and so long nothing has moved her.
 var walking := false
 var zoom := false
 var crouch := false
@@ -126,6 +136,7 @@ func reset() -> void:
 	_align = false
 	_height = EYE
 	turning = false
+	walks_on = false
 	position = START
 	rotation = Vector3.ZERO
 	pitch = -0.41
@@ -311,7 +322,7 @@ func face(yaw:float,up:float) -> void:
 ## What the keys that walk ask for: x to the right, y backwards.
 func wish() -> Vector2:
 	if not walking or cinematic: return Vector2.ZERO
-	var move := Vector2(float(Input.is_physical_key_pressed(keys.right))-float(Input.is_physical_key_pressed(keys.left)),float(Input.is_physical_key_pressed(keys.backward))-float(Input.is_physical_key_pressed(keys.forward)))
+	var move := Vector2(float(Input.is_physical_key_pressed(keys.right))-float(Input.is_physical_key_pressed(keys.left)),float(Input.is_physical_key_pressed(keys.backward))-float(walks_on or Input.is_physical_key_pressed(keys.forward)))
 	move += _stick(JOY_AXIS_LEFT_X,JOY_AXIS_LEFT_Y)
 	return move.limit_length()
 
@@ -322,6 +333,56 @@ func _stick(x:JoyAxis, y:JoyAxis) -> Vector2:
 	var magnitude := raw.length()
 	if magnitude <= dead_zone: return Vector2.ZERO
 	return (raw/magnitude) * pow((minf(1.,magnitude)-dead_zone)/(1.-dead_zone),1.6)
+
+## The arrow keys look around as well, whatever the feet do. Windows stops the touchpad
+## of a laptop as long as a key is held down, and then nobody could turn while walking.
+## A key that somebody has given to walking keeps to that.
+func _arrows(delta:float) -> Vector2:
+	var way := Vector2(_arrow(KEY_RIGHT)-_arrow(KEY_LEFT),0. if list_open else _arrow(KEY_DOWN)-_arrow(KEY_UP)).limit_length()
+	# A short press turns a little, for aiming. A long one gathers way.
+	_turns = Vector2(_gather(_turns.x,way.x*.68,delta),_gather(_turns.y,way.y*.42,delta))
+	return _turns
+
+func _steps() -> bool:
+	return ["forward","backward","left","right"].any(func(id): return Input.is_physical_key_pressed(keys[id]))
+
+## The mouse has moved, whatever that did.
+func mouse_moved() -> void:
+	if _steps(): _under_way += 1
+	else: _still += 1
+
+## Whoever looks around while standing and never once while walking has a touchpad that
+## stops as soon as a key is down.
+func touchpad_stops() -> bool:
+	return _still>40 and _held>4. and _under_way<_held*3.
+
+## She turns while she walks after all: it is a mouse, or the touchpad was set right.
+func mouse_follows() -> bool: return _under_way>30 and _under_way>=_held*3.
+
+## Under a key that is held such a touchpad never turns the view. There two quick presses
+## forward keep her walking, at the wheel driving, until a step of her own, a wall, or
+## whatever she uses.
+func _walk_on(delta:float) -> void:
+	var down := Input.is_physical_key_pressed(keys.forward)
+	var pressed := down and not _ahead
+	_ahead = down
+	_since += delta
+	if walks_on:
+		_stuck = 0. if driven or get_position_delta().length()>delta*.15 else _stuck+delta
+		if pressed or _to_chair>0. or _stuck>.7 or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) or \
+				Input.is_physical_key_pressed(keys.backward) or Input.is_physical_key_pressed(keys.use):
+			walks_on = false
+			_since = 9.
+	elif pressed:
+		# Whoever does not hold keys down presses the gas once already.
+		walks_on = _since<.4 and ((pad_stops and holds) if driven else (pad_stops or not holds))
+		_since = 0.
+		_stuck = 0.
+
+static func _gather(now:float,to:float,delta:float) -> float:
+	return move_toward(now,to,delta*(2.4 if absf(to)>absf(now) and to*now>=0. else 9.))
+
+func _arrow(code:int) -> float: return float(Input.is_physical_key_pressed(code) and code not in keys.values())
 
 ## Leaning in and bending down, for as long as the button is held or from one
 ## press to the next.
@@ -356,11 +417,15 @@ func _bend() -> void:
 func _physics_process(delta:float) -> void:
 	if cinematic:
 		_afoot = false
+		walks_on = false
 		return
 	_bend()
+	if not walking: walks_on = false
 	var move := Vector2.ZERO
 	if walking:
-		var stick := _stick(JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y)
+		_walk_on(delta)
+		if _steps(): _held += delta
+		var stick := _stick(JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y)+_arrows(delta)
 		if not stick.is_zero_approx():
 			look(stick*delta*1460.0*look_speed/sensitivity)
 		if turning:
