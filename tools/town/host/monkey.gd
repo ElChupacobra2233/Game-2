@@ -627,8 +627,9 @@ func compare(before: Dictionary, how: String):
 	if now.time<before.time-.01: fail("%s: the clock is at %.1f and was at %.1f" % [how,now.time,before.time])
 	if not (before.jumps or before.dark) and now.time>before.time+3.: fail("%s: the clock has gone from %.1f to %.1f" % [how,before.time,now.time])
 	if not before.moves and not before.dark and now.at.distance_to(before.at)>.1: fail("%s: she stands %.2f m away" % [how,now.at.distance_to(before.at)])
-	# At a crossing the hint comes back after two seconds.
-	var hint: bool = "Look left or right" in str(before.goal)+str(now.goal)
+	# At a crossing the hint comes back after two seconds, and at the first stop the one for the
+	# door as soon as the truck stands, which it does after a load.
+	var hint: bool = "Look left or right" in str(before.goal)+str(now.goal) or now.goal.begins_with("Get out. The door")
 	if not (before.call or before.dark or before.jumps or hint) and now.goal!=before.goal: fail("%s: the goal is '%s' and was '%s'" % [how,now.goal,before.goal])
 	if now.torch!=before.torch and not before.dark: fail("%s: the light is %s" % [how,"on" if now.torch else "off"])
 

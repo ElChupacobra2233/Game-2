@@ -388,7 +388,8 @@ func goal() -> String:
 		if on.is_empty() or on[0] in drive.shut and on[1]>0: return "Look left or right, and drive on."
 		# Without holding, the first press only takes the foot off.
 		return "Look left or right, or press {gas} %s to go straight on." % ("again" if player.holds or not drive._held_down else "twice")
-	return "Stop for the man under the lamp." if waits("sol") and _came=="motel" else ""
+	# A save from the moment in which she gets out no longer knows where she came from.
+	return "Stop for the man under the lamp." if waits("sol") and (_came=="motel" or _came=="" and "ora" in aboard()) else ""
 
 ## The first drive of the night, to the school.
 func _first() -> bool: return trips==1 and _came=="yard" and _calls("school")
