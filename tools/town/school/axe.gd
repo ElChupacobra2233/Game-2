@@ -66,7 +66,7 @@ func press_e() -> void:
 
 func blow() -> void:
 	await click()
-	await secs(1.05)
+	await secs(1.3)		# The real axe takes 1.05.
 
 func picture(name_: String, wait := .6) -> void:
 	var only := OS.get_environment("ONLY")
@@ -167,7 +167,8 @@ func _run() -> void:
 		await _word_and_arms()
 	await _from_where_she_stands()
 	await _old_and_leaving()
-	await g._shut()		# The mixer lets go of what sounded in its own time.
+	g.queue_free()
+	await preload("../qa/silent.gd").wait(self)		# The mixer lets go of what sounded in its own time.
 	print("AXE  %s  %d wrong" % ["NOT OK" if bad else "ok",bad])
 	quit(1 if bad else 0)
 
@@ -331,7 +332,7 @@ func _what_is_struck() -> void:
 		ask.exclude = [g.player.get_rid()]
 		var met := eye.get_world_3d().direct_space_state.intersect_ray(ask)
 		check(met.has("collider"),"%s is in reach" % row[0])
-		if met.has("collider"): 
+		if met.has("collider"):
 			var sound: String = place._sounds_of(place.to_local(met.position),met.collider)
 			check(sound.begins_with(row[3]),"%s: %s" % [row[0],sound])
 			check(ResourceLoader.exists("res://sound/town/school/%s.ogg"%sound),"which is there")
@@ -495,7 +496,9 @@ func _pictures() -> void:
 		if n<2:
 			while place.blows<=n: await blow()	# The first click after a skipped line counts for the line.
 		else:
-			await secs(1.1); await click(); await secs(.45); await picture("12_falling",.28)
+			await secs(1.3); await click()
+			while not place.opened: await process_frame
+			await picture("12_falling",.28)
 		await picture("%d_blow"%(11+n) if n<2 else "13_open",2.)
 		if n<2:
 			await stand(Vector3(-13.2,-.17,11.3),DOOR); await picture("%d_blow_far"%(11+n))
