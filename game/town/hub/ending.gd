@@ -56,6 +56,9 @@ func _pane(parent: Node3D, size: Vector2, at: Vector3, layer: int) -> void:
 	var made := ShaderMaterial.new()
 	made.shader = FOG
 	made.render_priority = 3
+	made.set_shader_parameter("runs",preload("res://world/finishes/pane_runs.png"))
+	made.set_shader_parameter("size",size)
+	made.set_shader_parameter("near",1. if layer==HALL_LAYER else 0.)
 	part.material_override = made
 	part.visible = false
 	add_child(part)
@@ -102,7 +105,8 @@ func frame(dt: float) -> void:
 	var day := 1. if _finale in MORNING else 0.
 	_day = move_toward(_day,day,dt/9.) if dt>0. else day
 	for i in _fog.size():
-		_fog[i].visible = _day>.002
+		# The last one hangs on the south door, and goes with the shut leaf.
+		_fog[i].visible = _day>.002 and not (i==_fog.size()-1 and hub.south and hub.south.open)
 		if _day>.002: _panes[i].set_shader_parameter("day",smoothstep(0.,1.,_day)*.97)
 	# The lamp on the desk looks pale because the windows do not. Room only tells
 	# the shaders when something has changed, so this comes after it every time.

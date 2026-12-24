@@ -529,12 +529,23 @@ def amos():
     asleep('amos', 'motel', drape=dict(beside=clothes.her_arm_at()))
 
 
+# Beside the cots of the station there is a hand's width, so that a pillowcase can hang down there
+hang.BEDS['cot'] = dict(hang.BEDS['cot'], wall=.52)
+
 # his is laid double: 1.08 by 1.50, tucked in along his back
-OWENS = dict(wide=1.12, long=1.50, up=.40, B=2.2e-4, slack=.07, tuck=.055, soft=.010, layer=.010, seed=3)
+OWENS = dict(wide=1.12, long=1.42, up=.15, B=1.5e-4, slack=.03, tuck=.055, soft=.010, layer=.010, seed=3)
 
 
 def owen():
-    asleep('owen', 'cot', hair=(.40, .32, .25), shirt=(.55, .42, .36), skin=(.56, .43, .37), full=.019, shag=.0062, low=.010, seed=8, drape=OWENS)
+    asleep('owen', 'cot', hair=(.52, .41, .31), shirt=(.62, .40, .33), skin=(.56, .43, .37), full=.021, shag=.0068, low=.010, seed=8, drape=OWENS)
+
+
+def old_two(who):
+    """Sol and Ora on a cot of the station, where the light is better than on the bench of the truck"""
+    if who == 'sol':
+        asleep('sol', 'cot', hair=(.74, .73, .70), shirt=(.40, .42, .44), skin=(.50, .39, .33), full=.0085, shag=.0024, low=.004, seed=5, bald=.118, drape=dict(up=.23, seed=6))
+    else:
+        asleep('ora', 'cot', hair=(.74, .74, .73), shirt=(.42, .40, .46), skin=(.50, .38, .32), full=.026, shag=.0070, low=.012, seed=4, drape=dict(up=.24, seed=9))
 
 
 # Sitting under a blanket -----------------------------------------------------------------
@@ -1176,7 +1187,7 @@ def woman(how):
     done('cardigan_' + how, things, slab((0, -.03, .02), (.21, .03, .21)))
 
 
-ALL = dict(gap=gap, crouched_owen=crouched, standing_lyle=lyle, standing_sol=sol, bars_dell=dell, outline_ora=ora, lying_owen=owen, lying_amos=amos, cardigan_bed=lambda: woman('bed'), cardigan_desk=lambda: woman('desk'))
+ALL = dict(gap=gap, crouched_owen=crouched, standing_lyle=lyle, standing_sol=sol, bars_dell=dell, outline_ora=ora, lying_owen=owen, lying_amos=amos, lying_sol=lambda: old_two('sol'), lying_ora=lambda: old_two('ora'), cardigan_bed=lambda: woman('bed'), cardigan_desk=lambda: woman('desk'))
 ALL.update({'seated_%s_%s' % (w, o): (lambda w=w, o=o: sitting(w, o)) for w in LEGS for o in ('wall', 'hood', 'bench')})
 
 if __name__ == '__main__':

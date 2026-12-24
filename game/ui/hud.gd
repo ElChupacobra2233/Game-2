@@ -346,8 +346,8 @@ func opening_night(first := true) -> void:
 ## A goal may name a key: "Turn on the light. {light}"
 func with_keys(text:String) -> String:
 	if not "{" in text: return text
-	var pad := {"walk":"Left stick","look":"Right stick","rise":"Left stick","use":"A","light":"Y","help":"D-pad up","replay":"D-pad left","goal":"View","lower":"Left stick","seat":"D-pad down","skip":"X","hurry":"Left stick","away":"B","hang":"B","back":"B"}
-	var typed := {"walk":keys.walk,"look":"Mouse or arrows","rise":keys.walk,"use":keys.use,"light":keys.light,"help":keys.get("help","T"),"replay":keys.turn,"goal":keys.log,"lower":keys.lower,"seat":keys.seat,"skip":keys.skip,"hurry":keys.get("hurry","Shift"),"away":"Esc","hang":"Esc","back":"Esc"}
+	var pad := {"walk":"Left stick","look":"Right stick","rise":"Left stick","use":"A","light":"Y","help":"D-pad up","replay":"D-pad left","goal":"View","lower":"Left stick","seat":"D-pad down","skip":"X","hurry":"Left stick","away":"B","hang":"B","back":"B","gas":"the left stick forward"}
+	var typed := {"walk":keys.walk,"look":"Mouse or arrows","rise":keys.walk,"use":keys.use,"light":keys.light,"help":keys.get("help","T"),"replay":keys.turn,"goal":keys.log,"lower":keys.lower,"seat":keys.seat,"skip":keys.skip,"hurry":keys.get("hurry","Shift"),"away":"Esc","hang":"Esc","back":"Esc","gas":keys.forward}
 	return text.format(pad if use_pad else typed)
 
 func _goal_line(dt:float,text:String,stays:bool,ahead:bool,clear_:bool) -> void:

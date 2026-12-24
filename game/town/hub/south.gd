@@ -14,6 +14,8 @@ var open := false
 ## on the same place: both are the same plate of threshold.gd.
 const MARKED := ["inside","knock","shut","still"]
 const PRINT := .80
+var _marks: MeshInstance3D
+var _strokes: ShaderMaterial
 var _marked := false
 var _pilot: StandardMaterial3D
 var _amber := Color.BLACK
@@ -60,6 +62,7 @@ func build(owner_) -> void:
 	for body: StaticBody3D in _shut.find_children("*","StaticBody3D",true,false): _solid[body] = body.collision_layer
 	# The shut leaf without its casing and its sill.
 	_cut = hub.without(AABB(Vector3(-EDGE,-.002,7.80),Vector3(2.*EDGE,2.150,.33)),.030,_shut)
+	_tally()
 	_glint()
 	_pilot = s.entry_contact.pilot
 	if _pilot: _amber = _pilot.emission
@@ -146,6 +149,31 @@ func _plain(parent: Node3D, mesh: Mesh, layer: float) -> MeshInstance3D:
 	_outside.append(made)
 	return part
 
+## On the pane, low and to one side: a stroke for every line of the night sheet.
+## Nobody speaks of it.
+func _tally() -> void:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(.30,.34)
+	_strokes = ShaderMaterial.new()
+	_strokes.shader = preload("res://town/hub/tally.gdshader")
+	_strokes.render_priority = 3
+	_marks = MeshInstance3D.new()
+	_marks.name = "Tally"
+	_marks.mesh = quad
+	_marks.material_override = _strokes
+	_marks.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_shut.add_child(_marks)
+	_marks.position = Vector3(.195,1.400,.107)
+	_marks.visible = false
+
+func _count(rows: Array) -> void:
+	_marks.visible = not rows.is_empty()
+	var runs := []
+	for i in 6: runs.append(float(i<rows.size() and rows[i].get("lost",false)))
+	_strokes.set_shader_parameter("count",float(mini(rows.size(),6)))
+	_strokes.set_shader_parameter("runs",Vector4(runs[0],runs[1],runs[2],runs[3]))
+	_strokes.set_shader_parameter("runs_more",Vector2(runs[4],runs[5]))
+
 ## The bolt is what a hand goes for: a little of the light of the pane lies on
 ## it. The lamp of the plate beside the door only says that there is power.
 func _glint() -> void:
@@ -169,6 +197,7 @@ func show_open(on: bool) -> void:
 	for body in _leaf.find_children("*","StaticBody3D",true,false): body.collision_layer = 1 if on else 0
 
 func sync(state: Dictionary) -> void:
+	_count(state.get("sheet",[]))
 	_marked = str(state.get("finale","")) in MARKED
 	var on: bool = str(state.get("finale","")) in OPEN or bool(state.get("door_open",false))
 	if on!=open: show_open(on)
@@ -181,6 +210,7 @@ func frame(dt: float) -> void:
 	var storm: Vector4 = hub.station.threshold.storm
 	for made in [_other.pane,_other.enamel]: made.set_shader_parameter("storm",storm)
 	for made in _outside:
+		made.set_shader_parameter("day",hub.ending._day)
 		made.set_shader_parameter("seconds",_time)
 		made.set_shader_parameter("flash",storm.z)
 		made.set_shader_parameter("mains",storm.w)

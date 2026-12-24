@@ -8,6 +8,7 @@ uniform float layer = 0.;		// 0 the ground and the dark, else a sheet of rain an
 uniform float seconds = 0.;
 uniform float mains = 1.;
 uniform float flash = 0.;
+uniform float day = 0.;		// The gray morning stands outside as well.
 uniform float wet = 1.;		// 0 when it has stopped
 varying vec3 p;
 varying vec3 g;
@@ -71,14 +72,31 @@ void fragment() {
 		}
 		colour += vec3(.0010,.0014,.0018)*(1.+24.*flash)*(g.y>.5 ? 0. : .8);
 	} else {
-		float lean = .045+.02*sin(seconds*.7);
+		// Drops are short and lean with the wind; no two sheets fall alike.
+		float lean = .10+.02*layer+.03*sin(seconds*.7+layer);
 		vec2 at = vec2(p.x+p.y*lean,p.y);
-		vec3 a = texture(rain,vec2(at.x*(1.1+.25*layer)+layer*.37,at.y*.42-0.+fract(seconds*(2.7-.2*layer)+layer*.31))).rgb;
-		float drop = smoothstep(.10,.75,a.r)*.6+smoothstep(.16,.80,a.b)*.8;
-		// Forward of the lamp a drop throws most of the light on towards the eye.
-		vec3 light = red*reach*3.4+vec3(.010,.013,.016)*(1.+22.*flash);
+		float fall = 5.2-.45*layer;
+		float drop = 0.;
+		for (int i=0; i<2; i++) {
+			float k = float(i);
+			vec2 grid = vec2(30.+10.*layer+11.*k,1.15+.22*layer+.4*k);
+			vec2 q = vec2(at.x*grid.x+layer*7.3+k*3.1,(at.y+seconds*fall)*grid.y);
+			float row = fract(sin(floor(q.x)*127.1+layer*31.7+k*11.)*43758.5453);
+			q.y += row*17.;
+			vec2 luck = fract(sin(vec2(dot(floor(q),vec2(269.5,183.3)),dot(floor(q),vec2(419.2,371.9)))+layer)*43758.5453);
+			float across = 1.-smoothstep(.02,.02+.07+fwidth(q.x),abs(fract(q.x)-.25-.5*luck.x));
+			float along = smoothstep(0.,.10,fract(q.y))*(1.-smoothstep(.12,.18+.34*luck.y,fract(q.y)));
+			drop += across*along*step(.60,luck.x)*(.15+.85*luck.y*luck.y);
+		}
+		// The red of the lamp only near the sill, the rest is cold.
+		vec3 light = mix(red,vec3(dot(red,vec3(.33))),.60)*reach*2.2+vec3(.012,.016,.020)*(1.+22.*flash);
 		colour = light;
-		ALPHA = clamp(drop*.55,0.,1.)*wet;
+		ALPHA = clamp(drop*mix(.40,.62,day),0.,1.)*wet*(1.-.75*day);
+	}
+	if (layer<.5) {
+		// Fog: the farther, the more there is of it, and nothing in it.
+		float thick = day*(g.y>.5 ? smoothstep(8.2,11.,p.z) : 1.);
+		colour = mix(colour+(p.z<9.02 && g.y>.5 ? vec3(.012,.0135,.0145)*day : vec3(0.)),vec3(.028,.033,.036)*mix(1.,.55,smoothstep(.2,3.6,p.y)),thick);
 	}
 	float noise = fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))));
 	ALBEDO = max(display(colour)+(noise-.5)*.0045,vec3(0.));
