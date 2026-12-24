@@ -48,7 +48,7 @@ def main():
     (stage/"game.tar").unlink()
     if town:
         # What only the old nights can reach stays out. The list has a reason for each file.
-        subprocess.run([sys.executable,"tools/town/qa/pack_list.py","--drop",stage],cwd=stage,check=True)
+        subprocess.run([sys.executable,"tools/town/qa/pack_list.py",*(["--first"] if first else []),"--drop",stage],cwd=stage,check=True)
         if first:
             # The one difference between this version and the whole night. The game reads it at the start.
             project = stage/"game"/"project.godot"

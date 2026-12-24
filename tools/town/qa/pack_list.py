@@ -6,6 +6,8 @@
     python3 tools/town/qa/pack_list.py --out       every file that stays out, with the reason
     python3 tools/town/qa/pack_list.py --drop TREE deletes them in TREE, a copy that package.py
                                                    has made. Never in the checkout itself
+    --first with any of them                       the same for the version that ends at the
+                                                   south door (package.py --first-part)
 
 OLD names what only the old nights can reach, each with its reason: it is loaded when
 somebody opens it, and in the new night nobody can. What a script has compiled in
@@ -49,6 +51,18 @@ NAMED = {
     "campaign/desk_art.gd": "main.gd loads it when it is there",
     "campaign/lines.json": "sound.gd reads it when it is there",
 }
+# Behind the south door. The version that ends there never opens it.
+FIRST = {
+    "town/finishes/": "surfaces of the rooms in the town",
+    "town/air/": "the road and what stands along it",
+    "town/open_air.gd": "the road and what stands along it",
+    "town/motel/": "room six",
+    "town/people/": "the people in the town",
+    "town/relief/": "what hangs and stands in the rooms in the town",
+}
+if "--first" in sys.argv:
+    OLD.update(FIRST)
+    PLACES = []
 LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
 
 

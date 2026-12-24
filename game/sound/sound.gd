@@ -653,7 +653,7 @@ func voice(id: String, who := "", channel := "", last := true) -> float:
 	var path := take_path(id)
 	var cue := cue_of(id)
 	if cue != "" and not ResourceLoader.exists(path):
-		if there.ABOUT.has(cue):
+		if there.ABOUT.has(cue) or there.THINGS.has(cue):
 			return maxf(there.about(cue), _reading.get(id, 0.))
 		path = there.on_the_wire(cue)
 	if not ResourceLoader.exists(path):

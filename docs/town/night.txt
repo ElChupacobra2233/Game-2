@@ -48,6 +48,7 @@ Voice: Leave the last column. That gets filled in at the end.
 # The clocks have just jumped sixteen minutes.
 == intro_clock | speaker
 Voice: Hear that? That's the clock. It doesn't run. It jumps when you've got something done.
+Voice: Or when you get something wrong.
 
 == intro_red | speaker
 Voice: That's the red one. Pick it up and just listen. He can't hear you.
@@ -65,6 +66,7 @@ Voice: That's the whole county. When somebody needs you, that's where you put th
 
 == intro_bridge | speaker
 Voice: Three things tell you where he is. One bridge in this county has all three. Put a pin in it. If you're stuck, ask me.
+Voice: Take all the time you want. It's only a wrong one that costs you a minute.
 
 == intro_bridge_1 | speaker
 Voice: What rings when there's a train coming?
@@ -96,6 +98,22 @@ Voice: Green book, by the phone. First line. Bus 7.
 
 == intro_cal_3 | speaker
 Voice: Two one seven four. Dial it.
+
+# The third wrong pin. He does it himself, and it is her voice.
+== intro_let_me | speaker
+Voice: Never mind. I'll take this one.
+[Four keys go down on the beige phone. Nobody is touching it.] | keys
+
+== intro_let_me_call | speaker
+= bus_present_0
+You: Dispatch. Cider Bridge is going out. Take the Ridge.
+= bus_warn_0
+
+== intro_let_me_a | speaker
+Voice: It's a good voice. People do what it says.
+
+== intro_let_me_done | speaker
+Voice: There. That's the job. Now look out of the window.
 
 == intro_job | speaker
 Voice: There. That's the job. You got there first. Now look out of the window.
@@ -244,6 +262,7 @@ Voice: Nobody's waiting there. Play it again.
 
 == owen_drive | speaker
 Voice: The truck's out there, under the light.
+Voice: Mind how you go. Every mistake costs him a minute. He can spare two.
 
 == ride_first | radio
 Voice: Foot down, she goes. Foot off, she stops. Look where you want to turn.
@@ -1072,6 +1091,167 @@ You: Open it. That's what we're for.
 == out_kit | radio
 Kit: Six people, and every one of them fine. One bed too many, though.
 Kit: I never got to train anyone.
+
+######## When something goes wrong
+
+# A mistake costs a minute, and every rescue can spare two. At the desk he says it, too,
+# and then it comes from the speaker.
+== slip_1 | radio
+Voice: That cost a minute. There's one more to spare.
+
+== slip_2 | radio
+Voice: That's two. There isn't a third.
+
+# In the old exchange the minutes are those of the dam.
+== dam_1 | radio
+June (urgent): It's over the walkway. I can give you one more minute.
+
+== dam_2 | radio
+June (urgent): That's the gate going. There isn't another minute.
+
+# The third mistake. Whoever waited there is gone. He never lies.
+== lost_him | radio
+Voice: That was the ninth. It's all right. I've got him.
+
+== lost_her | radio
+Voice: That was the ninth. It's all right. I've got her.
+
+# On the way home, out of his radio.
+== ride_lost_owen | radio
+Owen (whisper): Somebody came for me. He's tall.
+
+== ride_lost_alice | radio
+Alice: It was Walter the whole time. I do feel silly.
+
+== ride_lost_ora | radio
+Ora: I've found Amos, hon. He doesn't need the bottle any more.
+
+== ride_lost_dell | radio
+Dell (tired): All right. I'm lying down. You can tell him.
+
+== lost_sheet | speaker
+Voice: That one goes on the sheet as well. They all do.
+
+== lost_after | speaker
+Voice: Don't take it hard. The waiting's over, that's all.
+
+# From the second one on.
+== lost_sheet_again | speaker
+Voice: You know where that one goes.
+
+# Owen's place on the bus is empty. She can tell Cal, or not.
+== cal_lost | phone
+Cal: It's Cal. Did you get him?
+
+== cal_late | phone
+Cal (grief): No. I counted them. I counted them twice.
+Cal (grief): How did he even call you? The only phone's in the office, up on the counter. Somebody would've had to lift him.
+
+== open_late | phone
+Cal (tired): It's Cal. I can't sleep. I keep counting.
+
+== open_late_cal | phone
+Cal (tired): Who?
+
+# Along the poles they answer as well. Not out of the radio.
+== walk_lost_owen | radio
+= walk_owen_0
+Owen (whisper) [local]: Here.
+
+== walk_lost_alice | radio
+= walk_alice_0
+Alice [local]: Here, dear.
+
+== walk_lost_ora | radio
+= walk_ora_0
+Ora [local]: Here, hon. Both of us.
+
+== walk_lost_dell | radio
+= walk_dell_0
+Dell (tired) [local]: Here.
+
+# Without Dell nobody has shut the south door, and somebody else says what he saw.
+== inside_lyle | local
+Lyle: Your chair's been turned round. I never saw anybody.
+
+# At the last door, from outside, where the yellow coat stands.
+== door_lost_owen | door
+Owen (whisper): It's Owen. I'm waiting, like you said.
+
+== door_lost_alice | door
+Alice: I always left a light on for people.
+
+== door_lost_ora | door
+Ora: Amos is with me, hon. We walked.
+
+== door_lost_dell | door
+Dell: Ask me what I was in for. Go on.
+
+== out_kit_lost | radio
+Kit (tired): I counted twice. There are six names on the sheet.
+= out_kit_1
+
+# She has died out there. She stands at the south door, she has not left yet, and the red
+# phone rings. It is she.
+== self_shock | red
+[Water. Under it a deep electric hum.] | hum
+You: Hold on. I'm almost there.
+[Something cracks. Then only water.] | spark
+
+== self_fall | red
+[Rain on planks. Slow steps.] | planks
+You (whisper): Where's the next one?
+[A step that finds nothing. Then the river.] | river
+
+== self_water | red
+[Water, up to a ceiling.] | under
+You (urgent): Which way is the door?
+[Only water.] | hall_water
+
+== self_kit | red
+[A second chair is pushed back from a table.] | chair
+You: Who's there?
+= you_red_3
+
+== self_valley | red
+You (urgent): Hold on. I'm still looking. Hold on.
+[A great many people. Then water, and one after another nobody.] | valley
+Voice: That's all of them.
+
+== dead_1 | speaker
+= intro_notyet_0
+
+== dead_1_more | speaker
+Voice: You aren't dead. Not for another nine minutes.
+Voice: I can ring you twice in one night. Not three times.
+
+== dead_2 | speaker
+Voice: You're still here. Put it down.
+
+== dead_2_more | speaker
+Voice: That was the second time. I can't do a third.
+
+# The third time. Black, and she is at the other end of the red line.
+== lost_ring | red
+[A red phone rings. You hear it from the other end.] | ring_far
+[Somebody picks it up, and listens.] | picked_up
+
+== lost_out | red
+You (urgent): Don't go out there.
+
+== lost_me | red
+You (urgent): It's me. It's you.
+
+== lost_hear | red
+You (urgent): Can you hear me?
+
+== lost_desk | red
+Voice: Never mind what she says. Listen to what's behind her.
+[The receiver goes down.] | laid_down
+
+# No telephone. He is beside her.
+== lost_you | local
+Voice: It's all right. I've got you.
 
 ######## The second night and every one after it
 

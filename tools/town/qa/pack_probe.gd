@@ -7,10 +7,13 @@ extends SceneTree
 ## left out. Every line of the night has its recording or is named. The nine places are
 ## there, the night begins, and the main scene stands. Files given with a checksum are
 ## those of the commit. With "draft" missing recordings and gray rooms are only counted.
+## The version that ends at the south door (hotline/first_part) has no use for the places,
+## and what stands in them has to be out.
 ## The last line is PACK  ok  or  PACK  NOT OK, and the exit code follows it.
 
 const PLACES := ["yard","ride","poles","school","house","motel","cells","kit","exchange"]
 const GONE := ["res://tests","res://campaign","res://sound/campaign/vo","res://town/sample","res://town/clothtest"]
+const GONE_FIRST := ["res://town/finishes","res://town/air","res://town/motel","res://town/people","res://town/relief"]
 var bad := 0
 var loaded := 0
 
@@ -26,13 +29,15 @@ func _run() -> void:
 		if each.begins_with("res://"):
 			var path := each.get_slice("=",0)
 			if FileAccess.get_sha256(path)!=each.get_slice("=",1): wrong(path+" is not the file of the commit")
-	for folder: String in GONE:
+	var first: bool = ProjectSettings.get_setting("hotline/first_part",false)
+	for folder: String in GONE+(GONE_FIRST if first else []):
 		if DirAccess.dir_exists_absolute(folder) and not ResourceLoader.list_directory(folder).is_empty(): wrong(folder+" should have stayed out")
 	_folder("res://")
 	var gray := PackedStringArray()
 	for id: String in PLACES:
 		var place = load("res://town/%s/place.gd" % id) if ResourceLoader.exists("res://town/%s/place.gd" % id) else null
-		if not place: wrong("there is no place called "+id)
+		if not place:
+			if not first: wrong("there is no place called "+id)
 		elif place.get_base_script()==load("res://town/blank/stand_in.gd"): gray.append(id)
 	var lines: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://town/lines.json"))
 	var spoken := 0

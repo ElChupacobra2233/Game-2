@@ -672,7 +672,7 @@ func _brackets() -> void:
 			var words: float = clampf(row.text.length()/19.,1.5,5.)
 			check(seconds>=words-.01 and seconds<9.,"%s takes %.1f s and needs %.1f" % [row.id,seconds,words])
 			if ResourceLoader.exists(ear.take_path(row.id)): continue
-			if ear.there.ABOUT.has(row.cue):
+			if ear.there.ABOUT.has(row.cue) or ear.there.THINGS.has(row.cue):
 				var heard := _heard()
 				check(heard.size()==1 and heard[0][0]==row.cue,"%s is %s" % [row.cue,heard])
 			else: check(ear._speech==ear._handset and ear._speech.stream.resource_path.get_file()==row.cue+".ogg","%s is not on the wire" % row.cue)
