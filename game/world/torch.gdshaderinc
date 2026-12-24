@@ -5,8 +5,7 @@
 #ifndef TORCH_INCLUDED
 #define TORCH_INCLUDED
 
-global uniform vec4 torch_at;		// Where the lens is, and how bright: 0 is off.
-global uniform vec4 torch_along;	// Axis of the beam, and the roll of the hand.
+#include "res://world/torch_at.gdshaderinc"
 global uniform vec4 torch_patch;	// Middle of the lit patch, and what it sends back.
 global uniform vec4 torch_face;		// Which way that wall looks, and the patch's size.
 global uniform sampler2D torch_beam : filter_linear, repeat_disable;

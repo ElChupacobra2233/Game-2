@@ -27,6 +27,7 @@ PROVOKED = {"engine": ("There is no scene called nowhere", "There is no phone ca
 STAGES = {
     "notes": [sys.executable, "tools/town/qa/notes.py"],
     "lines": [sys.executable, "tools/town/lines.py", "--check"],
+    "shaders": [*GODOT, "../tools/town/qa/shaders.gd"],
     "engine": [*GODOT, "../tools/town/test_story.gd"],
     "night": [*GODOT, "../tools/town/qa/night.gd"],
     "story": [sys.executable, "tools/town/qa/story.py"],  # After the night, which says what is heard.

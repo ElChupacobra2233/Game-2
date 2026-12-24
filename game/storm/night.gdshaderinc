@@ -17,8 +17,7 @@
 global uniform vec4 storm_state;	// lightning, mains, rain, height of the flood
 global uniform vec4 storm_bolt;		// bearing of the stroke (x, z), first gray light (y), share of the stroke that is open sky
 global uniform float storm_eyes;	// 1 once the eyes in the dispatch room are used to the dark
-global uniform vec4 torch_at;		// The flashlight (world/torch.gd): its lens, and how bright.
-global uniform vec4 torch_along;	// Axis of its beam, and the roll of the hand.
+#include "res://world/torch_at.gdshaderinc"
 
 varying vec3 night_point;	// upright world position
 varying vec3 night_face;	// normal of the mesh there
