@@ -29,6 +29,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import textwrap
 import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -265,7 +266,7 @@ def main():
             section, _, rest = line.partition(" ")
             config.setdefault(section, []).append(rest)
         (folder / "override.cfg").write_text("\n".join(f"{k}\n" + "\n".join(v) + "\n" for k, v in config.items()), newline="\r\n")
-        (folder / "UPDATE.txt").write_text(TEXT.format(version=version, news="\n".join(f"- {n}" for n in news) or "- repairs"), newline="\r\n")
+        (folder / "UPDATE.txt").write_text(TEXT.format(version=version, news="\n".join(textwrap.fill(n, 76, initial_indent="- ", subsequent_indent="  ") for n in news) or "- repairs"), newline="\r\n")
         (folder / "UPDATE.bat").write_text(bat(delivered["sizes"], version), newline="\r\n")
         out.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:

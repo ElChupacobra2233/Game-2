@@ -772,7 +772,7 @@ func use(id: String) -> bool:
 	if town.travelling: return true
 	if id=="peephole": id = "door"	# Its glass is where the eyes are.
 	main.player.oriented = true
-	if word(id)!="": _learn(id)
+	if word(id)!="" and _offers(id): _learn(id)
 	if id=="coat" and _replies("use:coat") and not main.shift.busy(): main.shift.state.seen.coat = main.shift.time
 	if town.away():
 		if not town.use(id) and not town.travelling: tell("use:"+id)
@@ -894,7 +894,11 @@ func _learn(id: String) -> void:
 
 func _kind(id: String) -> String: return "way" if ">" in id else id.get_slice(":",0)
 
-func fresh(id: String) -> bool: return int(main.items.get("known",{}).get(_kind(id),0))<2
+func fresh(id: String) -> bool: return int(main.items.get("known",{}).get(_kind(id),0))<2 and _offers(id)
+
+## Taking hold of the coat means something only while he has a word for it. Until then it has its
+## name and no key.
+func _offers(id: String) -> bool: return id!="coat" or _replies("use:coat")
 
 func word(id: String) -> String:
 	if id=="": return ""
@@ -905,7 +909,6 @@ func word(id: String) -> String:
 	if id=="sheet" and not main.shift.state.get("sheet_date",true): return "Write the date"
 	# One hand takes both, when he has asked for them. Before that they only hang there.
 	if id in ["flashlight","handset"]: return WORDS[id] if "use:flashlight" in main.shift.waits_for() else ""
-	if id=="coat" and not _replies("use:coat"): return ""
 	if hub and "words" in hub and hub.words.has(id): return hub.words[id]
 	if id in STILL: return ""
 	if id in ["red","beige"]:
