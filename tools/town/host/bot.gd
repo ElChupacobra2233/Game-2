@@ -428,7 +428,7 @@ func solution() -> Array:
 	return []
 ## One line of it, in the words of tools/town/walk.sh as far as they go:
 ##	use ID     stand before the thing, look at it, press the key. ID alone is the same
-##	look ID    let the eyes rest on it
+##	look ID    let the eyes rest on it, or on a point X,Y,Z of the place
 ##	go X,Z     stand there, in metres of the place (X,Y,Z on another floor)
 ##	say ID     choose this answer, once it is on offer
 ##	press KEY  the key with this name, F for the light
@@ -439,6 +439,11 @@ func doing(line: String):
 	match word:
 		"use": await use(rest)
 		"look":
+			if "," in rest:
+				var to := rest.split_floats(",")
+				aim(g.town.place.to_global(Vector3(to[0],to[1],to[2])))
+				await secs(1.)
+				return
 			var node := find(rest)
 			if not node:
 				fail("nothing to look at called "+rest)
