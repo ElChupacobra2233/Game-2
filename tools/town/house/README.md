@@ -69,7 +69,7 @@ Synthesized, mono, 24 kHz. Levels and spectra are measured. **Nobody has listene
 
 ## Making it
 
-    python tools/town/house/knife.py [--sheet]   # knife.glb, knife.gd and, with --sheet, breadboard.webp. 15 seconds
+    python tools/town/house/knife.py [--sheet] [--settle]   # knife.glb, knife.gd; breadboard.webp; drawer.json. 15 seconds
     python tools/town/house/prints_of.py      # papers.py draws chart, labels, platter, photographs
     python tools/town/house/sheets_of.py      # beaded boards, floor boards. Notes two colours in tools/kit/means.json
     python tools/town/house/set.py            # the rooms, with the furniture of things.py; wants embreex, scipy and bpy too, for the telephone

@@ -7,8 +7,10 @@ while nobody is to see the knife. It takes its light from the volume of the plac
 trace would have known, how open a corner lies and the shade of the board on the table, is
 worked out here with rays.
 
-    python tools/town/house/knife.py [--sheet]     # --sheet paints the board again. Wants embreex, scipy and bpy
+    python tools/town/house/knife.py [--sheet] [--settle]     # --sheet paints the board again, --settle fills the drawer anew:
+                                                             # then IN_DRAWER in place.gd wants the last line. Wants embreex, scipy and, for --settle, bpy
 """
+import json
 import sys
 from math import cos, pi, sin
 from pathlib import Path
@@ -178,18 +180,18 @@ def drawer():
 # In the drawer. Every piece lies along x, its face up. --------------------------------
 
 def fork():
-    line = curve([(-.095, .0035, 0), (-.060, .0018, 0), (0, .0010, 0), (.030, .0052, 0), (.046, .0064, 0)], 5)
+    line = curve([(-.095, .0035, 0), (-.060, .0018, 0), (0, .0010, 0), (.030, .0052, 0), (.046, .0064, 0)], 4)
     k = np.linspace(0, 1, len(line))
     wide = np.interp(k, [0, .04, .16, .45, .70, .84, .93, 1], [.0040, .0078, .0086, .0040, .0028, .0046, .0104, .0116])
     out = [tube(line, wide, np.interp(k, [0, .5, .72, 1], [.0011, .0013, .0019, .0009]), 6, up=(0, 1, 0), power=.8, caps=True)]
     for z in (-.0099, -.0033, .0033, .0099):
-        tine = curve([(.0455, .0064, z), (.062, .0046, z*.99), (.080, .0038, z*.97), (.096, .0076, z*.95)], 3)
-        out.append(tube(tine, np.linspace(.0018, .0008, len(tine)), np.linspace(.0010, .0006, len(tine)), 5, up=(0, 1, 0), caps=True))
+        tine = curve([(.0455, .0064, z), (.062, .0046, z*.99), (.080, .0038, z*.97), (.096, .0076, z*.95)], 2)
+        out.append(tube(tine, np.linspace(.0018, .0008, len(tine)), np.linspace(.0010, .0006, len(tine)), 4, up=(0, 1, 0), caps=True))
     return join(out)
 
 
 def spoon(scale=1.):
-    line = curve([(-.100, .0045, 0), (-.060, .0020, 0), (0, .0015, 0), (.030, .0060, 0), (.041, .0078, 0)], 5)
+    line = curve([(-.100, .0045, 0), (-.060, .0020, 0), (0, .0015, 0), (.030, .0060, 0), (.041, .0078, 0)], 4)
     k = np.linspace(0, 1, len(line))
     handle = tube(line, np.interp(k, [0, .04, .16, .45, .75, .92, 1], [.0040, .0078, .0088, .0040, .0028, .0042, .0060]), np.interp(k, [0, .5, .75, 1], [.0011, .0013, .0020, .0010]), 6, up=(0, 1, 0), power=.8, caps=True)
 
@@ -216,7 +218,7 @@ def ladle_spoon():
 
 def corkscrew():
     grip = lathe([(0, -.047), (.0062, -.046), (.0100, -.030), (.0078, 0), (.0100, .030), (.0062, .046), (0, .047)], 12, .0015, axis="z").move(-.045, .010, 0)
-    a = np.linspace(0, 9.5*pi, 72)
+    a = np.linspace(0, 9.5*pi, 54)
     worm = np.stack([-.004+a*.0016, .010+.0040*np.sin(a), .0040*np.cos(a)], 1)
     return grip, tube([(-.052, .010, 0), (-.030, .010, 0), (-.004, .010, .0040)], .0022, n=7, caps=True)+tube(worm, np.linspace(.0016, .0007, len(worm)), n=5, caps=True)
 
@@ -242,7 +244,7 @@ KINDS = {"knife": ("bone", "flat"), "corkscrew": ("beech", "tin"), "peeler": ("b
 KNIFE = (.315, .015, .037)						# hers, the last to go in: long, thick at the handle, high
 
 
-def settle(half):
+def settle(half, seed=6):
     """Let everything fall into the drawer, pull it open with a jerk, and wait until it lies still.
     Ten times as large, or the solver takes a fork for dust."""
     import bpy
@@ -278,7 +280,7 @@ def settle(half):
                  ((0, y, -half-.05), (DEEP, y+.4, -half+WALL/2)), ((0, y, half-WALL/2), (DEEP, y+.4, half+.05))):
         m = block(a, b, .0001)
         body("wall", m.p-m.p.mean(0), m.t, "PASSIVE", "BOX", m.p.mean(0))
-    rng = np.random.default_rng(23)
+    rng = np.random.default_rng(seed)
     out = []
     for i, (_, parts) in enumerate(PIECES):
         m = join(parts)
@@ -308,7 +310,12 @@ def settle(half):
 
 
 def heap(half):
-    pose = settle(half)
+    # Every change to a shape makes it all fall another way, and hers with it. drawer.json keeps
+    # the fall that was looked at and found good.
+    kept = Path(__file__).with_name("drawer.json")
+    if "--settle" in sys.argv or not kept.exists():
+        kept.write_text("[\n"+",\n".join(json.dumps([[round(float(v), 5) for v in q] for q in (r.ravel(), o)]) for r, o in settle(half))+"\n]\n")
+    pose = [(np.array(r).reshape(3, 3), np.array(o)) for r, o in json.loads(kept.read_text())]
     fx = shop.fixture("heap", (0, 0, 0), moves=True, parent="drawer")
     for (kind, parts), (r, o) in zip(PIECES, pose):
         for stock, m in zip(KINDS.get(kind, (kind,)*len(parts)), parts):

@@ -29,7 +29,7 @@ const OPEN := .285			# how far it comes out
 const BODY := .31			# whoever stands before it takes a step back
 # Hers as it lies: point at -x, edge at -z, flat on its side with the tip down.
 const FLAT := Transform3D(Vector3(.99975,.0225,0.),Vector3(-.0225,.99975,0.),Vector3(0.,0.,1.),Vector3(0.,.0068,0.))
-const IN_DRAWER := Transform3D(Vector3(-.2059,-.0443,.9776),Vector3(.1628,-.9866,-.0104),Vector3(.9650,.1570,.2103),Vector3(.0557,.0278,.0356))
+const IN_DRAWER := Transform3D(Vector3(-0.7427,-0.0415,0.6684),Vector3(0.0309,-0.9991,-0.0278),Vector3(0.6690,0.0000,0.7433),Vector3(0.1263,0.0202,0.0577))
 const ON_LANDING := Vector3(-2.17,UPPER,-1.52)
 
 # Stock of outside.glb: colour as on a screen, and what air/plain.gdshader knows.
@@ -753,7 +753,7 @@ func _lay_out() -> void:
 	_free(_parts.knife,not _knife.visible or not _can() or _lost() or did.get("told",false) or knife=="landing" and (pill=="half" or did.get("half",false)))
 	var whole := _knife.transform
 	if knife=="": whole = Transform3D(Basis.IDENTITY,_extra.transform*Vector3(FACE-OPEN,_drawer.position.y,_drawer.position.z))*whole
-	_parts.knife.transform = Transform3D(Basis(Vector3.UP,whole.basis.get_euler().y),whole*Vector3(-.0975,0.,0.)+Vector3(0.,.012,0.))
+	_parts.knife.transform = Transform3D(Basis(Vector3.UP,atan2(-whole.basis.x.z,whole.basis.x.x)),whole*Vector3(-.0975,0.,0.)+Vector3(0.,.012,0.))
 
 
 ## It jerks open, and everything in it slides forward and settles.
@@ -847,6 +847,12 @@ func _mind_knife(at: Vector3, dt: float) -> void:
 		_errand = false
 	var there := at.y>UPPER-.3 and Vector2(at.x+1.9,at.z+1.1).length()<1.05
 	if there and not _came_up and not _errand and did.get("prove",false) and not did.get("told",false) and _can() and not night.busy() and _hush<=0.: _ask()
+
+
+## _open_to() takes the door for seen as long as she stands close before it with her back to it.
+func _looks_north() -> bool:
+	var ahead: Vector3 = -player.camera.global_basis.z
+	return Vector2(ahead.x,ahead.z).normalized().y<.85
 
 
 ## With the drawer open before her there is so much to be drawn that the parlor waits behind its wall.
@@ -1154,7 +1160,7 @@ func _sort(at: Vector3) -> void:
 	var under := at.y>.2		# a porch roof hides the roof
 	for each in _skin: each.visible = not indoors and not (under and (String(each.name).begins_with("roof") or String(each.name).begins_with("chimney")))
 	# Rain is seen from indoors through the drawn curtain and the screen door.
-	if air.rain: air.rain.visible = yard or at.z<-6.
+	if air.rain: air.rain.visible = yard or at.z<-6. and not (indoors and _busy_there(at) and not (_open_to(DOOR) and _looks_north()))
 	var drawn: bool = did.get("curtain",false)
 	for each in _front: each.visible = yard and at.z>-7.9
 	_boots.visible = (drawn or at.z>-5.5 or did.get("boots_gone",false)) and not did.get("left",false)
