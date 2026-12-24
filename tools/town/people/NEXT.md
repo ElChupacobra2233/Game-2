@@ -14,7 +14,7 @@ the truck.
 - `hem` (Alice on the stair): gown and slippers. `make.feet` has the slippers that Ora wears.
 - `truck`: the hull of `car_truck.glb`, doors shut. Dark bars at the rear are left over from its inside; the head
   lamp is a flat disc.
-- `wall_phone`: housing, receiver and cord are there and work; the cord is a plain helix, the dial has no holes.
+- `wall_phone`: made by `phone.py`: dial with ten holes, sagging coiled cord. Kit still shows the old one, baked into `kitchen.glb`.
 
 ## Known faults
 

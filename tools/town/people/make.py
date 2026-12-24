@@ -250,6 +250,28 @@ def ora():
     done('outline_ora', things)
 
 
+def alice():
+    """what comes down a stair: a nightgown to the middle of the shin, two thin ankles, a pair of slippers"""
+    b, p = cast.alice_steps()
+    s = clothes.worn('alice', 'alice_steps', 'skirt', cut=(('hem', .235), ('flare', 1.22), ('top', .10), ('density', .13), ('wide', 1.62), ('full', 1.5), ('waves', 11)), B=5e-6, sizes=(.022, .0105))
+    q = welded(s, 5200, (.66, .65, .62), .0022)
+    q.breath = np.clip((.62 - q.p[:, 1]) / .4, 0, 1)[:, None] * np.array([.0010, 0, .0016])
+    things = [('Gown', 'cotton', q)]
+    j, _ = joints(b, p)
+    for n, stuff, q in feet(b, p):
+        if n == 'Legs':
+            # Old skin: veins, and red where the slipper rubs.
+            a = np.sin(q.p[:, 0] * 160 + 3 * np.sin(q.p[:, 1] * 38)) * np.sin(q.p[:, 1] * 31 + q.p[:, 2] * 90)
+            low = np.clip((.105 - q.p[:, 1]) / .05, 0, 1)
+            q.tint = np.array([.53, .43, .385]) * (1 - .10 * np.clip(a, 0, 1)[:, None] * [1.4, 1., .5]) * (1 - low[:, None] * [.04, .22, .20])
+            things.append((n + '_' + str(len(things)), 'skin', q))
+    for side in 'lr':
+        way = np.asarray(p['toe_' + side], float)
+        things.append(('Slipper_' + side, 'felt', shoe(j['ankle_' + side] * [1, 0, 1], way, .90, (.42, .20, .22), wide=1.10, high=1.02, step=.0070, most=1100)))
+    things.append(('Contact', 'contact', contact([t[2] for t in things])))
+    done('hem_alice', things)
+
+
 def done(name, things, ground=None):
     print({n[0]: len(n[2].f) for n in things}, sum(len(n[2].f) for n in things))
     write(name, things, ground=slab((0, -.05, 0), (.8, .05, .8)) if ground is None else ground)
@@ -1187,7 +1209,7 @@ def woman(how):
     done('cardigan_' + how, things, slab((0, -.03, .02), (.21, .03, .21)))
 
 
-ALL = dict(gap=gap, crouched_owen=crouched, standing_lyle=lyle, standing_sol=sol, bars_dell=dell, outline_ora=ora, lying_owen=owen, lying_amos=amos, lying_sol=lambda: old_two('sol'), lying_ora=lambda: old_two('ora'), cardigan_bed=lambda: woman('bed'), cardigan_desk=lambda: woman('desk'))
+ALL = dict(gap=gap, crouched_owen=crouched, standing_lyle=lyle, standing_sol=sol, bars_dell=dell, outline_ora=ora, hem_alice=alice, lying_owen=owen, lying_amos=amos, lying_sol=lambda: old_two('sol'), lying_ora=lambda: old_two('ora'), cardigan_bed=lambda: woman('bed'), cardigan_desk=lambda: woman('desk'))
 ALL.update({'seated_%s_%s' % (w, o): (lambda w=w, o=o: sitting(w, o)) for w in LEGS for o in ('wall', 'hood', 'bench')})
 
 if __name__ == '__main__':
