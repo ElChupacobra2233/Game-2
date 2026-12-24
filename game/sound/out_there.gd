@@ -37,7 +37,7 @@ const BOTH := ["house_both"]
 const AHEAD := .34
 const AHEAD_GAIN := .09
 const DESK := Vector3(-.66,.80,.02)	# Where the telephone has its loudspeaker.
-const ASKS := ["phone_ring","mutter","murmur"]	# Loops that somebody has to hear, whatever the storm is set to.
+const ASKS := ["phone_ring"]	# No weather: it hangs on the slider for telephones and things she touches.
 ## Every clock hangs on the wire of the old exchange and jumps when the others do:
 ## the one at the desk, the one that stamps the cards, and one next door.
 const CLOCKS := [Vector3(1.528,1.703,-1.60),Vector3(.786,1.46,6.88),Vector3(4.3,2.1,7.4)]
@@ -69,6 +69,7 @@ var _reverb := AudioEffectReverb.new()
 var _roof := AudioEffectLowPassFilter.new()
 var _wet := 0.
 var _shelter := 0.
+var _cab := 0.	# The cab of the truck is no roof between her and its noises.
 var place := ""
 var _beds := {}		# id: player
 var _sky := []		# What this place wants to have above it, [] for the usual.
@@ -650,10 +651,12 @@ func frame(dt: float) -> void:
 	if _hold>0.: return
 	_weather(dt)
 	# A roof shuts the rain out. What is left of it is low.
-	# In the truck the loops without a point are the truck itself.
+	# In the truck the loops without a point are the truck itself. They keep below his voice and
+	# below the knock behind it.
 	_shelter = lerpf(_shelter,1. if away and echo>=0. and place!="ride" else 0.,1.-exp(-dt*5.))
+	_cab = lerpf(_cab,1. if place=="ride" else 0.,1.-exp(-dt*5.))
 	_roof.cutoff_hz = lerpf(20000.,900.,pow(_shelter,.35))
-	ear._level("sky",lerpf(1.,.34,_shelter))
+	ear._level("sky",lerpf(lerpf(1.,.45,_cab),.34,_shelter))
 	_wet = lerpf(_wet,reverb(),1.-exp(-dt*5.))
 	_reverb.wet = _wet
 	_reverb.room_size = lerpf(.25,.82,clampf(echo,0.,1.))

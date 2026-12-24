@@ -98,10 +98,11 @@ func build() -> void:
 	named("door","Get out")
 	# Every way leads through the one door. No body of its own, only the names.
 	for id in STOPS: ways.append({"id":"ride>"+("station" if id=="yard" else id),"node":truck,"half":Vector3.ZERO,"walk":false,"armed":false})
-	_engine = loop("engine")
-	_idle = loop("engine_idle")
-	_tyres = loop("tyres")
-	_dirt = loop("gravel")
+	# Silent until _noises() says how loud each of them is. That is not before the picture comes back.
+	_engine = loop("engine",Vector3.INF,12.,-60.)
+	_idle = loop("engine_idle",Vector3.INF,12.,-60.)
+	_tyres = loop("tyres",Vector3.INF,12.,-60.)
+	_dirt = loop("gravel",Vector3.INF,12.,-60.)
 	loop("rain_roof")
 	loop("heater")
 	loop("radio_bed")

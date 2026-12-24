@@ -176,7 +176,8 @@ func _night():
 	_silences.sort_custom(func(a,b): return a[0]>b[0])
 	for each in _silences.slice(0,8): note("%5.1f s without a word, a bell, a goal or an answer, up to %s" % each)
 	var ended: String = night.ending
-	if g.menu.active=="part": ended = await _first_part()
+	# A lost night ends on a page as well, and with --fast it can stand there already.
+	if g.menu.active=="part" and night.ending_id!="lost": ended = await _first_part()
 	note("%s: list %s step %s place %s ending %s stuck %d fails %d" % ["end" if _nights==1 else "and then",night.state.list,night.state.step,night.state.place,ended,stuck,fails])
 	note("lost: %s, deaths: %d, sheet: %s" % [night.state.lost,night.state.deaths,night.state.sheet.map(func(row): return row.id)])
 	if night.ending!="":

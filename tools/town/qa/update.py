@@ -68,6 +68,11 @@ the folder in which HighWaterHotline.exe lies, and replace older ones:
 What is new:
 {news}
 
+If something goes wrong: close the window of the game, which saves the night
+as it stands. Press the Windows key and R, type %APPDATA%\\Godot\\app_userdata
+and press Enter. Open the folder High Water Hotline and send the folder logs
+and the files that end in .hwh.
+
 To take the update away again, delete override.cfg and update.pck.
 """
 # Explorer unpacks every download into a folder of its own, so the update seldom lies where it belongs.
