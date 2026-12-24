@@ -27,6 +27,7 @@ const OWEN_UP := [Vector3(2.42,TOP,6.56),-8.]
 ## the gap is gray wool.
 const GAP := ["names","outside","inside","knock","opened","shut","still"]
 const MORNING := ["dawn","kit"]
+const SPENT := {"alice":-15.,"dell":17.,"sol":11.,"lyle":-13.}
 const EMPTY := ["open","out","black"]
 ## What fills the gap: hem, top, folds, and at which height somebody pushes, how far across.
 const WRAPS := [[-1.,1.05,5.,.62,.4],[.52,1.62,6.4,1.02,.62],[.93,2.05,4.6,1.36,.35],[1.44,3.,7.2,1.78,.6]]
@@ -83,7 +84,9 @@ func _bed(title: String, at: Vector3, turn: float) -> Node3D:
 func _folded(parent: Node3D, at: Vector3, turn: float, model := "blanket") -> Node3D:
 	var made: Node3D = hub._at(parent,at)
 	hub.put(made,model,Vector3.ZERO,PI/2.+turn,true)
-	hub.put(made,"cup_down",Vector3(.012,.0775,.010),at.x*9.,true)
+	# Each was put down by somebody else.
+	var by := Vector2(fposmod(at.x*7.31+at.z*3.17,1.)-.5,fposmod(at.x*4.73+at.z*9.41,1.)-.5)
+	hub.put(made,"cup_down",Vector3(.12*by.x,.0775,.15*by.y),at.x*9.,true)
 	return made
 
 ## After the first rescue one can tell from the hall that somebody is in there:
@@ -118,7 +121,8 @@ func _table() -> void:
 	add_child(_warm)
 	_door_light()
 	_warm.name = "HeaterGlow"
-	_warm.position = HEATER[0]+Vector3(-.20,.17,0.)
+	# So close to the bars that its image in the wet tiles touches the heater.
+	_warm.position = HEATER[0]+Vector3(-.07,.13,0.)
 	_warm.light_color = Color(1.,.36,.09)
 	_warm.omni_range = 1.7
 	_warm.omni_attenuation = 1.4
@@ -142,12 +146,13 @@ func _person(key: String, at: Vector3, degrees: float, chair: bool, lying := fal
 	node.name = key.to_pascal_case()
 	var who := key.get_slice("_",0)
 	var rest: Vector3 = Vector3.UP*(People.SEAT[who] if chair else at.y)
-	var made: Node3D = People.lying(node,who,rest,0.,{"light":"line","solid":false}) if lying else People.seated(node,who,rest,0.,{"on":"wall" if chair else "bench","light":"line","hood":true,"solid":false})
+	var made: Node3D = People.lying(node,who,rest+Vector3.UP*.016,0.,{"light":"line","solid":false}) if lying else People.seated(node,who,rest,0.,{"on":"wall" if chair else "bench","light":"line","hood":true,"solid":false})
 	for part: MeshInstance3D in made.find_children("*","MeshInstance3D",true,false):
 		part.layers = LAYER
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# The kit's shadow is made for floors out there. In this light it turns pale.
 		if part.name.begins_with("Contact"): part.visible = false
+		if chair and (part.name.begins_with("Blanket") or part.name.begins_with("Inside")): _let_down(part,rest.y)
 	if not lying: hub.ground(node,"person",Vector3(0,0,.05),0.,true)
 	made.pace = 7.+2.*fposmod(at.x*3.7,1.)
 	if chair:
@@ -157,6 +162,41 @@ func _person(key: String, at: Vector3, degrees: float, chair: bool, lying := fal
 	_folk[key] = node
 	_rest[node] = node.rotation.y
 	return node
+
+## The wool of the seated ends a hand above the floor here and there, and then they
+## seem to hang. So it is let down to the tiles all round, from the knees on.
+func _let_down(part: MeshInstance3D, seat: float) -> void:
+	const PARTS := 40
+	var place := part.transform
+	var hems := PackedFloat32Array()
+	hems.resize(PARTS)
+	hems.fill(9.)
+	var bin := func(at: Vector3) -> float: return fposmod(atan2(at.x,at.z)/TAU*PARTS,PARTS)
+	for k in part.mesh.get_surface_count():
+		for at: Vector3 in part.mesh.surface_get_arrays(k)[Mesh.ARRAY_VERTEX]:
+			at = place*at
+			var i := int(bin.call(at))
+			hems[i] = minf(hems[i],at.y+seat)
+	for turn in 2:
+		var old := hems.duplicate()
+		for i in PARTS: hems[i] = minf((old[i-1]+old[i]*2.+old[(i+1)%PARTS])/4.,old[i])
+	var out := ArrayMesh.new()
+	for k in part.mesh.get_surface_count():
+		var data := part.mesh.surface_get_arrays(k)
+		var all: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+		for n in all.size():
+			var at := place*all[n]
+			var where: float = bin.call(at)
+			var i := int(where)
+			var hem := lerpf(hems[i],hems[(i+1)%PARTS],where-i)
+			var gap := clampf(hem-.006,0.,.40)
+			at.y -= gap*(1.-smoothstep(0.,.42,at.y+seat-hem))
+			at.y = maxf(at.y,.004-seat)
+			all[n] = place.affine_inverse()*at
+		data[Mesh.ARRAY_VERTEX] = all
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,[],{},part.mesh.surface_get_format(k)&~Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+		out.surface_set_material(k,part.mesh.surface_get_material(k))
+	part.mesh = out
 
 ## Whoever sits here can be asked something. The host knows what they say, and
 ## that they say it once. `heads` tells where it comes from.
@@ -172,7 +212,7 @@ func _askable(key: String, chair: bool, lying: bool) -> void:
 	var head := Marker3D.new()
 	head.name = "Head"
 	node.add_child(head)
-	head.position = Vector3(-.55,TOP+.14,0.) if lying else Vector3(0.,1.20 if chair else 1.02,.04)
+	head.position = Vector3(.55,TOP+.14,0.) if lying else Vector3(0.,1.20 if chair else 1.02,.04)
 	_asks[node] = [id,body,head,stop]
 	hub.words[id] = NAMED[id]
 
@@ -183,6 +223,8 @@ func _people() -> void:
 	_folk["owen_cup"] = cup
 	_vapour(cup)
 	for id in PLACES: _person(id,PLACES[id][0],PLACES[id][1],PLACES[id][2])
+	# In the morning the free cot is taken after all.
+	for id in ["ora_asleep","sol_asleep"]: _person(id,FREE+Vector3.UP*TOP,90.,false,true)
 	_person("owen_up",OWEN_UP[0],OWEN_UP[1],false)
 	# Seven cups, upside down, in rows. She has the last one under her hand.
 	var row: Node3D = hub._at(self,Vector3.ZERO)
@@ -191,6 +233,7 @@ func _people() -> void:
 	row.name = "Cups"
 	_askable("owen_asleep",false,true)
 	_askable("owen_up",false,false)
+	for id in ["ora_asleep","sol_asleep"]: _askable(id,false,true)
 	for id in PLACES: _askable(id,PLACES[id][2],false)
 	_folk["ora_cups"] = row
 	# Whoever opens finds these where the people were.
@@ -207,7 +250,7 @@ func _people() -> void:
 		if PLACES[id][2]:
 			hub.put(_left[id],"chair",at,turn,true)
 			hub.ground(_left[id],"chair",at,turn,true)
-		_folded(_left[id],Vector3(at.x,.46 if PLACES[id][2] else TOP-.008,at.z),turn+.06)
+		_folded(_left[id],Vector3(at.x,.46 if PLACES[id][2] else TOP-.008,at.z),turn+.06+.5*(fposmod(at.x*5.3+at.z*2.9,1.)-.5))
 
 ## Nobody is ever seen to move. But whoever has not been looked at for a while
 ## may sit a little differently.
@@ -222,7 +265,7 @@ func _shift(dt: float) -> void:
 	_unseen = 0. if seen else _unseen+dt
 	if _unseen<7.: return
 	_unseen = -20.
-	var there := _rest.keys().filter(func(node): return node.visible and node.name!="OwenAsleep")
+	var there := _rest.keys().filter(func(node): return node.visible and not String(node.name).ends_with("Asleep"))
 	if there.is_empty(): return
 	_turns += 1
 	var one: Node3D = there[(_turns*5+2)%there.size()]
@@ -301,7 +344,15 @@ func sync(state: Dictionary) -> void:
 	var morning := finale in MORNING
 	var empty := finale in EMPTY
 	for id in PLACES: _folk[id].visible = id in guests and not empty and not gap
+	# Hours later nobody sits quite as they did.
+	for id in PLACES:
+		_rest[_folk[id]] = deg_to_rad(PLACES[id][1]+(SPENT.get(id,0.) if morning else 0.))
+		_folk[id].rotation.y = _rest[_folk[id]]
 	_folk.ora_cups.visible = "ora" in guests and not gap
+	var tired: String = "ora" if "ora" in guests else "sol" if "sol" in guests else ""
+	for id in ["ora","sol"]:
+		_folk[id+"_asleep"].visible = morning and tired==id
+		if morning and tired==id: _folk[id].visible = false
 	# He sleeps until everybody is in, and again in the morning.
 	var here: bool = "owen" in guests and not empty and not gap
 	_folk.owen_asleep.visible = here and (morning or count+lost.size()<6)
@@ -330,7 +381,7 @@ func sync(state: Dictionary) -> void:
 	_cot.visible = count>0 or not lost.is_empty()
 	var used := "owen" in guests
 	_look(_cot,"pillow" if empty and used else "none" if used else "folded" if "lyle" in guests else "made")
-	_look(_free,"slept" if morning and count>0 else "down" if empty else "made")
+	_look(_free,"none" if morning and tired!="" else "slept" if morning and count>0 else "down" if empty else "made")
 	_lean = CRACK if gap else 0. if morning or empty else HALF
 
 func _look(bed: Node3D, how: String) -> void:
