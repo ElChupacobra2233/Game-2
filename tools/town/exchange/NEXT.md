@@ -20,3 +20,13 @@
    `papers/` right after. To silence it give the stock `print` its `atlas` in set.py, build, trace the light again.
 11. The raincoat should become the one of the room kit once that is in the tree: only the shape changes, the hook, the puddle and
     the light have to be made again (set.py, 8 minutes of light).
+
+## What costs a minute (24 December)
+
+- The right words to a man who is not next (`line_ahead_*`, counted in place.gd). Anything but "Somebody's coming." (`line_hold_*`, by itself).
+- The brass key while a line is held, from the second time on. The first time only the plate lights up. Never with the board dark.
+- `exchange_cord`, by itself in night.gd. That is no cord out of order but the loose one marked 0009, once a night. Kit says that
+  somebody ought to pull it, so it can cost somebody a minute who does everything right. To be taken out of `WRONG`.
+- The third is `die("valley")`. Played by the bot: `whole.py shut --die exchange`.
+- Weak: the board itself does not show a lost minute, only June and the goal do. The baked shadow of the headset stays on the desk
+  while she wears it.
