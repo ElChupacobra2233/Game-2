@@ -53,6 +53,9 @@ func build(owner_) -> void:
 	_outer(s,hung)
 	hub._hit(_leaf,Vector3(-.505,1.07,0.),Vector3(1.01,2.14,.1))
 	_step()
+	# The leaf that answered to the key is gone while it stands open.
+	hub.touch(_frame,"door",Vector3(0,1.10,.04),Vector3(.92,2.05,.05))
+	hub.offer("door",false)
 	hub.touch(_shut,"bolt",Vector3(-.386,1.206,.13),Vector3(.24,.15,.09))
 	for body: StaticBody3D in _shut.find_children("*","StaticBody3D",true,false): _solid[body] = body.collision_layer
 	# The shut leaf without its casing and its sill.
@@ -169,6 +172,7 @@ func sync(state: Dictionary) -> void:
 	_marked = str(state.get("finale","")) in MARKED
 	var on: bool = str(state.get("finale","")) in OPEN or bool(state.get("door_open",false))
 	if on!=open: show_open(on)
+	hub.offer("door",str(state.get("finale",""))=="opened")
 
 func frame(dt: float) -> void:
 	_print()

@@ -39,3 +39,8 @@ its lens towards -y. hub.gd shows and hides it by that name, the touch body is a
 The seated people next door sit on pine crates ("seat" in things.py).
 From the doorway the wool hides the crates completely: the left figure (Alice) still looks as if it hung over the floor,
 and its corner at the back still stands off. Next: shoes or a wider crate that shows below the hem, or a lower hem.
+
+Losing: a row with "lost" says "me" (Caveat, sheet.gd) as soon as it stands there. A cot nobody of `guests` lies on stays folded
+with its cup upside down, only `guests` leave a chair and a blanket behind. Stages without, without_all, without_dawn in stages.gd.
+The hub draws no cords for single persons, so there is none to hang up for the lost either. The open south door has a touch
+body "door" of its own while finale is "opened": the shut leaf that had it is hidden then.
