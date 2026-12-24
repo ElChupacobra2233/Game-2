@@ -885,17 +885,17 @@
     "text": "When you're ready, sit down. It rings when you sit down. Don't ask me why."
   },
   "t_desk_truck_1_0": {
-    "frames": 102876,
-    "made": "b19339027c229d9b2b6e57b0e4935c4fa57558c81a65b5868fb8f9f579e685f1",
+    "frames": 104033,
+    "made": "349ca2f1fcaf2dfb71136454e6f6cd0196007af413b3560cbc55925474ab88b9",
     "rests": [
       [
-        1.024,
-        1.728
+        2.236,
+        2.944
       ]
     ],
-    "said": 4.052,
+    "said": 4.106,
     "speaker": "Voice",
-    "text": "Out in the lot. Past the phone booth, and on around the building."
+    "text": "Out front, down the steps, and to your right. She's under the lamp."
   },
   "t_desk_truck_2_0": {
     "frames": 74398,

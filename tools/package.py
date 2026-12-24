@@ -49,12 +49,14 @@ def main():
     if town:
         # What only the old nights can reach stays out. The list has a reason for each file.
         subprocess.run([sys.executable,"tools/town/qa/pack_list.py",*(["--first"] if first else []),"--drop",stage],cwd=stage,check=True)
-        if first:
-            # The one difference between this version and the whole night. The game reads it at the start.
-            project = stage/"game"/"project.godot"
-            settings = project.read_text()
-            assert "[hotline]" not in settings
-            project.write_text(settings.rstrip("\n")+"\n\n[hotline]\n\nfirst_part=true\n")
+        # The credits show which version this is.
+        project = stage/"game"/"project.godot"
+        settings = project.read_text()
+        assert settings.count("\nrun/main_scene=")==1 and "config/version" not in settings and "[hotline]" not in settings
+        settings = settings.replace("\nrun/main_scene=",f'\nconfig/version="{rev[:7]}"\nrun/main_scene=')
+        # The one difference between the first part and the whole night. The game reads it at the start.
+        if first: settings = settings.rstrip("\n")+"\n\n[hotline]\n\nfirst_part=true\n"
+        project.write_text(settings)
     elif args.edition == "demo":
         # Use the same opening and host, with the extended script and dialogue bank absent.
         # This deletion only affects the disposable Git archive in build/sources.

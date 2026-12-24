@@ -318,6 +318,46 @@ with an empty profile, the Windows one under Wine. It has to come to the title, 
 night, answer the first call and leave without an error. Both drafts of d60fb1d did,
 without a picture.
 
+### A small update
+
+The whole game is two files for the chat. What is repaired afterwards goes out as an update:
+only the files that differ from the delivered version, laid over the old ones at the start.
+
+    python3 tools/town/qa/update.py --list OLD-Windows-x64.zip OLD-Linux-x64.zip tools/town/qa/delivered_OLD.json.gz
+    python3 tools/town/qa/update.py tools/town/qa/delivered_OLD.json.gz NEW-Windows-x64.zip HighWaterHotline-Update-NEW.zip NEW "what is new"
+    tools/town/qa/start_pack.sh OLD-Linux-x64.zip HighWaterHotline-Update-NEW.zip
+
+| Delivered | List | Packs |
+|---|---|---|
+| 0593503, 23 December, 8:18 PM | `delivered_0593503.json.gz` | 936,363,868 bytes, Windows and Linux |
+
+The delivered program needs nothing for it. It reads `override.cfg` beside itself, that names
+`update.gd` as the first script, and that one lays `update.pck` over the pack. It looks at the
+length of the pack first: over another version than the one it was made for it does nothing.
+Tried on 23 December with 0593503, on Linux and under Wine: both had the new file. Three
+things are read before the update and cannot be changed by it: `project.godot`, the sheets
+that it names for all shaders (room light and the beam of the flashlight) and new `class_name`s.
+The tool stops when one of them has changed, and with a setting it says which.
+A build of the same files gives the same bytes: e51ba32 differs from 0593503 in the three
+scripts that were edited, and the update has 48 KB.
+
+The credits show the version. `tools/package.py` writes it into every download, the update
+writes its own over it.
+
+In the download lies `UPDATE.bat` as well. Whoever has unzipped it starts that once. It looks for
+the game by the length of its pack, in the folders around it, in Downloads, Desktop, Documents and
+OneDrive, and copies the files beside every one it finds. If there is none it says what to do.
+
+### Two downloads and JOIN.bat
+
+    python3 tools/town/qa/parts.py HighWaterHotline-NEW-Windows-x64.zip OUT [NAME]
+    tools/town/qa/bats.sh [NAME ...]
+
+The first makes two downloads that the chat takes. `JOIN.bat` finds the second part by its length,
+wherever it was unzipped, and until then the program is called `HighWaterHotline.exe.part`, so that
+nobody can start a game without its second half. The second tries both batch files under Wine in
+29 layouts of folders (10 s; with `BATS_PREFIX=FOLDER` it uses a Wine folder again).
+
 ## 4. The day the nine places are joined
 
 Work in a checkout of its own, from its top folder, in this order. The times are those of

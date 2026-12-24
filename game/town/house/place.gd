@@ -116,7 +116,7 @@ func build() -> void:
 	lamp(1,Vector3(.92,1.45,-8.02),Vector3(1.0,.60,.28)*.45,Vector3(0,-.25,-1.),Vector2(.0,.5),.3)
 	lamp(2,TRUCK+LENS,air.LOW_BEAM*.55,Vector3(0,-.02,-1.),Vector2.ZERO,1.,-1,.075,2.)
 	air._halo(2,TRUCK+LENS,1.4)
-	loop("rain")
+	loop("rain",Vector3.INF,12.,-18.)	# Out there rains by itself. This is only what falls on her hood.
 	loop("drip",PAN,7.)
 	_hum = loop("hum",PHONE+Vector3.DOWN*(DANGLE+.09),1.6,-60.)
 	_talk = loop("murmur",Vector3(-1.2,UPPER+.9,-1.1),3.6)		# he is still on her telephone

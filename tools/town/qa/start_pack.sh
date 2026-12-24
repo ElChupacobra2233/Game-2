@@ -1,6 +1,6 @@
 #!/bin/sh
-# tools/town/qa/start_pack.sh HighWaterHotline-...-x64.zip
-# Unpacks the download as a player would and starts the program itself with an empty
+# tools/town/qa/start_pack.sh HighWaterHotline-...-x64.zip [HighWaterHotline-Update-....zip]
+# Unpacks the download (and an update over it) as a player would and starts the program itself with an empty
 # profile, the Windows one with an empty Wine. tools/qa/package_audit.py looks into the
 # pack with the engine of the host and never starts this program. It has to come to the
 # title, begin the night, answer the first call (first_step.gd here rides along), leave by
@@ -14,6 +14,11 @@ zip=$(realpath "$1"); log=${zip%.zip}.start.log
 home=$(mktemp -d); trap 'rm -rf "$home"' EXIT
 mkdir "$home/data" "$home/config" "$home/cache" "$home/game"
 unzip -q "$zip" -d "$home/game" || { echo "START  NOT OK  the archive does not open"; exit 1; }
+if [ -n "$2" ]; then
+	unzip -qo "$2" -d "$home/game" || { echo "START  NOT OK  the update does not open"; exit 1; }
+	version=$(tr -d '\r' < "$home/game/HighWaterHotline/update.gd" | sed -n 's/.*config\/version","\(.*\)").*/\1/p')
+	log=$(realpath "$2"); log=${log%.zip}.over_$(basename "${zip%.zip}").log
+fi
 cd "$home/game/HighWaterHotline" || { echo "START  NOT OK  no folder HighWaterHotline"; exit 1; }
 export HOME="$home" XDG_DATA_HOME="$home/data" XDG_CONFIG_HOME="$home/config" XDG_CACHE_HOME="$home/cache"
 case "$zip" in
@@ -28,8 +33,8 @@ case "$zip" in
 	[ -x HighWaterHotline.x86_64 ] || { echo "START  NOT OK  the program may not be executed"; exit 1; }
 	run="./HighWaterHotline.x86_64"; drive= ;;
 esac
-printf '[autoload]\nFirstStep="*%s%s/first_step.gd"\n' "$drive" "$here" > override.cfg
-mode=--headless; [ -n "$DISPLAY" ] && mode="--resolution ${SIZE:-640x360}"
+printf '\n[autoload]\nFirstStep="*%s%s/first_step.gd"\n' "$drive" "$here" >> override.cfg
+mode=--headless; [ -n "$DISPLAY" ] && mode="--windowed --resolution ${SIZE:-640x360}"
 start=$(date +%s)
 nice timeout "${LIMIT:-900}" $run $mode --audio-driver Dummy >"$log" 2>&1 &
 game=$!
@@ -41,7 +46,7 @@ if [ -n "$PICTURE" ] && [ -n "$DISPLAY" ]; then
 	rm -f "$PICTURE.new.png"
 fi
 wait $game; code=$?
-if [ $code = 0 ] && grep -q "^STEP  ok" "$log" && ! grep -Eq "ERROR:|Failed loading|[Ll]eaked at exit" "$log"; then
+if [ $code = 0 ] && grep -q "^STEP  ok.*${version:+version $version}" "$log" && ! grep -Eq "ERROR:|Failed loading|[Ll]eaked at exit" "$log"; then
 	echo "START  ok  $(basename "$zip") in $(( $(date +%s) - start )) s: $(tr -d '\r' < "$log" | sed -n 's/^STEP  ok  //p')"
 else
 	grep -E "^STEP|ERROR:|Failed loading|[Ll]eaked at exit" "$log" | head -8
