@@ -15,7 +15,7 @@ func solve(place, _night) -> Array:
 	if place.passed: return ["wait quiet","wait 1"]
 	match place.talk:
 		0: return ["go -14.2,%s,11.7" % NURSERY,"use door_3","wait .5","wait quiet"]
-		1: return ["wait quiet","say dispatch","wait .5","wait quiet"]
+		1: return ["wait quiet","go -14.2,%s,11.7" % NURSERY,"wait .3","say dispatch","wait .5","wait quiet"]
 	if not place.card: return ["wait quiet","go -9.5,%s,10.4" % NURSERY,"use card"]
 	return ["go -14.2,%s,11.7" % NURSERY,"use door_3","wait .5","wait quiet","wait 2"]
 

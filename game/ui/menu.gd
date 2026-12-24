@@ -418,6 +418,8 @@ func credits() -> void:
 	picture(p,TITLE,Rect2(45,43,250,138)).texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	label(p,NIGHT if open_town else "BELLWETHER   /   NIGHT SHIFT",Rect2(48,202,736,50),32,CREAM,DISPLAY)
 	label(p,"A work of fiction set in the Washington Cascades.\n\nCreated in Godot with original models, materials, writing and sound.\nTemporary synthetic voices. Some photographs use generated imagery.\n\nHands    MakeHuman base mesh, CC0\nType      Barlow, Barlow Condensed, IBM Plex Mono and Caveat\nThe licenses are included in the Notices folder.",Rect2(48,264,774,219),20,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
+	var version: String = ProjectSettings.get_setting("application/config/version","")
+	if version: label(p,"Version "+version,Rect2(48,524,560,26),15,PALE,MONO)
 	button(p,"back","Back",Rect2(658,511,148,44),"primary",20,true)
 	focus_first()
 
