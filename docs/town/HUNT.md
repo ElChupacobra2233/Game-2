@@ -607,6 +607,8 @@ The helper of this place has worked through these, and it is merged.
 
 ## The truck and the road {ride}
 
+The helper of this place has worked through these, and it is merged.
+
 ### goals_b-4 · At every crossing where the way goes straight on, the truck stops with W held down and nobody says that W has to be pressed again; after Fire 2 even the line that explains the stop is hidden.
 
 *hurts, sure 0.85*
@@ -799,6 +801,8 @@ The helper of this place has worked through these, and it is merged.
       Test: tools/town/ride/drive_test.gd; no line of it holds the 45 m. I ran its parts _steer (all stops from both sides, 'turns in at', 'and drives on from') and _obey (all trips) with the repair: 0 failed (run2.txt). The third part, _words, only asks for the way and does not touch this line; I did not run it.
 
 ## The old exchange {exchange}
+
+The helper of this place has worked through these, and it is merged.
 
 ### goals_b-7 · At the cord board a man who is not next gets three answers that all cost a minute, and nothing says how to let go of him; "Pull the cord." names a thing that is called "Lamp".
 
@@ -1580,7 +1584,7 @@ The helper of this place has worked through these, and it is merged.
       Nobody has seen that yet; show a still before it goes in.
       Shown by run.py (notes, lines, story, shaders) and whole.py shut.
 
-- **Repaired** the four silent seconds are in the night; her answer is "A raincoat. Yellow, I think." now, and the shape stays black.
+- **Repaired** the four silent seconds are in the night, her answer is "A raincoat. Yellow, I think.", and her light finds the yellow (hub/south.gd COAT, world/threshold.gdshader).
 
 ## The night itself (night, host, poles) {story}
 
@@ -2006,7 +2010,7 @@ The helper of this place has worked through these, and it is merged.
       Nobody has seen that yet; show a still before it goes in.
       Shown by run.py (notes, lines, story, shaders) and whole.py shut.
 
-- **Repaired** the four silent seconds are in the night; her answer is "A raincoat. Yellow, I think." now, and the shape stays black.
+- **Repaired** the four silent seconds are in the night, her answer is "A raincoat. Yellow, I think.", and her light finds the yellow (hub/south.gd COAT, world/threshold.gdshader).
 
 ### dread-6 · The main ending breaks twice before her eyes: cord and gray wool blink out in the frame in which she pulls, and in the morning the door is shut again while he says "Morning."
 
