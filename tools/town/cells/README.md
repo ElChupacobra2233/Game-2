@@ -34,16 +34,30 @@ end there with Dell aboard and the pin on the board.
 
 | from | triangles of 160,000 | draws of 500 |
 |---|---|---|
-| truck | 152,461 | 326 |
-| office by the door | 152,461 | 419 |
-| key board, front door open | 151,925 | 409 |
-| corridor | 157,696 | 427 |
-| office on the way out, flashlight on | 151,925 | **569** |
+| start, outside the front door | 154,147 | 292 |
+| office by the door | 97,176 | 216 |
+| key board, front door open | 96,640 | 278 |
+| corridor, flashlight on | 158,230 | 446 |
+| before cell three | 158,230 | 343 |
+| office on the way out, flashlight on | 153,611 | 386 |
+| top of the stairs on the way out | **165,249** | 497 |
+| yard on the way in, flashlight on | 154,147 | **596** |
+| in the front door, looking in | **222,756** | **527** |
 
 20,200 of them are the rain of the open-air kit, about 34,000 the truck. `_hide` in `place.gd` takes away what stands round two corners.
 
 ## What goes wrong here
-- A minute each: a key that does not fit in the gate (an empty hand at the gate costs nothing), and Dell's lock tried again after he has said that they bent it. The third loses Dell.
+- A minute each: a key that does not fit in the gate (each key only the first time; an empty hand costs nothing), and Dell's lock tried again after he has said that they bent it. The third loses Dell.
 - Death: once the cells are open and she is up at the landing, the river follows to just below it. Down the steps again: the first time the water takes the light and carries her back up, the second time `night.die("water")`. Going out of doors takes the warning back.
 - `ninth()` leaves three open doors, a folded blanket and boots on his bunk, the iron in the wall and the water below the bunks.
 - `wrong.txt` and `lock.txt` play it with `real.gd`; `solve.gd` has `wrong` and `deadly` for the bot of the whole night.
+
+## Light that is not a shadow map
+- The cage of the corridor lamp and the pipe on the wall are computed in `light()` of `finish.gdshader` (`caged`, `past_the_pipe`): a shadow map drew their edges as stairs. Their stocks `cage` and `pipe` therefore throw none.
+- Up in the office the corridor lamp has no shadow and lights only what stands behind the gate (`BEHIND_GATE`). It comes back at z -2.9. The blue lamp draws the small things only once she is inside (`NEAR_FRONT`).
+- Dell wears `soaked.gdshader`, a copy of `town/people/cloth_air.gdshader` with less gloss. If that changes, change this too.
+- The dead lamp at the far end burns in the river, and only there: fixture `untrue`, drawn for the camera of the mirror alone. Nobody mentions it.
+
+`real.gd` with `ONLY=_06_,_07_` takes only those pictures; its command `weigh` lists the heaviest things in the picture.
+
+With `mirrors` or `casts` false in `town.gd` (Window reflections, Dynamic shadows) the river shows nothing and neither lamp throws a shadow; with `calm` no lamp dips. `real.gd` has `setting casts off` and the like for it, once `town.gd` knows the names.

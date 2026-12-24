@@ -114,7 +114,7 @@ def stair():
             for stock, m in (("steel", h), ("seal", c)): fx.add(stock, m.turn("x", -90).move(x, y+.0018-(.006 if x == -1.4 else 0), z+.026))
     # A rail on the outer wall, bright from hands.
     line = [(B-.012, .93, -5.42), (B-.075, .93, -5.46), (B-.075, .90, -5.62), (B-.075, .10, -7.02), (B-.075, .06, -7.10), (B-.012, .06, -7.13)]
-    fx.add("bars", tube(curve(line, 5), .017, n=12, e=.75).handled(.55))
+    fx.add("pipe", tube(curve(line, 5), .017, n=12, e=.75).handled(.55))
     for t in (.12, .5, .88):
         y, z = .90-.80*t, -5.62-1.40*t
         fx.add("bars", tube([(B, y-.05, z), (B-.045, y-.05, z), (B-.072, y-.018, z)], .006, n=6, caps=True), lathe([(0, 0), (.028, 0), (.028, .004), (0, .005)], 14, .001).turn("z", 90).move(B, y-.05, z))
@@ -257,14 +257,14 @@ def pipe():
     main = tube(line, .0305, n=16, e=1.).shade(dirt(430, .5, .25))
     # Paint has gone where somebody has struck it for years.
     for z in (-10.75, -10.62, -13.6): main.e = np.minimum(main.e, 1-.7*np.exp(-((main.p[:, 2]-z)/.05)**2))
-    fx.add("bars", main)
+    fx.add("pipe", main)
     for z in (-7.9, -9.7, -11.5, -13.3):
-        fx.add("bars", lathe([(.031, -.030), (.040, -.028, .002), (.040, .028, .002), (.031, .030)], 16, .001).turn("x", 90).move(x, y, z))
+        fx.add("pipe", lathe([(.031, -.030), (.040, -.028, .002), (.040, .028, .002), (.031, .030)], 16, .001).turn("x", 90).move(x, y, z))
     for z in (-7.45, -8.9, -10.4, -11.9, -13.9):
         a = np.linspace(.5*pi, -1.5*pi+.8, 12)
         ring = [(x+.033*cos(t), y+.033*sin(t), z) for t in a]
-        fx.add("iron", ribbon_z(ring, .024, .004), box(.045, .008, .024, .001).move(W+.022, y+.033, z))
-    fx.add("bars", lathe([(.0305, 0), (.052, 0), (.052, .006), (.0305, .008)], 20, .001).turn("x", 90).move(x, y, N+.001))
+        fx.add("pipe", ribbon_z(ring, .024, .004), box(.045, .008, .024, .001).move(W+.022, y+.033, z))
+    fx.add("pipe", lathe([(.0305, 0), (.052, 0), (.052, .006), (.0305, .008)], 20, .001).turn("x", 90).move(x, y, N+.001))
     # A bleed valve with a wheel, wet underneath.
     v = Fixture("valve", (x, y, -9.05))
     v.add("brass", lathe([(.012, .028), (.012, .060), (.017, .062), (.017, .084), (.010, .086), (.006, .110), (0, .110)], 14, .001))
@@ -298,10 +298,10 @@ def lamp():
         a = k*pi/5
         c, s = cos(a), sin(a)
         path = curve([(.072*c, -.030, .072*s), (.071*c, -.085, .071*s), (.050*c, -.134, .050*s), (0, -.150, 0), (-.050*c, -.134, -.050*s), (-.071*c, -.085, -.071*s), (-.072*c, -.030, -.072*s)], 4)
-        fx.add("bars", tube(path, .0021, n=6, e=.6))
+        fx.add("cage", tube(path, .0021, n=6, e=.6))
     for y, r in ((-.060, .0718), (-.105, .0655)):
         a = np.linspace(0, 2*pi, 27)[:-1]
-        fx.add("bars", tube(np.stack([r*np.cos(a), 0*a+y, r*np.sin(a)], 1), .0021, n=6, closed=True, e=.6))
+        fx.add("cage", tube(np.stack([r*np.cos(a), 0*a+y, r*np.sin(a)], 1), .0021, n=6, closed=True, e=.6))
     wires = Fixture("wires")
     conduit(wires, [(x-.08, TOP-.014, z), (W+.016, TOP-.014, z), (W+.016, TOP-.014, S+.9), (W+.016, 2.0, S+.9+.25), (W+.016, 2.0, -5.30)], .0105, "zinc", (((W+.016, TOP-.014, -8.8), (0, 0, 1)),), 440)
     # Two others whose bulbs are dead.
@@ -310,7 +310,10 @@ def lamp():
         d.add("enamel", cast.kept(.3)); d.add("deadglass", Mesh(glass.p, glass.n, glass.t, glass.e))
         for j in range(5):
             a = j*pi/5; c, s = cos(a), sin(a)
-            d.add("bars", tube(curve([(.072*c, -.030, .072*s), (.071*c, -.085, .071*s), (.050*c, -.134, .050*s), (0, -.150, 0), (-.050*c, -.134, -.050*s), (-.071*c, -.085, -.071*s), (-.072*c, -.030, -.072*s)], 3), .0021, n=5, e=.6))
+            d.add("cage", tube(curve([(.072*c, -.030, .072*s), (.071*c, -.085, .071*s), (.050*c, -.134, .050*s), (0, -.150, 0), (-.050*c, -.134, -.050*s), (-.071*c, -.085, -.071*s), (-.072*c, -.030, -.072*s)], 3), .0021, n=5, e=.6))
+    # The far one burns, but only in the river: "untrue" is thrown away above the water.
+    fx = Fixture("untrue", (x, TOP, -12.6))
+    fx.add("untrue", Mesh(glass.p*1.004, glass.n, glass.t, glass.e))
     conduit(wires, [(x, TOP-.012, S-.41), (x, TOP-.012, z+.09)], .0085, "zinc", (), 441)
     conduit(wires, [(x, TOP-.012, z-.09), (x, TOP-.012, -12.51)], .0085, "zinc", (), 442)
 
@@ -529,7 +532,7 @@ def build():
     # Moving parts are baked where they usually stand.
     poses = {"gate": (-1.87, 0, -5.12), "celldoor": (-.62, .245, CELLS[1]-.75)}
     for name, at in poses.items(): shop.fixtures[name].at = at
-    flat = {"glow", "deadglass", "prints_block", "damp"}
+    flat = {"glow", "untrue", "deadglass", "prints_block", "damp"}
     keep = {n: {k: fx.parts.pop(k) for k in list(fx.parts) if k in flat} for n, fx in shop.fixtures.items()}
     aside = shop.fixtures.pop("blanket_aside")
     shell_ = shop.fixtures.pop("shell")

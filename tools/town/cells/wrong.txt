@@ -8,10 +8,32 @@ go .75,-4.4
 use key_cells
 go -1.2,-4.5
 use gate
+wait 1
+wait quiet
+expect goal Find the key
+# The same key again costs nothing.
+use gate
+wait 1
 wait quiet
 expect no flag cells_done
+expect no flag cells_lost
+save
+load
 use gate
+wait 1
 wait quiet
+expect no flag cells_lost
+go .75,-4.4
+use key_front
+expect goal Does this key fit
+go -1.2,-4.5
+use gate
+wait 1
+wait quiet
+expect no flag cells_lost
+go .75,-4.4
+use key_boiler
+go -1.2,-4.5
 use gate
 ninth
 expect flag cells_lost

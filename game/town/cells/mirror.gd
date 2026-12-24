@@ -9,6 +9,7 @@ var fine := false
 var view: SubViewport
 var lens: Camera3D
 var active := false
+var allowed := true	# The setting Window reflections.
 
 func bind(water: ShaderMaterial, mask: int, air: Environment) -> void:
 	name = "Below the river"
@@ -38,7 +39,7 @@ func bind(water: ShaderMaterial, mask: int, air: Environment) -> void:
 func _process(_dt: float) -> void:
 	if not view: return
 	var eye := get_viewport().get_camera_3d()
-	var seen := eye!=null and eye.global_position.y>level+.02 and _in_sight(eye)
+	var seen := allowed and eye!=null and eye.global_position.y>level+.02 and _in_sight(eye)
 	if seen!=active:
 		active = seen
 		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS if seen else SubViewport.UPDATE_DISABLED
