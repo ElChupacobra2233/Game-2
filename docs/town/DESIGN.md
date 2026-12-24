@@ -37,13 +37,23 @@ It is your first night on the dispatch desk of a flooding town. The phone rings 
 7. **Clack.** The clocks jump when something was right.
 8. **The chair.** "It rings when you sit down." At home nothing happens until the player wants it to. Whoever wants to look around first can do so for as long as they like.
 
-No arrows, no inventory, no health, no game over, no timers. The first two times you use a kind of thing its key stands beside it.
+No arrows, no inventory, no health bar, no timer that runs by itself. The first two times you use a kind of thing its key stands beside it.
 
 ## 5. Time
 
 Every clock in Bellwether hangs on the master clock in the old exchange. They do not run, they jump: a minute at a time, with a loud mechanical clack, whenever you have got something done, and with a rattle of many minutes when a name is written down. Thinking, reading, looking round and getting lost cost nothing. "It's not going to get any later."
 
-The nine minutes stay. The red phone is nine minutes early, and nine minutes are nine clacks: three for the call and the road, six for the place. With each clack the next sound of the tape happens for real, in the same order, and the water takes a step. The ninth always comes. Your work only sees to it that nobody is underneath. Nothing can be lost.
+The nine minutes stay. The red phone is nine minutes early, and nine minutes are nine clacks: three for the call and the road, six for the place. With each clack the next sound of the tape happens for real, in the same order, and the water takes a step. The ninth always comes. Your work only sees to it that nobody is underneath, and since the evening of 23 December that can fail.
+
+### How it can be lost
+
+The owner's words, 23 December: "does a player have the chance to die or lose?" and "Because we need to make sure that they can lose." So:
+
+1. **You can lose people.** Three minutes for the pin and the road, six for the place: that is nine when nothing goes wrong. Every mistake (a wrong pin, a wrong key, the wrong pill) costs one more. Two of them can be spared, and he says so in his kind voice: "That cost a minute. There's one more to spare." The third is the ninth minute. It goes black, what ended the call on the red phone is heard once more, now for real, and when the light comes back nobody is there. "That was the ninth. It's all right. I've got him." You drive home beside an empty seat, and whoever sat there speaks out of his radio. The name goes on the sheet all the same ("They all do"), the cot next door stays empty, and at the end it is one of those who stand outside.
+2. **You can die.** Live water in the school, the gap in the walkway, the flooded cells, the river at Kit's lane; and in Kit's kitchen and in the old exchange, where nobody else waits, the nine minutes are your own. Black, one sound, and then you are at the desk with the red receiver at your ear, at the time at which you got into the truck. The call you hear is yourself. "You aren't dead. Not for another nine minutes." The phone has done for you what it does for everybody. Nothing out there has happened yet.
+3. **You can lose the night.** "I can ring you twice in one night. Not three times." After the third death you are at the other end of the red line: it rings, somebody picks it up and listens, and it is you, on your first night. You can say one thing. "Never mind what she says. Listen to what's behind her." Then the page "Somebody hung up.", with the way back to the last time you got into the truck. Whoever was lost before stays lost.
+
+Rules for it: the clock still never moves by itself. Standing, reading, asking, looking and getting lost cost nothing. Nobody loses anything in the introduction: there he explains it ("Or when you get something wrong"), and a third wrong pin is only the first time that he does something in your voice. What the last mistake left is written small under the goal ("The next mistake is the last."). Whoever plays carefully never sees any of it, only hears that it exists.
 
 In the last scene the clock stands still for good, until you do the one thing nobody told you to do. Then it runs by itself for the first time.
 
@@ -62,7 +72,7 @@ In the last scene the clock stands still for good, until you do the one thing no
 
 You drive a county truck: hold to go, let go to stop, look where you want to turn. The road steers. It has one good headlight. Unless you look into one of the roads, the truck rolls to a stop at a junction with the sign in its light. At a place that is waiting it slows down and turns in by itself. At the end of a road it turns round by itself, and you can back up. You may drive anywhere at any time, stop at any place and get out. A place whose time has not come is locked and shows one thing from outside; a place whose time is over has changed.
 
-**The town is open.** After the first rescue two people are waiting at once, Alice and Ora, and you choose whom you fetch first. After Kit's call it is two again, Dell and the kitchen. Two pins, two slips, one decision, and nothing is lost either way. Only the introduction, the exchange and the door stand at a fixed place in the night. Every place therefore has to work whatever came before it, and nobody may say "the third" or "the last" there.
+**The town is open.** After the first rescue two people are waiting at once, Alice and Ora, and you choose whom you fetch first. After Kit's call it is two again, Dell and the kitchen. Two pins, two slips, one decision, and neither order costs anybody a minute. Only the introduction, the exchange and the door stand at a fixed place in the night. Every place therefore has to work whatever came before it, and nobody may say "the third" or "the last" there.
 
 The water closes the ring behind you: Cider Bridge (introduction), the school branch (after Owen), the highway between the last junction and our road (while you are over at the Pine Rest: a barricade, an amber flasher, black water behind it, so that the only way home leads past the packing sheds), the walkway and Fire 2 (after Ora), Kit's lane and your truck (after Lyle, on the way to the exchange). You walk home from the exchange along the poles.
 

@@ -1,7 +1,7 @@
 {
   "t_again_open_0": {
     "frames": 131133,
-    "made": "67383077a09480fafecb9ea5e5dfd29f8a9da26f72975fce7891b95d87a0a2f8",
+    "made": "8bf92949659c89da801da3f0ec270dbe66c8ec745c22291967759e1aa71f9ca7",
     "rests": [
       [
         1.09,
@@ -18,7 +18,7 @@
   },
   "t_again_shut_0": {
     "frames": 92478,
-    "made": "ad3782b7fe526715a98949e8876a5a150b59239b5c6eff5129b63dbfd24942ae",
+    "made": "85a76e28bb0364454eba553f3d320116a4cbfbeb299c0fec13e0738143a488f1",
     "rests": [
       [
         1.091,
@@ -150,6 +150,49 @@
     "said": 1.506,
     "speaker": "Voice",
     "text": "One at a time, please."
+  },
+  "t_cal_late_0": {
+    "frames": 82175,
+    "made": "af46009884e57953469b438f34ea61c6d0775f32c7a227e0f10220b372846952",
+    "rests": [
+      [
+        1.55,
+        1.808
+      ]
+    ],
+    "said": 3.167,
+    "speaker": "Cal",
+    "text": "No. I counted them. I counted them twice."
+  },
+  "t_cal_late_1": {
+    "frames": 175036,
+    "made": "6f99006095789b5465fc7cfdb8ac078337b925155898a406fbfa7047551f55a4",
+    "rests": [
+      [
+        1.475,
+        1.911
+      ],
+      [
+        4.994,
+        5.367
+      ]
+    ],
+    "said": 7.025,
+    "speaker": "Cal",
+    "text": "How did he even call you? The only phone's in the office, up on the counter. Somebody would've had to lift him."
+  },
+  "t_cal_lost_0": {
+    "frames": 53415,
+    "made": "a66507b6ea0cb280a36f633317f3ca07a9f5278b5095c9dc371fdf57471b7d18",
+    "rests": [
+      [
+        0.831,
+        1.288
+      ]
+    ],
+    "said": 2.025,
+    "speaker": "Cal",
+    "text": "It's Cal. Did you get him?"
   },
   "t_cal_ten_0": {
     "frames": 152699,
@@ -595,6 +638,74 @@
     "speaker": "Voice",
     "text": "Turn it over."
   },
+  "t_dam_1_0": {
+    "frames": 75303,
+    "made": "ce6d7b955b5b808c549da00739175034b69a030c581d47ba66d637ecb5556467",
+    "rests": [],
+    "said": 2.863,
+    "speaker": "June",
+    "text": "It's over the walkway. I can give you one more minute."
+  },
+  "t_dam_2_0": {
+    "frames": 71336,
+    "made": "df3db8be9a2a4ddbc6503f0cc376be09e9c19723ca70fa4545ec12ee9105b32f",
+    "rests": [],
+    "said": 2.698,
+    "speaker": "June",
+    "text": "That's the gate going. There isn't another minute."
+  },
+  "t_dead_1_more_0": {
+    "frames": 84629,
+    "made": "369fa7d40f838edf03219c759f12828142cc5d1b8c20afdf3b3580f26c3d0202",
+    "rests": [
+      [
+        1.0,
+        1.704
+      ]
+    ],
+    "said": 3.293,
+    "speaker": "Voice",
+    "text": "You aren't dead. Not for another nine minutes."
+  },
+  "t_dead_1_more_1": {
+    "frames": 97577,
+    "made": "696a7ab603ebe2d294d6438059b1c9aa7f7282a3ae84d5cb0c3b0dd886b997db",
+    "rests": [
+      [
+        1.923,
+        2.616
+      ]
+    ],
+    "said": 3.826,
+    "speaker": "Voice",
+    "text": "I can ring you twice in one night. Not three times."
+  },
+  "t_dead_2_0": {
+    "frames": 67588,
+    "made": "0fff19bdc6a499000743b7f625bdf99237323b486711788d901741df2f15fd75",
+    "rests": [
+      [
+        1.042,
+        1.755
+      ]
+    ],
+    "said": 2.598,
+    "speaker": "Voice",
+    "text": "You're still here. Put it down."
+  },
+  "t_dead_2_more_0": {
+    "frames": 86661,
+    "made": "187900be29fb836b91b3c324a0ea06da51acc711782c7f47f2e5698159d3dc18",
+    "rests": [
+      [
+        1.511,
+        2.193
+      ]
+    ],
+    "said": 3.377,
+    "speaker": "Voice",
+    "text": "That was the second time. I can't do a third."
+  },
   "t_dell_go_0": {
     "frames": 67819,
     "made": "91e11de79532b296dd72fd391aedc82c2e7618448645e9cbd09dad7eabedbd06",
@@ -848,6 +959,48 @@
     "said": 1.297,
     "speaker": "Voice",
     "text": "Get the phone first."
+  },
+  "t_door_lost_alice_0": {
+    "frames": 65193,
+    "made": "bb920f41aea41354bc5c27cffe36676ca0ecc364d8c7da00d25eddcf03b8f587",
+    "rests": [],
+    "said": 2.046,
+    "speaker": "Alice",
+    "text": "I always left a light on for people."
+  },
+  "t_door_lost_dell_0": {
+    "frames": 66397,
+    "made": "2a830c9ce9d5fcbb3506971839a8cc3b1b79048dc0907aa738fadeba21b6adc4",
+    "rests": [
+      [
+        1.308,
+        1.579
+      ]
+    ],
+    "said": 2.107,
+    "speaker": "Dell",
+    "text": "Ask me what I was in for. Go on."
+  },
+  "t_door_lost_ora_0": {
+    "frames": 69061,
+    "made": "f75a2618ccb3a07c982de4250488c677f2474d26960652dc4b81623f7d3ee141",
+    "rests": [
+      [
+        1.284,
+        1.592
+      ]
+    ],
+    "said": 2.212,
+    "speaker": "Ora",
+    "text": "Amos is with me, hon. We walked."
+  },
+  "t_door_lost_owen_0": {
+    "frames": 83265,
+    "made": "7bccb4ed437b4508709fd3ffae59e31a4105f1b45dae82098ff63c4dabe8ee08",
+    "rests": [],
+    "said": 2.831,
+    "speaker": "Owen",
+    "text": "It's Owen. I'm waiting, like you said."
   },
   "t_door_ora_0": {
     "frames": 51473,
@@ -1337,6 +1490,19 @@
     "speaker": "Dell",
     "text": "Nobody's touched your chair. I'd have seen."
   },
+  "t_inside_lyle_0": {
+    "frames": 91803,
+    "made": "ac545eaae7a0356c2c1146726b094b5f1412e481d21b5f3e2cdfd4691dfa32df",
+    "rests": [
+      [
+        1.802,
+        2.138
+      ]
+    ],
+    "said": 3.56,
+    "speaker": "Lyle",
+    "text": "Your chair's been turned round. I never saw anybody."
+  },
   "t_intro_bridge_0": {
     "frames": 205386,
     "made": "2c338392a4e55cb90f436abf28c898df440d6badab0f6834063c062b82d8169e",
@@ -1357,6 +1523,19 @@
     "said": 8.345,
     "speaker": "Voice",
     "text": "Three things tell you where he is. One bridge in this county has all three. Put a pin in it. If you're stuck, ask me."
+  },
+  "t_intro_bridge_1": {
+    "frames": 114298,
+    "made": "07a5a73a0db1b5452a32755512575fd3a500faa9169e5b3ed4b5330c45f48169",
+    "rests": [
+      [
+        1.595,
+        2.287
+      ]
+    ],
+    "said": 4.54,
+    "speaker": "Voice",
+    "text": "Take all the time you want. It's only a wrong one that costs you a minute."
   },
   "t_intro_bridge_1_0": {
     "frames": 53537,
@@ -1492,6 +1671,14 @@
     "said": 6.609,
     "speaker": "Voice",
     "text": "Hear that? That's the clock. It doesn't run. It jumps when you've got something done."
+  },
+  "t_intro_clock_1": {
+    "frames": 47125,
+    "made": "5ccdf2dbe6cc55c00d529e5ed338dbf4652c6e09b724e42866487c1888b967d0",
+    "rests": [],
+    "said": 1.682,
+    "speaker": "Voice",
+    "text": "Or when you get something wrong."
   },
   "t_intro_coat_0": {
     "frames": 73336,
@@ -1650,6 +1837,66 @@
     "said": 6.065,
     "speaker": "Voice",
     "text": "There. That's the job. You got there first. Now look out of the window."
+  },
+  "t_intro_let_me_0": {
+    "frames": 73752,
+    "made": "cba626922848845e8e90776597dda2aeb8a8c12f0361b8529fb10f5c1b8d628d",
+    "rests": [
+      [
+        1.01,
+        1.711
+      ]
+    ],
+    "said": 2.849,
+    "speaker": "Voice",
+    "text": "Never mind. I'll take this one."
+  },
+  "t_intro_let_me_a_0": {
+    "frames": 81674,
+    "made": "396bc361d4ee2f26ab8da77755835196951e0bb2d23957621cf7fccaa0b860f4",
+    "rests": [
+      [
+        1.15,
+        1.863
+      ]
+    ],
+    "said": 3.165,
+    "speaker": "Voice",
+    "text": "It's a good voice. People do what it says."
+  },
+  "t_intro_let_me_call_1": {
+    "frames": 119378,
+    "made": "d868c74068595f0f402920f2a8c08875f96f872858d4410ceb028fb3985726e3",
+    "rests": [
+      [
+        1.013,
+        1.302
+      ],
+      [
+        3.09,
+        3.792
+      ]
+    ],
+    "said": 4.722,
+    "speaker": "You",
+    "text": "Dispatch. Cider Bridge is going out. Take the Ridge."
+  },
+  "t_intro_let_me_done_0": {
+    "frames": 109323,
+    "made": "b02dc3fbcd5dddd00a552291b16e63adec8780eec94b39619f924a25a7c2afb1",
+    "rests": [
+      [
+        0.629,
+        1.304
+      ],
+      [
+        2.285,
+        2.977
+      ]
+    ],
+    "said": 4.298,
+    "speaker": "Voice",
+    "text": "There. That's the job. Now look out of the window."
   },
   "t_intro_light_0": {
     "frames": 41280,
@@ -2540,6 +2787,124 @@
     "speaker": "Wesley",
     "text": "Wesley Du. We're in the bunkhouse. I can't leave the dog."
   },
+  "t_lost_after_0": {
+    "frames": 89041,
+    "made": "74b8708d23b79ad7da26c0be3a9e5ae78197b0eae30b9aa7cad50834379ae6aa",
+    "rests": [
+      [
+        1.195,
+        1.903
+      ]
+    ],
+    "said": 3.458,
+    "speaker": "Voice",
+    "text": "Don't take it hard. The waiting's over, that's all."
+  },
+  "t_lost_desk_0": {
+    "frames": 94747,
+    "made": "76c291d63caf0ce3bad26afe85d130e4e8fc400c39b0a40962691c97483be8ae",
+    "rests": [
+      [
+        1.506,
+        2.204
+      ]
+    ],
+    "said": 3.711,
+    "speaker": "Voice",
+    "text": "Never mind what she says. Listen to what's behind her."
+  },
+  "t_lost_hear_0": {
+    "frames": 41280,
+    "made": "d6386404f355155fcd489fd7203cac7fcb082e3c8ad8ee2975b8790e2ba59c6e",
+    "rests": [],
+    "said": 1.126,
+    "speaker": "You",
+    "text": "Can you hear me?"
+  },
+  "t_lost_her_0": {
+    "frames": 111394,
+    "made": "ddcf24315f48c2fd6599530c51b3c1f91c59f42622cc4f953c9f988f4f912c71",
+    "rests": [
+      [
+        1.184,
+        1.892
+      ],
+      [
+        2.774,
+        3.506
+      ]
+    ],
+    "said": 4.421,
+    "speaker": "Voice",
+    "text": "That was the ninth. It's all right. I've got her."
+  },
+  "t_lost_him_0": {
+    "frames": 111121,
+    "made": "75f8a4c1c9608c0858d9006b28fcdd0a46483e30438af17f6a853064ea878077",
+    "rests": [
+      [
+        1.187,
+        1.894
+      ],
+      [
+        2.772,
+        3.5
+      ]
+    ],
+    "said": 4.374,
+    "speaker": "Voice",
+    "text": "That was the ninth. It's all right. I've got him."
+  },
+  "t_lost_me_0": {
+    "frames": 45850,
+    "made": "6f30d626400138ca0df71210260cba86e7de6cbf3dda79c9483d2a851930f8b4",
+    "rests": [],
+    "said": 1.656,
+    "speaker": "You",
+    "text": "It's me. It's you."
+  },
+  "t_lost_out_0": {
+    "frames": 41280,
+    "made": "64c769379e718832b05225e2c7cbeb36d6ad57466f1a0421e715a9f8c2d39e64",
+    "rests": [],
+    "said": 1.447,
+    "speaker": "You",
+    "text": "Don't go out there."
+  },
+  "t_lost_sheet_0": {
+    "frames": 89857,
+    "made": "2df1fa5464927f8193ca5e349f374ad194a530ff170288dbb3f3da5c25d80159",
+    "rests": [
+      [
+        1.924,
+        2.609
+      ]
+    ],
+    "said": 3.509,
+    "speaker": "Voice",
+    "text": "That one goes on the sheet as well. They all do."
+  },
+  "t_lost_sheet_again_0": {
+    "frames": 44849,
+    "made": "09b83363e0b52a1ed74f415e3ac48a6d60713b8939a64de6af657ecfc3e68aea",
+    "rests": [],
+    "said": 1.611,
+    "speaker": "Voice",
+    "text": "You know where that one goes."
+  },
+  "t_lost_you_0": {
+    "frames": 68802,
+    "made": "04e4794d92b511dde6cc986067f2ebda20d5ec12a61aec297582bfc302425135",
+    "rests": [
+      [
+        0.996,
+        1.724
+      ]
+    ],
+    "said": 2.644,
+    "speaker": "Voice",
+    "text": "It's all right. I've got you."
+  },
   "t_lyle_lane_0": {
     "frames": 140012,
     "made": "f3672a806d142f594c34c3e006dbcab200a10356c57adbadc44f02196a29cb5b",
@@ -2565,6 +2930,27 @@
     "said": 1.793,
     "speaker": "Cal",
     "text": "Oh, good. Who?"
+  },
+  "t_open_late_0": {
+    "frames": 80043,
+    "made": "e5b42aa52e03d7603477928d0cad0c3184d454c38b39e5be7a142e719565bafb",
+    "rests": [
+      [
+        1.725,
+        2.037
+      ]
+    ],
+    "said": 3.075,
+    "speaker": "Cal",
+    "text": "It's Cal. I can't sleep. I keep counting."
+  },
+  "t_open_late_cal_0": {
+    "frames": 41280,
+    "made": "bcac3873644cba631613c9a131f3bf796c8d22e8d06df092c6cc3e36ef9e9a55",
+    "rests": [],
+    "said": 0.728,
+    "speaker": "Cal",
+    "text": "Who?"
   },
   "t_open_new_0": {
     "frames": 90835,
@@ -2753,6 +3139,19 @@
     "speaker": "Kit",
     "text": "I never got to train anyone."
   },
+  "t_out_kit_lost_0": {
+    "frames": 91020,
+    "made": "35eaabf804c203b086d171cb367bc8e9691a8c534b2dc227bf3ed52c8d1fe91e",
+    "rests": [
+      [
+        1.281,
+        1.774
+      ]
+    ],
+    "said": 3.527,
+    "speaker": "Kit",
+    "text": "I counted twice. There are six names on the sheet."
+  },
   "t_out_ring_0": {
     "frames": 42133,
     "made": "6c59762509219b6ed9c7b8e3796c48049a552b3ffbe6082b38cbab6be2378452",
@@ -2846,6 +3245,23 @@
     "said": 1.9,
     "speaker": "Voice",
     "text": "The truck's out there, under the light."
+  },
+  "t_owen_drive_1": {
+    "frames": 138418,
+    "made": "70e938e0c631cc4cbdc6bbe0dbfe9f033d61dccbe8c515be1ddcb8fc268b9102",
+    "rests": [
+      [
+        1.119,
+        1.859
+      ],
+      [
+        3.571,
+        4.311
+      ]
+    ],
+    "said": 5.547,
+    "speaker": "Voice",
+    "text": "Mind how you go. Every mistake costs him a minute. He can spare two."
   },
   "t_owen_go_0": {
     "frames": 165042,
@@ -3174,6 +3590,62 @@
     "said": 3.177,
     "speaker": "Voice",
     "text": "He's still early. He was always early."
+  },
+  "t_ride_lost_alice_0": {
+    "frames": 71837,
+    "made": "5a76b0c509f872cae2374a15c7dce3b9a8cd4783d3c6d60454ffc7c4ff3f5ef2",
+    "rests": [
+      [
+        1.526,
+        1.796
+      ]
+    ],
+    "said": 2.719,
+    "speaker": "Alice",
+    "text": "It was Walter the whole time. I do feel silly."
+  },
+  "t_ride_lost_dell_0": {
+    "frames": 78063,
+    "made": "e3ddce8019ff3cc777f6b8d4743e3464d43fb2de89c15e4dbb8ed6c60d6b9813",
+    "rests": [
+      [
+        0.635,
+        0.899
+      ],
+      [
+        1.864,
+        2.15
+      ]
+    ],
+    "said": 2.986,
+    "speaker": "Dell",
+    "text": "All right. I'm lying down. You can tell him."
+  },
+  "t_ride_lost_ora_0": {
+    "frames": 89809,
+    "made": "7e286e059e2da840c641521dce08f410edc26554b3580393ffe2ca08fd3b8c74",
+    "rests": [
+      [
+        1.535,
+        1.84
+      ]
+    ],
+    "said": 3.471,
+    "speaker": "Ora",
+    "text": "I've found Amos, hon. He doesn't need the bottle any more."
+  },
+  "t_ride_lost_owen_0": {
+    "frames": 73899,
+    "made": "8df1f9741d35ad65feeb0974925d23bcb7fb2a69da1da1633cbf4b5d7a72a2fd",
+    "rests": [
+      [
+        1.581,
+        1.914
+      ]
+    ],
+    "said": 2.816,
+    "speaker": "Owen",
+    "text": "Somebody came for me. He's tall."
   },
   "t_ride_lyle_0": {
     "frames": 114790,
@@ -3561,6 +4033,59 @@
     "speaker": "Voice",
     "text": "Kitchen door, on the right. It's open. Walk in."
   },
+  "t_self_fall_1": {
+    "frames": 49738,
+    "made": "e8a8ff1104cf490df84549ce3432728b11687f3955f120375da0e8db22dde4e6",
+    "rests": [],
+    "said": 1.803,
+    "speaker": "You",
+    "text": "Where's the next one?"
+  },
+  "t_self_kit_1": {
+    "frames": 41280,
+    "made": "d73c5f54090dea893d57a0160f729bf56db139446f6aff4b0222bcd9dd094e8e",
+    "rests": [],
+    "said": 1.106,
+    "speaker": "You",
+    "text": "Who's there?"
+  },
+  "t_self_shock_1": {
+    "frames": 58021,
+    "made": "64586d890bf3192c84f7ddbce7a7d9a0c0df6b5574db347fd41246c031e1f9e0",
+    "rests": [
+      [
+        0.929,
+        1.192
+      ]
+    ],
+    "said": 2.154,
+    "speaker": "You",
+    "text": "Hold on. I'm almost there."
+  },
+  "t_self_valley_0": {
+    "frames": 86496,
+    "made": "53c61b4bf048a090015266b7afb4f2473d4f0d9f8108cd916d2ffc14ec07b7eb",
+    "rests": [],
+    "said": 3.349,
+    "speaker": "You",
+    "text": "Hold on. I'm still looking. Hold on."
+  },
+  "t_self_valley_2": {
+    "frames": 41280,
+    "made": "0e5d19d6dc728c2f6216191d54572fdaebc867edae0e2f9d0aadcdc262742015",
+    "rests": [],
+    "said": 1.176,
+    "speaker": "Voice",
+    "text": "That's all of them."
+  },
+  "t_self_water_1": {
+    "frames": 48335,
+    "made": "cd5b99c8e3057a6b140de30665515c6657377cd39219acf5416605e5e82771bc",
+    "rests": [],
+    "said": 1.762,
+    "speaker": "You",
+    "text": "Which way is the door?"
+  },
   "t_shed_1_0": {
     "frames": 42481,
     "made": "2e5fa64c873405d1d3b90dfd30792916c065b1b286159c794d9d24986a3d34fe",
@@ -3852,6 +4377,32 @@
     "speaker": "Woman",
     "text": "Shh. He's only just gone off."
   },
+  "t_slip_1_0": {
+    "frames": 82972,
+    "made": "0f3d1d702446962928b90dbb5c2ae4deaf73350d2b626ff235ae572abdb7ec26",
+    "rests": [
+      [
+        1.166,
+        1.876
+      ]
+    ],
+    "said": 3.209,
+    "speaker": "Voice",
+    "text": "That cost a minute. There's one more to spare."
+  },
+  "t_slip_2_0": {
+    "frames": 70903,
+    "made": "178d08d5bf2241c64eb8d571a3c78bd336d17e69fbfeeff7ed107e81b32d29f1",
+    "rests": [
+      [
+        0.896,
+        1.573
+      ]
+    ],
+    "said": 2.697,
+    "speaker": "Voice",
+    "text": "That's two. There isn't a third."
+  },
   "t_sol_lamp_0": {
     "frames": 69181,
     "made": "faacc856550db9736e13ca923e2c80edf43ca3ab7e5cf4d8e744cb85f541768b",
@@ -4058,6 +4609,43 @@
     "rests": [],
     "said": 0.861,
     "speaker": "You",
+    "text": "Here."
+  },
+  "t_walk_lost_alice_1": {
+    "frames": 41280,
+    "made": "823b29fc58da76d924cbf065b3dadc89dfd3f159f0e46b5e8b8c929c5c561a72",
+    "rests": [],
+    "said": 0.932,
+    "speaker": "Alice",
+    "text": "Here, dear."
+  },
+  "t_walk_lost_dell_1": {
+    "frames": 41280,
+    "made": "5e5e90ba9bc60efa638c2229d056d27e1c00ffd97c12f2fed62806b3fb404347",
+    "rests": [],
+    "said": 0.586,
+    "speaker": "Dell",
+    "text": "Here."
+  },
+  "t_walk_lost_ora_1": {
+    "frames": 51075,
+    "made": "6e7c9f3469d0b158d9c3f952c362972ec37b9fc33cd5c40eb747ec03886d08f8",
+    "rests": [
+      [
+        0.84,
+        1.296
+      ]
+    ],
+    "said": 1.906,
+    "speaker": "Ora",
+    "text": "Here, hon. Both of us."
+  },
+  "t_walk_lost_owen_1": {
+    "frames": 41280,
+    "made": "ec1d6b3dafcc1cbf0be1ab63e3bd44f93803d77a0b21fa12c7f8525f709c4af3",
+    "rests": [],
+    "said": 0.798,
+    "speaker": "Owen",
     "text": "Here."
   },
   "t_walk_lyle_0": {
