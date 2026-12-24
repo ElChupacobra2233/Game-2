@@ -2655,6 +2655,7 @@ Four readers played both scenes with real keys and clicks before anybody else sa
 - With the hands switched off in the options the axe could be taken and was of no use. Whoever has not begun with it leaves it where it hangs.
 - The chair that answers the drawer and the drawer itself were not printed for whoever cannot hear them.
 - The pad in Kit's kitchen said "Biscuit." although she had come through the door. It says "Three blows."
+- When the curtain in the parlor opened, the picture stood still for a fifth of a second (measured without a graphics card): the second light of the house was loaded in that moment. The house has it at hand from the start, as the motel does.
 - PLAY.txt said "While you carry something, F puts it down.", which is not true for the iron, the knife and the axe.
 
 ## What the second readers found besides

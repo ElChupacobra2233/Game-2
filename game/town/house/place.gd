@@ -126,6 +126,7 @@ func build() -> void:
 	add_child(air)
 	air.build(self)
 	light = PlaceLight.new(self,"res://town/house")
+	light.ready("b")		# or the picture stands still for a fifth of a second when the curtain opens
 	_set = load("res://town/house/set.glb").instantiate()
 	add_child(_set)
 	light.dress(_set)
