@@ -41,3 +41,9 @@ end there with Dell aboard and the pin on the board.
 | office on the way out, flashlight on | 151,925 | **569** |
 
 20,200 of them are the rain of the open-air kit, about 34,000 the truck. `_hide` in `place.gd` takes away what stands round two corners.
+
+## What goes wrong here
+- A minute each: a key that does not fit in the gate (an empty hand at the gate costs nothing), and Dell's lock tried again after he has said that they bent it. The third loses Dell.
+- Death: once the cells are open and she is up at the landing, the river follows to just below it. Down the steps again: the first time the water takes the light and carries her back up, the second time `night.die("water")`. Going out of doors takes the warning back.
+- `ninth()` leaves three open doors, a folded blanket and boots on his bunk, the iron in the wall and the water below the bunks.
+- `wrong.txt` and `lock.txt` play it with `real.gd`; `solve.gd` has `wrong` and `deadly` for the bot of the whole night.

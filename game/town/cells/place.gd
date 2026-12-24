@@ -52,11 +52,13 @@ const People := preload("res://town/people/people.gd")
 
 ## All there is to remember.
 var s := {"key":"","seen":"","gate":false,"iron":0,"turned":false,"out":false,"cable":false,
-	"clacks":0,"said":[],"dell":0.,"three":false}
+	"clacks":0,"said":[],"dell":0.,"three":false,"up":false,"swept":false}
 var air := OpenAir.new()
 var _falling := false
 var _knock_in := 3.
+var _lock_known := false	# Dell has finished saying it.
 var _boxed := false
+var _thrown := 0.			# Seconds for which the water still carries her.
 var _far := []			# What only somebody outdoors sees,
 var _deep := []			# and what only somebody near the gate sees.
 var _parts := {}		# Everything that moves, by name.
@@ -125,9 +127,9 @@ const STOCKS := {	# Colour, what is under it, roughness, metal, kind and wear of
 	"block":["a9aa94","5f7263",.66,0.,1,.5],"concrete":["77746d","77746d",.80,0.,2,.5],"slab":["9a978c","9a978c",.92,0.,3,.5],
 	"bars":["62706a","6e3a28",.40,0.,0,.40],"iron":["2a2725","2a2725",.55,.6,4,1.],"zinc":["8f9290","8f9290",.42,.8,4,.7],
 	"steel":["a19d95","a19d95",.30,.9,4,.6],"brass":["a5803f","a5803f",.34,.9,4,.0],"enamel":["6d736e","8a8478",.40,0.,0,.25],
-	"ticking":["a39c8c","a39c8c",.95,0.,6,.5],"wool":["a3a6a8","a3a6a8",.98,0.,5,.5],
+	"ticking":["a39c8c","a39c8c",.95,0.,6,.5],"folded":["5f6468","5f6468",.98,0.,5,.5],"wool":["a3a6a8","a3a6a8",.98,0.,5,.5],
 	"plaster":["aaa58f","66705f",.78,0.,7,.5],"lino":["6f6a59","4d5147",.38,0.,8,.5],"oak":["6e4a2a","6e4a2a",.48,0.,9,.5],
-	"pine":["94754c","94754c",.62,0.,9,.4],"fence":["7d776c","7d776c",.42,0.,9,.4],"brick":["6d3b2c","6d3b2c",.55,0.,10,.5],"canvas":["6f6750","6f6750",.93,0.,11,.5],
+	"pine":["94754c","94754c",.62,0.,9,.4],"fence":["7d776c","7d776c",.42,0.,9,.4],"brick":["6d3b2c","6d3b2c",.55,0.,10,.5],"boot":["4a3322","4a3322",.62,0.,13,.5],"canvas":["6f6750","6f6750",.93,0.,11,.5],
 	"cloth":["3b3d40","3b3d40",.95,0.,11,.5],"rubber":["1b1b1b","1b1b1b",.55,0.,13,.5],"cotton":["ffffff","6b6050",.97,0.,14,.5],"porcelain":["c9c4b4","c9c4b4",.16,0.,13,.5],
 	"chrome":["b9b8b4","b9b8b4",.14,1.,4,.1],"copper":["a25b33","a25b33",.32,.9,4,.2],"lead":["7f8183","7f8183",.62,.15,13,.3],
 	"prints_block":["ffffff","ffffff",.45,0.,12,0.],"prints_office":["ffffff","ffffff",.75,0.,12,0.],"prints_outside":["ffffff","ffffff",.60,0.,12,0.]}
@@ -297,6 +299,10 @@ func _stairs() -> void:
 		for title in ["front_","bunk_","basin_","window_"]: deep.append(title+str(i+1))
 	_stay(still)
 	_deep = _stay(deep)
+	# Dell's bunk as he slept in it, and as it is when nobody was in time.
+	_parts.slept = _at(self,Vector3.ZERO,0.,true)
+	_parts.nobody = _at(self,Vector3.ZERO,0.,true)
+	for title: String in ["slept","nobody"]: _fixture(_parts[title],title)
 	surface(_hit(self,Vector3(-1.4,-.25,-5.42),Vector3(1.4,.5,.5)),"tile")
 	for i in 5:
 		var top := -.16*(i+1)
@@ -424,6 +430,8 @@ func _things() -> void:
 func called() -> bool: return night.has("cells_called")
 func over() -> bool: return night.has("cells_done")
 ## The front door has nobody and nothing to hold it.
+## Dell was not reached in time. The place stays as ninth() leaves it.
+func gone() -> bool: return night.has("cells_lost")
 func _shut_up() -> bool: return not called() or over()
 
 func use(what: String) -> bool:
@@ -445,7 +453,7 @@ func use(what: String) -> bool:
 
 func _use_front() -> void:
 	# From inside it always opens, or nobody could leave with the cable in the hand.
-	if _shut_up() and here().z>.2 and not back():
+	if _shut_up() and here().z>.2 and not back() and not gone():
 		play("gate_wrong",FRONT+Vector3(-.9,1.,0.),-8.)
 		if not called(): _after(1.6,func() -> void: play("answer_pipe",Vector3(-2.,.7,-9.),-16.))
 		return
@@ -482,6 +490,8 @@ func _use_gate() -> void:
 	if s.key!="blank":
 		_mark("gate")
 		play("gate_wrong",lock)
+		# To try a locked gate is no mistake. A key that does not fit costs a minute.
+		if s.key!="": _mistake()
 		return
 	s.gate = true
 	s.key = ""
@@ -496,6 +506,12 @@ func _use_lock() -> void:
 	if s.turned: return
 	play("lock_bent",Vector3(-.75,.1,CELLS[1]-.4))
 	if _mark("lock"): _after(.6,func() -> void: night.say("cells_lock"))
+	# He has said that they bent it.
+	elif _lock_known: _mistake()
+
+func _mistake() -> void:
+	# The stub of the walker knows no mistakes.
+	if called() and not over() and night.has_method("slip"): night.slip()
 
 ## Bars one can take hold of. Nobody is in one, and in three there is a blanket.
 func _look_in(which: String) -> void:
@@ -583,6 +599,7 @@ func _come_out() -> void:
 	_show()
 
 func heard(scene: String) -> void:
+	if scene=="cells_lock": _lock_known = true
 	if scene=="cells_three" and _mark("vega"): _after(1.3,func() -> void: night.say("vega_three"))
 
 ## True the first time.
@@ -602,9 +619,13 @@ func looked(what: String) -> void:
 ## Somebody who comes back after Dell has been brought home finds the river at the
 ## landing, no lamp, and the gray blanket before the cell that was Dell's.
 const LATE := -.20
-func back() -> bool: return over() and not "dell" in night.state.aboard
+func back() -> bool: return over() and not gone() and not "dell" in night.state.aboard
 
-func river() -> float: return LATE if back() else LEVELS[clampi(int(s.clacks)-1,0,4)]
+## Once the cells are open and she is up, the river comes in to the landing. Where
+## nobody was in time it stops just below the bunks.
+func river() -> float:
+	if gone(): return LEVELS[3]
+	return LATE if back() or s.up else LEVELS[clampi(int(s.clacks)-1,0,4)]
 
 func frame(dt: float) -> void:
 	for job in _todo.duplicate():
@@ -623,7 +644,8 @@ func frame(dt: float) -> void:
 	_move_doors(feet,dt)
 	if back(): _behind_it(feet,dt)
 	_hide(feet)
-	_river = move_toward(_river,river(),dt*.075)
+	_drown(feet,dt)
+	_river = move_toward(_river,river(),dt*(.2 if s.up else .075))
 	_wash(feet)
 	if town.sound: town.sound.wade(maxf(0.,_river-feet.y) if feet.z<-5.4 else 0.)
 	for i in _steps.size():
@@ -635,6 +657,57 @@ func frame(dt: float) -> void:
 	_hold(dt)
 	_dell(feet,dt)
 	if s.out and not over() and feet.z>-4.3 and feet.z<0. and not night.busy() and _mark("cable"): night.say("cells_cable")
+
+## The cells are open and she has got up the steps: now the river follows, to be seen
+## and heard. Down there is nothing any more. Whoever goes all the same is carried
+## back up once, without a light. The second time nobody comes up.
+func _drown(feet: Vector3, dt: float) -> void:
+	if _thrown>0.:
+		_thrown -= dt
+		var z := move_toward(feet.z,STAIR+.75,dt*2.6)
+		var deep := clampf((STAIR-z)/1.68,0.,1.)
+		player.global_position = to_global(Vector3(lerpf(feet.x,-1.4,dt*6.),deep*LOW+.02,z))
+		player.velocity = Vector3.ZERO
+		return
+	if not s.out or over(): return
+	if not s.up:
+		if feet.z>-5.2:
+			s.up = true
+			play("rise",Vector3(-1.4,LOW+.3,-7.5),4.)
+			play("pour",Vector3(-1.4,-.3,-6.6))
+		return
+	# Out of doors the visit is over, and with it the warning.
+	if feet.z>3.: s.swept = false
+	if feet.z>-6.75 or _river<LATE-.2: return
+	if s.swept:
+		if night.has_method("die"): night.die("water")
+		return
+	s.swept = true
+	_thrown = .9
+	player.torch.visible = false
+	play("under",Vector3.INF,2.)
+	play("rise",Vector3(-1.4,LOW+.3,-7.),5.)
+
+## The ninth minute, while it is black: he is gone.
+func ninth() -> void:
+	_todo.clear()
+	s.said.append_array(["there","lock","three","vega","cable"])
+	_stand_empty()
+
+func _stand_empty() -> void:
+	s.merge({"key":"","gate":true,"iron":2,"turned":true,"out":true,"up":false},true)
+	_loose = true
+	_swing = 1.
+	_iron = 1.
+	_held = 0.
+	_thrown = 0.
+	light_at = null
+	for i in 3:
+		_rolling[i] = true
+		_rolled[i] = 1.
+	_parts.dell.visible = false
+	_river = river()
+	_show()
 
 ## Beside the cells the radio speaks out of the box on the wall. On the steps it
 ## is back at her shoulder. The gap keeps it from jumping on one spot.
@@ -709,6 +782,8 @@ func _hide(feet: Vector3) -> void:
 	# The reel and its loose end cannot be seen from the cells.
 	_parts.reel.visible = feet.z>-7.3
 	if _held<=0.: _parts.cable.visible = not s.cable and feet.z>-7.3
+	_parts.slept.visible = down and not gone()
+	_parts.nobody.visible = down and gone()
 	if down!=_deep[0].visible:
 		for it: Node3D in _deep: it.visible = down
 		for it: Node3D in _doors: it.visible = down
@@ -795,6 +870,9 @@ func _burn_lamps(dt: float) -> void:
 ## while he is out of the picture, and whoever turns round finds him standing.
 func _dell(feet: Vector3, dt: float) -> void:
 	var dell: Node3D = _parts.dell
+	if gone():
+		dell.visible = false
+		return
 	if over():
 		# He goes ahead to the truck, once nobody is looking.
 		if dell.visible and not _in_picture(dell.position): dell.visible = false
@@ -891,12 +969,14 @@ func floor_at(p: Vector3) -> float:
 
 func _show() -> void:
 	for key: String in _keys: _keys[key].visible = key!=s.key and not (key=="blank" and s.gate)
-	_parts.iron.visible = s.iron!=1 and not _shut_up()
+	_parts.iron.visible = s.iron!=1 and not _shut_up() or gone()
 	if s.iron==0: _parts.iron.transform = Transform3D(Basis(Vector3.UP,.5),WEDGE)
 	elif s.iron==2: _parts.iron.position = RELEASE+Vector3(0.,0.,.2)
+	_parts.slept.visible = not gone()
+	_parts.nobody.visible = gone()
 	_usable(_parts.iron_hit,s.iron==0 and not _shut_up())
-	_usable(_parts.blanket_hit,s.turned and not s.three)
-	_usable(_parts.cable_hit,s.out and not s.cable)
+	_usable(_parts.blanket_hit,s.turned and not s.three and not gone())
+	_usable(_parts.cable_hit,s.out and not s.cable and not gone())
 	_parts.cable.visible = not s.cable or _held>0.
 	if s.iron==2: named("release","Turn the iron")
 
@@ -911,7 +991,7 @@ func _usable(thing: CollisionObject3D, on: bool) -> void:
 
 func goal() -> String:
 	if not called(): return "Go back to the truck. Nobody opens."
-	if back(): return ""
+	if back() or gone(): return ""
 	if over(): return "Take Dell back to the station."
 	if s.out: return "Take the cable end from the counter."
 	if s.turned: return "Wait for Dell."
@@ -949,5 +1029,7 @@ func restore(data: Dictionary) -> void:
 		_rolled[i] = 1. if s.turned else 0.
 	_iron = 1. if s.turned else 0.
 	_aside = 1. if s.three else 0.
+	_lock_known = "lock" in s.said
 	_river = river()
 	_show()
+	if gone(): _stand_empty()

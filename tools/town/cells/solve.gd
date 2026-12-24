@@ -26,3 +26,19 @@ func solve(place, night) -> Array:
 			return UP+["go 1.4,0.01,.1","use iron","wait 2"]
 		1: return IN+DOWN+["go -1.4,-0.95,-13.6","use release","wait 1"]
 	return ["go -1.4,-0.95,-13.6","use release","wait 11","wait quiet"]
+
+## One mistake: a key that does not fit, or the lock that Dell has called bent.
+func wrong(place, _night) -> Array:
+	var s: Dictionary = place.s
+	if not s.gate:
+		var out := [] if s.key=="cells" else IN+["go .75,0.01,-4.4","use key_cells"]
+		return out+["go -1.2,0.01,-4.5","use gate"]
+	return DOWN+["go -1.4,-0.95,-10.6","use cell_two","wait 1","wait quiet","use cell_two"]
+
+## Up to her death, the whole way in one: all that is right, up the steps, and down
+## again twice, though the river stands on them.
+func deadly(_place, _night) -> Array:
+	return IN+["go .75,0.01,-4.4","use key_blank","wait 1","go -1.2,0.01,-4.5","use gate","wait 5"]+DOWN \
+		+["go -1.4,-0.95,-10.6","use cell_two","wait 1","wait quiet","go -1.4,-0.95,-13.6","use release","wait 1","wait quiet"]+UP \
+		+["go 1.4,0.01,.1","use iron","wait 2"]+IN+DOWN+["go -1.4,-0.95,-13.6","use release","wait 1","use release","wait 11","wait quiet"] \
+		+["go -1.4,-0.95,-7.9","go -1.4,0.01,-4.6","wait 5","wait quiet","go -1.4,-0.95,-7.6","wait 3","go -1.4,-0.95,-7.6","wait 1"]

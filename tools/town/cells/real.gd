@@ -28,7 +28,12 @@ func _tick() -> void:
 
 ## "home": everybody aboard has been brought to the station, and she comes here again.
 ## The night itself is told only that; the way there and back is not played.
+## "ninth": it is black, and the place does what the host asks of it then.
 func _do(command: String) -> void:
+	if command=="ninth":
+		town.place.ninth()
+		await _tick()
+		return
 	if command!="home":
 		await super(command)
 		return

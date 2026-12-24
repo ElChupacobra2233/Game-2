@@ -351,6 +351,7 @@ def bunk(i):
     if i == 0: return
     if i == 1:
         # Dell has slept here since Tuesday. His blanket lies as he left it.
+        fx = Fixture("slept", (E, LOW, z), -90)
         folds = lumps(520, .22); fine = lumps(521, .07)
         def left(u, v):
             x = -.80+1.02*u; zz = .12+.78*v
@@ -359,6 +360,29 @@ def bunk(i):
             h = .072+.022*folds(p)+.009*fine(p)+.030*np.exp(-((x+.2-.3*v)/.07)**2)+.024*np.exp(-((x-.02+.2*v)/.05)**2)
             return x+.05*np.sin(5*v), y+h-drop*1.9, np.minimum(zz, .72)+.02*np.minimum(drop*8, 1)+.004*fine(p*1.3)
         fx.add("wool", sheet(left, 44, 26, back=False, rim=.6))
+
+
+def nobody():
+    """What is on Dell's bunk once he is lost: the blanket, folded, and his boots out of the water."""
+    fx = Fixture("nobody", (E, LOW, CELLS[1]), -90)
+    top, wave = .515, lumps(540, .11)
+    for k in range(5):
+        # One long piece, laid over and over: every edge a little beside the last.
+        w, d = .44-.006*k, .31-.008*(k % 2)
+        m = box(w, .021, d, .0095, 2, (6, 1, 5)).warp(lambda p: p+np.stack([0*p[:, 0], .005*wave(p+k), .004*wave(p+7+k)], 1))
+        fx.add("folded", m.turn("y", (-2., 1.5, -.5, 2., .5)[k]).move(-.42+.004*(k % 3), top+.012+.0205*k, .40))
+    for s in (-1, 1):
+        # Work boots, ankle high, worn down at the toe.
+        a = np.array([[0, .040, -.105], [0, .046, -.085], [0, .050, -.03], [0, .048, .03], [0, .040, .09], [0, .036, .135], [0, .030, .160], [0, .026, .168]])
+        foot = tube(a, np.array([.020, .034, .037, .040, .046, .045, .032, .008]), np.array([.020, .036, .044, .042, .036, .030, .021, .006]), n=12, up=(0, 1., 0))
+        b = np.array([[0, .050, -.052], [0, .090, -.058], [0, .140, -.060], [0, .188, -.066], [0, .190, -.066], [0, .150, -.062]])
+        shaft = tube(b, np.array([.036, .037, .040, .044, .039, .034]), np.array([.046, .047, .049, .054, .049, .044]), n=12, up=(0, 0, 1.))
+        sole = box(.082, .016, .272, .006, 2).warp(lambda p: p*np.where((abs(p[:, 2]) > .10)[:, None], [.74, 1, 1], 1)).move(0, .008, .030)
+        laces = [tube([(-.026, .090+.022*n, -.004-.004*n), (0, .096+.022*n, .004-.006*n), (.026, .092+.022*n, -.004-.004*n)], .0022, n=3) for n in range(4)]
+        put = lambda m: m.turn("y", 6*s).move(.16+.062*s, top, .41+.012*s)
+        fx.add("boot", put(foot), put(shaft))
+        fx.add("rubber", put(sole), put(box(.066, .014, .066, .004).move(0, .006, -.074)))
+        fx.add("canvas", *[put(m) for m in laces])
 
 
 def left_behind():
@@ -501,7 +525,7 @@ def eased_tray():
 # --- Build --------------------------------------------------------------------
 
 def build():
-    for make in (shell, office, stair, fronts, cell_door, track, release, iron_box, pipe, lamp, cells, blanket, gate, small, left_behind): make()
+    for make in (shell, office, stair, fronts, cell_door, track, release, iron_box, pipe, lamp, cells, blanket, gate, small, left_behind, nobody): make()
     # Moving parts are baked where they usually stand.
     poses = {"gate": (-1.87, 0, -5.12), "celldoor": (-.62, .245, CELLS[1]-.75)}
     for name, at in poses.items(): shop.fixtures[name].at = at
