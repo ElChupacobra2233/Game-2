@@ -246,7 +246,7 @@ var _saved := {}
 const CALL := ["contact","cut","step","spoken"]
 func save_and_load(here: String):
 	var moment := "%s@%s %s" % [here,night.state.place,g.host.goal()]
-	if g.town.travelling or _saved.has(moment): return
+	if g.town.travelling or _saved.has(moment) or night.ending!="": return	# Nobody can save once it ends.
 	_saved[moment] = true
 	var calling: bool = night._line()!="" or night.state.cut!="" or not night.works.talk.is_empty()
 	var before := [night.state.duplicate(true),g.town.where,g.player.position,night.goal(),night.ringing]

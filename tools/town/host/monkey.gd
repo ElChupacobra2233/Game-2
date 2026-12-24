@@ -563,7 +563,11 @@ func photo() -> Dictionary:
 	var s: Dictionary = g.shift.state.duplicate(true)
 	for each in LOOSE: s.erase(each)
 	return {"state":s,"time":g.shift.time,"place":g.town.where,"at":g.player.position,"goal":g.host.goal(),"torch":g.player.torch.visible,
-		"call":not g.shift.works.talk.is_empty(),"jumps":g.shift.jumping(),"dark":g.town.travelling,"moves":g.player.cinematic or g.player.seated}
+		"call":not g.shift.works.talk.is_empty(),"jumps":g.shift.jumping() or _last_word(),"dark":g.town.travelling,"moves":g.player.cinematic or g.player.seated}
+
+## What is being said ends in a moment, also after a load, and then the night goes on.
+func _last_word() -> bool:
+	return g.dialogue.busy() and g.dialogue.queue.is_empty() and g.dialogue.remaining<.5
 
 func compare(before: Dictionary, how: String):
 	counts.loads += 1
