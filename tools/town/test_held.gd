@@ -63,10 +63,11 @@ func run() -> void:
 	var hook: Node3D = hub.get_node("HookBoard/Flashlight")
 	var lamp: MeshInstance3D = held.thing("flashlight")
 	hub.hang(lamp)
-	var ring: Mesh = hook.get_node("solid").mesh
-	var box: AABB = lamp.transform*lamp.get_aabb()
-	check(ring.get_faces().size()>60 and ring.get_faces().size()*4<hub._things.flashlight.solid.get_faces().size() and ring.get_aabb().size.y<.03,"of the old flashlight only its ring is left")
-	check(box.end.y>-.0095 and box.end.y<0. and box.position.y>-.34 and box.position.z>-.0305,"the new one hangs from it, in front of the board")
+	var ring := reach(hook.get_node("solid").mesh.get_faces(),Transform3D())
+	var old := reach(hub._things.flashlight.solid.get_faces(),Transform3D())
+	var new_ := reach(lamp.mesh.get_faces(),lamp.transform)
+	check(ring.size.x>.01 and ring.size.y<.025 and is_equal_approx(ring.end.y,old.end.y),"of the old flashlight only its ring is left (%.1f mm high)" % (ring.size.y*1000.))
+	check(new_.end.y>ring.position.y and new_.end.y<ring.end.y-.01 and new_.position.y>-.34 and new_.position.z>old.position.z,"the new one hangs from it, in front of the board")
 	for has: bool in [false,true]:
 		hub.sync({"torch":has})
 		check(lamp.is_visible_in_tree()!=has,"it is %s" % ["on the hook","taken"][int(has)])
@@ -387,6 +388,12 @@ func dark() -> void:
 	place.free()
 
 func turned() -> float: return absf(held._rows[0].z)+absf(held._rows[1].z)
+
+## Where the points are, not where a box round a turned box would be.
+func reach(points: PackedVector3Array, place: Transform3D) -> AABB:
+	var box := AABB(place*points[0],Vector3.ZERO)
+	for p in points: box = box.expand(place*p)
+	return box
 
 ## The sleeves end at the elbow and are open there. However she walks and turns, takes the
 ## things up and strikes, that end has to stay outside the picture. An arm hangs on its own
