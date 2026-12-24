@@ -1,0 +1,25 @@
+look 0,1.2,0
+wait .1
+cost
+look 0,1.2,17
+wait .1
+cost
+go 3.6,2.9
+look 3.6,1,-8
+wait .1
+cost
+go 3.6,-8.8
+look 3.6,1,15
+wait .1
+cost
+look .92,1.4,-7.9
+wait .1
+cost
+go 1.2,-8.8
+look .5,1.3,-5
+wait .1
+cost
+
+look 1.2,1,-20
+wait .1
+cost

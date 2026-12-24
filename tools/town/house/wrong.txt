@@ -1,0 +1,138 @@
+# Somebody who does everything wrong: boots first, wrong pills, help at the wrong time, out and in again
+# start with --flags=house_called
+use front!
+go 3.6,2.9
+go 3.6,-8.8
+go 1.2,-8.8
+hint
+hint
+hint
+use screen
+wait .5
+go .92,-6.9
+wait 3
+use screen
+wait .7
+go .92,-8.8
+save
+load
+wait 3
+use screen
+wait .7
+go .92,-6.9
+wait 3.6
+# the curtain before anybody has asked for it
+go .5,-6.4
+go .5,-1.4
+use curtain
+use curtain
+wait 2
+hint
+expect no flag house_boots_seen
+# pills into the hand and nobody to give them to
+go .3,-4.9
+use cutter
+use yellow
+use white
+use cutter
+use cutter
+save
+load
+use yellow
+# out into the yard with it and back
+go .5,-6.4
+go .92,-6.9
+use screen
+wait .7
+go .92,-8.8
+wait 4
+use screen
+wait .7
+go .92,-6.9
+go .5,-6.4
+go -.6,-5.1
+go -2.35,-5.2
+go -2.41,-3.2
+save
+load
+go -2.41,-1.4
+use gap
+wait quiet
+say open
+wait quiet
+use gap
+wait quiet
+expect goal no burglar
+# yellow, twice in a row at the door, then a whole white one
+use gap
+use gap
+wait quiet
+go -2.41,-5.1
+go .3,-4.9
+use white
+go -2.2,-5.2
+go -2.41,-3.2
+save
+load
+go -2.41,-1.4
+use gap
+use knob
+wait quiet
+hint
+go -2.41,-5.1
+go .3,-4.9
+use white
+use cutter
+go -2.2,-5.2
+go -2.41,-1.4
+use gap
+load
+wait 1
+go -2.41,-1.4
+use knob
+wait quiet
+go -2.41,-5.1
+go .3,-4.9
+use white
+use cutter
+go -2.2,-5.2
+go -2.41,-1.4
+use gap
+wait quiet
+wait 2
+goal
+use knob
+wait 1
+goal
+say boots
+save
+load
+wait quiet
+wait 6
+goal
+# she comes only when nobody stands on the stair
+go -2.41,-3.2
+wait 5
+save
+load
+wait 5
+go -2.41,-5.1
+go -.6,-5.1
+wait 4
+go -2.2,-5.2
+wait 3
+go -.6,-5.1
+go .92,-6.9
+use screen
+wait .7
+go .92,-8.8
+wait 4
+use screen
+wait .7
+go .92,-6.9
+go -.2,-5.2
+go -.2,-2.4
+look -1.86,1.55,-3.4
+wait 16
+expect flag house_done
+expect place ride

@@ -1,0 +1,86 @@
+# Alice Dunn's house from the truck and back, wrong tries included
+# start with --flags=house_called. The last step out needs the place ride
+expect goal find a way
+go .6,3.2
+use front!
+go 3.6,2.9
+go 3.6,-8.8
+go 1.2,-8.8
+look .92,1.4,-7.9
+use screen
+wait 1
+go .92,-5.95
+wait 4
+expect goal go up
+go -.4,-6.15
+go -1.1,-6.15
+use extension
+wait quiet
+wait 1.5
+wait quiet
+use extension
+use extension
+wait 1
+go -1.3,-5.2
+go -2.35,-5.2
+go -2.41,-1.4
+use knob
+wait quiet
+say county
+wait quiet
+expect goal no burglar
+save
+go -2.41,-5.1
+go -1.0,-5.3
+go -1.1,-6.3
+use chart
+go .3,-4.9
+use yellow
+go -2.2,-5.2
+go -2.41,-1.4
+use gap
+wait quiet
+load
+go -2.41,-5.1
+go .3,-4.9
+use white
+go -2.2,-5.2
+go -2.41,-1.4
+use gap
+wait quiet
+go -2.41,-5.1
+go .3,-4.9
+use white
+use cutter
+go -2.2,-5.2
+go -2.41,-1.4
+use gap
+wait quiet
+expect goal curtain
+go -2.41,-5.1
+go -.6,-5.1
+go .3,-1.5
+use curtain
+wait 2
+go -.6,-5.1
+go -2.2,-5.2
+go -2.41,-1.4
+use knob
+say boots
+wait quiet
+expect goal go down first
+wait 6
+expect goal go down first
+torch on
+look -1.72,4.1,-1.1
+wait .6
+shot d1_door_ajar
+go -2.41,-5.1
+go -.6,-5.1
+go -.2,-2.4
+look -1.86,1.55,-3.4
+wait 11.4
+shot d2_hem
+torch off
+wait .2
+shot d3_hem_dark

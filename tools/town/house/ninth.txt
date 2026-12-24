@@ -1,0 +1,30 @@
+# What is left when she is lost. Start with --flags=house_called,house_done,house_lost
+go 3.6,2.9
+go 3.6,-8.8
+go 1.2,-8.8
+use screen
+wait .7
+go .92,-6.9
+wait 4
+go -.5,-6.7
+torch on
+look -1.75,1.5,-6.15
+wait .4
+shot n1_hung
+go -.6,-5.2
+go -2.35,-5.2
+go -2.41,-1.25
+torch off
+look -.4,3.35,-1.15
+wait .4
+shot n2_dark
+torch on
+wait .4
+shot n3_room
+go -1.45,-1.1
+look -.9,3.0,-1.16
+wait .4
+shot n4_slippers
+save
+load
+goal
