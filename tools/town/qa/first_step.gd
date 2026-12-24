@@ -28,9 +28,12 @@ func _run() -> void:
 	_since = Time.get_ticks_msec()
 	var night = game.shift
 	var lifted := ""
+	var tried := -9.
 	while _seconds()<PATIENCE and int(night.state.get("step",0))<1 and night.state.get("list","")!="":
 		if game.dialogue.busy(): game.dialogue.skip()
-		elif lifted=="" and night.ringing!="":
+		elif night.ringing!="" and _seconds()-tried>.5:
+			# It rings before there is a picture, and until then nothing can be used.
+			tried = _seconds()
 			lifted = night.ringing
 			game.use(lifted)
 		await get_tree().process_frame

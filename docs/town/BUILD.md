@@ -82,6 +82,7 @@ night.water                         # 0..1, how far the river has come up tonigh
 2. When the person comes along you call `night.board("owen")` and `night.flag("school_done")`, and the way out leads to the truck. From then on your place is over: water higher, lamp out, one thing changed.
 3. Six clacks belong to the place, one for every step that was right, each with the next sound of the red call happening for real. Three belong to the call and the road.
 4. The town is open: other places may have been visited before yours or not. Nobody in your place may know which.
+5. It can go wrong: `night.slip()` for a mistake, `night.die(how)` for the player's own death, and `ninth()` of your place takes whoever waited there away while it is black.
 
 People aboard: `owen`, `alice`, `ora`, `sol`, `dell`, `lyle`. `night.state.aboard` is the list.
 
@@ -108,7 +109,7 @@ The minimum everywhere is the photograph in the owner's head: a flooded corridor
 
 - The player gets one ordinary job and works it out alone. Everything needed is in the place and can be seen, heard, touched or read there. No key hunts through drawers, no codes that have to be guessed, no timers.
 - Three to five steps. After each one something visibly or audibly changes, so that the player knows it was right.
-- A wrong try costs a moment and teaches something. Nothing can be lost for good, nobody dies because the player was slow, there is no game over.
+- A wrong try costs a minute and teaches something. Every place has two to four mistakes that somebody can really make, each shown or said beforehand, and each calls `night.slip()`: the third of them in one place is the ninth minute, and whoever waited there is gone. One thing in a place may kill the player (`night.die("shock"|"fall"|"water")`), and it has given a warning first. Nobody is ever lost or dead because of being slow, reading, looking round or asking. Section "When something goes wrong" in INTERFACE.md has the calls.
 - What is wrong in the place happens **beside** the job, whether or not the player is careful. It is small, ordinary and slightly impossible. Nobody comments on it. No loud noise, no sudden face. It must be impossible to miss and possible to doubt.
 - `goal()` always says what the job is in plain words ("Change the oxygen bottle in room 6").
 - Somebody who only stands still must not be punished, and must not be left in silence either: after a minute something small happens that points at the next step.
