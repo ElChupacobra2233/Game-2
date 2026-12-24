@@ -73,8 +73,15 @@ var _ear := Ear.new()
 
 class Ear extends Logger:
 	var wrong := []
+	# Without a picture the engine puts a stand-in in the place of its renderer, and
+	# two threads that make a picture at the same moment trip over each other there.
+	# The renderer that draws the game does not: 120 pairs of threads, no error.
+	var stand_in := 0
 	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _editor: bool, kind: int, traces: Array[ScriptBacktrace]) -> void:
 		if kind==ERROR_TYPE_WARNING: return
+		if "rendering/dummy" in file or file.ends_with("rid_owner.h") and DisplayServer.get_name()=="headless":
+			stand_in += 1
+			return
 		var at := "%s:%d %s" % [file.get_file(),line,function]
 		for trace in traces:
 			if trace.get_frame_count()>0: at = "%s:%d %s" % [trace.get_frame_file(0).get_file(),trace.get_frame_line(0),trace.get_frame_function(0)]
@@ -202,6 +209,7 @@ func run():
 			_known[text] = true
 			fails += 1
 			print("FAIL    a script reports: ",text)
+	if _ear.stand_in: note("%d messages of the renderer's stand-in, not of the game" % _ear.stand_in)
 	print("NIGHT   seed %d  %s  faults %d  twice %d  late %d" % [dice.seed,ending,fails,_twice.size(),_late.size()])
 	OS.remove_logger(_ear)
 	g._shut()
@@ -283,6 +291,8 @@ func _voices(s: Dictionary) -> void:
 		if not each.playing or not each.stream: continue
 		var row: Dictionary = g.shift._rows.get(each.stream.resource_path.get_file().get_basename(),{})
 		if row.is_empty() or row.speaker=="": continue
+		# Out of the receiver and out of her own radio in the same instant: that is meant.
+		if row.id.begins_with("t_house_both"): continue
 		if row.speaker in who: fail("%s speaks twice at once, one is %s" % [row.speaker,row.id])
 		who.append(row.speaker)
 
@@ -406,7 +416,9 @@ func _in_call() -> bool:
 
 func use(id: String):
 	if g.town.travelling: return
-	if await reach(id): await key(KEY_E)
+	# Her seat in the truck is no place to step aside from.
+	if g.town.where=="ride": g.use(id)
+	elif await reach(id): await key(KEY_E)
 	else:
 		for i in 30:	# The chair is none while she is still getting up from it.
 			if find(id): break
@@ -615,7 +627,9 @@ func compare(before: Dictionary, how: String):
 	if now.time<before.time-.01: fail("%s: the clock is at %.1f and was at %.1f" % [how,now.time,before.time])
 	if not (before.jumps or before.dark) and now.time>before.time+3.: fail("%s: the clock has gone from %.1f to %.1f" % [how,before.time,now.time])
 	if not before.moves and not before.dark and now.at.distance_to(before.at)>.1: fail("%s: she stands %.2f m away" % [how,now.at.distance_to(before.at)])
-	if not (before.call or before.dark or before.jumps) and now.goal!=before.goal: fail("%s: the goal is '%s' and was '%s'" % [how,now.goal,before.goal])
+	# At a crossing the hint comes back after two seconds.
+	var hint: bool = "Look left or right" in str(before.goal)+str(now.goal)
+	if not (before.call or before.dark or before.jumps or hint) and now.goal!=before.goal: fail("%s: the goal is '%s' and was '%s'" % [how,now.goal,before.goal])
 	if now.torch!=before.torch and not before.dark: fail("%s: the light is %s" % [how,"on" if now.torch else "off"])
 
 func _do_save():
