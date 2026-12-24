@@ -295,7 +295,7 @@ func _whole(list: String) -> Array:
 			["set","finale","knock"],
 			["ring","beige","kit_last","Answer the phone."],
 			["ask","","look:glass|look:door|look:palm|still:20","Look at the door."],
-			["offer",{"coat":"A yellow coat."},{"coat":"kit_last_a"}],
+			["offer",{"coat":"A raincoat. Yellow, I think."},{"coat":"kit_last_a"}],
 			["drop"],
 			["mark"],
 			["call","_knock"],

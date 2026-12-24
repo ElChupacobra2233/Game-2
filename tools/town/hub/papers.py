@@ -134,84 +134,16 @@ def sheet():
     return laid(page, lines, RULE, .80, 9, .55, .45), .86
 
 
-def crayon(page, strokes, seed):
-    """Wax on rough paper: it only takes on the hills of the grain."""
-    h, w = page.shape[:2]
-    rng = np.random.default_rng(seed)
-    tooth = nd.gaussian_filter(rng.random((h, w)), .8)
-    tooth = (tooth-tooth.min())/np.ptp(tooth)
-    for tint, wide, press, points in strokes:
-        z = 2
-        im = Image.new("L", (w*z, h*z), 0)
-        d = ImageDraw.Draw(im)
-        p = np.array(points, float)
-        if len(p) > 2:
-            t = np.linspace(0, len(p)-1, len(p)*9)
-            p = np.stack([np.interp(t, np.arange(len(p)), nd.gaussian_filter1d(p[:, i], .3, mode="nearest")) for i in (0, 1)], 1)
-        p = p+nd.gaussian_filter1d(rng.normal(0, 1, p.shape), 2.5, axis=0)*2.0
-        d.line([tuple(q*z) for q in p], 255, int(wide*z), joint="curve")
-        m = nd.gaussian_filter(np.asarray(im.resize((w, h), Image.BOX), float)/255, .6)
-        take = smooth(.62-.42*press, .86-.42*press, tooth+.30*(m-.6))
-        page = page*(1-(m*take*.92)[..., None])+rgb(tint)*(m*take*.92)[..., None]
-    return page
-
-
-def scribble(x0, y0, x1, y1, step, rng, lean=.25):
-    out, y, way = [], y0, 1
-    while y < y1:
-        a, b = (x0, x1) if way > 0 else (x1, x0)
-        out += [(a+rng.normal(0, 2), y), (b+rng.normal(0, 2), y+step*lean+rng.normal(0, 1.5))]
-        y += step; way = -way
-    return out
-
-
-def ring(x, y, a, b, turns=1.1, start=0.):
-    t = np.linspace(0, 2*pi*turns, int(16*turns))+start
-    return [(x+a*cos(k), y+b*sin(k)) for k in t]
+def hung(key, box=None):
+    """The very sheet that she has seen out there, as its place has drawn it."""
+    art = Image.open(ROOT/f"game/town/papers/{key}.png").convert("RGB")
+    return np.asarray(art.resize(CELLS[key][2:], Image.LANCZOS, box), float)/255
 
 
 def drawing():
-    """Owen's. Fish, a sun, three little doors, a tall yellow man. Somebody has stuck a gold star on its corner."""
+    """Owen's. Somebody has stuck a gold star on its corner."""
     w, h = CELLS["drawing"][2:]
-    page = paper(w, h, "ddd8c6", 71, browned=.25, stains=1, creases=0)
-    rng = np.random.default_rng(5)
-    s = []
-    blue, green, brown, red, yellow, black, orange = "3a6d9c", "5b8a4a", "7a4d2c", "a8402f", "d9a91c", "2c2a2a", "c8702a"
-    s.append((yellow, 7, .75, ring(68, 62, 34, 32, 2.2)))
-    for k in range(9):
-        a = k*2*pi/9+.2
-        s.append((yellow, 6, .7, [(68+44*cos(a), 62+44*sin(a)), (68+64*cos(a), 62+62*sin(a))]))
-    # A floor of water, with fish in it.
-    for y in (300, 322, 346, 368):
-        s.append((blue, 6, .55, [(x, y+7*sin(x*.05+y)) for x in range(8, w-6, 16)]))
-    for x, y, t, c in ((150, 335, 1, orange), (300, 352, -1, green), (418, 330, 1, orange), (60, 356, 1, red)):
-        s.append((c, 5, .8, ring(x, y, 24, 11, 1.15)))
-        s.append((c, 5, .8, [(x-24*t, y), (x-42*t, y-12), (x-41*t, y+12), (x-24*t, y)]))
-        s.append((black, 4, .9, [(x+13*t, y-3), (x+14*t, y-2)]))
-    # Three little doors, the third with light under it.
-    for k in range(3):
-        x = 330+58*k
-        s.append((brown, 6, .8, [(x, 292), (x+1, 214), (x+42, 213), (x+43, 292), (x, 292)]))
-        s.append((brown, 5, .35, scribble(x+5, 220, x+38, 288, 10, rng)))
-        s.append((black, 4, .9, [(x+33, 254), (x+35, 255)]))
-    s.append((yellow, 6, .95, [(448, 295), (470, 296), (489, 295)]))
-    # A small face behind the third door is not drawn. The man is.
-    x, foot, tall = 196, 294, 204
-    top = foot-tall
-    s.append((yellow, 7, .85, scribble(x-19, top+44, x+19, foot-56, 9, rng)))
-    s.append((yellow, 7, .95, [(x-20, top+42), (x-25, foot-52), (x+25, foot-52), (x+20, top+42), (x-20, top+42)]))
-    s.append((yellow, 7, .95, [(x-24, top+44), (x-14, top+8), (x, top), (x+14, top+8), (x+24, top+44)]))
-    s.append((black, 6, .95, scribble(x-9, top+17, x+9, top+40, 5, rng)))
-    reach = 24
-    s.append((yellow, 7, .9, [(x+19, top+56), (x+26+reach*.4, top+84), (x+24+reach, top+90)]))
-    s.append((yellow, 7, .9, [(x-19, top+56), (x-30, top+96), (x-29, top+124)]))
-    s.append((black, 7, .85, [(x-11, foot-52), (x-12, foot), (x-24, foot+2)]))
-    s.append((black, 7, .85, [(x+11, foot-52), (x+12, foot), (x+25, foot+2)]))
-    page = crayon(page, s, 11)
-    for k, c in enumerate("OWEN"):
-        shape = {"O": ring(0, 0, 9, 12, 1.05), "W": [(-10, -11), (-5, 11), (0, -4), (6, 11), (11, -12)], "E": [(9, -11), (-7, -11), (-7, -1), (6, 0), (-7, 1), (-7, 11), (9, 11)], "N": [(-8, 11), (-8, -11), (8, 11), (8, -12)]}[c]
-        page = crayon(page, [(red, 5, .9, [(322+27*k+a, 178-140+b) for a, b in shape])], 30+k)
-    page = damp(crease(page, (.5,), (.5,)), 4, .30)
+    page = damp(crease(hung("drawing"), (.5,), (.5,)), 4, .30)
     # The star: gummed foil, a little creased, put on when the paper had long been folded.
     y, x = np.mgrid[0:h, 0:w]
     u, v = x-(w-34), y-34
@@ -226,65 +158,13 @@ def drawing():
     return page, .80
 
 
-def chart():
-    w, h = CELLS["chart"][2:]
-    page = paper(w, h, "d6d0be", 81, browned=.4, stains=2)
-    days = "MON TUE WED THU FRI SAT SUN".split()
-
-    def lines(d):
-        middle(d, w/2, 22, "MY TABLETS", font(BOLD, 34), spread=2)
-        for i in range(9): d.line((20, 80+i*36, w-20, 80+i*36), 255, 2)
-        for x in (20, 100, 188, 276, w-20): d.line((x, 80, x, 80+8*36), 255, 2)
-        for i, text in enumerate(("DAY", "MORN.", "NOON", "NIGHT")): middle(d, (60, 144, 232, 318)[i], 89, text, font(BOLD, 17))
-        for i, text in enumerate(days): middle(d, 60, 125+36*i, text, font(SANS, 18))
-        middle(d, w/2, h-26, "WEST BENCH PHARMACY      FOLLOW THE LABEL", font(SANS, 11))
-    page = laid(page, lines, "2f4a63", .8, 3)
-    marks = [(120, 118+36*i, "/ half") for i in range(6)]+[(208, 118+36*i, "x") for i in range(5)]+[(296, 118+36*i, "yellow") for i in range(5)]
-    page = written(page, marks, PEN, 20, "26304a", 8)
-    page = written(page, [(26, 380, "10:52. Dispatch called."), (26, 408, "Bolt the door. Don't"), (26, 436, "open to anybody.")], PEN, 29, "26304a", 12)
-    return crease(damp(page, 9, .25), (.5,), ()), .84
+def chart(): return crease(damp(hung("chart"), 9, .25), (.5,), ()), .84
 
 
-def pad():
-    w, h = CELLS["pad"][2:]
-    page = paper(w, h, "dcd6c2", 91, browned=.25, stains=1)
-
-    def head(d):
-        middle(d, w/2, 20, "PINE REST", font(BOLD, 34), spread=3)
-        middle(d, w/2, 60, "MOTOR COURT", font(SANS, 15), spread=5)
-        d.polygon([(w/2, 84), (w/2-13, 108), (w/2+13, 108)], 255); d.rectangle((w/2-2, 108, w/2+2, 116), 255)
-        middle(d, w/2, h-30, "ON THE RIVER  •  BELLWETHER, WASH.", font(SANS, 11))
-    page = laid(page, head, "2c5140", .8, 5)
-    page = written(page, [(28, 146, "10:52"), (26, 204, "Sit up."), (24, 256, "Slow breaths."), (26, 308, "Chain off.")], PEN, 41, "23262c", 31, slant=1.)
-    return damp(page, 12, .25), .85
+def pad(): return damp(hung("pad"), 12, .25), .85
 
 
-def order():
-    w, h = CELLS["order"][2:]
-    page = paper(w, h, "d8cf9f", 101, browned=.4, stains=2)
-    fields = [("ORDER NO.", 92, "0009"), ("DATE", 122, "11-16-65"), ("LOCATION", 152, "OLD EXCH., FIR BEND"), ("LINE", 182, "14 WEST BENCH")]
-
-    def form(d):
-        d.text((22, 20), "VALLEY TELEPHONE CO.", 255, font(BOLD, 24))
-        d.text((22, 50), "WORK ORDER", 255, font(SANS, 24))
-        for text, y, _ in fields:
-            d.text((22, y+6), text, 255, font(SANS, 13)); d.line((112, y+24, w-20, y+24), 255, 1)
-        d.text((22, 222), "WORK TO BE DONE", 255, font(SANS, 13))
-        for y in range(262, 420, 32): d.line((22, y, w-20, y), 255, 1)
-        d.text((22, h-54), "LINEMAN", 255, font(SANS, 13)); d.line((92, h-38, 230, h-38), 255, 1)
-        d.text((242, h-54), "CLOSED", 255, font(SANS, 13)); d.line((298, h-38, w-20, h-38), 255, 1)
-    page = laid(page, form, "4b3527", .75, 6)
-    rng = np.random.default_rng(3)
-
-    def typed(d):
-        f = font(TYPE, 19)
-        for _, y, text in fields:
-            for k, c in enumerate(text): d.text((116+k*11.6, y+2+rng.normal(0, .7)), c, 255, f)
-        for y, text in ((240, "CUT THE CORD. PAINT OVER"), (272, "THE END. DO NOT TEST.")):
-            for k, c in enumerate(text): d.text((26+k*11.6, y+2+rng.normal(0, .7)), c, 255, f)
-    page = laid(page, typed, "221f1e", .85, 7, .4)
-    page = written(page, [(28, 334, "10:52. It rang after."), (28, 366, "Told me to wait here."), (96, h-66, "L. Fitch")], PEN, 30, "262c3c", 41)
-    return crease(damp(page, 17, .2), (), (.34, .67)), .85
+def order(): return crease(damp(hung("order", (0, 90, 720, 1047)), 17, .2), (), (.34, .67)), .85
 
 
 def photo():

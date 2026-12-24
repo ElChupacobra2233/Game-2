@@ -26,6 +26,7 @@ var _frame: Node3D
 var _other
 var _solid := {}
 var _outside: Array[ShaderMaterial] = []
+var _sill: StaticBody3D
 var _time := 0.
 ## Meshes of the station that hold a piece of the shut leaf: whole, and without it.
 var _cut := {}
@@ -58,6 +59,9 @@ func build(owner_) -> void:
 	# The leaf that answered to the key is gone while it stands open.
 	hub.touch(_frame,"door",Vector3(0,1.10,.04),Vector3(.92,2.05,.05))
 	hub.offer("door",false)
+	# There is no ground behind it. Only from "opened" the host takes her out into the yard.
+	_sill = hub._hit(_frame,Vector3(0,1.1,-.10),Vector3(1.1,2.2,.10))
+	_sill.collision_layer = 0
 	hub.touch(_shut,"bolt",Vector3(-.386,1.206,.13),Vector3(.24,.15,.09))
 	for body: StaticBody3D in _shut.find_children("*","StaticBody3D",true,false): _solid[body] = body.collision_layer
 	# The shut leaf without its casing and its sill.
@@ -202,6 +206,7 @@ func sync(state: Dictionary) -> void:
 	var on: bool = str(state.get("finale","")) in OPEN or bool(state.get("door_open",false))
 	if on!=open: show_open(on)
 	hub.offer("door",str(state.get("finale",""))=="opened")
+	_sill.collision_layer = 1 if open and str(state.get("finale",""))!="opened" else 0
 
 func frame(dt: float) -> void:
 	_print()
@@ -211,6 +216,7 @@ func frame(dt: float) -> void:
 	for made in [_other.pane,_other.enamel]: made.set_shader_parameter("storm",storm)
 	for made in _outside:
 		made.set_shader_parameter("day",hub.ending._day)
+		made.set_shader_parameter("wet",1.-hub.ending._day)
 		made.set_shader_parameter("seconds",_time)
 		made.set_shader_parameter("flash",storm.z)
 		made.set_shader_parameter("mains",storm.w)

@@ -204,6 +204,7 @@ func _knock() -> void:
 	if night.busy():
 		# With the card she need not wait until Kit has told her to push it under the door.
 		_pushes = talk==2 and (card or read)
+		if not _pushes: play("knock",Plan.CUPBOARD[2])
 		return
 	_pushes = false
 	if not (talk>1 and not read and pressed>1): play("knock",Plan.CUPBOARD[2])
@@ -292,7 +293,7 @@ func frame(dt: float) -> void:
 		back = true; play("hum_back",Vector3(2.,.6,0.)); _flare = 0.
 	if _flare<9.:
 		_flare += dt
-		lamp_level(1,.12+.5*absf(sin(_flare*47.)) if _flare>4.55 and _flare<4.95 else 1.)
+		lamp_level(1,.12+.5*absf(sin(_flare*47.)) if _flare>4.55 and _flare<4.95 and not air.calm() else 1.)
 	# Whoever runs is outside before the last word is said.
 	if carried and last and (at.x>16.6 or at.z>6. and not within) and not night.busy(): _farewell()
 	_still += dt

@@ -14,6 +14,8 @@ The second reader's word stands under a finding where it is in already.
 
 ## The school {school}
 
+The helper of this place has worked through these, and it is merged.
+
 ### goals_a-1 · Owen's door punishes a player who comes back knowing the rabbit's name: having read BISCUIT without pressing E on the card, she can only knock, the second knock costs a minute and the fourth loses the boy.
 
 *hurts, sure 0.9*
@@ -259,6 +261,8 @@ The second reader's word stands under a finding where it is in already.
 
 ## Alice's house {house}
 
+The helper of this place has worked through these, and it is merged.
+
 ### goals_a-3 · A tablet she has picked up is shown nowhere, and the next knock at Alice's door pushes it under and costs a minute.
 
 *hurts, sure 0.9*
@@ -341,6 +345,8 @@ The second reader's word stands under a finding where it is in already.
 
 ## The yard {yard}
 
+The helper of this place has worked through these, and it is merged.
+
 ### goals_a-5 · In the medics' shed the second press on the same oxygen bottle takes it; nobody says so, and it costs one of Ora's two spare minutes before the trip has begun.
 
 *hurts, sure 0.85*
@@ -396,6 +402,24 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** This is the mirror of the title picture: now she is the one outside with her hand on the glass, and somebody is inside. Without it the scene is a quiz question in front of a blank door, and Dell's "Nobody's touched your chair. I'd have seen." has nothing to contradict.
 - **Proposed:** shell.gd: new variable "var hall". Replace line 29 by: station.pane.visible = not hub, and if hub: hall = load("res://town/hub/outside.gd").new(); owner.add_child(hall); hall.position = Vector3(0.,1.604,8.05). That is the place of the yard's own pane, and station.door stays visible: it was built as the outer skin at z 8.0845 over the leaf that ends at 8.076. In show(): if hall: hall.someone(finale=="outside" and bool(place.night.state.get("barred",false))). In yard/place.gd before line 137 (night.tell("south_door")): play("palm_glass",Vector3(.226,1.50,8.06)); town.gd sound_path() finds the common sound by itself.
 
+- **Second reader:** It is real. yard/shell.gd:27-29 hides the yard's leaf and its pane as soon as hub.gd exists, and nothing in game/ loads hub/outside.gd. What is left is the back of the hall's leaf, whose glass draws only "a dark hall" from the step (world/threshold.gdshader, `if (!FRONT_FACING)`). outside.gd, its shader, hall.png and palm_glass.ogg are in the delivered pack (I read its index). Everybody who saved Dell meets it, because only then is the door barred (night.gd, list "door"). It has been repaired since: origin/town/yard (05a7f69) hangs the pane, keeps the painted leaf, shows somebody while the door is barred, lets him fade when the bolt goes back and leaves her print on the glass; 9ee6891 plays the palm. That version I only read. The finder's shorter one I tried in the running game, scripts changed only in memory (run1.txt, part Y, step156): leaf there, blind pane gone, the hall there with somebody in it; she tries the door, bolt and palm are heard, Dell asks, after the right answer she goes in. At "out" the hall is there with nobody in it.
+- **Better repair:**
+
+      Nothing new to write: take origin/town/yard (yard/shell.gd door(), hub/outside.gd, hub/outside.gdshader) together with the palm of 9ee6891 (yard/place.gd, before night.tell("south_door")). Both branches change yard/place.gd, so check after the merge that the palm line is still there.
+      If only the delivered tree is to be patched, game/town/yard/shell.gd:
+        below `var shed` (line 12):
+      var hall	# What she sees through the pane of the south door.
+        line 29, old: for part: MeshInstance3D in [station.door,station.pane]: part.visible = not hub
+        new:
+      	station.pane.visible = not hub
+      	if hub:
+      		hall = load("res://town/hub/outside.gd").new()
+      		owner.add_child(hall)
+      		hall.position = Vector3(0.,1.604,8.05)
+        in show(), below line 37:
+      	if hall: hall.someone(finale=="outside" and bool(place.night.state.get("barred",false)))
+      No key in a save. Shown by run.py (warm, travel), whole.py shut open out, and one still from step156 with her eye a metre before the glass.
+
 ### dread-3 · Behind her lit window two people sit in the same chair, and one of them is still there when the chair should be empty.
 
 *hurts, sure 0.85*
@@ -404,6 +428,15 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** From the poles she comes into the yard at (-11.8, -6.2), looking straight at her window. finale becomes "outside", and barred is true whenever Dell was saved. In that frame the host seats the hub's figure (People.cardigan at 0, .475, 1.06). In the same frame the yard shows its own figure (world/relief.gd with its own chair at -.115, 0, .9) and hides the real chair. Both have their backs to the window and stand 20 cm apart, one through the other. She looks for a second and then away for half a second on her way to the door. The yard's figure is gone and its chair turns, as planned. The hub's figure goes on sitting there without moving until she has given Dell the right answer (barred = false). By reading, not seen running; tools/town/host/NEXT.md:50 also says that hub.sitter() is called and has never been seen.
 - **What it does to the player:** "The chair is empty and still turning" never happens in a night in which Dell is alive. She sees a doubled figure, and then somebody sitting still in a chair that turns round them.
 - **Proposed:** Delete host.gd:392-393 (or call hub.sitter(false) there). The yard's version already has everything: the blinds down, the back at the window, the empty chair at the second look, the turning that slows only while she watches, and the same figure with the receiver for the ending "out".
+
+- **Second reader:** It is real. host.gd:392-393 seats the hub's figure (hub.gd:317 sitter(), at 0, .475, 1.06) whenever finale is "outside" and the door is barred, that is in every night in which Dell was saved. In the same state yard/shell.gd:37 shows the yard's own one (yard/sitter.gd, figure and chair at -.115, 0, .9), and that script hides only the real OperatorChair. Both are drawn behind the same window. The yard's figure leaves at the second look, the hub's one stays until barred is false, so the chair is never empty. By reading; the repaired state I saw in the running game: 9ee6891 has taken the two lines out, and then nobody of the hub sits there at "outside" with the door barred, nor at "out" (run1.txt, parts Y and O).
+- **Better repair:**
+
+      Delete game/town/host.gd:392-393 (done in 9ee6891):
+      			# Behind her own lit window somebody sits at the desk while she stands outside.
+      			if hub.has_method("sitter"): hub.sitter(night.state.get("finale","")=="outside" and night.state.get("barred",false))
+      Nobody is missing then: the yard keeps its own figure for "outside" and for "out" (tools/town/yard/NEXT.md on origin/town/yard, point 1). hub.sitter() is still used by tools/town/hub/view.gd:150 and may stay. Nothing is saved.
+      Shown by whole.py open out and a still from step156 at the west window: one figure at the first look, an empty chair at the second.
 
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
@@ -446,6 +479,8 @@ The second reader's word stands under a finding where it is in already.
 - **Repaired** in yard/place.gd.
 
 ## The cells {cells}
+
+The helper of this place has worked through these, and it is merged.
 
 ### goals_b-2 · In the cells the goal orders "Try the key in the barred gate." for every wrong key, and each try costs Dell a minute, even with the same key again.
 
@@ -873,6 +908,8 @@ The second reader's word stands under a finding where it is in already.
       Test: tools/town/exchange/solve.gd, played by tools/town/host/bot.gd. With the repair my robot played the exchange from the front door to the poles, 0 fails, with the goals in the right order up to 'Pull the cord.', 'Listen.', 'Turn the brass key.' (run2.txt, exchange).
 
 ## Kit's kitchen {kit}
+
+The helper of this place has worked through these, and it is merged.
 
 ### goals_b-8 · In Kit's kitchen the thing called "Left burner" punishes her for following "Light the stove.", and nobody says why.
 
@@ -1416,6 +1453,19 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** "Through the rain you see your window, your lamp, and somebody in your chair" and "Rain, an empty step" are the pictures that should stay with her after she turns the game off. She gets a gray board and a floating gray square, which read as a fault.
 - **Proposed:** ending.gd:7: const MORNING := ["dawn","kit"]. Nothing else reads this constant (waiting.gd has its own), and in "black" the screen is black anyway.
 
+- **Second reader:** It is real. hub/ending.gd:7 counts "open", "out" and "black" as morning. frame() (103-106) then raises every gray quad to .97 within nine seconds, and fog.gdshader is unshaded and cull_disabled, so it covers from both sides. host.gd:398 runs hub.frame() in the yard as well, so in "out" the quad of the west window stands between her and the lit window. In "open" south.gd:162-169 hides only the leaf; the small quad of its pane (ending.gd:46, world 0, 1.604, 7.948) is a child of Ending and stays hanging in the open doorway. Clock, rain and sky stay night in both endings, and waiting.gd:29 has its own, correct list. I found no place that already deals with it. On origin/town/hub (2cd60c5) the small quad goes with the leaf, but line 7 is unchanged there, and its new fog with poles and trees would stand as a daylight picture in front of her lit window. Tried in the running game with line 7 changed, scripts changed only in memory (run1.txt, part O): in the yard at "out" no gray quad, gray 0.00. The same variable has a second effect: _day is never set back between two nights. Measured after loading a night save out of the morning: the gray boards hung there for 9.0 s (run2.txt, 89.66 to 98.62). By reading, a second night in the same session begins the same way: 2.6 s black, then windows about two thirds gray at the far end of the hall that fade back into night.
+- **Better repair:**
+
+      game/town/hub/ending.gd, two places, the same on 0593503 and on origin/town/hub.
+      Line 7, old: const MORNING := ["dawn","kit","open","out","black"]
+      Line 7, new: const MORNING := ["dawn","kit"]
+      sync(), new line directly under `_finale = str(state.get("finale",""))`:
+      	if _finale not in MORNING: _day = 0.	# Another night, or an older save, does not begin in the gray of the last one.
+      Nothing else reads this constant, nothing of it is saved, "black" is black anyway, and the fade of nine seconds at "dawn" stays as it is. The first change is tried in the game, the second only read.
+      Shown by: python3 tools/town/qa/run.py (night, story, look) and python3 tools/town/qa/whole.py open out shut. No test looks at the gray itself, so take two stills from the kept saves: step165 through the door and then her west window seen from the booth, and step166 with the open south door.
+
+- **Repaired** in hub/ending.gd.
+
 ### dread-6 · The main ending breaks twice before her eyes: cord and gray wool blink out in the frame in which she pulls, and in the morning the door is shut again while he says "Morning."
 
 *hurts, sure 0.95*
@@ -1425,7 +1475,55 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** The one act that nobody told her to do is answered by things that vanish like a fault. The last picture of the ending most careful players get is a closed door and a voice from nowhere, so the question "whom did I let in?" does not arise.
 - **Proposed:** Cord, smallest: in waiting.gd move "dawn" from MORNING to GAP. Wool and cord then stay while the hands run (ending.gd:87 reads the same list). For the step to "kit", change only when the host has opened the door, which it does while she looks away: in waiting.sync() var gap: bool = finale in GAP or (finale=="kit" and hub.host!=null and hub.host._lean>45.), put gap into told, morning = finale in MORNING and not gap, at the end hub.ending._cord.visible = gap (delete ending.gd:87), and in waiting.frame() call sync(hub._state) while finale is "kit". Door, smallest and tried in the running game (stays black to the end, the line is heard, ending "shut"): insert ["set","finale","black"] after night.gd:320, and in host.gd:532 use STEP if finale in ["kit","black"]. Better, as agreed: set state.door_open in the dark of the bolt's blink when finale is "kit", with a tall gray pane (.97 x 2.13 m) in the doorway while the door is open, the small pane hidden, and the leaf's collision left in place so that she cannot walk out.
 
-- **Repaired** the night says state.door_open now, the rest is still to do.
+- **Second reader:** It is real. Both halves hold. waiting.gd:28-29 has "dawn" in MORNING and not in GAP, so sync() drops the wool, and ending.gd:87 the cord, in the very frame in which "use:cord" moves the story on; the pull that ending.gd draws for half a second is never seen. INTERFACE.md:187 says wool and cord stay through "dawn". south.gd:173 waits for state.door_open, which no script set in 0593503. 9ee6891 sets it in _draw_the_bolt(); the rest is still to do and stands below. Tried as a whole in the running game, scripts changed only in memory (run2.txt, part M): cord pulled 42.16, wool and cord stay while the hands run, "kit" 66.12, still there at 69.16, gone right after she looks away, with eight people next door; bolt 78.72, black, at 80.86 the south door stands open without rain, "Morning. I see you found the chair." 81.76 to 84.59, ending "shut". 9ee6891 alone, without the repair below, is worse in two ways: on the delivered hub the small gray quad would hang in the open doorway (by reading; origin/town/hub has that and a morning step already), and nothing stops her there: with my barrier taken away she walked out during "Morning.", fell, and stood at the desk with her light off (81.9 to 82.9).
+- **Better repair:**
+
+      night.gd is done (9ee6891), no list is touched. The rest, line numbers of 0593503; it fits origin/town/hub 2cd60c5 as well.
+      
+      game/town/hub/waiting.gd
+        line 28, GAP: add "dawn" at the end: [...,"shut","still","dawn"]
+        below `var _lean := 0.` (53):
+      var gap := false	# The door is open a hand's width, wool in the gap, and the cord hangs out of it.
+        sync(), line 296, old: var told := var_to_str([guests,finale,lost])
+        new:
+      	gap = _narrow(finale)
+      	var told := var_to_str([guests,finale,lost,gap])
+        lines 300-301, old: var gap := finale in GAP / var morning := finale in MORNING
+        new:
+      	var morning := finale in MORNING and not gap
+        before func frame():
+      ## In the morning it stays like that until she looks away. Then the host has the door wide open.
+      func _narrow(finale: String) -> bool:
+      	return finale in GAP or finale=="kit" and hub.host!=null and "_lean" in hub.host and hub.host._lean>45.
+        in frame(), below `_time += dt`:
+      	if gap and str(hub._state.get("finale",""))=="kit" and not _narrow("kit"): sync(hub._state)
+      
+      game/town/hub/ending.gd
+        delete line 87: _cord.visible = _finale in hub.Waiting.GAP
+        in frame(), below `_day = move_toward(...)`:
+      	_cord.visible = hub.waiting.gap
+      
+      game/town/hub/south.gd
+        below `var _outside: Array[ShaderMaterial] = []` (26):
+      var _sill: StaticBody3D
+        in build(), below `hub.offer("door",false)` (58):
+      	# There is no ground behind it. Only from "opened" the host takes her out into the yard.
+      	_sill = hub._hit(_frame,Vector3(0,1.1,-.10),Vector3(1.1,2.2,.10))
+      	_sill.collision_layer = 0
+        at the end of sync():
+      	_sill.collision_layer = 1 if open and str(state.get("finale",""))!="opened" else 0
+        in frame(), below the line with "mains" (186):
+      		made.set_shader_parameter("wet",1.-hub.ending._day)
+      
+      Only where origin/town/hub is not merged (its step.gdshader draws the morning itself), ending.gd needs a gray doorway too. In _windows() below the last _pane():
+      	_pane(hub.station.threshold.front,Vector2(1.3,2.4),Vector3(0,1.2,-.028),HALL_LAYER)
+        and in frame() instead of `_fog[i].visible = _day>.002`:
+      		_fog[i].visible = _day>.002 and (i<_fog.size()-2 or hub.south.open==(i==_fog.size()-1))
+      
+      Nothing of it is saved, and Waiting.GAP is read nowhere else. Only `and not gap` was added after the run and is read, not tried; the helper's sleepers on the cots need it, or they lie there behind the wool. The barrier is off at "opened": in run2.txt, part B, she turns the bolt at night and walks out into the yard as before.
+      Shown by run.py (night, story, look) and whole.py shut open out. No test looks at wool, cord or the doorway today. Worth adding to tools/town/host/loads.gd: load step166, hold W in front of the open door for 2.6 s, fail if position.z>8. or position.y<-.1.
+
+- **Repaired** in night.gd, hub/waiting.gd, hub/ending.gd and hub/south.gd.
 
 ### dread-7 · The papers on the corkboard are not the papers she has seen out there.
 
@@ -1436,6 +1534,29 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** The board is the one place where a player can put the three calls of 10:52 side by side by herself. Whoever compares finds a mistake of the makers instead, and the star is on a picture that the boy never drew.
 - **Proposed:** tools/town/hub/papers.py: let the four functions load the finished sheets game/town/papers/drawing.png, chart.png, pad.png and order.png (the same painters make the ones in the places), scale them into their CELLS (order: fit by height and fill the sides with its own paper), keep only crease() and damp() on top, and keep the gold star on the corner of the drawing. Run it once. One file of the game changes: game/town/hub/papers.png.
 
+- **Second reader:** It is real. INTERFACE.md:188 says that the hub hangs the very files of the places. tools/town/hub/papers.py:173-287 paints four sheets of its own into game/town/hub/papers.png. Compared side by side with game/town/papers: the drawing is another picture; the chart says half a tablet in the morning and yellow at night, while the one in Alice's house, the answer to her puzzle, says yellow in the morning and HALF of the white one at 10 PM; the order is a work order of 1965 and not "10:52 Stand by the mailbox. One good headlight."; only Ora's pad agrees. The word "Corkboard" is offered by hub.gd:285 and 307, and no script answers it. No branch has changed any of this yet. Tried outside the tree: papers.py with the functions below, written into my own folder. Not one pixel outside the four cells differs from the delivered papers.png, and all four sheets can be read at the size of their cells. With line 285 gone the corkboard offers nothing and nothing complains (run1.txt, part C).
+- **Better repair:**
+
+      tools/town/hub/papers.py. New, before drawing():
+      def hung(key, box=None):
+          """The very sheet that she has seen out there, as its place has drawn it."""
+          art = Image.open(ROOT/f"game/town/papers/{key}.png").convert("RGB")
+          return np.asarray(art.resize(CELLS[key][2:], Image.LANCZOS, box), float)/255
+      
+      drawing(): everything between its docstring and the comment "# The star: gummed foil ..." (line 215) becomes
+          w, h = CELLS["drawing"][2:]
+          page = damp(crease(hung("drawing"), (.5,), (.5,)), 4, .30)
+      The gold star below it stays, and it lies on free paper. The other three become one line each:
+      def chart(): return crease(damp(hung("chart"), 9, .25), (.5,), ()), .84
+      def pad(): return damp(hung("pad"), 12, .25), .85
+      def order(): return crease(damp(hung("order", (0, 90, 720, 1047)), 17, .2), (), (.34, .67)), .85
+      The box cuts the order to the shape of its cell; all its words are inside. crayon(), scribble(), ring() and written() are not used any more after that.
+      Then run python3 tools/town/hub/papers.py once and let Godot import game/town/hub/papers.png again. One picture of the game changes, no model: things.py keeps its CELLS.
+      game/town/hub/hub.gd: delete line 285, touch(board,"cork",Vector3(0,-.05,.02),Vector3(1.05,.66,.05)). Line 307 may stay, offer() copes with a body that is not there (tried).
+      Shown by run.py (look, shaders, notes) and one still of the corkboard with all four sheets up.
+
+- **Repaired** in tools/town/hub/papers.py: the board shows the very sheets of the places.
+
 ### dread-5 · The only answer she can give is "A yellow coat.", but the shape behind the glass is black and bareheaded, and the knocks fall in the same frame as "Mine's hanging in your hall."
 
 *hurts, sure 0.9*
@@ -1445,7 +1566,21 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** The payoff of the coat on the hook, of Owen's yellow man and of the dripping coat in the exchange rests on something she cannot see. She answers what the game tells her, not what frightens her, and the best sentence of the scene has no silence after it.
 - **Proposed:** night.gd: insert ["wait",4] before ["call","_knock"] at line 301 (test_story: pass_by(4)). threshold.gdshader: uniform float oilskin = 0.; and after line 260: float cloth = oilskin*there*(1.-past)*block*smoothstep(-.06,.06,p.y); if (FRONT_FACING) colour += vec3(1.,.60,.08)*cloth*(.25+3.*shape.a)*overhead; (y grows downward, so the head stays black). hub/south.gd sync(): hub.station.threshold.pane.set_shader_parameter("oilskin",1. if str(state.get("finale","")) in ["knock","shut"] else 0.). With 0 the title and the old nights stay as they are. I tried these factors on the picture named above: the coat becomes 74, 61, 41 and reads as wet yellow behind rain, while .10+1.35*shape.a stays brown. This touches a picture that is approved already, so show a still first. If it must stay black: the answer is only printed, never spoken, and "A coat." would be true of what she sees.
 
-- **Repaired** the four silent seconds are in the night, the coat behind the glass is still to do.
+- **Second reader:** It is real. Timing: in 0593503 "_knock" stood right behind the drop (night.gd:299-301) and knocked in the same frame (finder: 65.04 and 65.04). Repaired in 9ee6891 and tried in the running game: Kit's last word 9.92, three knocks 13.96, and sitting down before them no longer decides the ending (run2.txt, parts K and S). Colour: true as well, a smaller matter. The shader says of the visitor that he is "only ever the absence of light", and light() leaves "a black coat against the sky" black behind a lit pane, so nothing she can do shows her a yellow coat, and the only answer claims one. But that picture is approved already, and the proposed tint colours only (1.-past)*block: the raised sleeve and the hand stay black and the yellow ends in a straight edge along the arm (the finder's own test picture), which looks pasted on. The cheaper and better cure is the sentence.
+- **Better repair:**
+
+      Timing: done in 9ee6891 (night.gd _knock() and _at_the_door() with the flag "knocked").
+      Words, game/town/night.gd:298, changed in place, no step added:
+      old: ["offer",{"coat":"A yellow coat."},{"coat":"kit_last_a"}],
+      new: ["offer",{"coat":"A coat like yours."},{"coat":"kit_last_a"}],
+      It is true of a black shape, it still says yellow to everybody who remembers the hook by the south door, and "Mine's hanging in your hall." answers it better than before. The sentence is only printed: there is no recording and no test of it, and a save keeps the key "coat", not the words. For the record also docs/town/DESIGN.md:168 and tools/town/hub/NEXT.md:21.
+      If it is to be yellow all the same: behind a uniform oilskin that is 0 by default (the title and the two old nights use the same shader), set by hub/south.gd as the finder says, and with the sleeve in it. In game/world/threshold.gdshader, below `vec3 colour = COLD*light+...`:
+      	float cloth = oilskin*there*max((1.-past)*block*smoothstep(-.06,.06,p.y),(1.-block)*sunk);
+      	if (FRONT_FACING) colour += vec3(1.,.60,.08)*cloth*(.25+3.*shape.a)*overhead;
+      Nobody has seen that yet; show a still before it goes in.
+      Shown by run.py (notes, lines, story, shaders) and whole.py shut.
+
+- **Repaired** the four silent seconds are in the night; her answer is "A raincoat. Yellow, I think." now, and the shape stays black.
 
 ## The night itself (night, host, poles) {story}
 
@@ -1819,6 +1954,15 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** "The chair is empty and still turning" never happens in a night in which Dell is alive. She sees a doubled figure, and then somebody sitting still in a chair that turns round them.
 - **Proposed:** Delete host.gd:392-393 (or call hub.sitter(false) there). The yard's version already has everything: the blinds down, the back at the window, the empty chair at the second look, the turning that slows only while she watches, and the same figure with the receiver for the ending "out".
 
+- **Second reader:** It is real. host.gd:392-393 seats the hub's figure (hub.gd:317 sitter(), at 0, .475, 1.06) whenever finale is "outside" and the door is barred, that is in every night in which Dell was saved. In the same state yard/shell.gd:37 shows the yard's own one (yard/sitter.gd, figure and chair at -.115, 0, .9), and that script hides only the real OperatorChair. Both are drawn behind the same window. The yard's figure leaves at the second look, the hub's one stays until barred is false, so the chair is never empty. By reading; the repaired state I saw in the running game: 9ee6891 has taken the two lines out, and then nobody of the hub sits there at "outside" with the door barred, nor at "out" (run1.txt, parts Y and O).
+- **Better repair:**
+
+      Delete game/town/host.gd:392-393 (done in 9ee6891):
+      			# Behind her own lit window somebody sits at the desk while she stands outside.
+      			if hub.has_method("sitter"): hub.sitter(night.state.get("finale","")=="outside" and night.state.get("barred",false))
+      Nobody is missing then: the yard keeps its own figure for "outside" and for "out" (tools/town/yard/NEXT.md on origin/town/yard, point 1). hub.sitter() is still used by tools/town/hub/view.gd:150 and may stay. Nothing is saved.
+      Shown by whole.py open out and a still from step156 at the west window: one figure at the first look, an empty chair at the second.
+
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
 ### dread-4 · At the last door he asks for a light that is already burning, and "There you are." does not come as long as she keeps her eyes on the pane.
@@ -1829,6 +1973,13 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** Measured in the running game. Standing with the flashlight on (it is carried along from the walk home): three knocks, ten seconds later "Turn it on.", while it is on. She puts it off and on again with her eyes on the pane: door_light is true, four seconds later still no "There you are.". Sitting (it went out by itself when she sat down): "Turn it on.", she presses F with her eyes on the pane, five seconds later nothing. The sentence came only after she had looked away for 1.2 seconds and back again. If she just stands up, the light comes on by itself without telling the story, and that does not count at all. Cause: door_light is set only by the key, and _watch tells a look only once, when the eyes arrive on a thing.
 - **What it does to the player:** The echo of the first evening is the heart of this scene: her light falls on the glass, and he says "There you are.", nobody knows to whom. Whoever does the natural thing, staring at the pane and switching the light on, gets silence, and whoever already has light gets an order that makes no sense. It reads like a fault.
 - **Proposed:** host.gd, at the end of _watch(): if _eye_for>3. and night.state.get("finale","")=="knock" and player.torch.visible and _eye_on in ["door","peephole","glass","palm"] and not night.has("door_seen"): night.flag("door_light"); _eye_for = 0. The look is then told again .6 seconds later. host.gd effect "knock": if main.shift.state.get("finale","")=="knock" and main.player.torch.visible: main.shift.flag("door_light"). night.gd:1320 "still:10", after the busy() line: if state.knock==0 and has("door_light"): state.knock = 1, so he leaves out "Turn it on." when it burns already.
+
+- **Second reader:** It is real. Both halves hold in 0593503. town.gd:209 carries the burning light from the road into the hall, and door_light is set only by the key while "_knock" is the step (night.gd:1316-1317), so he orders a light that burns; that is the ordinary way home. And _watch() tells a look only in the one frame in which it passes .6 s (host.gd:592), so a light that goes on while her eyes rest on the pane is not noticed until she looks away and back (the finder's log, 90.65 to 119.46). Repaired in 9ee6891. Tried in the running game (run2.txt): with the light from the road the knocks come at 13.96, "There you are." at 17.59, "Turn it on." never, then "Down the hall" at 29.36 (part K). Seated with the light off: knocks 104.32, "Turn it on." 114.36, F at 117.42, "There you are." 118.06 (part S).
+- **Better repair:**
+
+      Done in 9ee6891, nothing to add: host.gd STARES, _anew(), _lights_the_pane(), light(); night.gd _lit() and in "still:10" `if state.knock==0 and _lit(): state.knock = 1`.
+      No step in a list. The flag door_light was there before, and a save of 0593503 without the new flag "knocked" only hears the three knocks once more after four seconds.
+      Watch at a merge: _anew() also runs at every new step, so a turn or a look that had begun before counts afresh. python3 tools/town/qa/run.py (story, night, time) and whole.py open shut go through all of it.
 
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
@@ -1841,7 +1992,21 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** The payoff of the coat on the hook, of Owen's yellow man and of the dripping coat in the exchange rests on something she cannot see. She answers what the game tells her, not what frightens her, and the best sentence of the scene has no silence after it.
 - **Proposed:** night.gd: insert ["wait",4] before ["call","_knock"] at line 301 (test_story: pass_by(4)). threshold.gdshader: uniform float oilskin = 0.; and after line 260: float cloth = oilskin*there*(1.-past)*block*smoothstep(-.06,.06,p.y); if (FRONT_FACING) colour += vec3(1.,.60,.08)*cloth*(.25+3.*shape.a)*overhead; (y grows downward, so the head stays black). hub/south.gd sync(): hub.station.threshold.pane.set_shader_parameter("oilskin",1. if str(state.get("finale","")) in ["knock","shut"] else 0.). With 0 the title and the old nights stay as they are. I tried these factors on the picture named above: the coat becomes 74, 61, 41 and reads as wet yellow behind rain, while .10+1.35*shape.a stays brown. This touches a picture that is approved already, so show a still first. If it must stay black: the answer is only printed, never spoken, and "A coat." would be true of what she sees.
 
-- **Repaired** the four silent seconds are in the night, the coat behind the glass is still to do.
+- **Second reader:** It is real. Timing: in 0593503 "_knock" stood right behind the drop (night.gd:299-301) and knocked in the same frame (finder: 65.04 and 65.04). Repaired in 9ee6891 and tried in the running game: Kit's last word 9.92, three knocks 13.96, and sitting down before them no longer decides the ending (run2.txt, parts K and S). Colour: true as well, a smaller matter. The shader says of the visitor that he is "only ever the absence of light", and light() leaves "a black coat against the sky" black behind a lit pane, so nothing she can do shows her a yellow coat, and the only answer claims one. But that picture is approved already, and the proposed tint colours only (1.-past)*block: the raised sleeve and the hand stay black and the yellow ends in a straight edge along the arm (the finder's own test picture), which looks pasted on. The cheaper and better cure is the sentence.
+- **Better repair:**
+
+      Timing: done in 9ee6891 (night.gd _knock() and _at_the_door() with the flag "knocked").
+      Words, game/town/night.gd:298, changed in place, no step added:
+      old: ["offer",{"coat":"A yellow coat."},{"coat":"kit_last_a"}],
+      new: ["offer",{"coat":"A coat like yours."},{"coat":"kit_last_a"}],
+      It is true of a black shape, it still says yellow to everybody who remembers the hook by the south door, and "Mine's hanging in your hall." answers it better than before. The sentence is only printed: there is no recording and no test of it, and a save keeps the key "coat", not the words. For the record also docs/town/DESIGN.md:168 and tools/town/hub/NEXT.md:21.
+      If it is to be yellow all the same: behind a uniform oilskin that is 0 by default (the title and the two old nights use the same shader), set by hub/south.gd as the finder says, and with the sleeve in it. In game/world/threshold.gdshader, below `vec3 colour = COLD*light+...`:
+      	float cloth = oilskin*there*max((1.-past)*block*smoothstep(-.06,.06,p.y),(1.-block)*sunk);
+      	if (FRONT_FACING) colour += vec3(1.,.60,.08)*cloth*(.25+3.*shape.a)*overhead;
+      Nobody has seen that yet; show a still before it goes in.
+      Shown by run.py (notes, lines, story, shaders) and whole.py shut.
+
+- **Repaired** the four silent seconds are in the night; her answer is "A raincoat. Yellow, I think." now, and the shape stays black.
 
 ### dread-6 · The main ending breaks twice before her eyes: cord and gray wool blink out in the frame in which she pulls, and in the morning the door is shut again while he says "Morning."
 
@@ -1852,7 +2017,55 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** The one act that nobody told her to do is answered by things that vanish like a fault. The last picture of the ending most careful players get is a closed door and a voice from nowhere, so the question "whom did I let in?" does not arise.
 - **Proposed:** Cord, smallest: in waiting.gd move "dawn" from MORNING to GAP. Wool and cord then stay while the hands run (ending.gd:87 reads the same list). For the step to "kit", change only when the host has opened the door, which it does while she looks away: in waiting.sync() var gap: bool = finale in GAP or (finale=="kit" and hub.host!=null and hub.host._lean>45.), put gap into told, morning = finale in MORNING and not gap, at the end hub.ending._cord.visible = gap (delete ending.gd:87), and in waiting.frame() call sync(hub._state) while finale is "kit". Door, smallest and tried in the running game (stays black to the end, the line is heard, ending "shut"): insert ["set","finale","black"] after night.gd:320, and in host.gd:532 use STEP if finale in ["kit","black"]. Better, as agreed: set state.door_open in the dark of the bolt's blink when finale is "kit", with a tall gray pane (.97 x 2.13 m) in the doorway while the door is open, the small pane hidden, and the leaf's collision left in place so that she cannot walk out.
 
-- **Repaired** the night says state.door_open now, the rest is still to do.
+- **Second reader:** It is real. Both halves hold. waiting.gd:28-29 has "dawn" in MORNING and not in GAP, so sync() drops the wool, and ending.gd:87 the cord, in the very frame in which "use:cord" moves the story on; the pull that ending.gd draws for half a second is never seen. INTERFACE.md:187 says wool and cord stay through "dawn". south.gd:173 waits for state.door_open, which no script set in 0593503. 9ee6891 sets it in _draw_the_bolt(); the rest is still to do and stands below. Tried as a whole in the running game, scripts changed only in memory (run2.txt, part M): cord pulled 42.16, wool and cord stay while the hands run, "kit" 66.12, still there at 69.16, gone right after she looks away, with eight people next door; bolt 78.72, black, at 80.86 the south door stands open without rain, "Morning. I see you found the chair." 81.76 to 84.59, ending "shut". 9ee6891 alone, without the repair below, is worse in two ways: on the delivered hub the small gray quad would hang in the open doorway (by reading; origin/town/hub has that and a morning step already), and nothing stops her there: with my barrier taken away she walked out during "Morning.", fell, and stood at the desk with her light off (81.9 to 82.9).
+- **Better repair:**
+
+      night.gd is done (9ee6891), no list is touched. The rest, line numbers of 0593503; it fits origin/town/hub 2cd60c5 as well.
+      
+      game/town/hub/waiting.gd
+        line 28, GAP: add "dawn" at the end: [...,"shut","still","dawn"]
+        below `var _lean := 0.` (53):
+      var gap := false	# The door is open a hand's width, wool in the gap, and the cord hangs out of it.
+        sync(), line 296, old: var told := var_to_str([guests,finale,lost])
+        new:
+      	gap = _narrow(finale)
+      	var told := var_to_str([guests,finale,lost,gap])
+        lines 300-301, old: var gap := finale in GAP / var morning := finale in MORNING
+        new:
+      	var morning := finale in MORNING and not gap
+        before func frame():
+      ## In the morning it stays like that until she looks away. Then the host has the door wide open.
+      func _narrow(finale: String) -> bool:
+      	return finale in GAP or finale=="kit" and hub.host!=null and "_lean" in hub.host and hub.host._lean>45.
+        in frame(), below `_time += dt`:
+      	if gap and str(hub._state.get("finale",""))=="kit" and not _narrow("kit"): sync(hub._state)
+      
+      game/town/hub/ending.gd
+        delete line 87: _cord.visible = _finale in hub.Waiting.GAP
+        in frame(), below `_day = move_toward(...)`:
+      	_cord.visible = hub.waiting.gap
+      
+      game/town/hub/south.gd
+        below `var _outside: Array[ShaderMaterial] = []` (26):
+      var _sill: StaticBody3D
+        in build(), below `hub.offer("door",false)` (58):
+      	# There is no ground behind it. Only from "opened" the host takes her out into the yard.
+      	_sill = hub._hit(_frame,Vector3(0,1.1,-.10),Vector3(1.1,2.2,.10))
+      	_sill.collision_layer = 0
+        at the end of sync():
+      	_sill.collision_layer = 1 if open and str(state.get("finale",""))!="opened" else 0
+        in frame(), below the line with "mains" (186):
+      		made.set_shader_parameter("wet",1.-hub.ending._day)
+      
+      Only where origin/town/hub is not merged (its step.gdshader draws the morning itself), ending.gd needs a gray doorway too. In _windows() below the last _pane():
+      	_pane(hub.station.threshold.front,Vector2(1.3,2.4),Vector3(0,1.2,-.028),HALL_LAYER)
+        and in frame() instead of `_fog[i].visible = _day>.002`:
+      		_fog[i].visible = _day>.002 and (i<_fog.size()-2 or hub.south.open==(i==_fog.size()-1))
+      
+      Nothing of it is saved, and Waiting.GAP is read nowhere else. Only `and not gap` was added after the run and is read, not tried; the helper's sleepers on the cots need it, or they lie there behind the wool. The barrier is off at "opened": in run2.txt, part B, she turns the bolt at night and walks out into the yard as before.
+      Shown by run.py (night, story, look) and whole.py shut open out. No test looks at wool, cord or the doorway today. Worth adding to tools/town/host/loads.gd: load step166, hold W in front of the open door for 2.6 s, fail if position.z>8. or position.y<-.1.
+
+- **Repaired** in night.gd, hub/waiting.gd, hub/ending.gd and hub/south.gd.
 
 ### dread-8 · At every homecoming he speaks before she can see the room, so the changes in it are never met in silence.
 
@@ -1862,6 +2075,13 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** Measured with Owen and again with Dell: she comes home, the screen is still fully black, and at 19.54 s "That's one. Put him down on the sheet." begins. The picture starts to come at 19.55 s and is clear .7 s later, the goal "Write Owen down on the sheet." stands there at once, and the line runs until 22.83 s. The first thing she does in the room is therefore the next order.
 - **What it does to the player:** The hub is built to disturb quietly after each trip: the cup stands elsewhere and steams, wet prints lead to her chair, there is one more shape next door. None of it gets a second of its own. The station feels like a menu that hands out the next job.
 - **Proposed:** night.gd, in _home() directly after "var steps := []": steps.append(["wait",4]). She stands in the rain sound for four seconds without voice and without goal. If she goes to the sheet at once, that already counts, because a wait step lets through what the next ask wants (night.gd, match "wait"). tools/town/test_story.gd needs pass_by(4) at each homecoming.
+
+- **Second reader:** It is real. night.gd:420 begins every homecoming with an ask that speaks at once, and host._arrived() tells "home" while the picture is still black: the finder measured the voice .7 s before the picture is clear, twice. After that one sentence nobody says a word until she writes on the sheet, so she can still look round in silence with the goal on the screen; that is why I call it small. Repaired in 9ee6891. Tried in the running game (run1.txt): with Owen the picture is clear at 313.96 and the first word and the goal come at 317.29; with Dell 326.29 and 329.63. The goal line is empty until then.
+- **Better repair:**
+
+      Done in 9ee6891, nothing to add: night.gd _looks_round(), the branch "ask" in _begin() and in on() ("still:4"). The words only wait, no step was added, and whoever goes to the sheet at once is not held up.
+      The finder's own proposal, a ["wait",4] in front of the list "home", must not go in: it would shift the steps of nights that are saved already.
+      Shown by run.py (story, time, direction).
 
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
@@ -1874,6 +2094,13 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** This is the best quiet clue of the first half hour: she silences the pipe herself and it goes on knocking on his side. Told in advance it is information. Found by herself it is the first cold moment with a voice she trusts.
 - **Proposed:** host.gd:28: const BEHIND := {}. pipe.gd:26: const THANKS := {"yard_pipe":[1.0,2.8,4.6]}. The first knock then falls after his last word instead of into it, and the neutral caption that exists already, "[ Behind him, a pipe knocks. ]", appears with the knock for those who cannot hear it. Today main.gd _acoustic_caption() swallows it because he is still speaking. All three knocks stay inside the silence before his next line.
 
+- **Second reader:** It is real. host.gd:28 and 912-915: with his first word "[ The pipe by the steps is silent. Something still knocks behind his voice. ]" stands on the screen for six seconds and in the log, and the first knock falls into his last word about 3.5 s later (sound/town/common/pipe.gd:26; the finder measured the line to 3.77 and the knock at 3.63). Its own neutral caption is swallowed then, because he is still speaking. Repaired in 9ee6891. Tried in the running game (run1.txt, part P): his line ends at 379.33, the first knock comes at 379.89 together with "[ Behind him, a pipe knocks. ]", the next ones at 381.66 and 383.49, his next line at 384.36. Whoever cannot hear it still reads it, but no longer before it happens.
+- **Better repair:**
+
+      Done in 9ee6891, nothing to add: BEHIND, KEPT, begins() and keeps_on() are gone from host.gd and their two calls from main.gd, and game/sound/town/common/pipe.gd:26 reads
+      const THANKS := {"yard_pipe":[1.,2.8,4.6]}
+      Nothing of it is saved. The three knocks still lie inside the silence before his next line. Shown by the sound test: godot --headless --path game -s ../tools/town/common/test_sound.gd (_favour), and by run.py (story, lines).
+
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
 ### dread-10 · The changed tapes are recorded and in the download, but no key is shown for them, and in the most natural order two of the four can never be heard.
@@ -1884,6 +2111,12 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** After a rescue key R should play the red call as it is now. Measured after Owen: R plays "Owen Marr." "Here.", but the only key on the screen is the one for the chair, and as soon as she sits down the next call takes its place. Measured after Alice, while Ora waits: R plays Ora's call. tape() gives the changed call only when nobody is waiting, and then only the one of the last name on the sheet. In the order Alice, Ora, Dell, Kit the stair and "Not yet, Walter." and the tape from the cells cannot be reached at all. Alice is also the one that the goal line names first.
 - **What it does to the player:** Playing back a call that she took herself and hearing something else on it is the kind of thing that comes back a day later. It is finished, and nearly every player will never know that it exists.
 - **Proposed:** night.gd, new: func _changed_tape() -> String: if state.place is not "" return ""; for who in state.come, for place in CALLS: now = CALLS[place][1]; if who in PLACES[place].who and now.begins_with("tape_") and not lost(who) and not has("heard_"+now): return now; else return "". In tape(), before "var waiting": if it is not "", flag("heard_"+it) and return it, so the first R after a homecoming plays the changed call once and the next R the waiting ones as today. First line of keys(): if _changed_tape()!="" and state.list in ["","home"] and offered.is_empty(): return ["replay"], so "R  Hear the call again" stands under the goal until she has heard it.
+
+- **Second reader:** It is real. tape() (night.gd:910-923) gives an open call before a changed one, and a changed one only for the last name on the sheet. House and motel are open together, and so are the cells and Kit's house (the list "cells" goes straight on into "kit"). So whoever of a pair comes home first has the changed tape covered by the other call, and afterwards by the other name: in the order Alice, Ora, Dell, Kit neither tape_house nor tape_cells can be reached. keys() (980-986) returns nothing once two names stand on the sheet. Small, because nothing looks broken; it is a finished creepy moment that almost nobody would have met. Repaired in 9ee6891. Tried in the running game (run1.txt): after Owen the key stands there and R plays "Owen Marr." and the child's "Here." (T1); after Alice, with Ora waiting, R plays the stair and "Not yet, Walter.", the next R plays Ora's call, and the key is gone once the changed one has been heard (T2).
+- **Better repair:**
+
+      Done in 9ee6891, nothing to add: night.gd _changed_tape() with the flag "heard_"+tape, asked first in tape() and in keys(). The flags go into a dictionary that is saved whole, so an older save simply has not heard them yet.
+      Shown by run.py (story, direction).
 
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
@@ -2383,4 +2616,91 @@ The second reader's word stands under a finding where it is in already.
       He reads PLAY.txt only after unzipping, so the whole need belongs in the chat message: "You need 3 GB of free space until the two zips are deleted."
       
       Windows 10 and 11 is what the makers of the engine name for this version as far as I know; I could not look it up or try it here.
+
+## What the second readers found besides
+
+### goals_a
+
+Nothing worse than findings 1 to 7. Two smaller things that are not in HUNT.md yet, and one that is and that I can confirm.
+
+(1) Room six, Ora in the doorway (game/town/motel/place.gd:959-968). Goal "Take Ora across to the truck.", she stands in the only way out and does not move as long as she is anywhere in the picture. One cup is heard at the bed after 5 s, then never again; T only knocks. Measured: 24 s without any change; walking past her on either side ends at her body. It resolves about 2 s after the player looks away. Small. Repair: line 963 `if _t>5. and _step==0:` -> `if _t>5.+7.*_step:` and line 964 `_step = 1` -> `_step += 1`, so the bed is heard again every 7 s until she turns round. Tried in the game: heard again and again, _go() resets _step, the robot finishes the motel without a slip.
+
+(2) School, the right little door is the only dead one during the roll call (game/town/school/place.gd:187: `night.busy()` returns before the knock is played; the two wrong doors do knock, 170-171). Measured: the calling lasts about 30 s from x = 9.5, the straight way to the third door about 18 s (34 m at 1.92 m/s). E there at 18 s, prompt "E    Little door": no sound, no word. Small. Repair: `if passed or carried or done: return`, then the line `play("knock",Plan.CUPBOARD[2])`, then `if night.busy(): return`. Read only, not tried.
+
+(3) goals_b-5 is true. From a save on the way there, as delivered: the engine is dead 9 m before the steps, W does nothing, T only knocks and then brings "Drive to the old exchange." large to the front. With ride/place.gd:375 split into `if _meeting: return ""` and `if _drowned>=0.: return "Get out. The door is on your left."` the right line stands there from the first second (goals_a_check/run2.txt).
+
+Tested how: two headless runs of my own, all repairs put into the scripts in memory only, on copies of saves; the tree is unchanged. NOT run by me with the repairs: whole.py, the walk scripts, real.sh; they have to be run once after putting them in. Scripts, both logs and the patch are in  (repairs.diff holds the nine repairs and the cup of (1), not (2), not (3), not the lines for PLAY.txt, INTERFACE.md and slips.txt).
+
+### controls
+
+I found nothing in the delivered game that is worse than the ten. Two warnings and one small extra fault:
+
+1. The repair first proposed for finding 3 (more physics ticks) would, on its own, make the town worse than it is today. On screens faster than about 66 Hz she sticks at kerbs of 10 to 18 cm that her feet already touch. In my run she was stuck at 90, 120, 144 and 165 ticks, nearly always at 75, and never at 60. The cause is the fixed length in game/dispatcher.gd:544. If that repair has already been handed to somebody, the change to line 544 in my repair must go with it.
+
+2. The repair first proposed for finding 5 (swallowing small wheel messages at the top of _input) would make every scrolling page crawl on a touchpad. This one is from reading, not measured.
+
+3. Small, and not in the list: the touchpad detection also counts the time at the wheel (game/dispatcher.gd:427 and 350-357). A mouse player who presses Continue straight into the truck and holds W for four seconds without moving the mouse is told that his touchpad stops. The game remembers it, and from then on two short presses of W make her go on by herself until he has looked round while walking. The first reviewer measured this but did not report it. Repair: line 427 `if _steps(): _held += delta` becomes `if _steps() and not driven: _held += delta`, and mouse_moved() (line 350) gets the first line `if driven: return`. Tested: after 8 s at the wheel with W held he is no longer taken for a touchpad player.
+
+All repairs, including this one, are in one patch: repairs.diff. `git apply --check` says it fits the tree at 1082395. I did not apply it, and the tree is unchanged. All nine changed scripts parse. The twelve test groups and whole nights have not been run with the patch.
+
+### speed
+
+Not in the delivered game, but it would come in with a repair that is on the list: controls-3 as written (physics ticks at the refresh rate of the screen) makes every ordinary kerb impassable. game/dispatcher.gd:544 (_climb: if motion.length_squared()<.00001: return) compares the distance of one tick with a fixed number, and with more ticks each distance is smaller. My own run with the delivered dispatcher.gd, a 15 cm kerb, W held for two seconds (hunt/speed_check/walk.txt): at 60 ticks she is on the kerb, at 75, 100, 120, 144 and 165 ticks she is stuck in front of it. The second reader of the controls found the same for 10 to 18 cm (hunt/controls_check/run2.txt). So leave the ticks at 60 and take the repair of the walking finding above, which only shares out the eye between two ticks. If the ticks are raised all the same, line 544 needs the time in it, and Engine.max_physics_steps_per_frame has to grow with them.
+
+Minor and not proven: while driving, the frames that lay a new piece of road took 16-18 ms, up to 30 ms, against 2.6 ms for the others, about every two seconds on this machine. On a slower PC that could be a regular hitch in the ride.
+
+### saves
+
+1. Two ordinary ways to stop the night for good at the phone booth in the yard. The reader of dead ends measured them first; I confirmed them in the story engine and tried the repair. (a) She lifts the ringing receiver before Kit has finished 'It's for you. If you can get to a ringing phone, you can get to anybody.', which happens to whoever goes straight there. yard/place.gd tells 'box_lift' once, night.gd still stands on the sentence at line 162 and ignores it, and line 167 then waits for it for ever. (b) She takes the key out of the coin return as soon as she sees it, before turning to her window. yard/place.gd:169 sets truck_key before it tells the night, so night.gd:635 does not count it and line 176 waits for ever, with the key already in her pocket. Continue does not help in either case, and 'Back to the last call' helps only if its point is from before the receiver was lifted. In the delivered night 26 of 30 combinations of timing ended like this, with the repair none.
+Repair in game/town/night.gd. New function before 'static func _is(' (577):
+func _is_done(wanted: String) -> bool:
+	return wanted=="place:box_lift" and state.box=="lifted" or wanted=="place:truck_key" and state.truck_key
+Line 520, old: 			if _is_there(step[2]) or _is_pinned(step[2]):
+new: 			if _is_there(step[2]) or _is_pinned(step[2]) or _is_done(step[2]):
+In _lost() the branch "ask" must let a step pass that _is_done (see the repair of the step numbers), so that saves already stuck go on after five quiet seconds. Tried in the running game: both ways lead on to the drainpipe, and both kinds of stuck saves heal. The tests could not see it because their stand-in player sends the event without setting the state; _too_quick() does it as the yard does. By 06:16 UTC the lead's working copy had the same function.
+
+2. In the delivered game Kit talks into the six sirens, without any save. hints() in game/town/exchange/place.gd:338-342 still returns the hints for the board after the brass key has been turned, and the count of silent seconds has been running since the child's last word. Measured: 12.4 seconds after the key he says 'They've been holding a long time. What do you think they want to hear?', in the middle of the climax. By the numbers it meets everybody who turns the key within about 14 seconds after it comes free. T brings the same wrong hint. Repair, after line 339 (if not called() or done(): return []):
+	if turned: return [""]	# The valley answers, and he listens too.
+Tried: he stays silent, T gives no words, and 'Listen to that. The whole valley's gone up the hill.' comes as before. The helper's commit 5d7033f cures it in its own way, so it has to be part of the update.
+
+### sound
+
+Yes, one, and it is heard at every boarding of the truck, about ten times a night: while the screen is black on the way into it, the truck roars at full speed before she has opened its door.
+
+Cause: game/town/ride/place.gd:101-104 starts engine, engine_idle, tyres and gravel as loops at 0 dB. Their real levels are set only by _noises(), called from frame() (line 204), and town.gd:295 calls no frame() while she is travelling. The sound itself runs on. So all four play together, louder than at top speed (there the engine has -5 dB, the tyres -6, the gravel -60 on asphalt), and unmuffled, because out_there.gd:647 holds the old place until the door has shut.
+
+Recorded in the real game, yard to truck, as delivered: the finished mix jumps from -27 LUFS in the yard to -13/-14 for about two seconds and hits the limiter. Her steps through the water lie 20 dB below it. Then come the truck's door and the starter, and after that a cab of -34 LUFS. On a real graphics card the black lasts longer, because the place is prepared in it, and after loading a save made in the truck the same noise is there, muffled. My recordings: rec/in_0_output.wav (delivered) and in_2_output.wav (repaired together with the cab of finding 3).
+
+Severity: hurts. Repair, game/town/ride/place.gd, build(), lines 101-104, old:
+	_engine = loop("engine")
+	_idle = loop("engine_idle")
+	_tyres = loop("tyres")
+	_dirt = loop("gravel")
+new:
+	# Silent until _noises() says how loud each one is. That is only when the picture comes back.
+	_engine = loop("engine",Vector3.INF,12.,-60.)
+	_idle = loop("engine_idle",Vector3.INF,12.,-60.)
+	_tyres = loop("tyres",Vector3.INF,12.,-60.)
+	_dirt = loop("gravel",Vector3.INF,12.,-60.)
+Run in the real game with it: the black stays at about -22 LUFS (rain on the roof and the heater), and after arrival the engine is there as before (the octaves from 31 to 500 Hz agree within 1 dB). Tests: python3 tools/town/qa/run.py travel, tools/town/ride/hear.gd, python3 tools/town/qa/whole.py open.
+
+Also a warning: the first reader's repair for the truck (finding 3) must not go in as written. It drowns the knock behind his voice and brings his words under 12 dB. Use the variant given there.
+
+How this was checked: one start of the game out of two allowed. The repairs of findings 1, 2 (yard only), 3, 4, 6, 7, 8, the shed captions of 5 and the one above were patched in memory only; the tree is unchanged. The house rain of 2 rests on the first reader's recording, and the other captions of 5 were not run. The named test groups were not run with the repairs.
+
+### windows
+
+1. The fastest flicker of all is missing in finding 4: the lamp in the school when the hum comes back (game/town/school/place.gd:268-270). It flashes about 15 times a second for 0.4 s, while she stands on the dry landing with Owen on her arm, and "Reduce flashes" does not touch it. The repair is line 5 in finding 4.
+
+2. The new exe can start the OLD game without a word (by reading, not run). The older downloads that he has (Extended, Demo) use the same folder name and the same file names, and the Extended one holds the very same HighWaterHotline.exe (same sha256). Suppose he unzips the new part 1 over the old folder, which "Unzip both into the same folder" may suggest, and starts the exe before JOIN.bat. Then the old HighWaterHotline.pck still lies beside it and the old game opens. The delivered version shows no version number by which he could tell. JOIN.bat itself copes with this layout (tried under Wine). Repair today: one sentence in the chat, "Unzip both into a new, empty folder." From e51ba32 on the credits show the version.
+
+### dread
+
+In the ending with the empty room (finale "open") she can walk through the open south door and falls out of the world. Shown in the running game with the doorway as delivered (run1.txt, part V, from step166): W held in front of the door, z 9.04, y -0.95, and then she stands at the desk facing north, in the middle of the last scene.
+Cause: hub/south.gd:167 takes the collision off the shut leaf as long as the door is open; host.gd:508 takes her into the yard only at "opened"; the floor of the station ends at z 8.1 (world/station.gd:327); dispatcher.gd:485 `elif position.y < -1: reset()` then puts her back at the start with her light off.
+It is an ordinary path: she turns the bolt, goes back up the hall (three metres with her back to the door, or 40 quiet seconds, turn "opened" into "open"), and then goes out after all. The open door is the only strange thing left and no goal stands on the screen. The robot never does this.
+Since 9ee6891 sets door_open, the same hole is in the main ending too, during "Morning." (run2.txt, part M, 81.9 to 82.9), so that commit should not go out without the barrier. I call it: hurts.
+Repair, game/town/hub/south.gd, tried in the game: `var _sill: StaticBody3D`; in build() below `hub.offer("door",false)`: `_sill = hub._hit(_frame,Vector3(0,1.1,-.10),Vector3(1.1,2.2,.10))` and `_sill.collision_layer = 0`; at the end of sync(): `_sill.collision_layer = 1 if open and str(state.get("finale",""))!="opened" else 0`. With it she stops in the doorway at z 7.81 and looks out; at "opened" she still walks into the yard (run2.txt, part B).
+Smaller, in the same corner: after a finished night the next one of the same session begins with gray morning in the windows for some seconds, because ending.gd never sets _day back. The one line for it stands in the repair of the first finding (that line is only read, not run).
+All hub and yard repairs as patches: repairs.diff (delivered tree, tried), repairs_on_town_hub.diff (the same on origin/town/hub 2cd60c5, not run) and papers.diff. The game was started twice, both headless, so nobody has seen a picture of these repairs yet.
 

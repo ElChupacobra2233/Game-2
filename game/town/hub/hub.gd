@@ -282,7 +282,6 @@ func _cork() -> void:
 	for item in [["drawing",Vector3(.030,-.185,0.),-2.6],["chart",Vector3(-.235,-.170,.001),1.8],["pad",Vector3(.225,-.205,.002),-3.2],["order",Vector3(-.395,-.215,.001),-1.4]]:
 		var one := put(board,item[0],item[1])
 		one.rotation.z = deg_to_rad(item[2])
-	touch(board,"cork",Vector3(0,-.05,.02),Vector3(1.05,.66,.05))
 
 # --- What the story says ------------------------------------------------
 
