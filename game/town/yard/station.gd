@@ -17,6 +17,7 @@ const CLIP := Vector3(-1.78,1.02,8.25)
 const PICTURES := ["clap","clap_relief","block","block_relief","board","board_relief","sheet","relief","drops","light","sky","age"]
 const STOP := .034		# The lips of the clip hold it off the wall, in radians.
 const WIDEST := .25
+const LEANS := -.105	# Loose, it hangs askew along the wall, away from the door.
 const PULL := 7.6		# Gravity over the length of a pipe hung at its end, 3 g / 2 l.
 
 var door: MeshInstance3D
@@ -104,7 +105,7 @@ func frame(dt: float, fixed: bool) -> void:
 		_swing = 0.
 		_speed = 0.
 	else: _blow(minf(dt,.05))
-	var side := 0. if fixed else .006*sin(_age*2.3)*(_swing-STOP)*8.
+	var side := 0. if fixed else LEANS+.006*sin(_age*2.3)*(_swing-STOP)*8.
 	pipe.basis = Basis(Vector3.RIGHT,-_swing)*Basis(Vector3.BACK,side)
 	finish.set_shader_parameter("hangs",-pipe.basis.y)
 	_raise(_storm.flood_level() if _storm else _level)

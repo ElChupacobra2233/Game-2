@@ -85,16 +85,6 @@ bool lamp_in(vec3 at, vec3 candela, float share, vec3 p, vec3 v, float spread, f
 }
 #define FLOOD_LAMP(AT,CANDELA,SHARE) if (lit<LIGHTS && lamp_in(AT,CANDELA,SHARE,p,v,whole,steep,need[lit],power[lit])) { edge[lit] = vec3(-1.,1.,0.); lit++; }
 
-bool behind_station(vec3 p, vec3 lamp) {
-	vec3 way = lamp-p;
-	way += (1.-step(.0001,abs(way)))*.0002;
-	vec3 a = (vec3(-3.86,-1.,-1.86)-p)/way;
-	vec3 b = (vec3(3.86,3.1,8.14)-p)/way;
-	vec3 low = min(a,b);
-	vec3 high = max(a,b);
-	return max(max(low.x,low.y),max(low.z,.01))<min(min(high.x,high.y),min(high.z,1.));
-}
-
 // How deep a place lies in the shade that something standing in the lot throws,
 // and over what width that shade gives way to the light. Both in metres.
 vec2 shade_of(int i, vec3 p, vec3 at) {
@@ -111,6 +101,19 @@ vec2 shade_of(int i, vec3 p, vec3 at) {
 	float hidden = min(min(inside.x,inside.y),stand_at[i].z-mix(p.y,at.y,enter));
 	// The glass of a lamp is a foot across, so the edge is soft farther off.
 	return vec2(hidden,.06+.42*enter/max(1.-enter,.1));
+}
+
+// The same for the walls of the station.
+vec2 behind_station(vec3 p, vec3 lamp) {
+	vec2 way = lamp.xz-p.xz;
+	way += (1.-step(.0001,abs(way)))*.0002;
+	vec2 o = p.xz-vec2(0.,3.14);
+	vec2 a = (-vec2(3.86,5.)-o)/way;
+	vec2 b = (vec2(3.86,5.)-o)/way;
+	float enter = max(max(min(a.x,b.x),min(a.y,b.y)),0.);
+	float leave = min(min(max(a.x,b.x),max(a.y,b.y)),1.);
+	vec2 inside = vec2(3.86,5.)-abs(o+way*(.5*(enter+leave)));
+	return vec2(min(min(inside.x,inside.y),3.1-mix(p.y,lamp.y,enter)),.10+.42*enter/max(1.-enter,.1));
 }
 
 // How much of a lit window a ripple shows that leans towards it so far. The low
@@ -200,7 +203,7 @@ void fragment() {
 	}
 	if (abroad>0.) {
 		// Out here the station stands between a lamp and the water behind it.
-		for (int i=0; i<NIGHT_LAMPS; i++) if (behind_station(p,NIGHT_AT[i])) shade[i] = vec2(9.,.1);
+		for (int i=0; i<NIGHT_LAMPS; i++) shade[i] = darker(shade[i],behind_station(p,NIGHT_AT[i]));
 	}
 	// Light on level water, and how it changes with the slope.
 	vec3 level_ = vec3(0.);
@@ -447,13 +450,15 @@ void fragment() {
 		vec3 there = torch_at.xyz-p;
 		FLOOD_LAMP(torch_at.xyz,held,dot(there,there))
 	}
-	if (p.x<-3. && abs(p.z)<6.) {
+	if (p.x<-3. && p.z>-6. && p.z<11.) {
+		// They fade on the way south, where they show her round the corner.
+		float yonder = (1.-smoothstep(5.,11.,p.z))*smoothstep(3.,3.6,-p.x);
 		// The number over the door stands on its head in front of the step. Of the
 		// panel in the box nothing gets past the glass that could show out here.
 		int number = lit;
-		FLOOD_LAMP(BOX_NUMBER,BOX_COLD,1.1*BOX_SIGN*max(0.,normalize(p-BOX_NUMBER).x))
+		FLOOD_LAMP(BOX_NUMBER,BOX_COLD,yonder*1.1*BOX_SIGN*max(0.,normalize(p-BOX_NUMBER).x))
 		if (lit>number) edge[number].z = .0026+.22*dot(rough.zw,kept.zw);
-		if (payphone>0.) FLOOD_LAMP(BOX_RINGER,BOX_AMBER,payphone)
+		if (payphone>0.) FLOOD_LAMP(BOX_RINGER,BOX_AMBER,payphone*yonder)
 	}
 
 	// What comes back out of the brown water itself, and for the first hour a

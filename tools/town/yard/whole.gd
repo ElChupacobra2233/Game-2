@@ -67,7 +67,10 @@ func run() -> void:
 	check(await until(func() -> bool: return game.sound.there.ringing and not game.sound.there._bells.is_empty(),12.),"It rings")
 	town.use("booth_door")
 	await stand(Vector3(-7.5,-.21,1.22),Vector3(-8.0,.9,1.35))
+	check(not town.place._prints.visible,"Nobody has gone in yet")
 	town.use("receiver")
+	await seconds(.1)
+	check(town.place._prints.visible,"Wet soles on the landing")
 	if OS.get_environment("EARLY"):
 		# She looks round in the silence, before he has told her to.
 		await stand(Vector3(-7.5,-.21,1.22),Vector3(-3.72,1.69,.24))
@@ -96,9 +99,10 @@ func run() -> void:
 	check(await until(func() -> bool: return town.where=="" and not town.travelling),"Home again")
 	# The bottle.
 	night.state.list = ""
-	for flag in ["school_done","motel_called"]: night.flag(flag)
+	for flag in ["school_called","school_done","motel_called"]: night.flag(flag)
 	town.land("station>yard")
 	await seconds(.5)
+	check(not town.place._prints.visible,"The landing has dried")
 	check(town.use("yard>ride") and town.where=="yard","The truck waits for the bottle")
 	for i in 2: town.use("bottle_2")
 	check(night.has("bottle_full"),"She has the full one")

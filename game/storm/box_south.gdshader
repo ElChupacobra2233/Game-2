@@ -116,6 +116,9 @@ void fragment() {
 	// flats. It finds what lies on top of things, and their edges.
 	vec3 flats = NIGHT_FLATS*((CAMERA_POSITION_WORLD.z>8.3 && n.y>.7 ? .16 : .45)*max(0.,.20+.45*n.y+.55*n.z));
 	vec3 seen = matt*((night_dome(n)+flats)*open+thrown*form.b);
+	// The sides of landing and steps have the lit water before them.
+	float cheek = step(p.y,-.05)*step(8.1,p.z)*step(p.z,10.9)*step(abs(p.x),1.2)*smoothstep(.7,.95,abs(flat_.x));
+	seen += matt*PORCH_LAMP*(.030*cheek*storm_state.y*form.b);
 	vec3 came;
 	vec3 l = porch_toward(p,came);
 	seen += lit(came*traced.r,l,n,v,matt,rough,f0);
