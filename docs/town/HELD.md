@@ -2,7 +2,7 @@
 
 The owner's idea, 23 December: things are held and seen the way Half-Life holds its crowbar. This is the plan for it. No hand goes into the game before the owner has seen a picture of it.
 
-**Built and joined, but switched off: the flashlight in the left hand and the crooked iron in the right.** One word switches them on, `SHOWN` in `game/town/held/held.gd`. Knife, axe, wrench and bottle are only planned. What is built is at the end of this page.
+**In the game since update 1.3: the flashlight in the left hand and the crooked iron in the right.** One word switches them off again, `SHOWN` in `game/town/held/held.gd`. Knife, axe, wrench and bottle are only planned. What is built is at the end of this page.
 
 **The rule of the whole thing: nothing in this game can be fought. A weapon does not protect you. It makes somebody afraid of you.** You are the burglar, the caller, the one at the door. With a knife in the hand that can be seen.
 
