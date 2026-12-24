@@ -145,7 +145,7 @@ func run():
 			break
 		if night.state.list==until: break
 		if here==":0" or night.state.list=="": await _ask_them()
-		if OS.get_environment("SAVES")!="" and here!=_saved: await save_and_load(here)
+		if OS.get_environment("SAVES")!="": await save_and_load(here)
 		note("%s %s   at %s  %s" % [here,str(step).left(110),night.state.place if night.state.place else "station",g.clock_text()])
 		# She was cut off, by a load or because she hung up. They call again.
 		if night.state.get("cut","")!="":
@@ -164,6 +164,7 @@ func run():
 		await secs(4.5)
 		note("after the end: mode %s menu %s" % [g.mode,str(g.menu.actions.map(func(b): return b.get_meta("command","")))])
 	note("seconds each place took: "+str(g.town.took))
+	if not _saved.is_empty(): note("saved and loaded at %d steps" % _saved.size())
 	g._shut()
 	await create_timer(2.).timeout
 ## The page at the end of the first part, back to the title, and once more from the save in
@@ -239,11 +240,15 @@ func keep():
 	_kept.append({"slot":slot,"name":name_,"step":night._step() if night.state.list!="" else [],"goal":g.host.goal(),"at":g.town.where})
 	FileAccess.open("user://steps.json",FileAccess.WRITE).store_string(JSON.stringify(_kept,"\t",false))
 
-## SAVES=1: everything has to be the same after a load, at every step.
-var _saved := ""
+## SAVES=1: everything has to be the same after a load, at every step. Only an open call ends
+## with a load: it rings again, or she dials once more. So every step is saved once.
+var _saved := {}
+const CALL := ["contact","cut","step","spoken"]
 func save_and_load(here: String):
-	_saved = here
-	if g.town.travelling: return
+	var moment := "%s@%s %s" % [here,night.state.place,g.host.goal()]
+	if g.town.travelling or _saved.has(moment): return
+	_saved[moment] = true
+	var calling: bool = night._line()!="" or night.state.cut!="" or not night.works.talk.is_empty()
 	var before := [night.state.duplicate(true),g.town.where,g.player.position,night.goal(),night.ringing]
 	if not g._save("manual"):
 		fail("could not save at "+here)
@@ -253,11 +258,12 @@ func save_and_load(here: String):
 	night = g.shift
 	await frames(8)
 	for key_ in before[0]:
+		if calling and key_ in CALL: continue
 		if night.state.get(key_)!=before[0][key_] and key_ not in ["stood","water","seated","door_reply"]:
 			fail("after a load at %s %s is %s and was %s" % [here,key_,str(night.state.get(key_)).left(80),str(before[0][key_]).left(80)])
 	if g.town.where!=before[1]: fail("after a load at %s she is at %s and was at %s" % [here,g.town.where,before[1]])
 	if g.player.position.distance_to(before[2])>.05: fail("after a load at %s she stands %.2f m away" % [here,g.player.position.distance_to(before[2])])
-	if night.goal()!=before[3]: fail("after a load at %s the goal is '%s' and was '%s'" % [here,night.goal(),before[3]])
+	if not calling and night.goal()!=before[3]: fail("after a load at %s the goal is '%s' and was '%s'" % [here,night.goal(),before[3]])
 ## What a step is known by, however many stand before it: "use:speaker", "ring:cal_ten",
 ## "offer:which", "call:_knock".
 func event_of(step: Array) -> String:
