@@ -311,14 +311,18 @@ func run() -> void:
 	panel.approach_at.connect(func(id: String): approaches.append(id))
 	root.add_child(panel)
 	for item in panel.transcripts:
+		# The green book is the phone book's page with another print, in the night
+		# that leaves the station.
+		var page: String = item.trim_suffix("_town")
+		panel.open_town = page != item
 		panel.plain = true
-		panel.document(item, [])
+		panel.document(page, [])
 		expect(panel.light == null and panel.sheet.material == null, item + " stays flat with high contrast")
 		expect(panel.seen(Vector2(200,50)) == Vector2(200,50), item + " lies square with high contrast")
 		panel.plain = false
-		panel.document(item, [])
+		panel.document(page, [])
 		await process_frame
-		expect(panel.active == item, item + " open")
+		expect(panel.active == page, item + " open")
 		var sheet: TextureRect = panel.sheet
 		expect(sheet.texture == load("res://art/" + item + ".png"), item + " resource")
 		# A clock card is portrait. A single landscape frame would stretch both
