@@ -16,8 +16,6 @@
 8. `real.gd` has no picture and no sound. The exchange was never played with the station, the ride and a mouse before it.
 9. The weakest picture is the row of coats by flashlight: the yellow raincoat hangs like two stuffed tubes, not like cloth.
    Then the way in from the door: nearly black, wanted so.
-10. The log says 32 times "Missing sheet prints.png". Harmless: the kit looks beside the model, place.gd puts in the sheet from
-   `papers/` right after. To silence it give the stock `print` its `atlas` in set.py, build, trace the light again.
 11. The raincoat should become the one of the room kit once that is in the tree: only the shape changes, the hook, the puddle and
     the light have to be made again (set.py, 8 minutes of light).
 

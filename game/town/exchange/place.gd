@@ -57,9 +57,8 @@ func build() -> void:
 	light = PlaceLight.new(self,"res://town/exchange")
 	set_ = (load("res://town/exchange/set.glb") as PackedScene).instantiate()
 	add_child(set_)
+	light.prints = "res://town/exchange/papers/prints.png"
 	light.dress(set_)
-	for stock: ShaderMaterial in light.materials:
-		if stock.resource_name=="print": stock.set_shader_parameter("atlas",load("res://town/exchange/papers/prints.png"))
 	shell = Shell.new()
 	shell.name = "Shell"
 	add_child(shell)

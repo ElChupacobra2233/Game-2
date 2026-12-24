@@ -7,9 +7,9 @@ extends Node3D
 ## since the key was turned. _clock only lets the rain run.
 
 const HOME := "res://town/exchange/valley/"
-const SIRENS := [["siren_near",3.4,Vector3(20.,8.,-60.)],["siren_mill",8.2,Vector3(-70.,14.,-110.)],["siren_school",13.,Vector3(60.,20.,-150.)],
-	["siren_twice",18.4,Vector3(-30.,26.,-190.)],["siren_bridge",24.,Vector3(110.,30.,-200.)],["siren_far",30.5,Vector3(10.,45.,-250.)]]
-const END := 47.
+const SIRENS := [["siren_near",2.8,Vector3(20.,8.,-60.)],["siren_mill",6.4,Vector3(-70.,14.,-110.)],["siren_school",10.2,Vector3(60.,20.,-150.)],
+	["siren_twice",14.4,Vector3(-30.,26.,-190.)],["siren_bridge",18.8,Vector3(110.,30.,-200.)],["siren_far",23.4,Vector3(10.,45.,-250.)]]
+const END := 38.
 ## Where the lights were laid out from: the eye of whoever sits at the board.
 const SEAT := Vector3(6.24,1.2,-4.1)
 ## To the right and up from there for every metre ahead, how far off, how bright,

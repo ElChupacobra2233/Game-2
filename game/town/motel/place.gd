@@ -421,7 +421,9 @@ func _halos() -> void:
 
 # Coming and going. -----------------------------------------------------------
 
-func enter(_way: String) -> Dictionary:
+func enter(way: String) -> Dictionary:
+	# There is one way in, from the truck. Any other has been forgotten here.
+	if way!="ride>motel": push_warning("motel: nobody comes by "+way)
 	if _waits() and _s.at==Vector3.INF and not _s.beside: _s.carry = true
 	_edge = 0
 	if _lost() and _s.stage!="over": _empty()

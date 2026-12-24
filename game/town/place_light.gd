@@ -19,6 +19,7 @@ const LAYER := 1024
 const SHADOWED := .546875
 
 var folder := ""
+var prints := ""	# The papers and labels of the place, if they do not lie beside the model as prints.png.
 var state := ""
 var power := Vector4.ONE
 var materials: Array[ShaderMaterial] = []
@@ -126,7 +127,7 @@ func make(key: String, what: Dictionary, shared := false) -> ShaderMaterial:
 			material.set_shader_parameter("place_sheen",what.sheen)
 		"print":
 			material.shader = _shader("print")
-			material.set_shader_parameter("atlas",_load(what.get("atlas","") if what.get("atlas","") else folder+"/prints.png"))
+			material.set_shader_parameter("atlas",_load(what.get("atlas","") if what.get("atlas","") else prints if prints else folder+"/prints.png"))
 			material.set_shader_parameter("rough",what.get("rough",1.))
 		"glass":
 			material.shader = _shader("glass")

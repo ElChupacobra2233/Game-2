@@ -25,7 +25,7 @@ func _seat(place) -> Array:
 func solve(place, night) -> Array:
 	if not place.called(): return []
 	if place.done(): return ["wait quiet","go -5,8","go -7.2,8","wait 1.4"]	# The truck is lost.
-	if place.turned: return ["wait 48"]	# The sirens, one after the other, 47 seconds. Then the story goes on, or it is a fault.
+	if place.turned: return ["wait 39"]	# The sirens, one after the other, 38 seconds. Then the story goes on, or it is a fault.
 	if not place.opened: return ["go 0.4,0.5","use entry","wait 2"]
 	if place.here().x<4.: return ["go 6.24,-4.1"]
 	if place.silent() and place.board.child_done: return ["wait 2"]	# Nobody says anything now.

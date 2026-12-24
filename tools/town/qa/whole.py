@@ -55,7 +55,8 @@ def play(ending, game, options):
         if options.plain:
             env["HWH_PLAIN_PLACES"] = "1"
         env["LOSE"], env["DIE"] = options.lose, options.die or ("school,motel,cells" if ending == "lost" else "")
-        call = [os.environ.get("GODOT", "godot"), "--headless", *game, "--audio-driver", "Dummy", "-s", ROOT / "tools/town/host/bot.gd"]
+        call = [os.environ.get("GODOT", "godot"), "--headless", *["--verbose"] * options.why, *game, "--audio-driver", "Dummy",
+                "-s", ROOT / "tools/town/host/bot.gd"]
         with log.open("wb") as out:
             try:
                 code = subprocess.run(call, cwd=ROOT if options.pack is None else home, env=env, stdout=out,
@@ -65,6 +66,7 @@ def play(ending, game, options):
     text = log.read_text(errors="replace")
     wrong = [line.strip()[:200] for line in text.splitlines() if line.startswith("FAIL") or FAULT.search(line) or MISSING.search(line)]
     end = re.search(r"end: list (\S*) step (\S*) place (\S*) ending (\S*) stuck (\d+) fails (\d+)", text)
+    wrong += [line.strip()[:200] for line in text.splitlines() if line.startswith("Leaked instance")]
     if code:
         wrong.append("not finished in time" if code == 124 else f"exit {code}")
     if not end:
@@ -92,6 +94,7 @@ def main():
     parser.add_argument("--pack", type=pathlib.Path)
     parser.add_argument("--lose", default="", metavar="PLACE,...")
     parser.add_argument("--die", default="", metavar="PLACE,...")
+    parser.add_argument("--why", action="store_true", help="name what is left over at the end")
     parser.add_argument("--timeout", type=int, default=1200, help="seconds for one ending")
     options = parser.parse_args()
     endings = options.ending or list(ENDINGS)
