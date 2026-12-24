@@ -251,11 +251,13 @@ graphics card nobody has measured it yet.
 ### The stand-in for the renderer
 
 The tests run without a picture. What the engine then puts in the place of the renderer keeps lists that are not
-made for two threads. When a place is loaded behind the running game, one material gets lost there now and then:
-`ERROR: Parameter "material" is null.` from `servers/rendering/dummy/`, and one left over at the end. Seen once in
-eleven whole nights. `tools/town/qa/stand_in.gd` lets two threads make materials for twelve seconds: the stand-in
-lost over ten thousand of about six million, the real renderer none. `run.py` leaves up to three such lines out of
-its verdict (`heard()`); a fourth, or any other error of the stand-in, still fails.
+made for two threads. When a place is loaded behind the running game, a material or a mesh gets lost there now and
+then. A material is one line, `ERROR: Parameter "material" is null.` from `servers/rendering/dummy/`; a mesh is a chain
+of about six that begins with `Initializing already initialized RID` from `rid_owner.h`. One of either may be left over
+at the end. Seen: one material in eleven whole nights, two meshes in one of the truck's tests. `tools/town/qa/stand_in.gd`
+lets two threads make materials, or meshes, for twelve seconds: the stand-in lost over ten thousand of ten million
+materials and over three thousand of two million meshes, the real renderer none of either. `run.py` leaves up to three
+such losses out of its verdict (`heard()`); a fourth, or any other error of the stand-in, still fails.
 
 One more message of it has been seen once, in the longest of the random nights (two hours at the wheel and through
 all places, 479 loads): `Condition "!F" is true. Continuing.` from `servers/rendering/storage/utilities.h`, twice in

@@ -1,20 +1,29 @@
 extends SceneTree
-## Two threads make materials at once, as when a place is loaded while the game runs. What stands in for the
-## renderer without a picture loses some of them; the real one does not (run.py heard(), docs/town/QA.md):
-##   godot --headless --path game -s ../tools/town/qa/stand_in.gd
-##   DISPLAY=... godot --path game --resolution 320x180 --audio-driver Dummy -s ../tools/town/qa/stand_in.gd
-const EACH := 3000
+## Two threads make materials at once, or meshes, as when a place is loaded while the game runs. What stands in for
+## the renderer without a picture loses some of them; the real one does not (run.py heard(), docs/town/QA.md):
+##   godot --headless --path game -s ../tools/town/qa/stand_in.gd -- [materials|meshes]
+##   DISPLAY=... godot --path game --resolution 320x180 --audio-driver Dummy -s ../tools/town/qa/stand_in.gd -- [materials|meshes]
+const EACH := {"materials":3000,"meshes":600}
+var what := "materials"
 var stop := false
 var turn := 0
 var made := [0,0]
 var shaders: Array[RID] = []
+var corner := []
+
+func _one(who: int) -> RID:
+	if what=="meshes":
+		var mesh := RenderingServer.mesh_create()
+		RenderingServer.mesh_add_surface_from_arrays(mesh,RenderingServer.PRIMITIVE_TRIANGLES,corner)
+		return mesh
+	var material := RenderingServer.material_create()
+	RenderingServer.material_set_shader(material,shaders[who])
+	return material
 
 func _make(who: int) -> void:
 	var kept: Array[RID] = []
-	for i in EACH:
-		var one := RenderingServer.material_create()
-		RenderingServer.material_set_shader(one,shaders[who])
-		kept.append(one)
+	for i in EACH[what]:
+		kept.append(_one(who))
 		made[who] += 1
 		if kept.size()>60:
 			for k in 20: RenderingServer.free_rid(kept.pop_front())
@@ -29,6 +38,9 @@ func _beside() -> void:
 			_make(1)
 
 func _init() -> void:
+	for word in OS.get_cmdline_user_args(): if EACH.has(word): what = word
+	corner.resize(Mesh.ARRAY_MAX)
+	corner[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3.ZERO,Vector3.RIGHT,Vector3.UP])
 	for k in 2:
 		shaders.append(RenderingServer.shader_create())
 		RenderingServer.shader_set_code(shaders[k],"shader_type spatial; uniform float a = 0.; void fragment() { ALBEDO = vec3(a); }")
@@ -44,5 +56,5 @@ func _init() -> void:
 	other.wait_to_finish()
 	await process_frame
 	for one in shaders: RenderingServer.free_rid(one)
-	print("STAND IN  ",made," materials made by two threads in ",turn," frames")
+	print("STAND IN  ",made," ",what," made by two threads in ",turn," frames")
 	quit()

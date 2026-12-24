@@ -25,9 +25,13 @@ FAULT = re.compile(r"SCRIPT ERROR:|ERROR:|[Ll]eaked at exit|Missing station soun
 PROVOKED = {"engine": ("There is no scene called nowhere", "There is no phone called green", "cross out: never written",
                        "Nobody can hear red, the line is not open")}
 # Without a picture the engine puts something in the place of the renderer whose lists are not made for two threads. When a
-# place is loaded behind the running game, one material gets lost there now and then: one line, and one left over at the end.
-# The real renderer locks its lists; stand_in.gd shows both. Up to LOST of them say nothing about the game.
+# place is loaded behind the running game, a material or a mesh gets lost there now and then: one line, or a chain of them
+# that begins in the engine's own lists, and one left over at the end. The real renderer locks its lists; stand_in.gd shows
+# both. Up to LOST of them say nothing about the game.
 LOST = 3
+LISTS, STAND_IN = "(./core/templates/rid_owner.h:", "(servers/rendering/dummy/"
+TRACE = re.compile(r"\s+(at: |GDScript backtrace|\[\d+\] )")
+LEFT = re.compile(r"ERROR: (\d+) RID allocations of type '\w*RendererDummy\w*Dummy(?:Material|Mesh)\w*' were leaked at exit")
 # A program that is gone before its test has come to the end leaves with 0 as well. So every stage has to say how it went.
 VERDICT = re.compile(r"  ok\b|\b0 (faults|failures|wrong|empty)\b|^\d+ shaders$")
 
@@ -35,11 +39,32 @@ VERDICT = re.compile(r"  ok\b|\b0 (faults|failures|wrong|empty)\b|^\d+ shaders$"
 def heard(text):
     """The lines of a log that are not empty, without what only the stand-in for the renderer has lost."""
     lines = [line for line in text.splitlines() if line.strip()]
-    lost = [i for i, line in enumerate(lines[:-1]) if line.startswith('ERROR: Parameter "material" is null.') and "(servers/rendering/dummy/" in lines[i + 1]]
-    if len(lost) > LOST:
+
+    def error(i):
+        """Where in the engine the error in line i comes from, from where in the game, and the line after all that."""
+        end = i + 1
+        while end < len(lines) and TRACE.match(lines[end]):
+            end += 1
+        known = i < len(lines) and lines[i].startswith("ERROR: ") and end > i + 1
+        return lines[i + 1] if known else "", lines[i + 2:end], end
+
+    lost, gone, i = 0, set(), 0
+    while i < len(lines):
+        where, trace, end = error(i)
+        if LISTS in where or STAND_IN in where and 'Parameter "material" is null.' in lines[i]:
+            lost += 1
+            gone.add(i)
+            while LISTS in where:  # What follows at once from the same place in the game is about the same thing.
+                there, again, after = error(end)
+                if again != trace or LISTS not in there and STAND_IN not in there:
+                    break
+                gone.add(end)
+                end = after
+        i = end
+    if lost > LOST:
         return lines
-    left = [i for i, line in enumerate(lines) if (n := re.match(r"ERROR: (\d+) RID allocations of type '\w*RendererDummy\w*DummyMaterial\w*' were leaked at exit", line)) and int(n[1]) <= len(lost)]
-    return [line for i, line in enumerate(lines) if i not in lost and i not in left]
+    gone |= {i for i, line in enumerate(lines) if (left := LEFT.match(line)) and int(left[1]) <= lost}
+    return [line for i, line in enumerate(lines) if i not in gone]
 
 
 STAGES = {
