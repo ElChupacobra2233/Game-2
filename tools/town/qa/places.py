@@ -7,7 +7,8 @@ For every place that is more than a gray room:
   files   no more than 45 MB, every import note and script name there, nothing big in a
           preload (it would stay in memory for the whole night), a README beside the tool
   walk    tools/town/PLACE/walk.txt runs through without a fault. It has to save and load
-          on the way, and to leave the place
+          on the way, and to leave the place. What the night has to know before that stands
+          in one of its notes as --flags=a,b
   floor   nowhere a hole that she can fall into, every way out can be walked into
   cost    no more than 160,000 triangles, 500 draws from where the walk asks for them, and
           60 MB on the graphics card beside what the game holds there anyway (video.gd)
@@ -98,7 +99,9 @@ def main():
         else:
             words = [line.split()[0] for line in script.read_text(encoding="utf-8").splitlines() if line.strip()]
             wrong += [f"the walk never does '{need}'" for need in ("save", "load", "leave") if need not in words]
-            code, said = walk(place, "cost", "survey", f"--script={script}")
+            known = re.search(r"^#.*(--flags=[\w,]+)", script.read_text(encoding="utf-8"), re.M)
+            survey = () if "survey" in words else ("survey",)          # else the walk knows better when
+            code, said = walk(place, "cost", *survey, *known.groups() if known else (), f"--script={script}")
             wrong += [line[6:] for line in said.splitlines() if line.startswith(("FAIL  ", "ERROR "))]
             if code:
                 wrong.append("the walk did not finish in time" if code == 124 else f"the walk ended with {code}")

@@ -52,11 +52,13 @@ func run() -> void:
 	var commands: Array[String] = []
 	var flags := PackedStringArray()
 	var chosen := PackedStringArray()
+	var kept: Variant = null	# What the place remembers of an earlier visit.
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--from="): way = arg.trim_prefix("--from=")
 		elif arg.begins_with("--dir="): out = arg.trim_prefix("--dir=")
 		elif arg.begins_with("--flags="): flags = arg.trim_prefix("--flags=").split(",",false)
 		elif arg.begins_with("--set="): chosen = arg.trim_prefix("--set=").split(",",false)
+		elif arg.begins_with("--kept="): kept = JSON.parse_string(arg.trim_prefix("--kept="))
 		elif arg.begins_with("--cell="): _survey_cell = arg.trim_prefix("--cell=").to_float()
 		elif arg.begins_with("--script="):
 			var path := arg.trim_prefix("--script=")
@@ -110,7 +112,7 @@ func run() -> void:
 	night.set("town",town)
 	print("WALK  ",way)
 	var before := Time.get_ticks_msec()
-	await _land(way)
+	await _land(way,kept)
 	if not town.place:
 		fail("The place did not open")
 		_end()
@@ -549,6 +551,12 @@ func _survey() -> void:
 		else: print("MAP   way ",way.id," can be reached")
 	for id in _ids():
 		if Place.WAY in id: continue
+		# What lies there only later has its shape switched off until then.
+		var shapes: Array[Node] = []
+		for node in _find(id): shapes.append_array(node.find_children("*","CollisionShape3D",true,false))
+		if shapes and shapes.all(func(it: CollisionShape3D) -> bool: return it.disabled):
+			print("MAP   %s is not there yet" % id)
+			continue
 		var best := INF
 		var where := Vector3.ZERO
 		for node in _find(id):

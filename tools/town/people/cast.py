@@ -105,22 +105,44 @@ def dell_stands():
     return b, p
 
 
-def owen_crouches():
-    """on his knees and heels on the floor of a low cupboard, bent over them, his back to whoever opens it, his left
-    shoulder in the corner. Third: how he knelt before, with his arms out, to be dressed"""
-    b = PEOPLE['owen']
-    p = dict(STAND, pelvis=(-.02, .215, -.075), hips=(4., 13., 4.), loin=(3., 10., 5.), ribs=(3., 9., 6.), neck=(3., 8., 6.), head=(10., 12., 10.),
-             thigh_l=(.20, -.53, .83), thigh_r=(-.20, -.53, .83), shin_l=(.04, .22, -.97), shin_r=(-.04, .22, -.97),
-             toe_l=(.10, -1., .10), toe_r=(-.10, -1., .10), sole_l=(.05, -.12, -1.), sole_r=(-.05, -.12, -1.))
-    j, f = joints(b, p)
-    for s, k in ((1, 'l'), (-1, 'r')):
-        p['grip_' + k] = j['ribs'] + f['ribs'] @ np.array([s * .04, -.09, .25]) * b.k; p['pole_' + k] = (s * 1., -.5, -.2)
-        p['hand_' + k] = (-s * 1., -.2, .1)
+# Owen in the cupboard of the school. tools/town/school/ears.py dresses and writes him.
+KNEELS = dict(STAND, pelvis=(0., .205, -.085), hips=(0., 9., 0.), loin=(2., 10., 2.), ribs=(3., 13., 2.), neck=(3., 20., 2.), head=(4., 22., 3.),
+              thigh_l=(.30, -.52, .80), thigh_r=(-.26, -.52, .82), shin_l=(-.03, .22, -.97), shin_r=(.02, .22, -.97),
+              toe_l=(.10, -1., .10), toe_r=(-.10, -1., .10), sole_l=(.05, -.12, -1.), sole_r=(-.05, -.12, -1.))
+
+
+def dressed(b, p, arm, fore):
+    """the pose, and how he knelt before with his arms out, to be dressed"""
     way = dict(p, pelvis=(0., .075 + b.thigh + .03, .09), hips=(0., 0., 0.), loin=(0., 0., 0.), ribs=(0., 0., 0.), neck=(0., 0., 0.), head=(0., 0., 0.), thigh_l=(.10, -1., 0.), thigh_r=(-.10, -1., 0.))
     for s, k in ((1, 'l'), (-1, 'r')):
         del way['grip_' + k], way['pole_' + k]
-        way['arm_' + k] = unit(np.array([s * .74, -.62, .06])); way['fore_' + k] = unit(np.array([s * .66, -.66, .20])); way['hand_' + k] = way['fore_' + k]
+        way['arm_' + k] = unit(np.array(arm) * [s, 1, 1]); way['fore_' + k] = unit(np.array(fore) * [s, 1, 1]); way['hand_' + k] = way['fore_' + k]
     return b, p, way
+
+
+def owen_ears():
+    """his back round, his head down on his chest, both palms pressed to his ears and the fingers round the back of his
+    hood. The elbows stand off. Turns are yaw, pitch and roll"""
+    b = PEOPLE['owen']
+    p = dict(KNEELS, shrug_l=(0., .020, .012), shrug_r=(0., .026, .012))
+    j, f = joints(b, p)
+    for s, k in ((1, 'l'), (-1, 'r')):
+        p['hand_' + k] = f['head'] @ unit(np.array([-.10, .50, -.86] if s > 0 else [.24, .52, -.82]))
+        # The sleeves are hung on the arms, and the hands lie on the hood that hangs over the head: so much further in.
+        # The right hand lies further back, or whoever stands behind him would see no more of it than an edge.
+        p['grip_' + k] = j['atlas'] + f['head'] @ np.array([.112, .046, -.006] if s > 0 else [-.106, .046, -.030]) - p['hand_' + k] * .046 + ((-.028, .002, .013) if s > 0 else (.007, -.001, -.004)); p['pole_' + k] = (s * 1., -.55, .10)
+    return dressed(b, p, (.95, -.20, .05), (.62, .78, .05))
+
+
+def owen_waits():
+    """his arms folded under his chest and his face on them, leaning a little into the corner on his right. No hand is seen"""
+    b = PEOPLE['owen']
+    p = dict(KNEELS, pelvis=(.01, .205, -.080), hips=(-3., 11., -3.), loin=(-3., 11., -4.), ribs=(-4., 13., -4.), neck=(-4., 16., -4.), head=(-9., 18., -6.))
+    j, f = joints(b, p)
+    for s, k in ((1, 'l'), (-1, 'r')):
+        p['grip_' + k] = j['ribs'] + f['ribs'] @ np.array([-s * .035, -.02 - s * .02, .185]) * b.k; p['pole_' + k] = (s * 1., -.55, -.15)
+        p['hand_' + k] = (-s * 1., -.1, .1)
+    return dressed(b, p, (.74, -.62, .06), (.66, -.66, .20))
 
 
 LIES = {'amos': dict(knees=48., bend=66., drop=20., curl=22.), 'owen': dict(knees=74., bend=92., drop=26., curl=30.),

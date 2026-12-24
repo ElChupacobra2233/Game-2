@@ -11,7 +11,7 @@ Plan in metres and what stands where: `game/town/school/plan.gd`. Rules, state a
     $PY tools/town/school/yard.py         8 s   the ground outside, the name over the doors, a lighter truck
     $PY tools/town/school/things.py       6 s   things.glb: what moves
     $PY tools/town/school/bake.py        19 s   still.glb: the building, what stands still, the light on it
-    $PY tools/town/school/ears.py        20 s   owen_ears.glb: Owen, both hands over his ears (the kit of tools/town/people, but not one of its figures)
+    $PY tools/town/school/ears.py        2 min  Owen in the cupboard twice: crouched_owen.glb of tools/town/people as he waits, owen_ears.glb with both hands over his ears (child_hand.py)
     $PY tools/town/school/split.py       40 s   axe.glb, axe_case.webp: the fire axe's case, his door after each blow. Needs pymeshlab and libopengl0. The colour of a splinter is no colour but how it hangs askew and how dusty it is: town/school/pane.gdshader
     python3 tools/town/school/sounds.py   5 s   or only NAMES
 
@@ -33,13 +33,13 @@ After things.py or a change of STILL, WALLS or LAMP in plan.gd run bake.py as we
 
 ## Numbers
 
-About 141,000 triangles with yard, trees, truck and Owen (`cost`, from the truck), 149 meshes, 96 draws at the most seen. Files 21 MB.
+153,600 triangles with yard, trees and truck while his door is shut, 49 draws from where the walk looks, 25 MB of files, 94 MB on the graphics card where 60 are meant (`python3 tools/town/qa/places.py school`).
 Video memory: 308 MB at 1600x900 together with the walking tool. memory.sh lists what it is.
 
 ## The fire axe
 
 docs/town/HELD.md says what it is for. Everything of it hangs on `knows_axe()`; while that is false nothing is loaded, shown, said or saved, and the pictures are the same to the pixel. The words `pane axe lies blows told` stand in `dump()` only once something has happened. A night with blows in it goes on without the hands as well: then the key at his door is the blow.
-With the door down and Owen in it there are 176,000 triangles; on the quiet way with his door open 166,000 as ever, places.py only counts the shut door.
+With the door down and Owen in it there are 177,000 triangles, no more than axe.gd allows; on the quiet way with his door open 170,000. places.py only counts the shut door.
 
 ## Limits today
 

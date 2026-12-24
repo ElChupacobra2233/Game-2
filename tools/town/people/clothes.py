@@ -261,7 +261,7 @@ def worn(who, pose, what, sizes=(.024, .0125), cut=(), wet=(), steps=14, B=3e-5,
 
 
 # What has been cut for whom
-JACKET = ('owen', 'owen_crouches', 'oilskin'), dict(cut=(('long', .62), ('hood', True), ('ease', 1.30), ('wide', 1.26), ('sleeve', 1.14), ('density', .42), ('tight', .90), ('brim', -.026)), steps=18, pad=.012, B=1.7e-5)
+JACKET = dict(cut=(('long', .50), ('hood', True), ('ease', 1.30), ('wide', 1.26), ('sleeve', .95), ('density', .42), ('tight', .97), ('brim', -.026)), steps=24, pad=.012, B=1.7e-5, sizes=(.024, .0125, .0088))		# Owen's
 LYLE_COAT = ('lyle', 'lyle_stands', 'oilskin'), dict(cut=(('long', 1.05), ('hood', False), ('ease', 1.24), ('wide', 1.42), ('sleeve', 1.19), ('shut', 'l'), ('density', .62)), steps=14, pad=.022, B=4.2e-5)
 SOL_COAT = ('sol', 'sol_stands', 'oilskin'), dict(cut=(('long', 1.20), ('hood', False), ('ease', 1.20), ('wide', 1.36), ('sleeve', 1.17), ('shut', 'lr'), ('density', .60)), steps=14, pad=.020, B=3.4e-5)
 DELL_COAT = ('dell', 'dell_stands', 'oilskin'), dict(cut=(('long', .92), ('hood', False), ('ease', 1.13), ('wide', 1.08), ('sleeve', 1.13), ('shut', 'lr'), ('density', .50)), steps=18, pad=.020, B=3e-5)

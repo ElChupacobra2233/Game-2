@@ -7,6 +7,7 @@ uniform bool baked = true;				// The corners carry it. False for what moves.
 uniform vec4 lent = vec4(0.,1.,1.,0.);	// Share of the four groups of lamps for what moves,
 uniform vec2 round_ = vec2(0.);			// and what comes to it round the corner.
 uniform vec3 drift = vec3(.0042,.0050,.0060);	// What little comes in through the windows.
+uniform vec4 sits = vec4(0.);			// Where Owen sits in the light of his own flashlight, w 1. Nobody: 0.
 varying vec4 inside_seen;
 varying vec2 inside_near;
 varying float inside_open;
@@ -27,6 +28,25 @@ vec3 inside_torch(vec3 p) {
 	float far = min(d,9.);
 	vec3 room = torch_falling(p)*vec3(1.,1.05,1.16)*((.42+.58*smoothstep(.7,2.6,d))*(1.05+.15*far*far)*(1.-smoothstep(12.,27.,d)));
 	return mix(room,air_torch(p)*.8,inside_out(p));
+}
+
+// What he keeps from the wall behind him: seat, back and hood as three balls, seen from his
+// flashlight, which lies where place.gd and bake.py say.
+const vec4 HIM[3] = { vec4(.06,.19,0.,.160), vec4(-.05,.42,-.02,.165), vec4(-.10,.56,-.10,.130) };
+float inside_behind(vec3 p) {
+	if (sits.w<=0. || distance(p,sits.xyz)>1.3) return 1.;
+	vec3 from = vec3(-714.90,.055,-87.97);
+	vec3 way = p-from;
+	float far = max(length(way),.001);
+	way /= far;
+	float open = 1.;
+	for (int i=0; i<3; i++) {
+		vec3 him = sits.xyz+HIM[i].xyz-from;
+		float on = max(0.,dot(him,way));		// Not what lies behind the flashlight.
+		float soft = .014+.075*max(0.,far-on);
+		open = min(open,max(smoothstep(HIM[i].w-soft,HIM[i].w+soft,length(him-way*on)),1.-smoothstep(0.,.07,far-on)));
+	}
+	return mix(.05,1.,open);
 }
 
 // Light on white paper that has met a wall before.
@@ -50,7 +70,7 @@ vec3 inside_surface(vec3 n, vec3 v, vec3 colour, float rough, float metal) {
 		// a pane is blue in the middle, where the lamp is brightest: red had more taken away.
 		less = colour*(1.-metal)*off.matt*(here-there)/NIGHT_PI+min(off.gloss*here,AIR_GLOSS)-min(off.gloss*there,AIR_GLOSS);
 	}
-	return max(vec3(0.),air_surface(air_point,n,v,colour,rough,metal,.62*inside_out(air_point)*inside_open,inside_seen)+less)*mix(.45,1.,inside_open)+colour*(1.-metal)*near+near*(f0+(1.-f0)*f);
+	return max(vec3(0.),air_surface(air_point,n,v,colour,rough,metal,.62*inside_out(air_point)*inside_open,inside_seen*vec4(1.,inside_behind(air_point),1.,1.))+less)*mix(.45,1.,inside_open)+colour*(1.-metal)*near+near*(f0+(1.-f0)*f);
 }
 
 #define INSIDE(N, COLOUR, ROUGH, METAL, GLOW) { \

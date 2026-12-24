@@ -168,6 +168,8 @@ func _set_out() -> void:
 	for index in [3,4]: lamp_level(index,1. if opened and blows==0 and (gone or not done) else 0.)
 	# The other two have come open by a hand while she had him on her back. Nobody was in there.
 	for i in 2: _made["door_%d"%(i+1)].rotation.y = -deg_to_rad([17.,11.][i]) if carried or done and not gone else 0.
+	var sits := global_position+Plan.BOY if _made.owen.visible and blows==0 else Vector3.ZERO
+	for stock: ShaderMaterial in _stocks.values(): stock.set_shader_parameter("sits",Vector4(sits.x,sits.y,sits.z,1. if sits else 0.))
 	lamp_level(1,1.)
 	if live and _hum<0: _hum = loop("hum",Vector3(7.,.2,0.),24.)
 	elif not live and _hum>=0:
@@ -571,8 +573,8 @@ func _dim(piece: Node3D) -> void:
 		part.material_override = part.material_override.duplicate()
 		part.material_override.set_shader_parameter("lent",Vector4(0.,0.,1.,0.))
 
-## Not mirrored like the boy of the quiet way: the renderer turns the shadows of a mirrored figure inside out,
-## and he would be a black hole in the light that she holds.
+## Behind the door that was broken. Neither of the two is mirrored: the renderer turns the shadows of a mirrored figure
+## inside out, and he would be a black hole in the light that she holds.
 func _seat_him() -> Node3D:
 	var values := {"light":"air","sky":0.,"seen":Vector4(0.,1.,0.,0.)}
 	var it: Node3D = People.Figure.new()
@@ -593,8 +595,6 @@ func _seat_him() -> Node3D:
 				node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				node.set_surface_override_material(i,People._bare(stuff)); continue
 			var material: ShaderMaterial = People._cloth("crouched_owen",stuff,["air",null],values)
-			material.set_shader_parameter("wet",.60)
-			material.set_shader_parameter("dye",Vector3(.62,.70,.70) if stuff=="oilskin" else Vector3.ONE*(.22 if stuff=="boot" else .80))
 			node.set_surface_override_material(i,material); it.materials.append(material)
 	return it
 
@@ -904,7 +904,8 @@ func _equip() -> void:
 	_made.night_light = _put("night_light",Vector3(-14.918,.016,12.175))
 	_made.night_light.basis = Basis(Vector3.UP,-.107)*Basis(Vector3.RIGHT,-PI/2)
 	_made.blanket = _put("blanket",Plan.BOY+Vector3(.02,0.,.03),0.)
-	_made.owen = People.crouched(self,"owen",Plan.BOY,-PI/2,{"mirror":true,"solid":false,"light":"air","sky":0.,"seen":Vector4(0.,1.,0.,0.)})	# His back to whoever opens. The second group is his flashlight.
+	# His back to whoever opens. The second group is his flashlight.
+	_made.owen = People.crouched(self,"owen",Plan.BOY,-PI/2,{"solid":false,"light":"air","sky":0.,"seen":Vector4(0.,1.,0.,0.)})
 
 ## Tiles, paint and plaster for what the building is made of: wall, floor, top, brick.
 func _faced(title: String) -> ShaderMaterial:

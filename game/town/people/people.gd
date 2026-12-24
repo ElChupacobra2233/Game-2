@@ -38,21 +38,28 @@ const CLOTH := {
 	"curl":["curl",Color("ffffff"),.11,1.,1.,.55],
 	"hair":["hair",Color("ffffff"),.16,.9,1.,.35],
 	"canvas":["weave",Color("ffffff"),.095,1.,1.,.14],
+	"denim":["weave",Color("ffffff"),.06,1.3,1.,.05],
 	"oilskin":["weave",Color("ffffff"),.05,.40,.18,0.],
+	"raincoat":["raincoat",Color("ffffff"),.48,1.,1.,0.],
 	"boot":["",Color("ffffff"),.5,.42,0.,0.],
+	"sole":["",Color("ffffff"),.5,.85,0.,0.],
+	"rubber":["",Color("ffffff"),.5,.50,0.,0.],
 	"skin":["",Color("ffffff"),.5,.7,0.,.05],
 	"plastic":["",Color("ffffff"),.5,.25,0.,0.],
 	"steel":["",Color("ffffff"),.5,.35,0.,0.],
 }
 
 ## Sheets that lie here and not with the room kit (tools/town/people/stuffs.py).
-const OWN := ["weave","curl","hair","felt","wool"]
+const OWN := ["weave","curl","hair","felt","wool","raincoat"]
 ## The stripe that is woven into every gray blanket, over its dye. Linear.
 const STRIPE := Vector3(.13,.16,.25)
 ## How deep the creases of wear lie in a cloth, and how far apart they come again, in metres.
-const CREASED := {"wool":[.10,.83],"oilskin":[.42,.34],"canvas":[.40,.46],"weave":[.26,.38],"felt":[.15,.30],"boot":[.10,.22]}
+## Thin plastic does not crease as cloth does, it has a sheet of its own.
+const CREASED := {"wool":[.10,.83],"oilskin":[.42,.34],"raincoat":[1.,.56,"crumple"],"canvas":[.40,.46],"denim":[.22,.38],"weave":[.26,.38],"felt":[.15,.30],"boot":[.10,.22]}
+## Share of the shine that is left to it, outdoors and in the school.
+const DULL := {"denim":.2,"sole":.35,"rubber":.45}
 ## Who has stood in the rain.
-const SOAKED := {"outline_ora":.55,"standing_sol":.10,"standing_lyle":.9,"cardigan_bed":.15,"bars_dell":.35,"crouched_owen":.75}
+const SOAKED := {"outline_ora":.55,"standing_sol":.10,"standing_lyle":.9,"cardigan_bed":.15,"bars_dell":.35,"crouched_owen":.35}
 ## What is no cloth: the ground that somebody darkens, the glass and the flame of a lantern.
 const BARE := {"contact":"contact","globe":"glow","flame":"glow"}
 
@@ -86,9 +93,9 @@ static func seated(parent: Node3D, who: String, at: Vector3, turn := 0., values 
 	return it
 
 ## owen, seven years old, on his knees and heels on the floor of a low cupboard, bent over
-## them in a rain jacket with its hood up, his left shoulder in the corner (values.mirror: his
-## right one). at is the floor under his middle, he is .42 deep. At 0 he looks south and is
-## seen from the north: hood, back and the soles of two boots.
+## them in a rain jacket with its hood up, leaning a little into the corner on his right. at is
+## the floor under his middle, he is .46 deep. At 0 he looks south and is seen from the
+## north: hood, back and the soles of two boots.
 static func crouched(parent: Node3D, who: String, at: Vector3, turn := 0., values := {}) -> Node3D:
 	var it := _put(parent,"crouched_"+who,at,turn,values)
 	it.pace = 21.
@@ -234,11 +241,12 @@ static func _cloth(model: String, stuff: String, ways: Array, values: Dictionary
 	it.set_shader_parameter("rough",row[3])
 	it.set_shader_parameter("deep",row[4])
 	it.set_shader_parameter("fuzz",row[5])
-	it.set_shader_parameter("wet",values.get("wet",SOAKED.get(model,0.)))
+	# Nothing gets into a raincoat. The rain that is still on it lies in its sheet.
+	it.set_shader_parameter("wet",0. if stuff=="raincoat" else values.get("wet",SOAKED.get(model,0.)))
 	it.set_shader_parameter("sees",true)
 	if stuff=="wool": it.set_shader_parameter("stripe",STRIPE)
 	if stuff in CREASED:
-		it.set_shader_parameter("folds",load(HERE+"crease_relief.webp"))
+		it.set_shader_parameter("folds",load(HERE+"%s_relief.webp" % ("crease" if CREASED[stuff].size()<3 else CREASED[stuff][2])))
 		it.set_shader_parameter("steep",CREASED[stuff][0])
 		it.set_shader_parameter("lay",Vector4(1./CREASED[stuff][1],1./CREASED[stuff][1],0.,0.))
 	if ways[0]=="room":
@@ -250,6 +258,7 @@ static func _cloth(model: String, stuff: String, ways: Array, values: Dictionary
 	elif ways[0]=="air":
 		it.set_shader_parameter("sky",values.get("sky",1.))
 		it.set_shader_parameter("seen",values.get("seen",Vector4.ONE))
+		it.set_shader_parameter("shine",DULL.get(stuff,1.))
 	return it
 
 static func _bare(stuff: String) -> ShaderMaterial:

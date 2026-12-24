@@ -5,6 +5,7 @@ render_mode fog_disabled, cull_disabled;
 #include "res://town/people/cloth.gdshaderinc"
 uniform vec4 seen = vec4(1.);		// Share of the four groups of lamps that gets here.
 uniform float sky = 1.;				// Share of the sky that is left here, 0 under a roof.
+uniform float shine = 1.;			// Of its face. Soaked jeans and an old sole swallow most of it.
 
 void vertex() {
 	CLOTH_VERTEX
@@ -56,14 +57,15 @@ void fragment() {
 	float open = sky*COLOR.a*c.cavity;
 	vec3 v = normalize(CAMERA_POSITION_WORLD-air_point);
 	vec3 rim = vec3(0.);
-	AirLit lit = cloth_lamps(air_point,n,v,grit,vec3(.04),mat3(MODEL_MATRIX),rim);
+	vec3 face = vec3(.04*shine);
+	AirLit lit = cloth_lamps(air_point,n,v,grit,face,mat3(MODEL_MATRIX),rim);
 	float ndv = clamp(abs(dot(n,v)),.04,1.);
-	vec3 f = vec3(.04)+(max(vec3(1.-grit),vec3(.04))-.04)*pow(1.-ndv,5.);
+	vec3 f = face+(max(vec3(1.-grit),vec3(.04))-.04)*(shine*pow(1.-ndv,5.));
 	vec3 ray = reflect(-v,n);
 	vec3 round_ = mix(air_deck(air_point,ray),night_dome(ray)*.55,smoothstep(.25,.75,grit));
 	vec3 sum = colour*(night_dome(n)*open+lit.matt)+round_*f*min(1.,open*1.15)+lit.gloss;
 	// The sky behind somebody hangs in the hairs along their edge as well.
 	rim += night_dome(-v)*(pow(1.-ndv,3.)*sky*1.4);
 	sum += (colour*.6+.012)*rim*(fuzz*mix(1.6,.7,wet));
-	AIR_HAND(n,sum,colour,vec3(.04),grit,0.)
+	AIR_HAND(n,sum,colour,face,grit,0.)
 }

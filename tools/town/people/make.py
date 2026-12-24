@@ -805,43 +805,12 @@ def snaps(d, points, out, r, tint):
 
 
 def crouched():
-    b, p, _ = cast.owen_crouches()
-    c = clothes.worn(*clothes.JACKET[0], **clothes.JACKET[1])
-    j, f = joints(b, p)
-    red = (.215, .062, .056)
-    coat = welded(c, 4600, red, .0030)
-    r = j['ribs'] + f['ribs'] @ np.array([0, .02, -.10]) * b.k
-    out = f['ribs'] @ np.array([0, .25, -1.])
-    coat.breath = np.exp(-(((coat.p - r) / .15) ** 2).sum(1))[:, None] * out * .0065
-    things = [('Jacket', 'oilskin', join(coat, welts(c, ('hood_m', 'sleeve_l', 'sleeve_r'), .0030, np.array(red) * 1.25)))]
-    size = b.k * 1.16
-    for side in 'lr':
-        toe, down = unit(np.asarray(p['toe_' + side], float)), unit(np.asarray(p['sole_' + side], float))
-        toe = unit(toe - down * (toe @ down))
-        m = np.stack([np.cross(-down, toe), -down, toe], 1)
-        q = shoe(np.zeros(3), (0, 0, 1), size, (.10, .13, .115), wide=1.10, high=1.12, shaft=.17, tread=.0042, step=.0046, share=.5, sole=(.50, .46, .36), most=1300)
-        q = q.turned(m, j['ankle_' + side] + down * .062 * size)
-        q.p[:, 1] -= q.p[:, 1].min()
-        things.append(('Boot_' + side, 'boot', q))
-    rows = [r for r in cones(b, p, pad=.014, hands=False, shoes=False)[0]]
-    legs = []
-    for side in 'lr':
-        a, k, e = j['hip_' + side], j['knee_' + side], j['ankle_' + side]
-        r_ = b.k * b.limbs
-        legs.append(shape(lambda q: blend(cone(q, a, k, .094 * r_, .070 * r_), cone(q, k, e + (k - e) * .25, .070 * r_, .062 * r_), .02) + .002 * np.sin(q[..., 2] * 120 + 4 * np.sin(q[..., 0] * 60)), np.minimum(np.minimum(a, k), e) - .10, np.maximum(np.maximum(a, k), e) + .10, .012, .4, (.20, .22, .30), most=420))
-    things.append(('Trousers', 'weave', join(*legs)))
-    d, lo, hi = neck_and_face(b, p)
-    things.append(('Dark', 'skin', shape(lambda q: d(q) + .012, lo, hi, .016, .5, (.05, .04, .04))))
-    q = np.concatenate([t[2].p for t in things])
-    lo, hi = q.min(0), q.max(0)
-    flat = min(1., .418 / (hi[2] - lo[2]))              # the cupboard is no deeper
-    for _, _, q in things:
-        q.p = (q.p - [(lo[0] + hi[0]) / 2, min(lo[1], 0), (lo[2] + hi[2]) / 2]) * [1, 1, flat]
-        q.n = unit(q.n / [1, 1, flat])
-        q.breath = q.breath * [1, 1, flat]
-    print('size', (hi - lo).round(3), 'low', lo[1].round(3), 'made flatter', round(flat, 3))
-    things.append(('Contact', 'contact', contact([t[2] for t in things], grow=.14, cell=.04)))
-    done('crouched_owen', things, slab((0, -.05, 0), (.31, .05, .30)))
+    """the boy in the cupboard. tools/town/school/ears.py hangs, sews and writes him, in the jacket that he also wears
+    with his hands over his ears"""
+    import importlib.util
+    at = importlib.util.spec_from_file_location('ears', Path(__file__).resolve().parents[1]/'school/ears.py')
+    ears = importlib.util.module_from_spec(at); at.loader.exec_module(ears)
+    ears.owen('waits', False)
 
 
 # Dell --------------------------------------------------------------------------------

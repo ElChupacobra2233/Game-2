@@ -5,7 +5,8 @@ extends SceneTree
 ## has to be nothing: not when she turns round, not when the flashlight comes on,
 ## and not when a mission brings out what was hidden until then, and not when water that
 ## shows it all a second time comes into sight. With "cold" it does not draw before, and
-## says how much that is.
+## says how much that is. It also looks whether a tree of a MultiMesh stands mirrored and
+## would be black in the flashlight, as warm.gd does for everything else.
 
 class Night extends RefCounted:
 	var state := {"place":"","radio":true}
@@ -81,8 +82,15 @@ func _run() -> void:
 	late += wet
 	out.append("in %d second pictures %d" % [second.size(),wet])
 	out.append("with %d hidden things shown %d in all" % [hidden,late])
+	var turned := PackedStringArray()
+	for many: MultiMeshInstance3D in town.place.find_children("*","MultiMeshInstance3D",true,false):
+		if many.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF or not many.multimesh or many.multimesh.transform_format!=MultiMesh.TRANSFORM_3D: continue
+		for i in many.multimesh.instance_count:
+			if (many.global_basis*many.multimesh.get_instance_transform(i).basis).determinant()<0.:
+				turned.append(many.name); break
+	if turned: out.append("mirrored and black in the flashlight: "+" ".join(turned))
 	# Without a single program the driver has not written anything down.
-	var good: bool = late==0 and before+warmed>0 and not args.has("cold")
+	var good: bool = late==0 and before+warmed>0 and not args.has("cold") and turned.is_empty()
 	print("%s: %d programs for %d kinds on the way there. New ones afterwards: %s" % [args[0],warmed,kinds,", ".join(out)])
 	print("FIRST LOOK  %s  %s" % ["ok" if good else "NOT OK",args[0]])
 	quit(0 if good else 1)

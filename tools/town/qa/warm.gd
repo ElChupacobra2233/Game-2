@@ -89,6 +89,7 @@ func _enter(id: String) -> void:
 		if lit: print("%-9s %4d things of %3d kinds, %d ms" % [id,things.size(),drawn,Time.get_ticks_msec()-began])
 		if things.size()<FEW or drawn<1: wrong(id,"there is nothing to draw")
 		_told_the_truth(id,things+[arm])
+		if lit: _inside_out(id,things)
 		for lamp: Light3D in town.place.find_children("*","Light3D",true,false):
 			if lamp.light_cull_mask&town.ARMS and not lamp.shadow_enabled: wrong(id,"%s asks for a program more for her arms" % lamp.name)
 			var item := lamp.get_instance()
@@ -110,6 +111,14 @@ func _told_the_truth(id: String, things: Array) -> void:
 		if thing is Light3D or thing.visibility_range_begin<=0. and thing.visibility_range_end<=0.: continue
 		if not warm.far.has(item): wrong(id,"%s is left out so far away" % thing.name)
 		elif warm.far[item]: wrong(id,"%s has not got its distance back" % thing.name)
+
+## The renderer turns the shadows of whatever stands mirrored inside out: it lies in its own shadow, and in the
+## flashlight it is a black hole. In the finished game that was the boy in the cupboard. Without a display nobody can
+## ask where the single trees of a MultiMesh stand: first_look.gd does that.
+func _inside_out(id: String, things: Array) -> void:
+	for thing: GeometryInstance3D in things:
+		if thing.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF: continue
+		if thing.global_basis.determinant()<0.: wrong(id,"%s stands mirrored and will be black in the flashlight" % town.place.get_path_to(thing))
 
 ## Water shows the place once more. That picture has been drawn as well, and has its own eye again.
 func _second_pictures(id: String) -> void:
