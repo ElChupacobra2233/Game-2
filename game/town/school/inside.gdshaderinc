@@ -42,8 +42,14 @@ vec3 inside_surface(vec3 n, vec3 v, vec3 colour, float rough, float metal) {
 	// air_surface has lit what lies beyond the renderer's lamp as if it were outside.
 	AirLit off = AirLit(vec3(0.),vec3(0.),vec3(0.),vec3(0.),vec3(0.));
 	float past = torch_at.w>0. ? air_past(air_point) : 0.;
-	if (past>0.) air_add(normalize(torch_at.xyz-air_point),(inside_torch(air_point)-air_torch(air_point))*(past*NIGHT_PI),.02,n,v,clamp(abs(dot(n,v)),.04,1.),rough,f0,off);
-	vec3 less = colour*(1.-metal)*off.matt/NIGHT_PI+max(off.gloss,vec3(-24.));
+	vec3 less = vec3(0.);
+	if (past>0.) {
+		air_add(normalize(torch_at.xyz-air_point),vec3(past*NIGHT_PI),.02,n,v,clamp(abs(dot(n,v)),.04,1.),rough,f0,off);
+		vec3 here = inside_torch(air_point), there = air_torch(air_point);
+		// Its shine stops at AIR_GLOSS, so what is taken from it has to stop there too. Otherwise
+		// a pane is blue in the middle, where the lamp is brightest: red had more taken away.
+		less = colour*(1.-metal)*off.matt*(here-there)/NIGHT_PI+min(off.gloss*here,AIR_GLOSS)-min(off.gloss*there,AIR_GLOSS);
+	}
 	return max(vec3(0.),air_surface(air_point,n,v,colour,rough,metal,.62*inside_out(air_point)*inside_open,inside_seen)+less)*mix(.45,1.,inside_open)+colour*(1.-metal)*near+near*(f0+(1.-f0)*f);
 }
 

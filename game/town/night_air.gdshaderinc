@@ -49,6 +49,7 @@ const int AIR_LAMPS = 8;
 const vec3 AIR_HALOGEN = vec3(1.,.83,.58);
 const vec3 AIR_GREY = vec3(.27,.63,.10);
 const float AIR_REACH = 14.;	// spot_range of world/torch.gd.
+const vec3 AIR_GLOSS = vec3(24.);	// No shine is brighter.
 
 #define AIR_VERTEX air_point = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz; air_face = MODEL_NORMAL_MATRIX*NORMAL;
 // The side of a two-sided face that is turned to the eye.
@@ -274,7 +275,7 @@ AirLit air_lamps(vec3 p, vec3 n, vec3 v, float rough, vec3 f0, vec4 seen) {
 	sum.back /= NIGHT_PI;
 	sum.grain /= NIGHT_PI;
 	sum.bead /= NIGHT_PI;
-	sum.gloss = min(sum.gloss,vec3(24.));
+	sum.gloss = min(sum.gloss,AIR_GLOSS);
 	return sum;
 }
 
