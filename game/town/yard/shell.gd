@@ -10,6 +10,8 @@ var place
 var sitter := Sitter.new()
 var station
 var shed
+var hall	# What the pane of the south door shows, out of the hub's folder (hub/outside.gd).
+var _there := 0.	# How much of somebody stands halfway down it.
 
 static func bottle_at(which: int) -> Vector3: return Vector3(-4.30+.36*(which-1),Ground.FLOOR,14.28)
 
@@ -24,9 +26,12 @@ func build(owner) -> void:
 	if common: common.struck.connect(_beat)
 	else: station.knocked.connect(_struck)
 	station.led = common!=null
-	# The hub brings the leaf, its pane and the hall behind them.
-	var hub: bool = ResourceLoader.exists("res://town/hub/hub.gd")
-	for part: MeshInstance3D in [station.door,station.pane]: part.visible = not hub
+	# The painted skin of the leaf is the yard's. Its glass shows the hall of the hub.
+	if ResourceLoader.exists("res://town/hub/outside.gd"):
+		station.pane.visible = false
+		hall = load("res://town/hub/outside.gd").new()
+		owner.add_child(hall)
+		hall.position = Vector3(0.,1.604,8.05)
 	shed = load("res://town/yard/shed.gd").new()
 	shed.build(owner)
 
@@ -38,6 +43,19 @@ func show(bottle: bool, finale: String) -> void:
 
 ## The bottle she has set down somewhere on her way.
 func put(on: bool, at: Vector3) -> void: shed.put(on,at)
+
+## Somebody inside, as long as the door is bolted. When the bolt goes back he is lost in
+## the dark of the hall and not switched off. State is the night's.
+func door(state: Dictionary, dt := INF) -> void:
+	var finale: String = state.get("finale","")
+	var open: bool = finale in ["opened","open"] or state.get("door_open",false)
+	station.door.visible = not open		# Then the hub has a leaf that stands open.
+	if not hall: return
+	hall.visible = not open
+	var to := 1. if finale=="outside" and state.get("barred",false) else 0.
+	_there = to if to>_there or dt==INF else move_toward(_there,to,dt/1.6)
+	hall.someone(_there)
+	hall.touched(state.get("print",false))
 
 func frame(dt: float, fixed: bool, open: float, looking: bool) -> void:
 	sitter.frame(dt,looking)

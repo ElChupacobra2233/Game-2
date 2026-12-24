@@ -120,6 +120,7 @@ func run() -> void:
 	game.host._arrived("yard")
 	check(await until(func() -> bool: return night.state.finale=="outside",20.),"Somebody sits at her desk")
 	await seconds(.5)
+	check(town.place.shell.hall!=null and town.place.shell._there==1.,"Somebody stands in the hall behind the bolted door")
 	check(not game.storm._truck[0].visible and town.place.ground.truck.position.y<-40.,"The water has taken the truck")
 	check(town.place.shell.sitter.figure!=null and town.place.shell.sitter.figure.visible,"One sees who")
 	await stand(Vector3(0.,-.03,9.3),Vector3(0.,1.4,8.))

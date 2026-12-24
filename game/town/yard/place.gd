@@ -140,6 +140,7 @@ func use(what: String) -> bool:
 				play("door_out",Vector3(0.,1.,8.2))
 				return false
 			play("door_bolted",Vector3(0.,1.,8.2))
+			play("palm_glass",Vector3(.226,1.50,8.06))	# Her own, wet.
 			night.tell("south_door")
 		"yard>ride":
 			var locked: bool = not _state("truck_key",false) or _state("finale","")!=""
@@ -253,6 +254,7 @@ func frame(dt: float) -> void:
 	if weather.has_method("tonight"): weather.tonight(night.state.get("flags",{}))
 	if _carries() and player.torch.visible: _set_down()
 	shell.sitter.turned = _seen or not _state("box","") in ["ringing","lifted"]
+	shell.door(night.state,dt)
 	shell.frame(dt,_state("pipe_fixed",false),_shed,_sees_desk())
 
 func depth() -> float: return weather.flood_level()-here().y if weather else 0.
@@ -342,6 +344,7 @@ func _show() -> void:
 	_truck()
 	_leaves()
 	shell.show(night.has("bottle_full"),_state("finale",""))
+	shell.door(night.state)
 	shell.put(_with=="down",_down)
 	_standing.position = _down+Vector3.UP*.42 if _with=="down" else Vector3(0.,-40.,0.)
 
