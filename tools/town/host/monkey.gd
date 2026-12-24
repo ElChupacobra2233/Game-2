@@ -577,7 +577,7 @@ func photo() -> Dictionary:
 ## after a red call.
 func _last_word() -> bool:
 	if g.shift.works.hold: return true
-	return g.dialogue.busy() and g.dialogue.queue.is_empty() and (mood==1 or g.dialogue.remaining<.5)
+	return g.dialogue.busy() and (mood==1 or g.dialogue.queue.is_empty() and g.dialogue.remaining<.5)
 
 func compare(before: Dictionary, how: String):
 	counts.loads += 1
