@@ -14,12 +14,12 @@ the hooded people next door from two sides.
 
 Not done or not seen:
 1. The figure and its palm on top of the print at "knock" (threshold.gd, viewer order `age 6` showed nobody).
-2. The endings "open" and "out" with the real story. "shut" was played without a picture.
+2. The steps of the endings were looked at one by one in stages.gd, not in one go with the real story and a picture.
 3. hub.sitter(on) is built, nobody calls it yet: host.gd or the yard, while finale is "outside". It is the
    model "bed" (hair in a knot, collar); "desk" is a bald piece without colours. Seen only from the west, 4 m away.
    From before the north window one might see that there is no face: not looked at, keep the player away or the blind down.
 4. The yellow coat after "A yellow coat.", the pad "Clear the six.", the chair that is still turning inside.
-5. The rows of the endings next door: at "dawn" and "kit" they sit, they do not lie asleep along the walls.
+5. At "dawn" and "kit" Owen and Ora (Sol, if Ora is missing) lie asleep on the cots, the others still sit, turned a little.
 6. Sounds of its own: none. Four small ones from next door were written and taken out again unheard (e3e68c8f).
    The knocking gets its way through pipe.along, nobody has listened to it.
 7. The seats next door and the colliders of the people were changed after the last run of bot.gd: play it again.
@@ -37,8 +37,17 @@ the lens points down (-y). So the new one goes in as a child of HookBoard with t
 its lens towards -y. hub.gd shows and hides it by that name, the touch body is a separate one and stays.
 
 The seated people next door sit on pine crates ("seat" in things.py).
-From the doorway the wool hides the crates completely: the left figure (Alice) still looks as if it hung over the floor,
-and its corner at the back still stands off. Next: shoes or a wider crate that shows below the hem, or a lower hem.
+waiting.gd `_let_down` lets the hems of the seated down to the tiles, so that nobody seems to hang.
+
+Second round: pictures from where the player stands, looked at by somebody who had never seen the place.
+- Owen, Sol and Ora asleep are hung new (tools/town/people/make.py): hair, collar and shoulder show.
+- tally.gdshader: a finger stroke on the south pane for every row of the night sheet; what belongs to a "lost" row runs down.
+  Nobody says anything about it, and nobody should.
+- The morning at the windows is fog with poles and trees (fog.gdshader). The one on the south door goes with the shut leaf.
+- Rain behind the open door: short, slanted, cold drops, fog in the morning (step.gdshader).
+- The light of the heater stands close to the bars, so that its image in the tiles touches the heater.
+Said by that second pair of eyes and left: the pale strip of wool covers the C of COMMUNICATIONS at the gap; the flashlight
+hardly changes the hall, because all its light is baked; the pane of the open leaf stays night-blue in the morning.
 
 Losing: a row with "lost" says "me" (Caveat, sheet.gd) as soon as it stands there. A cot nobody of `guests` lies on stays folded
 with its cup upside down, only `guests` leave a chair and a blanket behind. Stages without, without_all, without_dawn in stages.gd.

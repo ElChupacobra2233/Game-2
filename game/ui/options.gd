@@ -58,7 +58,7 @@ const HINTS := {
 	"drawn":"Automatic lowers it while the computer cannot keep up. Menus and paper stay sharp.",
 	"shadows":"Turn off moving shadows to reduce the work for the graphics card.",
 	"msaa":"Smooths jagged edges on objects in the station.",
-	"reflections":"Show the room reflected in the wet windows and floor.",
+	"reflections":"The room in the wet windows and floor. Turning it off helps a slow computer.",
 	"hq_glass":"When reflections are on, draw windows and wet floor at a higher resolution.",
 	"grain":"A faint layer of noise across the picture.",
 	"sensitivity":"Set how far the camera turns when you move the mouse.",

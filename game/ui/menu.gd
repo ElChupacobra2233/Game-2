@@ -87,7 +87,7 @@ func front(saved:bool,archive:bool=false,extended:bool=false,night:String="open"
 	focus_first()
 
 ## The title of the night that leaves the station.
-func night(open:bool,lost:bool=false) -> void:
+func night(open:bool,lost:bool=false,kept:=false) -> void:
 	clear()
 	active = "title"
 	if in_hall: _hall_back()
@@ -97,12 +97,15 @@ func night(open:bool,lost:bool=false) -> void:
 	label(self,NIGHT,Rect2(80,350,300,24),15,AMBER,MONO)
 	var items := {"night_continue":"Continue","night":"Start over"} if open else {"night":"Begin the night"}
 	if lost: items = {"night_back":"Go back nine minutes","night":"Start over"}
+	# What she saved by hand outlives the end of the night, for another ending.
+	if kept: items["night_kept"] = "Load the saved night"
 	items.merge({"settings":"Settings","help":"Controls","credits":"Credits","quit":"Quit"})
 	var y := 382
 	for id in items:
 		var top := y==382
-		button(self,id,items[id],Rect2(67,y,250,42 if top else 40),"menu",22 if top else 20)
-		y += 50 if top else 42
+		var h := mini(42,224/(items.size()-1))
+		button(self,id,items[id],Rect2(67,y,250,42 if top else h-2),"menu",22 if top else 20)
+		y += 50 if top else h
 	label(self,"HEADPHONES RECOMMENDED",Rect2(80,658,430,26),15,PALE,MONO)
 	focus_first()
 

@@ -822,8 +822,10 @@ func paper_input(event:InputEvent) -> void:
 			if dragging:
 				drag_start = at
 				origin = sheet.position
-			elif drag_start.distance_to(at) < 5:
-				map_pin(at)
+			elif drag_start.distance_to(at) < (24. if zoom_factor<=1. else 8.):
+				# A hand that has not quite come to rest means the place it pressed on.
+				sheet.position = origin
+				map_pin(drag_start)
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
 			change_zoom(1.25 if event.button_index==MOUSE_BUTTON_WHEEL_UP else 0.8,at)
 	elif dragging:

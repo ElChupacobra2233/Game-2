@@ -139,6 +139,24 @@ func run() -> void:
 	var moved := InputEventMouseMotion.new()
 	way._input(moved)
 	check(not way.skipped,"Moving the mouse ends nothing")
+	# Neither does what she does with the window or the computer meanwhile.
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	way._input(click)
+	for code in [KEY_ALT,KEY_META,KEY_VOLUMEUP,KEY_PRINT,KEY_SHIFT,KEY_TAB]:
+		var other := InputEventKey.new()
+		other.keycode = code
+		other.physical_keycode = code
+		other.pressed = true
+		way._input(other)
+	check(not way.skipped,"A click, the volume or a change of windows ends nothing")
+	var button := InputEventJoypadButton.new()
+	button.button_index = JOY_BUTTON_X
+	button.pressed = true
+	way._input(button)
+	check(way.skipped,"X on a controller ends it")
+	way.skipped = false
 	way._input(key)
 	check(way.skipped,"A key ends it")
 	for i in 6:

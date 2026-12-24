@@ -11,8 +11,8 @@ implied deaths and medical distress. Reduce flashes, in Settings under
 Accessibility, softens lightning and flickering lamps.
 
 The first start takes longer while the game prepares itself for your
-graphics card. Any key skips that, but the picture may then stop for a
-moment when something new comes into view.
+graphics card. Space, or X on a controller, skips that, but the picture
+may then stop for a moment when something new comes into view.
 
 Play the cassette behind the red phone, next to the coffee cup. Move to
 stand up. Look left for the directory. The survey on the desk and the wall

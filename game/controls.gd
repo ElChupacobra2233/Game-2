@@ -59,6 +59,8 @@ static func physical(event:InputEventKey) -> int:
 static func digit(event:InputEventKey) -> Key:
 	var code := event.physical_keycode
 	if code>=KEY_0 and code<=KEY_9: return code
+	# The number pad, as long as it gives numbers.
+	if code>=KEY_KP_0 and code<=KEY_KP_9 and event.keycode==code: return (KEY_0+(code-KEY_KP_0)) as Key
 	return event.keycode if event.keycode!=KEY_NONE else code
 
 static func allowed(code:int) -> bool:
