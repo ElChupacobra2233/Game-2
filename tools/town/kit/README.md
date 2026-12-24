@@ -58,7 +58,7 @@ goes through the whole of it with the checks. Pictures land in `build/town/kit/`
 
 ## Light in the kitchen
 
-- The burner is a ring of five lamps (`RING`, the same number in `stuff.gdshaderinc`), so shadows get softer with distance. They shine only on what has the layer `FLAMES`; without that the yard is drawn five times more.
+- The burner is a ring of five lamps (`RING`), so shadows get softer with distance. They shine only on what has the layer `FLAMES`; without that the yard is drawn five times more. With "Dynamic shadows" off (`town.casts`) it is one lamp without a shadow.
 - The windows let in the gray of the sky (`sky_in`). Her eyes get used to the dark: with the flashlight out and no flame it counts for more (`_eyes`).
 - `lamp(1, SKY_AT, ...)` is the thin place in the clouds over the river. It is there so that the front of the house can be found without a flashlight.
 - A dead level waterline runs round the kitchen 1.66 m over the floor (`stood`), over the calendar and the shirt. Nothing says a word about it. Leave it like that.

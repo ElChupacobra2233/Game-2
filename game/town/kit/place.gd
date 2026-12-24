@@ -32,7 +32,7 @@ const HERE := "res://town/kit/"
 const SKY := Vector3(7.4,9.4,11.6)
 const SKY_AT := Vector3(4.,10.5,-9.)
 const FLAMES := 1<<18				# Layer of what the burner shines on.
-const RING := 5					# As RING in stuff.gdshaderinc.
+const RING := 5					# Lamps of the burner with shadows. Without them one is enough.
 const FLAME := STOVE+Vector3(.17,1.02,.12)
 const PENCIL := Vector3(TABLE.x+.02,TOP+.004,TABLE.z+.12)
 const BEAM := Vector3(-.56,.93,31.24)	# The truck has one good head lamp.
@@ -182,7 +182,7 @@ func _things() -> void:
 	_parts.order_zone = _soft(self,Vector3(1.63,.93,29.03),Vector3(.14,.20,.18),"work_order")
 	exit(self,Vector3(-.92,1.,32.4),Vector3(.24,1.5,1.3),"kit>ride",false)
 	for each in [["gate","Gate"],["house_key","Key"],["kitchen_door","Kitchen door"],["light_switch","Light switch"],
-			["stove","Gas stove"],["burner_left","Left burner"],["pad","Pad"],["cup","Cup"],["exchange_key","Key"],["wall_phone","Telephone"],
+			["stove","Gas stove"],["burner_left","Left burner, no pilot light"],["pad","Pad"],["cup","Cup"],["exchange_key","Key"],["wall_phone","Telephone"],
 			["shirt","Uniform shirt"],["second_chair","Chair"],["work_order","Work order"],["car","Car"],["kit>ride","Get in the truck"]]:
 		named(each[0],each[1])
 
@@ -259,6 +259,7 @@ func _dye(name_: String, outside: bool) -> ShaderMaterial:
 	m.shader = load(HERE+name_+".gdshader")
 	m.set_shader_parameter("outside",outside)
 	m.set_shader_parameter("flame_at",to_global(FLAME))
+	m.set_shader_parameter("ring",float(RING if town.get("casts")!=false else 1))
 	m.set_shader_parameter("sky_at",to_global(SKY_AT))
 	m.set_shader_parameter("sky_is",SKY*13.)		# Dark green paint gives little of it back.
 	m.set_shader_parameter("pane_east",to_global(Vector3(-8.40,1.91,-.55)))
@@ -301,9 +302,11 @@ func _flame_and_lamp() -> void:
 	# A ring of flames, not a point: six lamps, and every shadow gets softer the
 	# farther it falls.
 	_parts.burner = []
-	for i in RING:
+	var casts: bool = town.get("casts")!=false		# "Dynamic shadows" in the settings.
+	for i in RING if casts else 1:
 		var off := Vector3(cos(TAU*(i+.4)/RING)*.068,.026*(-1. if i%2 else 1.),sin(TAU*(i+.4)/RING)*.068)
-		_parts.burner.append(_bulb(self,FLAME+off,"7fa8ff",0.,7.,true))
+		if not casts: off = Vector3.ZERO
+		_parts.burner.append(_bulb(self,FLAME+off,"7fa8ff",0.,7.,casts))
 		_parts.burner[i].shadow_blur = 2.6
 		# Only what has a finish of the house answers to them, or the yard is drawn
 		# five times more for nothing.
@@ -704,7 +707,7 @@ func _pose() -> void:
 	_parts.flame.scale = Vector3(1.,.35+.65*_flame,1.)
 	_parts.pilot.visible = not night.has("kit_home")
 	for each: OmniLight3D in _parts.burner:
-		each.light_energy = (1.45*_flame*flicker if _flame>.02 else .11*float(_parts.pilot.visible))/RING
+		each.light_energy = (1.45*_flame*flicker if _flame>.02 else .11*float(_parts.pilot.visible))/_parts.burner.size()
 	_parts.steam.visible = _pour<.3
 	if "Tea" in _parts: _parts.Tea.visible = _pour<.45
 	if "Spill" in _parts:

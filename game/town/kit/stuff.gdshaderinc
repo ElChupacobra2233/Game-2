@@ -21,7 +21,7 @@ varying float rough;
 varying vec3 seen;
 
 const vec3 GAS = vec3(.46,.68,1.);
-const float RING = 5.;			// So many lamps stand for the one ring of flames (place.gd).
+uniform float ring = 1.;		// So many lamps stand for the one ring of flames (place.gd).
 const vec3 WALLS = vec3(.95,1.,.92);
 const vec3 HEAD = vec3(1.,.84,.58);
 
@@ -120,7 +120,7 @@ void light() {
 		// This renderer adds shadowed lamps after the encoding. What it gets is the
 		// step they make there.
 		// The lamps of the ring share one step between them.
-		float share = torch ? 1. : RING;
+		float share = torch ? 1. : ring;
 		vec3 adds = (night_film(seen+sum*share)-night_film(seen))/share;
 		// Each of them alone can be less than the picture has steps for.
 		float loose = fract(52.9829189*fract(dot(FRAGCOORD.xy+LIGHT_COLOR.r+vec2(17.,29.)*dot(LIGHT,vec3(3.1,1.7,2.3)),vec2(.06711056,.00583715))));
