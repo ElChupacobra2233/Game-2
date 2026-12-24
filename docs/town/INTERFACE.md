@@ -238,3 +238,21 @@ place_power={
 - `night.warning()` is the second line of the goal, the host sets it. `night.at_stake()` is the place whose minutes run now, "" when nothing can be lost.
 - `state.deaths` goes up with every death. Neither the way back nor "Go back to the last call" in the pause menu gives one back. The third starts the list "lost" and the ending "lost".
 - The gray rooms have a box "A mistake" and a box "Something deadly". `whole.py lost`, `--lose PLACE,...`, `--die PLACE,...` play it; `wrong.gd` photographs it.
+
+### What goes wrong where (lead, evening of 23 December)
+Each builder may take a better mistake than the one named here, if the place has one. It has to be something a tired person really does, and the place, a paper or he has said beforehand that it is wrong. A thing that kills has warned her once, in this visit, with something to be heard or seen, and the second time it does it. No new lines are needed: what has a scene already says it, everything else is a sound, and he adds the minute by himself.
+
+| Place | Mistakes, each `night.slip()` | What kills her | `ninth()`: what she finds when the light comes back |
+| --- | --- | --- | --- |
+| school | The live water, once (`school_shock` counts by itself). Rattling at Owen's little door after he has said that he does not open. A wrong card under his door, if there is one | The live water a second time (by itself). The gray switch pushed up again while she stands in the water: `die("shock")` | The third little door stands open, inside only the blanket and his flashlight, still lit. His drawing lies in the water with the words up. The switch is down, no hum |
+| house | The whole white pill, the yellow one (both count by themselves). The handle of Alice's door, once she has said that she hears somebody at it | Nothing | Her door is open. The bed is made and smooth, the bolt lies drawn, her slippers stand side by side with the toes to the door. The kitchen receiver lies on its hook |
+| motel | A bottle that rings (`shed_empty`, by itself). A wrong key in the door of six. The new valve opened before the old one is shut | The gap: the first time he stops her (`catwalk_gap`), the second time `die("fall")` | The chain hangs down. Bed made, folded blanket, two cups on it upside down. The mask lies on the floor and hisses. Sol still waits in the lane |
+| cells | Each wrong key in the gate. Pulling at the gate with the water at the third step | Down the steps again after the cells have rolled open: the first time the water takes the light off her hand and she is back on the steps, the second time `die("water")` | All three doors stand open. On his bunk a folded gray blanket, his boots before it. Nobody. The iron still sticks in the wall |
+| kit | Each wrong flowerpot. The gas left open without a flame | Past the landing, where the car stands: the first time the current pulls and she is back on the lane, the second time `die("water")`. The third mistake is `die("kit")` by itself | Nobody waits here |
+| exchange | A cord out of its order (`exchange_cord`), a man who is told something else or is not next (`line_hold_1..6`), all by themselves. The brass key turned while a line is held | The third mistake is `die("valley")` by itself | Nobody waits here |
+| ride | None | Nothing. The river road may be driven badly without any harm | While `night.full()` is true and nobody is aboard, the seat beside her is wet and its belt is done up. Every way but the station's is shut |
+| poles | None | Nothing | Those who are lost answer from the water beside the road, a few steps off, never from the front |
+| hub | None | Nothing | The row of a lost one has "me" in its last column, in his hand. The cot stays folded, its cord hangs with the others. In the morning only `state.guests` sleep there |
+
+After it, with the real place: `python3 tools/town/qa/whole.py shut --lose PLACE`, and `--die PLACE` where something kills. The bot needs to know the way: `solve.gd` gets `func wrong(place, night) -> Array` (the same lines as `solve`, for one mistake) and `func deadly(place, night) -> Array`.
+

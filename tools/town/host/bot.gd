@@ -496,15 +496,30 @@ func _goes_wrong() -> bool:
 	if there not in _loses: return false
 	var before: int = night.slips(there)
 	note("a mistake in %s, clock %s, '%s'" % [there,g.clock_text(),g.host.goal().replace("\n"," / ")])
-	if find("wrong"): await use("wrong")
+	var lines := _other_way("wrong")
+	if lines:
+		for line: String in lines: await doing(line)
+		await _until(func(): return night.slips(there)!=before)
+	elif find("wrong"): await use("wrong")
 	else: night.slip()
 	if night.slips(there)!=before+1: fail("a mistake in %s does not count" % there)
 	return true
+## tools/town/<place>/solve.gd can say how something goes wrong there, too: wrong(place, night) is
+## one mistake, deadly(place, night) is everything up to her death. Lines as in solve().
+func _other_way(what: String) -> Array:
+	solution()
+	var solver = _solvers.get(g.town.where)
+	return solver.call(what,g.town.place,night) if solver and solver.has_method(what) else []
 func _dies(there: String):
 	var old = g.shift
 	var before: Dictionary = night.state.duplicate(true)
 	note("she dies in %s, clock %s" % [there,g.clock_text()])
-	if find("deadly"): await use("deadly")
+	var lines := _other_way("deadly")
+	if lines:
+		for line: String in lines:
+			if old.state.deaths==before.deaths: await doing(line)
+		await _until(func(): return old.state.deaths!=before.deaths)
+	elif find("deadly"): await use("deadly")
 	else: night.die(DEATH[there])
 	if old.state.deaths!=before.deaths+1: fail("her death in %s does not count" % there)
 	if g.town.shade<1.: fail("she dies and still sees the room")
