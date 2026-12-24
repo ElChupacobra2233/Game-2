@@ -207,6 +207,20 @@ func run() -> void:
 	pass_(1./60.)
 	check(turned()<.0001,"not with reduced motion")
 	player.bob = 0.
+	# A blow goes half as far then, and lands when it always lands.
+	var blows := {}
+	for sway: float in [.72,0.]:
+		g.prefs.sway = sway
+		pass_(.6)
+		check(held.swing(),"a blow with camera movement %.2f" % sway)
+		blows[sway] = held._how
+		pass_(1.2)
+	for part in ["raised","struck"]:
+		for i in 2:
+			var whole: Vector3 = blows[.72][part][i]
+			check(whole.length()>0. and blows[0.][part][i].is_equal_approx(whole*.5),"%s %d: %.3f and with reduced motion %.3f" % [part,i,whole.length(),blows[0.][part][i].length()])
+	check(blows[.72].lasts==blows[0.].lasts and blows[.72].lands==blows[0.].lands,"in the same time")
+	check(held.BLOWS.iron.raised[0].is_equal_approx(blows[.72].raised[0]),"and the blow itself is what it was")
 
 	doubles()
 	others()
@@ -339,6 +353,7 @@ func doubles() -> void:
 ## Whoever cuts leads with the edge, and what has bitten into a door has to be pulled out again.
 func _edge_first(id: String) -> void:
 	var how: Dictionary = held.BLOWS[id]
+	held._how = how		# At its full width, whatever the camera may do.
 	var tip := Vector3(-.22 if id=="knife" else -.27,0.,0.)
 	var last := Vector3.ZERO
 	var way := 0.

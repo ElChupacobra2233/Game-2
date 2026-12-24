@@ -4,8 +4,9 @@ extends SceneTree
 ##   godot --headless --path game -s ../tools/town/qa/warm.gd -- [release] [place ...]
 ##
 ## Every place is entered as in the game and drawn by game/town/warm.gd: all that is
-## in it, shown or not, stands in that picture and under that flashlight, and the
-## renderer hears the truth again at the end, also when the place goes in the middle.
+## in it, shown or not, stands in that picture and under that flashlight, once with the
+## lamps of the place and once without, and the renderer hears the truth again at the
+## end, also when the place goes in the middle.
 ## Then the finishes of the town: every solid shader under res://town/ is worn by
 ## something in one of the places, or a leaf stands in for it there or at the station.
 ## As long as a place is a gray room, what it does not wear yet is only counted. With
@@ -31,6 +32,7 @@ var arm: MeshInstance3D
 var bad := 0
 var worn := {}
 var gray := PackedStringArray()
+var waters := 0
 
 func _initialize() -> void: _run.call_deferred()
 
@@ -63,7 +65,9 @@ func _run() -> void:
 	arm.visible = false
 	for id: String in places if places else PLACES: await _enter(id)
 	await _gone_meanwhile()
-	if places.is_empty(): _finishes(release)
+	if places.is_empty():
+		_finishes(release)
+		if waters<1: wrong("water","no place shows itself a second time any more")
 	town.clear()
 	var hint := "  only a gray room yet: "+", ".join(gray) if gray else ""
 	print("WARM  %s  %d wrong%s" % ["NOT OK" if bad else "ok",bad,hint])
@@ -87,6 +91,11 @@ func _enter(id: String) -> void:
 		_told_the_truth(id,things+[arm])
 		for lamp: Light3D in town.place.find_children("*","Light3D",true,false):
 			if lamp.light_cull_mask&town.ARMS and not lamp.shadow_enabled: wrong(id,"%s asks for a program more for her arms" % lamp.name)
+			var item := lamp.get_instance()
+			if not warm.told.has(item):
+				if lamp.is_visible_in_tree(): wrong(id,"nothing is ever drawn without %s" % lamp.name)
+			elif warm.told[item]!=lamp.is_visible_in_tree(): wrong(id,"the renderer has a wrong idea of %s" % lamp.name)
+		_second_pictures(id)
 		if lit: _in_the_picture(id,things)
 	_look_at_finishes(town.place)
 	var leaves: Node3D = warm._leaves(town.place)
@@ -98,6 +107,19 @@ func _told_the_truth(id: String, things: Array) -> void:
 		var item: RID = thing.get_instance()
 		if not warm.told.has(item): wrong(id,"%s is never drawn" % thing.name)
 		elif warm.told[item]!=thing.is_visible_in_tree(): wrong(id,"the renderer has a wrong idea of %s" % thing.name)
+		if thing is Light3D or thing.visibility_range_begin<=0. and thing.visibility_range_end<=0.: continue
+		if not warm.far.has(item): wrong(id,"%s is left out so far away" % thing.name)
+		elif warm.far[item]: wrong(id,"%s has not got its distance back" % thing.name)
+
+## Water shows the place once more. That picture has been drawn as well, and has its own eye again.
+func _second_pictures(id: String) -> void:
+	for picture: SubViewport in town.place.find_children("*","SubViewport",true,false):
+		var own := picture.get_camera_3d()
+		if not own or picture.find_world_3d()!=town.place.get_world_3d(): continue
+		waters += 1
+		if not warm.told.has(picture.get_viewport_rid()): wrong(id,"%s is never drawn on the way in" % picture.name)
+		elif warm.told[picture.get_viewport_rid()]!=own.get_camera_rid(): wrong(id,"%s has not got its own eye back" % picture.name)
+		if own.cull_mask&town.ARMS: wrong(id,"%s shows her arms" % picture.name)
 
 ## The eye of warm.gd, built once more as a camera, and its flashlight.
 func _in_the_picture(id: String, things: Array) -> void:

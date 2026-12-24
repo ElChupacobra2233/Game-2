@@ -171,6 +171,8 @@ func holds() -> String:
 ## True when the blow lands.
 func swing() -> bool:
 	if not _ready_to(BLOWS[_shows]): return false
+	# Reduced motion: half as far and half as wide, and it lands when it always lands.
+	if main.prefs.sway==0.: _how = _how.merged({"raised":_half(_how.raised),"struck":_half(_how.struck)},true)
 	_stops = _somebody()
 	_landed = _stops
 	_met = false
@@ -182,6 +184,8 @@ func swing() -> bool:
 	if wait<.05: rush.call()
 	else: main.sound.there.later(wait,rush)
 	return not _stops
+
+static func _half(pose: Array) -> Array: return pose.map(func(part: Vector3) -> Vector3: return part*.5)
 
 ## While a blow is on its way, there and back.
 func swings() -> bool: return _swings>=0.

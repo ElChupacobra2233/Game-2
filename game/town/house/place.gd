@@ -498,6 +498,7 @@ func use(what: String) -> bool:
 		"pillbox":
 			play("pillbox",Vector3(1.04,1.13,-4.95))
 		"white","yellow":
+			if _cut>=0. and _cut<CUT: return true		# both hands are on the board
 			play("pills",Vector3(.9,1.14,-4.7))
 			if pill=="half": return true		# the half stays a half, whichever bottle she takes hold of
 			pill = "whole" if what=="white" else "yellow"

@@ -343,13 +343,15 @@ func frame(dt: float) -> void:
 
 ## It never comes out of this building. It waits at the kitchen door, for whoever comes back for it.
 func leave() -> void:
+	var kept: Variant = town._kept.get(id)
+	if kept is Dictionary: kept.erase("yard")	# He sits in the truck now.
 	if not knows_axe(): return
 	town.held.restore({})
-	var kept: Variant = town._kept.get(id)
 	if axe==1 and kept is Dictionary: kept.axe = 2; kept.lies = 1
 
 func _farewell() -> void:
 	done = true
+	_yard = true
 	night.flag("school_done"); night.board("owen")
 	_set_out()
 
@@ -362,7 +364,9 @@ func _nudge() -> void:
 	else: play("flag_rope",Vector3(3.5,3.,12.))
 
 ## Owen lies in both her arms until he sits in the truck.
-func arms_full() -> bool: return carried and not done
+func arms_full() -> bool: return carried and (not done or _yard)
+
+var _yard := false		# From the kitchen door to the truck. The school is done with by then, he is not in his seat yet.
 
 func goal() -> String:
 	if not night.has("school_called"): return "The school is locked. Get back in the truck."
@@ -395,11 +399,13 @@ func dump() -> Dictionary:
 	if axe==2: all.lies = lies
 	if blows>0: all.blows = blows
 	if told: all.told = told
+	if _yard: all.yard = true
 	return all
 
 func restore(data: Dictionary) -> void:
-	pane = false; axe = 0; blows = 0; told = false
+	pane = false; axe = 0; blows = 0; told = false; _yard = false
 	for key in dump(): if data.has(key): set(key,data[key])
+	_yard = data.get("yard",false)
 	pane = data.get("pane",false); axe = int(data.get("axe",0)); lies = int(data.get("lies",0)); blows = int(data.get("blows",0)); told = data.get("told",false)
 	_fallen = 1.; _burst = 9.; _chips = 9.; _word = DEAR if axe==1 and not told else -1.
 	read = data.get("read",card)	# Nights saved before 24 December do not know it.
@@ -465,7 +471,7 @@ func _move(dt: float, at: Vector3) -> void:
 ## He sits on her back and holds the flashlight over her left shoulder. He looks
 ## where she looks, a little late. Once he looks somewhere else.
 func _carry_light(dt: float) -> void:
-	if not carried or done:
+	if not arms_full():
 		if _held: _held = false; set("light_at",null)
 		return
 	var camera: Transform3D = global_transform.affine_inverse()*player.camera.global_transform

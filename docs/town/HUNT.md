@@ -2667,6 +2667,17 @@ Four readers played both scenes with real keys and clicks before anybody else sa
 - Key R after somebody was lost started the pocket recorder again, and the black waited for it. In the ninth minute it does not start.
 - "You won't need that." came right behind the last child of the roll call. He waits for .8 s of silence.
 - Whoever loaded out of the black after losing Owen still heard the spark for three seconds. Only the sound of her own death rings out (`out_there.gd`, `cut()`).
+- With "Camera movement" at 0 a blow was as wide as ever. It is half as wide.
+- The yellow bottle taken while the edge came down turned into half a white tablet. Both hands are on the board until the cut is done.
+- On the way from the kitchen door to the truck the flashlight came back into her left hand although she still had Owen in both arms. It stays on her belt, or over her shoulder, until he sits.
+
+### What it costs
+
+- **The first step into the dark school stopped the picture**, once on every computer: the water shows the place a second time, that picture needs 15 graphics programs of its own, and it is switched on only where the water comes into sight. `game/town/warm.gd` lends every such picture an eye on the way in. In the delivered game the count is 15, now it is 0.
+- **The jail and the way home along the poles did the same in small.** In the jail it was 13: the river's picture, Dell's soaked coat, which had never been shown and so was drawn in the middle of the world, and everything that is seen while she has her back to a lamp, because the renderer leaves out a lamp that is not in the picture. Along the poles it was 2, ferns and grass, which are left out from 34 metres on and so were never drawn from up there. `warm.gd` now draws every place with and without its own lamps, tells the renderer where a hidden thing stands, and lets it draw small things from any distance. All nine places count 0 on their first look. Stage `warm` asks for each of these; `tools/town/qa/first_look.sh PLACE` counts the programs, but only with Mesa and a display.
+- The water drew her arms, the flashlight and the axe a second time and threw them away again, 243,935 triangles in every frame. Its eye no longer sees that layer.
+- Left as it is: Alice's house is over three of the four guidelines of `tools/town/qa/places.py` (48 MB of files where 45 are meant, up to 189,939 triangles with the curtain open where 160,000 are meant, 207 MB on the graphics card where 60 are meant, 225 while both lights are there). The school has 91 to 109 MB on the card and up to 177,830 triangles. All of it was measured without a graphics card. Nobody has seen either house on a slow one yet.
+- No memory is lost: five visits one after the other end where the first one ended. A blow costs 1 to 3 ms on this machine.
 
 ## What the second readers found besides
 

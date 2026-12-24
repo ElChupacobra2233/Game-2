@@ -177,6 +177,7 @@ func _with_the_axe() -> void:
 	await fresh()
 	await stand(AT_CASE,CASE)
 	await press_e()
+	check(place._mirror.eye.cull_mask&held.LAYER==0 and place._mirror.eye.cull_mask&1!=0,"the water does not draw her arms")
 	await save_and_load("the pane is broken")
 	await stand(AT_CASE,CASE)
 	await press_e()
@@ -241,8 +242,14 @@ func _with_the_axe() -> void:
 	await quiet()
 	await stand(Vector3(18.,.01,0.),Vector3(18.,1.,10.))
 	await secs(.4)
-	check(place.done and "owen" in night.state.aboard and night.has("school_done"),"he sits in the truck")
+	check(place.done and "owen" in night.state.aboard and night.has("school_done"),"he counts as aboard")
+	await _until_the_truck("on her belt")
 	await save_and_load("the end")
+	await _until_the_truck("on her belt, after a load")
+	g.town.land("school>ride"); await settled()
+	g.town.land("ride>school"); await settled(); await quiet()
+	await secs(.5)
+	check(place.done and not place.arms_full() and place.light_at==null,"another time nobody is in her arms")
 
 func _by_the_quiet_way() -> void:
 	print("The quiet way with the axe in her hand")
@@ -275,6 +282,17 @@ func _by_the_quiet_way() -> void:
 	await stand(Vector3(4.,-.53,0.),Vector3(12.,1.,0.))
 	await secs(.4)
 	check("school_everybody" in night.works.saying.map(func(e): return e.scene),"and answers")
+	await quiet()
+	await stand(Vector3(18.,.01,0.),Vector3(18.,1.,10.))
+	await secs(.6)
+	await _until_the_truck("over her shoulder")
+
+## Behind the kitchen door the school is done with, and he is not in his seat yet.
+func _until_the_truck(light: String) -> void:
+	await stand(Vector3(18.,.01,3.),Vector3(18.,1.,10.))
+	await secs(.4)
+	check(place.done and place.arms_full() and held._up.length()<.02,"outside he is still in both her arms %s" % held._up)
+	check(place.light_at is Transform3D,"the light stays "+light)
 
 func _one_blow_and_away() -> void:
 	print("One blow, then away and back")

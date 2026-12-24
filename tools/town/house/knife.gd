@@ -453,6 +453,24 @@ func _odd_orders() -> void:
 	check(place.did.get("half",false),"no dead end")
 	await quiet()
 
+	# The other bottle while the edge comes down.
+	await begin()
+	await open_and_take()
+	await stand(LOW,place.BOARD)
+	await use("white")
+	await use("board")
+	for i in 60:
+		if place._cut>=.1: break
+		await process_frame
+	check(place._cut>=.1 and place._cut<place.CUT and place.pill=="whole","the edge comes down (%.2f)" % place._cut)
+	place.use("yellow")
+	check(place.pill=="whole","both hands are on the board, the yellow bottle has to wait (%s)" % place.pill)
+	await secs(1.2)
+	check(place.pill=="half","then she has half of the white one")
+	place.use("yellow")
+	check(place.pill=="half","and keeps it")
+	await quiet()
+
 	# On the board before the drawer has come to rest.
 	await begin()
 	await stand(SINK,Vector3(1.1,1.42,-6.23))

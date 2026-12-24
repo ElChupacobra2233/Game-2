@@ -3,8 +3,9 @@ extends SceneTree
 ## first time? Run it by first_look.sh, which has the driver write down every
 ## program it builds. game/town/warm.gd has drawn the place before, so the answer
 ## has to be nothing: not when she turns round, not when the flashlight comes on,
-## and not when a mission brings out what was hidden until then. With "cold" it does
-## not draw before, and says how much that is.
+## and not when a mission brings out what was hidden until then, and not when water that
+## shows it all a second time comes into sight. With "cold" it does not draw before, and
+## says how much that is.
 
 class Night extends RefCounted:
 	var state := {"place":"","radio":true}
@@ -64,6 +65,21 @@ func _run() -> void:
 		for turn in 2:
 			player.face(PI*turn,-.1)
 			late += _look()
+	var second: Array = town.place.find_children("*","SubViewport",true,false).filter(func(picture: SubViewport) -> bool: return picture.get_camera_3d()!=null)
+	for picture: SubViewport in second:
+		picture.size = Vector2i(160,90)
+		picture.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var wet := 0
+	for lit in [true,false]:
+		player.torch.visible = lit
+		for turn in 2 if second else 0:
+			player.face(PI*turn,-.1)
+			for picture: SubViewport in second:
+				picture.get_camera_3d().global_transform = player.camera.global_transform
+				picture.get_camera_3d().force_update_transform()
+			wet += _look()
+	late += wet
+	out.append("in %d second pictures %d" % [second.size(),wet])
 	out.append("with %d hidden things shown %d in all" % [hidden,late])
 	# Without a single program the driver has not written anything down.
 	var good: bool = late==0 and before+warmed>0 and not args.has("cold")

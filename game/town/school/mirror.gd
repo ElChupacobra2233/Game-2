@@ -4,6 +4,7 @@ extends SubViewport
 ## up. Whatever lies under water is on the layer UNDER and not seen from there.
 
 const UNDER := 1<<18		# Alone, without the layer of the place.
+const ARMS := 2048		# LAYER in held/held.gd: what only her own eyes see.
 var eye := Camera3D.new()
 var _air := Environment.new()
 
@@ -17,6 +18,7 @@ func _init() -> void:
 	_air.ambient_light_source = Environment.AMBIENT_SOURCE_DISABLED
 	_air.tonemap_mode = Environment.TONE_MAPPER_LINEAR	# The shader turns it back into light.
 	eye.environment = _air
+	eye.cull_mask &= ~(UNDER|ARMS)		# From the start: town/warm.gd draws through it before anybody follows.
 	add_child(eye)
 
 ## Follow the eye of the player. Height is that of the water, in the world.
@@ -32,4 +34,4 @@ func follow(camera: Camera3D, height: float, mask: int) -> void:
 		Vector3(from.origin.x,2.*height-from.origin.y,from.origin.z))
 	eye.fov = camera.fov; eye.near = camera.near; eye.far = 60.
 	eye.keep_aspect = camera.keep_aspect
-	eye.cull_mask = mask & ~UNDER	# Lamps too are only seen on layers of the camera.
+	eye.cull_mask = mask & ~(UNDER|ARMS)	# Lamps too are only seen on layers of the camera.

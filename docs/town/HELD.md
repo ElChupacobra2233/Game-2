@@ -9,7 +9,7 @@ The owner's idea, 23 December: things are held and seen the way Half-Life holds 
 ## How it is held
 
 - Right hand, low on the right, as the red receiver is held today: the artist's hand, the plaid sleeve, the forearm out of the corner. Left hand, low on the left: the flashlight, from the moment she takes it off the wall. The beam comes out of its lens.
-- It sways with her steps, sinks when she stands still for long, and comes up when it is taken. On a flight of stairs and in the water the arms are higher.
+- It sways with her steps and comes up when it is taken. With "Camera movement" at 0 a blow goes half as far and half as wide, and lands when it always lands.
 - One thing at a time. No wheel, no bag. Whoever takes another thing lays the first one down where she stands, and it stays there.
 - **Click on something it is made for: it does its work. Click on anything else: a swing.** It sounds as what it meets: wood, steel, tile, glass, water, air. Wood keeps a notch, glass a star. Nothing else breaks.
 - On a controller A does what stands under the cross, as E does, and RB swings. With one button for both nobody could knock at the third little door with the axe in her hand. Where nothing is under the cross A swings as well.
@@ -41,7 +41,7 @@ Five models, seven grips, sounds for swing, six materials and laying down on thr
 ## What is built
 
 - `game/town/held/held.gd`, one node before her eyes: `take(id)`, `lay()`, `holds()`, `swing()`. `state.held` of the story is `{"right":"iron"}` or `{}` and is saved with everything else. `tools/things/NEXT.md` says how arms, light and grips are made.
-- `town/host.gd` makes it when the night is bound (`_give_hands()`) and lets it follow after the place in every frame. `town.held` is null while nobody is to see it, so a place asks `if town.held` first. Both arms are down while she sits, drives, reads, holds a receiver, and while the place says `arms_full()`: Owen in the school, Ora's bottle and the plank at the motel, the sheet, the photograph and the cord in the old exchange, Kit's pad. What she has just put down, or somebody else holds for her, is no longer in the fist that goes down. The desk takes its beige receiver with a left hand of its own: hers is gone in an eighth of a second and comes back when that one is.
+- `town/host.gd` makes it when the night is bound (`_give_hands()`) and lets it follow after the place in every frame. `town.held` is null while nobody is to see it, so a place asks `if town.held` first. Both arms are down while she sits, drives, reads, holds a receiver, and while the place says `arms_full()`: Owen from the third little door until he sits in the truck, the telephone in Alice's kitchen, Ora's bottle and the plank at the motel, the sheet, the photograph and the cord in the old exchange, Kit's pad. What she has just put down, or somebody else holds for her, is no longer in the fist that goes down. The desk takes its beige receiver with a left hand of its own: hers is gone in an eighth of a second and comes back when that one is.
 - The flashlight is seen whenever it is hers and burns. The truck and a load in her arms put it out. Whoever had it on by the key (`town.wants_light`, saved) has it on again when she gets out anywhere but in the yard, so nobody begins a place in the black.
 - The iron comes up when she takes it from under the front door of the sheriff's office and goes down when it is on the square stub. It never leaves that house: `leave()` takes it out of her hand, and it is there again when she comes back.
 - A click on nothing that is of use is a blow. With the iron it takes less than half a second and springs back from what it meets. The knife cuts from the upper right to the lower left. The axe takes a second: slowly over the shoulder, down edge first, and what it has bitten into holds it for a moment. Whoever meets something is thrown by a hair (`jolt`, nothing with "Camera movement" at zero). `tools/things/blow.py` finds the poses for `BLOWS`. A place may name things that are struck all the same: `place.strikes(id)`. In the sheriff's office that is the pipe, the bars of the empty cell, the open gate, and the lock of two and the bars of three as soon as he has said to her hand what he has to say about them. Not through the front door while it moves.
@@ -51,7 +51,7 @@ Five models, seven grips, sounds for swing, six materials and laying down on thr
 - What she can take is there before she has it, and it is the same thing: the flashlight on the station's hook (`hub.hang()`, of the old one only the ring is left) and on the carpet of room six while she changes the bottle, the iron under the front door and on the square stub. `held.thing(id)` gives a body of its own with the light of the place on it.
 - `HWH_HELD=1` switches all of it on in the editor's engine, for tests and pictures; the finished program does not listen to it. Stage `held` of `tools/town/qa/run.py`.
 
-Not built: laying a thing down where she likes (Q), notches in wood, the iron on the truck's seat and at the last door, Dell's question.
+Not built: arms that sink when she stands still for long and are held higher on a flight of stairs and in the water, laying a thing down where she likes (Q), notches in wood, the iron on the truck's seat and at the last door, Dell's question.
 
 ## The knife and the axe
 
