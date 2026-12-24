@@ -26,8 +26,8 @@ PROVOKED = {"engine": ("There is no scene called nowhere", "There is no phone ca
                        "Nobody can hear red, the line is not open")}
 # Without a picture the engine puts something in the place of the renderer whose lists are not made for two threads. When a
 # place is loaded behind the running game, a material or a mesh gets lost there now and then: one line, or a chain of them
-# that begins in the engine's own lists, and one left over at the end. The real renderer locks its lists; stand_in.gd shows
-# both. Up to LOST of them say nothing about the game.
+# that begins in the engine's own lists, or nothing but a few left over at the end. The real renderer locks its lists;
+# stand_in.gd shows both. Up to LOST of them say nothing about the game.
 LOST = 3
 LISTS, STAND_IN = "(./core/templates/rid_owner.h:", "(servers/rendering/dummy/"
 TRACE = re.compile(r"\s+(at: |GDScript backtrace|\[\d+\] )")
@@ -63,7 +63,7 @@ def heard(text):
         i = end
     if lost > LOST:
         return lines
-    gone |= {i for i, line in enumerate(lines) if (left := LEFT.match(line)) and int(left[1]) <= lost}
+    gone |= {i for i, line in enumerate(lines) if (left := LEFT.match(line)) and int(left[1]) <= LOST}
     return [line for i, line in enumerate(lines) if i not in gone]
 
 

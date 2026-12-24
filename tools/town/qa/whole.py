@@ -16,7 +16,7 @@ The player makes no mistakes, unless told so: --lose makes three of them in each
 places, and whoever waits there is lost. --die lets her die there, and she has to come back to
 the desk. "lost" is the night in which she dies three times.
 
-One ending takes about nine minutes and 1.5 GB, with --fast two. They are played one after the other. The last
+One ending takes about nine minutes and 1.5 GB, with --fast two; with --saves twenty five, and eight with both. They are played one after the other. The last
 line is WHOLE  ok or WHOLE  NOT OK, and the exit code follows it. Logs lie in build/qa/town.
 """
 import argparse
@@ -96,8 +96,9 @@ def main():
     parser.add_argument("--die", default="", metavar="PLACE,...")
     parser.add_argument("--fast", action="store_true", help="as fast as the machine can, not by the clock on the wall")
     parser.add_argument("--why", action="store_true", help="name what is left over at the end")
-    parser.add_argument("--timeout", type=int, default=1200, help="seconds for one ending")
+    parser.add_argument("--timeout", type=int, help="seconds for one ending: 1200, or 2400 with --saves and without --fast")
     options = parser.parse_args()
+    options.timeout = options.timeout or (2400 if options.saves and not options.fast else 1200)
     endings = options.ending or list(ENDINGS)
     if set(endings) - {*ENDINGS, FIRST}:
         parser.error("an ending is one of " + ", ".join((*ENDINGS, FIRST)))

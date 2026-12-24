@@ -243,6 +243,7 @@ var _silences := []
 func _process(dt: float) -> bool:
 	if g==null or night==null or not g.in_game: return false
 	_black = 0. if g.town.shade<1. else _black+dt
+	_told[night.state.get("voice","")] = true
 	var list: String = night.state.get("list","")
 	var here := "%s:%s@%s" % [list,night.state.step,night.state.place if night.state.place else "station"]
 	if list!="": _part[2][night.state.step] = true
@@ -273,6 +274,8 @@ func keep():
 ## SAVES=1: everything has to be the same after a load, at every step. Only an open call ends
 ## with a load: it rings again, or she dials once more. So every step is saved once.
 var _saved := {}
+## Every scene she has heard so far.
+var _told := {}
 const CALL := ["contact","cut","step","spoken"]
 func save_and_load(here: String):
 	var moment := "%s@%s %s" % [here,night.state.place,g.host.goal()]
@@ -282,6 +285,7 @@ func save_and_load(here: String):
 	# A silence of two seconds can be over before anybody has looked.
 	var passing: bool = night.state.list!="" and night._step() and night._step()[0]=="wait"
 	var before := [night.state.duplicate(true),g.town.where,g.player.position,night.goal(),night.ringing]
+	var told := _told.duplicate()
 	if not g._save("manual"):
 		fail("could not save at "+here)
 		return
@@ -291,10 +295,13 @@ func save_and_load(here: String):
 	await frames(8)
 	for key_ in before[0]:
 		if calling and key_ in CALL or passing and key_ in ["step","spoken","voice"]: continue
+		# Somebody may have begun to speak since. But nobody says again what she has heard before.
+		if key_=="voice" and not told.has(night.state.voice): continue
 		if night.state.get(key_)!=before[0][key_] and key_ not in ["stood","water","seated","door_reply"]:
 			fail("after a load at %s %s is %s and was %s" % [here,key_,str(night.state.get(key_)).left(80),str(before[0][key_]).left(80)])
 	if g.town.where!=before[1]: fail("after a load at %s she is at %s and was at %s" % [here,g.town.where,before[1]])
-	if g.player.position.distance_to(before[2])>.05: fail("after a load at %s she stands %.2f m away" % [here,g.player.position.distance_to(before[2])])
+	# She may still be coming to a stop.
+	if g.player.position.distance_to(before[2])>.1: fail("after a load at %s she stands %.2f m away" % [here,g.player.position.distance_to(before[2])])
 	if not calling and not passing and night.goal()!=before[3]: fail("after a load at %s the goal is '%s' and was '%s'" % [here,night.goal(),before[3]])
 ## What a step is known by, however many stand before it: "use:speaker", "ring:cal_ten",
 ## "offer:which", "call:_knock".
