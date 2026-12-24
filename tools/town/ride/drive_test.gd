@@ -17,6 +17,7 @@ func _init() -> void:
 	_steer()
 	_words()
 	_obey()
+	_again()
 	print("Drive: %d failed" % bad)
 	quit(1 if bad else 0)
 
@@ -190,3 +191,41 @@ func _obey() -> void:
 				longest = maxf(longest,t)
 				if d.halted!=goal: check(false,"%s to %s with %s closed ends at %s %.0f"%[start[0],goal,closed.keys(),d.road,d.where()])
 	check(trips>0,"obeyed him on %d trips, the longest took %.0f s"%[trips,longest])
+
+## Back to a place she has just left, and a save made in a turnout.
+func _again() -> void:
+	var missed := []; var moved := []
+	for id in Ride.STOPS:
+		if id=="yard": continue
+		var stop: Array = Ride.STOPS[id]
+		var way := 1 if stop[1]>40. else -1
+		var d := truck(stop[0],way,clampf(stop[1]-way*60.,5.,9999.),{},[id])
+		hold(d,30.)
+		if d.halted!=id: missed.append(id+" at first"); continue
+		var twin := truck("lot",-1,45.,{},[id])
+		twin.restore(JSON.parse_string(JSON.stringify(d.dump())))
+		twin.settle()
+		if twin.at.distance_to(d.at)>.05 or twin.halted!=id: moved.append("%s %.2f m"%[id,twin.at.distance_to(d.at)])
+		for each: Drive in [d,twin]:
+			hold(each,.2,0.,0.)
+			for i in 900:
+				if absf(each.where()-stop[1])>16. or each.road!=stop[0]: break
+				each.steer(1.,0.,0.,1./60.)
+			if each.road!=stop[0]: continue		# Too near to the crossing to turn before it
+			hold(each,3.,0.,0.)
+			var was: int = each.way
+			for i in 3000:
+				each.steer(1.,0.,2.7 if each.way==was and each.turning==0 else 0.,1./60.)
+				if each.halted==id: break
+			if each.halted!=id: missed.append(id)
+	check(missed.is_empty(),"turned back after sixteen metres, she stops there again %s"%[missed])
+	check(moved.is_empty(),"a save in a turnout stands in it again %s"%[moved])
+	# Just got in and not moved yet: beside the lane, and the place is behind her.
+	var d := truck("bench",-1,Ride.STOPS.house[1],{},["house"])
+	d.aside(Ride.STOPS.house[4]); d._skip = "house"
+	var twin := truck("lot",-1,45.,{},["house"])
+	twin.restore(JSON.parse_string(JSON.stringify(d.dump()))); twin.settle()
+	hold(twin,3.)
+	check(twin.halted=="" and absf(twin.where()-Ride.STOPS.house[1])>3.,"a save right after getting in drives on")
+	twin.restore({"at":300.,"road":"bench","way":1,"odometer":5.}); twin.settle()
+	check(twin.road=="bench" and twin._skip=="" and twin.halted=="","a save of the delivered version loads")

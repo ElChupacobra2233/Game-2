@@ -637,4 +637,4 @@ func frame(dt: float) -> void:
 		if _burning[i]<0: continue
 		_dim[i] = move_toward(_dim[i],1.,dt*1.5)
 		var beat: float = lamps[_burning[i]][6]
-		place.lamp_level(i,_dim[i]*(1. if beat==0. or fmod(_clock+i*.37,beat)<beat*.36 else 0.))
+		place.lamp_level(i,_dim[i]*(1. if beat==0. else air.blink(beat,beat*.36,i*.37)))
