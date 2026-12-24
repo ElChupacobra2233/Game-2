@@ -118,14 +118,14 @@ func part_over() -> void:
 	button(p,"back","Back to the title",Rect2(424,218,216,46),"primary",20,true)
 	focus_first()
 
-## The night is lost for the third time. She can still set out once more, or begin again.
-func nobody_picked_up() -> void:
+## She has died for the third time and the night is lost. She can still set out once more, or begin again.
+func somebody_hung_up() -> void:
 	clear()
 	active = "part"
 	var sheet := Rect2(300,196,680,328)
 	behind(sheet,.45)
 	var p := card(self,sheet,DARK)
-	label(p,"Nobody picked up.",Rect2(40,32,600,44),29,CREAM,BOLD)
+	label(p,"Somebody hung up.",Rect2(40,32,600,44),29,CREAM,BOLD)
 	label(p,"You died three times tonight, and he can only ring you twice. You can go back to the last time you got into the truck. Whoever is lost stays lost.",Rect2(40,90,600,110),22,PALE,BODY,HORIZONTAL_ALIGNMENT_LEFT,true)
 	button(p,"night_back","Go back nine minutes",Rect2(40,250,262,46),"primary",20,true)
 	button(p,"night","New night",Rect2(318,250,150,46),"dark",19,true)

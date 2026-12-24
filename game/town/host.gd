@@ -722,7 +722,7 @@ func fade_out(dt: float) -> void:
 	var lost: bool = main.shift.ending_id=="lost"
 	main._title()
 	main._apply()
-	if lost: main.menu.nobody_picked_up()
+	if lost: main.menu.somebody_hung_up()
 
 ## The first part ends when she opens the south door. "Continue" brings her back in front
 ## of it.

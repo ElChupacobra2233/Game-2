@@ -108,7 +108,7 @@ func _night():
 	await picture("he_has_got_you")
 	await when(func(): return g.menu.active=="part")
 	await seconds(1.)
-	await picture("nobody_picked_up")
+	await picture("somebody_hung_up")
 	await press(KEY_ESCAPE)
 	await seconds(.5)
 	await picture("title_after_it")

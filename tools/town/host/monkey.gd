@@ -616,8 +616,12 @@ func compare(before: Dictionary, how: String):
 func _do_save():
 	if not _free(): return
 	did_("saves")
+	var before := photo()
 	await key(KEY_F5)
 	saved = photo()
+	# A minute that jumps in the two frames of the key is not in the file yet.
+	saved.jumps = saved.jumps or before.jumps or int(saved.time/60.)!=int(before.time/60.)
+	saved.time = before.time
 	_saved_at = second
 	await frames(2)
 	if g.hud.alert.text.begins_with("Unable"): fail("cannot save")

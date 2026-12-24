@@ -71,7 +71,7 @@ func open(id: String) -> void:
 		"retry": menu.confirm("retry","Go back to the last call? What you did since then is lost.","Go back")
 		"over": menu.confirm("night","Start over? The night you are in is lost.","Begin the night")
 		"part": menu.part_over()
-		"nobody": menu.nobody_picked_up()
+		"nobody": menu.somebody_hung_up()
 		"discard": menu.confirm("discard","The night could not be saved. Quit anyway? What you did since the last save is lost.","Quit anyway")
 		"notebook","said": documents.journal("",LOG,GOAL,"00:03:00",false,["archive","map","directory","photo"],SAID,id=="said")
 		"dial","dial_said":
