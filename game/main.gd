@@ -148,25 +148,20 @@ func _ready() -> void:
 	ears.make_current()
 	station = preload("res://world/station.gd").new()
 	world.add_child(station)
-	_answer()
 	storm = preload("res://storm/storm.gd").new()
 	world.add_child(storm)
-	_answer()
 	desk = preload("res://desk/desk.gd").new()
 	world.add_child(desk)
-	_answer()
 	world.add_child(papers)
 	world.add_child(video)
 	video.commission(player.camera,station.operator_chair,desk,papers)
 	storm.bind_return(video.view)
 	sound = preload("res://sound/sound.gd").new()
 	world.add_child(sound)
-	_answer()
 	station.replacement.follow_mixer(sound.visitor_elapsed)
 	world.add_child(closing)
 	world.add_child(town)
 	host.bind(self)
-	_answer()
 	if desk.has_signal("dub_marked"): desk.connect("dub_marked",_dub_mark)
 	if desk.has_signal("digit_requested"): desk.connect("digit_requested",_digit)
 	if desk.has_signal("tune_requested"): desk.connect("tune_requested",_tune_requested)
@@ -239,11 +234,6 @@ func _ready() -> void:
 	if _campaign_ready() and ResourceLoader.exists("res://campaign/desk_art.gd"):
 		add_child(load("res://campaign/desk_art.gd").new())
 	if rehearsal: rehearsal.leave()
-
-## The system asks a window every few seconds whether it still lives. While the
-## station is built nobody answers, so this does it between two big pieces.
-func _answer() -> void:
-	if windowed: DisplayServer.force_process_and_drop_events()
 
 ## As large as the screen, unless she has made it small and left it so.
 func _first_window() -> void:
@@ -436,7 +426,6 @@ func _apply() -> void:
 	town.expose(environment.tonemap_exposure)
 	town.calm = prefs.flash_reduce
 	town.mirrors = prefs.reflections
-	town.casts = prefs.shadows
 	sound.levels(prefs.master,prefs.ambience,prefs.speech,prefs.effects)
 	vignette.set_shader_parameter("amount",0.021 if prefs.grain else 0.0)
 	vignette.set_shader_parameter("soft",0. if prefs.contrast else 1.)

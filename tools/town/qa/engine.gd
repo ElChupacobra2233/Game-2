@@ -99,9 +99,8 @@ func run() -> void:
 	# What the places are told.
 	for on in [false,true]:
 		game.prefs.reflections = on
-		game.prefs.shadows = on
 		game._apply()
-		check(game.town.mirrors==on and game.town.casts==on,"The town knows the settings")
+		check(game.town.mirrors==on,"The town knows the settings")
 	# The black between two places is not a slow card.
 	var way = game.resolution
 	game.town.travelling = true

@@ -111,6 +111,7 @@ func run(game) -> void:
 	await tree.process_frame
 	# What was pressed on a window that did not answer yet counts for nothing.
 	_clock = Time.get_ticks_usec()
+	skipped = closing
 	for i in range(0,_pages.size(),AT_ONCE):
 		await _leaf_through(_pages.slice(i,i+AT_ONCE))
 		if skipped: break

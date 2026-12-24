@@ -43,8 +43,7 @@ var shade := 0.
 var travelling := false
 var exposure := Atmosphere.EXPOSURE*1.05
 var calm := false	# The player has chosen Reduce flashes: what blinks swells instead.
-var mirrors := true	# Window reflections and Dynamic shadows, as chosen. A place reads them.
-var casts := true
+var mirrors := true	# Window reflections, as chosen. The water in a place is one, too.
 var log_sounds := false
 var plain_places := OS.get_environment("HWH_PLAIN_PLACES")!=""	# Gray rooms everywhere, for the test of the whole night.
 var _parts: Array[Node3D] = []	# Of the station. Hidden while the player is away.

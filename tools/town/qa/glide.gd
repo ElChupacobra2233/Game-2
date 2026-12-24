@@ -90,6 +90,46 @@ func walk(smooth: bool) -> Dictionary:
 	await process_frame
 	return {"walk":spread(steps),"turn":spread(turns),"speed":speed}
 
+## A stair of fifteen centimetres a step. The eyes go up it without standing still or leaping.
+func climb() -> void:
+	var world := Node3D.new()
+	root.add_child(world)
+	for k in 30:
+		var tread := StaticBody3D.new()
+		var shape := CollisionShape3D.new()
+		shape.shape = BoxShape3D.new()
+		shape.shape.size = Vector3(4.,.15,.34 if k else 8.)
+		tread.add_child(shape)
+		tread.position = Vector3(0.,.15*k-.075,-.34*k+(0. if k else 3.83))
+		world.add_child(tread)
+	var one = Operator.new()
+	world.add_child(one)
+	one.smooth = true
+	one.sway = 0.
+	one.roam(true)
+	one.walking = true
+	one.position = Vector3(0.,.005,1.5)
+	var end := Last.new()
+	world.add_child(end)
+	for i in 20: await end.seen
+	press(KEY_W,true)
+	var last: Vector3 = one.camera.global_position
+	var most := 0.
+	var still := 0
+	var fps := 1./root.get_process_delta_time()
+	for i in int(fps*4.):
+		await end.seen
+		var now: Vector3 = one.camera.global_position
+		most = maxf(most,now.distance_to(last)*fps)
+		if i>fps*.5 and now.distance_to(last)<.0005: still += 1
+		last = now
+	press(KEY_W,false)
+	print("GLIDE  stairs  up %.2f m, %d pictures stand still, at most %.1f m/s" % [one.position.y,still,most])
+	check(one.position.y>1.5,"She does not get up the stairs")
+	check(still==0,"The eyes stand still on the stairs")
+	world.queue_free()
+	await process_frame
+
 func spread(all: Array) -> Dictionary:
 	var sum := 0.
 	for v: float in all: sum += v
@@ -106,5 +146,6 @@ func run() -> void:
 			for what in ["walk","turn"]: check(got[what].least>.9 and got[what].most<1.1,"The %s is uneven" % what)
 			check(absf(got.speed-speed)<.002,"She walks at another speed")
 		speed = got.speed
+	await climb()
 	print("GLIDE  ","ok" if wrong==0 else "NOT OK")
 	quit(mini(wrong,1))
