@@ -16,7 +16,7 @@ The player makes no mistakes, unless told so: --lose makes three of them in each
 places, and whoever waits there is lost. --die lets her die there, and she has to come back to
 the desk. "lost" is the night in which she dies three times.
 
-One ending takes about five minutes and 1.5 GB. They are played one after the other. The last
+One ending takes about nine minutes and 1.5 GB, with --fast two. They are played one after the other. The last
 line is WHOLE  ok or WHOLE  NOT OK, and the exit code follows it. Logs lie in build/qa/town.
 """
 import argparse
@@ -55,8 +55,8 @@ def play(ending, game, options):
         if options.plain:
             env["HWH_PLAIN_PLACES"] = "1"
         env["LOSE"], env["DIE"] = options.lose, options.die or ("school,motel,cells" if ending == "lost" else "")
-        call = [os.environ.get("GODOT", "godot"), "--headless", *["--verbose"] * options.why, *game, "--audio-driver", "Dummy",
-                "-s", ROOT / "tools/town/host/bot.gd"]
+        call = [os.environ.get("GODOT", "godot"), "--headless", *["--verbose"] * options.why, *["--fixed-fps", "60"] * options.fast, *game,
+                "--audio-driver", "Dummy", "-s", ROOT / "tools/town/host/bot.gd"]
         with log.open("wb") as out:
             try:
                 code = subprocess.run(call, cwd=ROOT if options.pack is None else home, env=env, stdout=out,
@@ -94,6 +94,7 @@ def main():
     parser.add_argument("--pack", type=pathlib.Path)
     parser.add_argument("--lose", default="", metavar="PLACE,...")
     parser.add_argument("--die", default="", metavar="PLACE,...")
+    parser.add_argument("--fast", action="store_true", help="as fast as the machine can, not by the clock on the wall")
     parser.add_argument("--why", action="store_true", help="name what is left over at the end")
     parser.add_argument("--timeout", type=int, default=1200, help="seconds for one ending")
     options = parser.parse_args()
