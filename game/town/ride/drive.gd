@@ -268,7 +268,7 @@ func _pull_in() -> void:
 	var stop := _halt()
 	if _skip and stop.is_empty():
 		for each in halts:
-			if each.id==_skip and (each.road!=road or absf(each.at-where())>45.): _skip = ""
+			if each.id==_skip and (each.road!=road or absf(each.at-where())>10.): _skip = ""
 	if stop.is_empty() or stop.bay==0. or _pulled or _offset.length()>.3: return
 	var d: float = (stop.at-where())*way
 	if d>PULL_IN or d<9.: return
@@ -460,8 +460,31 @@ func pose() -> Transform3D: return Transform3D(Basis.looking_at(head),at)
 func dump() -> Dictionary:
 	# In a corner or half way round, a save begins at the start of the road it leads to.
 	var at_ := clampf(where(),_ends(road,roads[road].from),length(road)-_ends(road,roads[road].to))
-	return {"at":snappedf(at_,.001),"odometer":odometer,"road":road,"way":way}
+	# Beside the lane: how far to the right of the middle, and where she stopped by herself.
+	var off := {}
+	if not corner and turning==0:
+		if _pulled and halted==_pulled: off = {"bay":halted}
+		else:
+			var right := snappedf((beside(road,where(),0.).affine_inverse()*at).x,.001)
+			if absf(right-LANE*way)>.3: off = {"right":right}
+		if _skip: off.skip = _skip
+	return {"at":snappedf(at_,.001),"odometer":odometer,"off":off,"road":road,"way":way}
 
 func restore(data: Dictionary) -> void:
 	odometer = float(data.get("odometer",0.))
-	if roads.has(data.get("road","")): place(data.road,int(data.way),float(data.at))
+	if not roads.has(data.get("road","")): return
+	place(data.road,int(data.way),float(data.at))
+	var off: Dictionary = data.get("off",{})
+	_skip = String(off.get("skip",""))
+	if off.has("right"): aside(float(off.right))
+	_bay = String(off.get("bay",""))
+
+## Once the halts are known: back into the turnout she stood in.
+var _bay := ""
+func settle() -> void:
+	for stop in halts:
+		if stop.id!=_bay or stop.road!=road: continue
+		_pull(stop.at-PULL_IN*way,stop.at,LANE*way,stop.bay)
+		s = far[-1]; _pulled = _bay; halted = _bay
+		_stand()
+	_bay = ""

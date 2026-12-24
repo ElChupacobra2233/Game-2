@@ -4,7 +4,6 @@ extends "res://town/place.gd"
 ## which roads the river has taken, where one can get out, who waits for a ride,
 ## and what is said on the way.
 
-const Keys := preload("res://controls.gd")
 const Drive := preload("res://town/ride/drive.gd")
 const Cab := preload("res://town/ride/cab.gd")
 const Roadside := preload("res://town/ride/roadside.gd")
@@ -131,6 +130,8 @@ func enter(door: String) -> Dictionary:
 	dress(self)
 	_seats()
 	_stops()
+	drive.settle()
+	near = drive.halted
 	_place_truck(0.)
 	return {"at":drive.at,"yaw":0.,"pitch":-.04,"torch":false}
 
@@ -258,6 +259,7 @@ func _find_stop() -> void:
 		if far<stop[3]: near = id
 		if far<240. and id!="yard" and _calls(id): expect(id)
 	named("door","Get out at "+STOPS[near][2] if near else "Get out (nothing here)")
+	cab.wide.collision_layer = 1 if near and absf(drive.speed)<1.2 else 0
 	if near=="exchange" and _early(): _once("exchange_early")
 	# Into our lot, and the engine is off before one has seen the wall.
 	if drive.halted=="yard" and _driven>70. and not _home:
@@ -373,15 +375,20 @@ func waiting() -> Array:
 	return out if out else ["yard"]
 
 func goal() -> String:
-	if _meeting or _drowned>=0.: return ""
+	if _meeting: return ""
+	# The water has killed the engine, or she stands where somebody waits for her.
+	if _drowned>=0. or drive.halted==near and near!="yard" and near in waiting() and _driven>20.: return "Get out. The door is on your left."
 	if _first() and near in waiting() and _still>.5: return "Get out. The door is on your left."
 	# Until she has driven for three seconds, and never again in this night.
 	if _first() and not said.has("pedal"):
-		var pad: bool = player.device in Input.get_connected_joypads()
-		return "Drive. Hold %s. The road steers. Let go and she stops." % ("the left stick forward" if pad else Keys.name_of(player.keys.forward))
-	if waits("sol") and _came=="motel": return "Stop for the man under the lamp."
-	# Whoever stands at a crossing and holds on needs to know why nothing moves.
-	return "Look left or right, and drive on." if _asked>2. else ""
+		return "Drive. Hold {gas}. The road steers. Let go and she stops." if player.holds else "Drive. Press {gas} once. The road steers. Press it again and she stops."
+	# Whoever stands at a crossing and holds on needs to know why nothing moves, and what goes on.
+	if _asked>2.:
+		var on: Array = drive.pick(drive.road,drive.way,0.)
+		if on.is_empty() or on[0] in drive.shut and on[1]>0: return "Look left or right, and drive on."
+		# Without holding, the first press only takes the foot off.
+		return "Look left or right, or press {gas} %s to go straight on." % ("again" if player.holds or not drive._held_down else "twice")
+	return "Stop for the man under the lamp." if waits("sol") and _came=="motel" else ""
 
 ## The first drive of the night, to the school.
 func _first() -> bool: return trips==1 and _came=="yard" and _calls("school")
@@ -401,7 +408,7 @@ func _drown() -> void:
 
 func _lamps_left() -> float:
 	if _drowned<0.: return 1.
-	return clampf((9.-_drowned)/3.,0.,1.)*(1. if _drowned<4. or fmod(_drowned*3.1,1.)>.22 else .35)
+	return clampf((9.-_drowned)/3.,0.,1.)*(1. if _drowned<4. or side.air.calm() or fmod(_drowned*3.1,1.)>.22 else .35)
 
 ## The next turn to the nearest place that waits.
 func hints() -> Array:
@@ -420,7 +427,8 @@ func hints() -> Array:
 
 func dump() -> Dictionary:
 	# In the order of the alphabet, as a save gives it back.
-	var on: bool = not town.travelling	# Leaving the truck forgets where it was.
+	# Leaving the truck forgets where it was. The black right after a load does not.
+	var on: bool = not (town.travelling and player.cinematic)
 	return {"came":_came if on else "","dead":on and _drowned>=0.,"drive":drive.dump() if on else {},"driven":_driven if on else 0.,"known":drive.known.duplicate(),
 		"said":said.duplicate(),"trips":trips}
 
