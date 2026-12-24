@@ -2,7 +2,8 @@ extends "res://town/blank/stand_in.gd"
 ## Every place of the night as a gray room, with one box for each thing that the
 ## story waits for. It stands in for a place until that is built, and it is what
 ## the test of the whole night walks through: that test must not have to know how
-## a real place is solved (town.plain_places).
+## a real place is solved (town.plain_places). Beside the steps stand two iron boxes: a
+## mistake, and something that kills her.
 
 const PLACES := {
 	"yard":{"ways":{"yard>station":"Back to the station","yard>ride":"The truck"},
@@ -11,17 +12,21 @@ const PLACES := {
 	"ride":{"ways":{"ride>station":"The station","ride>school":"The school","ride>house":"West Bench","ride>motel":"Fire 2",
 			"ride>cells":"The sheriff","ride>kit":"Kit's lane","ride>exchange":"The old exchange"}},
 	"poles":{"ways":{"poles>yard":"The station"}},
-	"school":{"ways":{"school>ride":"To the truck"},"steps":6,"who":["owen"]},
+	"school":{"ways":{"school>ride":"To the truck"},"steps":6,"who":["owen"],"dies":"shock"},
 	"house":{"ways":{"house>ride":"To the truck"},"steps":6,"who":["alice"]},
-	"motel":{"ways":{"motel>ride":"To the truck"},"steps":6,"who":["ora"]},
-	"cells":{"ways":{"cells>ride":"To the truck"},"steps":6,"who":["dell"]},
-	"kit":{"ways":{"kit>ride":"To the truck"},"steps":6,"who":["lyle"]},
+	"motel":{"ways":{"motel>ride":"To the truck"},"steps":6,"who":["ora"],"dies":"fall"},
+	"cells":{"ways":{"cells>ride":"To the truck"},"steps":6,"who":["dell"],"dies":"water"},
+	"kit":{"ways":{"kit>ride":"To the truck"},"steps":6,"who":["lyle"],"dies":"water"},
 	"exchange":{"ways":{"exchange>poles":"Along the poles"},"steps":6,"who":[]},
 }
 
 func _about() -> Dictionary: return PLACES.get(id,{"ways":{id+">station":"Back to the station"}})
 
 func ways_out() -> Dictionary: return _about().ways
+
+func others() -> Dictionary:
+	if not _about().has("steps"): return {}
+	return {"wrong":"A mistake","deadly":"Something deadly"} if _about().has("dies") else {"wrong":"A mistake"}
 
 func tasks() -> Array:
 	var about := _about()
@@ -36,6 +41,11 @@ func use(what: String) -> bool:
 	if about.get("things",{}).has(what):
 		if what=="bottle_full": night.flag("bottle_full")
 		night.tell(what)
+		return true
+	if others().has(what):
+		if _step().is_empty(): return true
+		if what=="wrong": night.slip()
+		else: night.die(about.dies)
 		return true
 	if not _boxes.has(what): return false
 	var step := _step()

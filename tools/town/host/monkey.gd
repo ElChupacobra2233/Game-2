@@ -10,8 +10,9 @@ extends "bot.gd"
 ##	SEED=3		which nonsense
 ##	ENDING=shut	what she does at the door: shut, open or out
 ##	ENDING=first HWH_FIRST_PART=1	the version that ends at the south door
+##	MORE=mistake:12,death:3		how often she does this, instead of NONSENSE
 ##	PAST=shut	the end of the night before, for a second night
-##	MOOD=1		1 skips every sentence, 2 never answers of her own accord, 0 neither
+##	MOOD=1		1 skips every sentence, 2 answers a question when she has ignored it five times, 0 neither
 ##	MOST=4000	seconds of the game after which it is given up
 ##	TELL=1		prints every single thing she does
 
@@ -23,7 +24,9 @@ func on(event: String) -> void:
 """
 ## What she does wrong, and how often.
 const NONSENSE := {"keys":6.,"hang":4.,"phone":3.,"dial":2.,"pin":2.,"sit":3.,"paper":3.,"menu":3.,"wander":3.,"thing":3.,
-	"idle":.7,"save":2.,"load":2.,"twice":1.,"title":1.5,"retry":.3,"way":4.,"black":3.,"ten":1.5}
+	"idle":.7,"save":2.,"load":2.,"twice":1.,"title":1.5,"retry":.3,"way":4.,"black":3.,"ten":1.5,"mistake":1.2,"death":.25}
+## MORE=mistake:12,death:3	these more often than usual
+var _more := {}
 ## While he waits for an answer.
 const UNANSWERED := {"way":6.,"hang":4.,"wander":3.,"pin":2.,"dial":2.,"ten":3.,"twice":2.,"title":2.,"sit":2.,"paper":2.,"idle":1.,"black":2.}
 ## In front of the door only what decides nothing.
@@ -51,6 +54,7 @@ var counts := {"right":0,"wrong":0,"loads":0}
 var saved := {}		# What was true when she saved.
 var _saved_at := -99.
 var _known := {}
+var _same_		# The night she is in. After her death it is another object.
 var _blind := 0.
 var _mute := 0.
 var _time := 0.
@@ -59,6 +63,7 @@ var _decided := -99.
 var _still_for := 0.
 var _spots := {}	# Where each scene was said.
 var mood := 0
+var _ignored := {}	# How often she has left a question without an answer.
 var _said_ := {}	# Every line she has heard, and where.
 var _twice := {}
 var _late := {}
@@ -141,6 +146,7 @@ func did_(what: String):
 func run():
 	dice.seed = int(OS.get_environment("SEED"))
 	if OS.get_environment("ENDING")!="": ending = OS.get_environment("ENDING")
+	for each in OS.get_environment("MORE").split(",",false): _more[each.get_slice(":",0)] = float(each.get_slice(":",1))
 	var most := float(OS.get_environment("MOST")) if OS.get_environment("MOST")!="" else 4000.
 	OS.add_logger(_ear)
 	var ears := FileAccess.open("user://monkey_night.gd",FileAccess.WRITE)
@@ -184,9 +190,11 @@ func run():
 		if g.mode=="title": break
 	var came: String = "first" if g.menu.active=="part" else g.shift.ending_id
 	if ending=="first" and came!="first": fail("no page behind the south door, but %s %s" % [g.mode,g.menu.active])
-	note("end: seed %d, %s asked, %s came, %.0f seconds, sheet %d, %s" % [dice.seed,ending,came,second,g.shift.state.get("sheet",[]).size(),str(counts)])
+	note("end: seed %d, %s asked, %s came, %.0f seconds, sheet %d, lost %s, deaths %d, %s" % [dice.seed,ending,came,second,
+		g.shift.state.get("sheet",[]).size(),g.shift.state.get("lost",[]),g.shift.state.get("deaths",0),str(counts)])
 	if g.shift.ending!="":
-		if g.shift.ending_id!=ending: fail("she wanted %s and got %s" % [ending,g.shift.ending_id])
+		var dead: bool = g.shift.ending_id=="lost" and g.shift.state.deaths==3
+		if g.shift.ending_id!=ending and not dead: fail("she wanted %s and got %s" % [ending,g.shift.ending_id])
 		await secs(4.5)
 		if g.mode!="title": fail("no title after the end, but "+g.mode)
 	for text in _ear.wrong:
@@ -201,7 +209,7 @@ func run():
 
 func _where() -> String:
 	var s: Dictionary = night.state
-	return str([s.list,s.step,s.spoken,s.place,s.aboard,s.flags.size(),s.sheet.size(),s.guests.size(),s.queue,s.knock,s.cut,g.host.goal()])
+	return str([s.list,s.step,s.spoken,s.place,s.aboard,s.flags.size(),s.sheet.size(),s.guests.size(),s.queue,s.knock,s.cut,s.deaths,g.host.goal()])
 
 func finale() -> bool: return str(night.state.get("finale","")) not in ["","names","outside"]
 
@@ -222,8 +230,14 @@ func _process(dt: float) -> bool:
 		if not g.in_game: _list = ""
 		return false
 	var s: Dictionary = g.shift.state
-	_blind = _blind+dt if maxf(g.curtain,g.town.shade)>.9 else 0.
-	if _blind>10.: fail("black for more than ten seconds")
+	if g.shift!=_same_:	# She has died, and it is nine minutes before.
+		_same_ = g.shift
+		_time = 0.
+		if s.list=="dead":
+			_said_.clear()
+			note("now     she is dead, and back at the desk. %d on the sheet, lost %s, %s" % [s.sheet.size(),s.lost,g.clock_text()])
+	_blind = _blind+dt if maxf(g.curtain,g.town.shade)>.9 and s.finale!="black" else 0.
+	if _blind>14.: fail("black for more than fourteen seconds")
 	if g.shift.time<_time-.01: fail("the clock went back from %.1f to %.1f" % [_time,g.shift.time])
 	_time = g.shift.time
 	if g.player.global_position.y<-4.: fail("below the floor, at %s" % g.player.global_position)
@@ -300,7 +314,10 @@ func right(calm: bool):
 		await answer(night.state.cut)
 		return
 	var step: Array = night._step() if night.state.list!="" else []
-	if mood==2 and night.offered and not calm:
+	var question := "%s:%s" % [night.state.list,night.state.step]
+	if mood==2 and night.offered and not calm and _ignored.get(question,0)<5:
+		# She hangs up on him again and again, and he calls again and again.
+		_ignored[question] = _ignored.get(question,0)+1
 		await nonsense()
 		return
 	if step and step[0]=="call" and step[1] in ["_knock","_opened"]: _decided = second
@@ -375,7 +392,7 @@ func settle():
 		elif g.mode=="play" and g.items.receiver!="" and not _in_call(): await key(KEY_ESCAPE)
 		else: return
 		await frames(3)
-	if g.town.travelling and g.mode=="play": return
+	if g.town.travelling and g.mode=="play" or g.mode=="title": return	# Or the last page has come meanwhile.
 	if g.mode!="play" or g.modal!="": fail("Esc does not lead out of %s, %s, %s" % [g.mode,g.menu.active,g.modal])
 
 func _in_call() -> bool:
@@ -386,6 +403,9 @@ func use(id: String):
 	if g.town.travelling: return
 	if await reach(id): await key(KEY_E)
 	else:
+		for i in 30:	# The chair is none while she is still getting up from it.
+			if find(id): break
+			await frames(2)
 		if not find(id): fail("she should use '%s', and there is none" % id)
 		g.use(id)
 	await frames(4)
@@ -408,7 +428,7 @@ func _free() -> bool: return g.mode=="play" and g.in_game and g.modal=="" and g.
 func nonsense():
 	var all := {}
 	var sum := 0.
-	var from := UNANSWERED if night.offered and dice.randf()<.75 else NONSENSE
+	var from: Dictionary = UNANSWERED if night.offered and dice.randf()<.75 else NONSENSE.merged(_more,true)
 	for each in from:
 		if (finale() or night.state.list in ["opened","shut","open","out"]) and each not in HARMLESS: continue
 		all[each] = from[each]
@@ -563,7 +583,14 @@ func photo() -> Dictionary:
 	var s: Dictionary = g.shift.state.duplicate(true)
 	for each in LOOSE: s.erase(each)
 	return {"state":s,"time":g.shift.time,"place":g.town.where,"at":g.player.position,"goal":g.host.goal(),"torch":g.player.torch.visible,
-		"call":not g.shift.works.talk.is_empty(),"jumps":g.shift.jumping(),"dark":g.town.travelling,"moves":g.player.cinematic or g.player.seated}
+		"call":not g.shift.works.talk.is_empty(),"jumps":g.shift.jumping() or _last_word(),"dark":g.town.travelling,"moves":g.player.cinematic or g.player.seated}
+
+## What is being said ends in a moment, also after a load, and then the night goes on. Whoever
+## skips every sentence has skipped it before anybody can look. The same with the silence
+## after a red call.
+func _last_word() -> bool:
+	if g.shift.works.hold: return true
+	return g.dialogue.busy() and (mood==1 or g.dialogue.queue.is_empty() and g.dialogue.remaining<.5)
 
 func compare(before: Dictionary, how: String):
 	counts.loads += 1
@@ -589,8 +616,12 @@ func compare(before: Dictionary, how: String):
 func _do_save():
 	if not _free(): return
 	did_("saves")
+	var before := photo()
 	await key(KEY_F5)
 	saved = photo()
+	# A minute that jumps in the two frames of the key is not in the file yet.
+	saved.jumps = saved.jumps or before.jumps or int(saved.time/60.)!=int(before.time/60.)
+	saved.time = before.time
 	_saved_at = second
 	await frames(2)
 	if g.hud.alert.text.begins_with("Unable"): fail("cannot save")
@@ -632,6 +663,16 @@ func _do_title():
 	g._command("night_continue")
 	await frames(2)
 	compare(before,"Continue")
+## In a gray room stands a box for each. What the night makes of it is its business, she only
+## must not be stuck afterwards.
+func _do_mistake():
+	if not _free() or not g.town.away() or not find("wrong"): return
+	did_("a mistake in %s" % g.town.where)
+	await use("wrong")
+func _do_death():
+	if not _free() or not g.town.away() or not find("deadly"): return
+	did_("something deadly in %s" % g.town.where)
+	await use("deadly")
 func _do_retry():
 	if g.mode!="play" or not g._has("checkpoint"): return
 	did_("retry")

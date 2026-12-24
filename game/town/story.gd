@@ -47,7 +47,7 @@ const SWEEP := 12.	# in so many seconds,
 const QUIET := 3.	# and for so long nothing is heard but the clock.
 const STILL: Array[int] = [1,2,3,4,5,10,12,20,40,60,120]
 const UNASKED: Array[int] = [30,75]	# Seconds of silence after which he helps without being asked.
-const SILENT: Array[String] = ["door","opened","shut","open","out"]	# But not in the last scene.
+const SILENT: Array[String] = ["door","opened","shut","open","out","ninth","dying","dead","lost"]	# But not in the last scene.
 const BREATH := .9	# From the end of one call to the next bell.
 const HOLD := 3.5	# After the last word on the red phone nobody speaks for so long,
 const PENCIL := 1.4	# and after this much of it she writes down what she has heard.
@@ -190,6 +190,25 @@ func wants_pin() -> bool: return "pin:" in waits_for()
 
 ## Up to three scenes: he asks back, names the spot, says it outright. "" is silence.
 func hints() -> Array: return []
+
+## The place she is in has nothing more to ask of her, whatever its goal says.
+func over_here() -> bool: return false
+
+# A night in which something can go wrong says so with these. ------------------
+
+## So often she can die in one night. After the last time nobody picks up.
+const THRICE := 3
+## What stands under the goal after a mistake.
+func warning() -> String: return ""
+## The cue of the sound that is heard while it is black in the ninth minute.
+func last_heard() -> String: return ""
+## What stands in brackets for the sound of a cue.
+func words_of(cue: String) -> String:
+	for row in _rows.values():
+		if cue!="" and row.get("cue","")==cue: return row.text
+	return ""
+## A saved night as it was before she died.
+func back_from(saved: Dictionary) -> Dictionary: return saved
 
 ## The keys that stand small under the goal while they are new: "help", "replay".
 func keys() -> Array: return []
@@ -459,7 +478,7 @@ func help() -> bool:
 ## The place is asked first. An empty answer lets the night's own stand.
 func _hint(asked: bool) -> bool:
 	_for_this_goal()
-	var there = host.get("town") if host!=null and state.place else null
+	var there = host.get("town") if host!=null and state.place and not over_here() else null
 	var scenes: Array = there.hints() if there else []
 	if scenes.is_empty(): scenes = hints()
 	if scenes.is_empty() and _goal()!="": return false
@@ -474,7 +493,7 @@ func _hint(asked: bool) -> bool:
 	return true
 
 func _goal() -> String:
-	var there = host.get("town") if host!=null and state.place else null
+	var there = host.get("town") if host!=null and state.place and not over_here() else null
 	var here: String = there.goal() if there else ""
 	return here if here else goal()
 
@@ -664,11 +683,12 @@ func cross(text: String) -> void:
 	push_error("The pad has no such line to cross out: "+text)
 
 ## The next line of the sheet, with the time of the clocks. Whoever stands there
-## stays in the station.
-func enter(id: String, name: String, from: String) -> void:
-	if id not in state.guests: state.guests.append(id)
+## stays in the station, unless it was too late for them.
+func enter(id: String, name: String, from: String, late := false) -> void:
+	if id not in state.guests and not late: state.guests.append(id)
 	if sheet_full() or state.sheet.any(func(row: Dictionary) -> bool: return row.id==id): return
 	state.sheet.append({"id":id,"name":name,"from":from,"time":_clock(time)})
+	if late: state.sheet.back().lost = true
 	_log("%s   /   %s" % [name,from])
 	effect.emit("graphite")
 

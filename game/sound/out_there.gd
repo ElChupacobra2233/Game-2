@@ -411,10 +411,17 @@ func aside(takes: Array, at: Vector3, channel: String) -> void:
 ## the building, and only heard when the school does not make them itself.
 const ABOUT := {"chair_far":[Vector3(1.4,-.9,-15.),.62],"chair_right":[Vector3(7.,-.9,-2.),.42],"chair_up":[Vector3(.6,2.7,-2.4),.55]}
 
+## And what is not said by a thing that stands where it stands: the beige telephone.
+const THINGS := {"keys":[Vector3(-.697,.90,-.055),.8]}
+
 func on_the_wire(id: String) -> String: return COMMON % ("line/"+id)
 
 ## Something that nobody says, somewhere round her. How long it takes.
 func about(id: String) -> float:
+	if THINGS.has(id):
+		var made: AudioStream = load(COMMON % id)
+		strike(made,THINGS[id][0],THINGS[id][1])
+		return made.get_length()
 	if not ABOUT.has(id): return 0.
 	var stream: AudioStream = load(COMMON % id)
 	var camera := get_viewport().get_camera_3d()

@@ -186,6 +186,9 @@ func _halt() -> void:
 	travelling = false
 	shade = 0.
 
+## Whatever was going on between two pictures breaks off.
+func halt() -> void: _halt()
+
 func _move(new_way: String, data: Variant = null) -> bool:
 	var began := Time.get_ticks_msec()
 	var to := new_way.get_slice(Place.WAY,1).get_slice(":",0)
