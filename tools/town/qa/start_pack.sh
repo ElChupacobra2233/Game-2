@@ -6,9 +6,10 @@
 # title, begin the night, answer the first call (first_step.gd here rides along), leave by
 # itself and report no error. With DISPLAY it draws (SIZE=640x360, 4 GB), without one it
 # runs headless (1.3 GB). PICTURE=FILE.png keeps what stands on that display at the end,
-# for a display that nobody else uses. The last line is START  ok or START  NOT OK, and the
+# for a display that nobody else uses. ARGS=--rehearse lets it prepare itself first, as it does
+# on a real graphics card. The last line is START  ok or START  NOT OK, and the
 # exit code follows it. The log lies beside the zip.
-[ -f "$1" ] || { sed -n '2,11s/^# //p' "$0"; exit 2; }
+[ -f "$1" ] || { sed -n '2,12s/^# //p' "$0"; exit 2; }
 here=$(cd "$(dirname "$0")" && pwd)
 zip=$(realpath "$1"); log=${zip%.zip}.start.log
 home=$(mktemp -d); trap 'rm -rf "$home"' EXIT
@@ -36,7 +37,7 @@ esac
 printf '\n[autoload]\nFirstStep="*%s%s/first_step.gd"\n' "$drive" "$here" >> override.cfg
 mode=--headless; [ -n "$DISPLAY" ] && mode="--windowed --resolution ${SIZE:-640x360}"
 start=$(date +%s)
-nice timeout "${LIMIT:-900}" $run $mode --audio-driver Dummy >"$log" 2>&1 &
+nice timeout "${LIMIT:-900}" $run $mode --audio-driver Dummy ${ARGS:+-- $ARGS} >"$log" 2>&1 &
 game=$!
 if [ -n "$PICTURE" ] && [ -n "$DISPLAY" ]; then
 	while kill -0 $game 2>/dev/null; do

@@ -433,6 +433,9 @@ func restore(data: Dictionary) -> bool:
 	clear()
 	_kept = data.get("kept",{}).duplicate(true)
 	wants_light = str(data.get("wants_light",data.get("torch",false)))=="true"
+	# What she holds belongs to a house, which gives it back to her itself in what follows. The first
+	# edition knows nothing of it and carries the word on in its saves long after she has let go.
+	if held: held.restore({})
 	if data.get("id","")=="": return false
 	if not land(data.way,data.get("data",{})): return false
 	if where!=data.id: return false

@@ -303,8 +303,6 @@ func resume(queue: Array) -> void:
 		"knock": _glass = PALM
 		"opened": _bolt_to = 1.
 	_bolt = _bolt_to
-	# The first edition knows nothing of what is held and carries the word out of the jail with it.
-	if town.held and town.where!="cells": town.held.restore({})
 	main.dialogue.queue = night.restored_speech(queue,main.items.log) if night.has_method("restored_speech") else []
 	tell("begin")
 

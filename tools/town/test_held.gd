@@ -216,9 +216,16 @@ func run() -> void:
 	pass_(.45)
 	check(held.holds()=="" and night.state.held=={},"the iron is laid down")
 	expect("light","only the light is left")
-	g._load_slot("manual")
-	for i in 8: await process_frame
-	check(held.holds()=="iron","after the load it is there again (%s)" % str(g.shift.state.get("held")))
+	# The iron belongs to the sheriff's house. A save of the first edition can still say that she
+	# has it, long after that. The game's own module lets go of it with the load, nobody else does.
+	var own = g.town.held
+	for whose in [held,null]:
+		g.town.held = whose
+		g._load_slot("manual")
+		for i in 8: await process_frame
+		if whose: check(held.holds()=="","a load anywhere but in the jail leaves nothing in her right hand")
+		else: check(held.holds()=="iron","only the save would have it there again (%s)" % str(g.shift.state.get("held")))
+	g.town.held = own
 	var kept: Dictionary = held.save()
 	held.restore({})
 	check(held.holds()=="","restore() with nothing")

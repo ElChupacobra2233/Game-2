@@ -54,7 +54,7 @@ Not built: laying a thing down where she likes (Q), notches in wood, the iron on
 
 Both are for the hands that are switched on. While `town.held` is null everything in both places stays exactly as it is. No list of the night gets a step more or a step less: whoever loads a night saved in the delivered game must land where he was. What is new is kept in the `dump()` of the place, a missing word means "not yet".
 
-`town.held.take("knife")`, `take("axe")`, `holds()`, `lay()`, `swing()`; `held.thing("knife")`, `thing("axe")` is the thing alone with the light of the place on it, its long side is x, the blade at -x. `struck(what, at, body)` tells the place what a blow has met. Neither of the two ever leaves its house: `leave()` takes it out of her hand, as the sheriff's office does with the iron.
+`town.held.take("knife")`, `take("axe")`, `holds()`, `lay()`, `swing()`; `held.thing("knife")`, `thing("axe")` is the thing alone with the light of the place on it, its long side is x, the blade at -x. `struck(what, at, body)` tells the place what a blow has met. Neither of the two ever leaves its house: `leave()` takes it out of her hand, as the sheriff's office does with the iron. After a load the town empties her hand, and the house gives the thing back to her itself, as the jail does in `_show()`: what the save says of the hand is not to be trusted, the first edition carries that word on for ever.
 
 ### The knife, West Bench
 

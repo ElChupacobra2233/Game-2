@@ -12,6 +12,8 @@ const float SHAPE = 16./9.;
 varying vec3 air;
 varying flat vec3 lens;	// In the world, where the eye sees it in the picture.
 varying flat vec4 aim;	// From there to the patch, and how far that is.
+varying flat vec3 beside;	// Across it, as torch.gdshaderinc has them.
+varying flat vec3 above;
 
 void vertex() {
 	float shape = abs(PROJECTION_MATRIX[1][1]/PROJECTION_MATRIX[0][0]), s = min(1.,shape/SHAPE), w = -glass.z;
@@ -19,6 +21,8 @@ void vertex() {
 	lens = (INV_VIEW_MATRIX*vec4(at/abs(vec2(PROJECTION_MATRIX[0][0],PROJECTION_MATRIX[1][1])),glass.z,1.)).xyz;
 	vec3 way = torch_patch.xyz-lens;
 	aim = vec4(normalize(way),length(way));
+	beside = normalize(cross(aim.xyz,vec3(0.,1.,.0001)));
+	above = cross(beside,aim.xyz);
 	vec3 side = normalize(vec3(-aim.z,.0001,aim.x));
 	vec3 up = cross(side,aim.xyz);
 	air = lens-aim.xyz*.02+(side*VERTEX.x+up*VERTEX.y+aim.xyz*VERTEX.z)*min(aim.w,5.);
@@ -36,16 +40,17 @@ vec3 radiance(vec3 s) {
 	return pow((max(s,vec3(0.))+.055)/1.055,vec3(2.4));
 }
 
-// The beam of torch.gdshaderinc, from another place.
-vec3 falling(vec3 to) {
-	float along = dot(to,aim.xyz);
-	vec3 side = normalize(cross(aim.xyz,vec3(0.,1.,.0001)));
-	vec3 over = cross(side,aim.xyz);
-	vec2 off = vec2(dot(to,side),dot(to,over))/max(along,.001);
+// The beam of torch.gdshaderinc, from another place. Off: how far beside the axis for a metre along it.
+float falling(vec2 off) {
 	float r = length(off), q = r/(TORCH_SPREAD*TORCH_WIDE);
 	float beam = textureLod(torch_beam,.5+.5*off*sqrt(min(q,1.))/max(r,1e-5),0.).r;
-	return TORCH_COLOUR*(glass.w*(beam*beam+TORCH_SKIRT*smoothstep(1.,.55,q)));
+	return beam*beam+TORCH_SKIRT*smoothstep(1.,.55,q);
 }
+
+// As wide as this it is at the lens, which is a disc, and by so much wider with every metre.
+const vec2 CORE = vec2(.022,.30);
+const vec2 EDGE = vec2(.030,.62);
+const int STEPS = 12;	// Within the beam. Twelve of them are nearer to four hundred than twenty along the whole look.
 
 void fragment() {
 	vec3 eye = CAMERA_POSITION_WORLD;
@@ -54,23 +59,36 @@ void fragment() {
 	float down = dot(look,torch_face.xyz);
 	float end = down<-.02 ? dot(torch_patch.xyz-eye,torch_face.xyz)/down : aim.w;
 	end = clamp(end,0.,min(aim.w*1.2,5.));
-	vec3 from = eye-lens;
-	float foot = -dot(from,look);
-	float off = max(.012,length(from+look*foot));
-	float a = atan((.10-foot)/off), b = atan((end-foot)/off);
-	vec3 sum = vec3(0.);
-	for (int i=0; i<20; i++) {
-		float t = foot+off*tan(mix(a,b,(float(i)+.5)/20.));
-		vec3 to = eye+look*t-lens;
-		float ahead = dot(to,aim.xyz);
-		if (ahead<=0. || b<=a) continue;
-		float d = max(.004,length(to));
-		// The lens is a disc: close to it the beam is as wide as that.
-		float across = length(to-aim.xyz*ahead);
-		float inside = 1.-smoothstep(.022+.30*ahead,.030+.62*ahead,across);
-		sum += falling(aim.xyz*(ahead+.06)+(to-aim.xyz*ahead)*(ahead+.06)/(ahead+.10))*inside*exp(-d*.25)*smoothstep(0.,.05,ahead)*d*d/(d*d+.0016);
+	// The eye and the look as the lens has them: beside the axis, above it, along it.
+	vec3 from = vec3(dot(eye-lens,beside),dot(eye-lens,above),dot(eye-lens,aim.xyz));
+	vec3 go = vec3(dot(look,beside),dot(look,above),dot(look,aim.xyz));
+	// Where the look goes into the cone of EDGE and out of it again. Behind the lens there is nothing.
+	float wide = EDGE.x+EDGE.y*from.z, wider = EDGE.y*go.z;
+	float c2 = dot(go.xy,go.xy)-wider*wider, c1 = dot(from.xy,go.xy)-wide*wider, c0 = dot(from.xy,from.xy)-wide*wide;
+	float root = c1*c1-c2*c0, begin = .10;
+	if (root<=0.) { if (c2>0.) end = 0.; }
+	else {
+		float q = -c1-(c1<0. ? -1. : 1.)*sqrt(root);
+		vec2 hits = vec2(q/(abs(c2)<1e-6 ? 1e-6 : c2),c0/(abs(q)<1e-6 ? 1e-6 : q));
+		float first = min(hits.x,hits.y), last = max(hits.x,hits.y);
+		if (c2>0.) { begin = max(begin,first); end = min(end,last); }
+		else if (go.z>0.) begin = max(begin,last);
+		else end = min(end,first);
 	}
-	vec3 glow = sum*(max(b-a,0.)/(20.*off))*gain*.0020;
+	if (go.z>1e-4) begin = max(begin,-from.z/go.z); else if (go.z<-1e-4) end = min(end,-from.z/go.z);
+	if (end<=begin) discard;
+	float foot = -dot(from,go);
+	float off = max(.012,length(from+go*foot));
+	float a = atan((begin-foot)/off), b = atan((end-foot)/off);
+	float sum = 0.;
+	for (int i=0; i<STEPS; i++) {
+		vec3 to = from+go*(foot+off*tan(mix(a,b,(float(i)+.5)/float(STEPS))));
+		float across = length(to.xy), dd = max(1.6e-5,dot(to,to));
+		vec4 side = vec4(CORE.x+CORE.y*to.z,EDGE.x+EDGE.y*to.z,0.,.05);
+		vec2 soft = smoothstep(side.xz,side.yw,vec2(across,to.z));
+		sum += falling(to.xy/(to.z+.10))*(1.-soft.x)*soft.y*exp(-.25*sqrt(dd))*dd/(dd+.0016);
+	}
+	vec3 glow = TORCH_COLOUR*(glass.w*sum*(b-a)/(float(STEPS)*off)*gain*.0020);
 	glow = glow/(1.+.6*glow);
 	// It is added to a picture that is already as the screen shows it. Behind the beam it
 	// is about this dark.
