@@ -28,6 +28,8 @@ PROVOKED = {"engine": ("There is no scene called nowhere", "There is no phone ca
 # place is loaded behind the running game, one material gets lost there now and then: one line, and one left over at the end.
 # The real renderer locks its lists; stand_in.gd shows both. Up to LOST of them say nothing about the game.
 LOST = 3
+# A program that is gone before its test has come to the end leaves with 0 as well. So every stage has to say how it went.
+VERDICT = re.compile(r"  ok\b|\b0 (faults|failures|wrong|empty)\b|^\d+ shaders$")
 
 
 def heard(text):
@@ -59,6 +61,7 @@ STAGES = {
     "pins": [*GODOT, "../tools/map/town_pins.gd"],
     "held": [*GODOT, "../tools/town/test_held.gd"],
     "blows": [*GODOT[:2], "--fixed-fps", "60", "--audio-driver", "Dummy", *GODOT[2:], "../tools/town/cells/blows.gd"],
+    "wheel": [*GODOT[:2], "--fixed-fps", "60", "--audio-driver", "Dummy", *GODOT[2:], "../tools/town/ride/faults.gd"],
 }
 
 
@@ -93,12 +96,15 @@ def main():
         shutil.rmtree(home, ignore_errors=True)
         lines = heard(log.read_text(errors="replace"))
         faults = [line for line in lines if FAULT.search(line) and not any(each in line for each in PROVOKED.get(name, ()))]
-        good = code == 0 and not faults
+        said = any(VERDICT.search(line.strip()) for line in lines[-3:])
+        good = code == 0 and not faults and said
         print(f"{name:12}{'PASS' if good else 'FAIL'}  {time.monotonic() - start:4.0f} s   {lines[-1].strip()[:150] if lines else ''}", flush=True)
         if not good:
             failed.append(name)
             for line in (faults[:4] or lines[-8:-1]):
                 print("      " + line[:200], flush=True)
+            if code == 0 and not said:
+                print("      it ended before it said how it went", flush=True)
     print(f"TOWN  {'NOT OK: ' + ' '.join(failed) if failed else 'ok'}  {ran - len(failed)} of {ran} stages passed")
     return 1 if failed or not ran else 0
 

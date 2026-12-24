@@ -40,6 +40,7 @@ func _run() -> void:
 	root.add_child(town)
 	town.bind(player)
 	town.night = Night.new()
+	town.wants_light = true
 	var open: Array = FIRST.duplicate()
 	var taken := {}
 	var best := {}
@@ -85,7 +86,10 @@ func _arrived(way: String, to: String) -> void:
 	var source: String = place.get_script().source_code
 	if known==strange and not way.begins_with("station>") and "\"%s\"" % way not in source and "\"%s" % way.get_slice(">",0) not in source:
 		wrong(way,"%s does not know it and puts her where everybody lands" % to)
-	if place.drives(): return
+	if place.drives():
+		if player.torch.visible: wrong(way,"her flashlight burns at the wheel")
+		return
+	if way.begins_with("ride>") and to!="yard" and not player.torch.visible: wrong(way,"she gets out in the dark")
 	var space := (player as Node3D).get_world_3d().direct_space_state
 	var feet: Vector3 = place.to_global(known.at)
 	var down := PhysicsRayQueryParameters3D.create(feet+Vector3.UP*.6,feet+Vector3.DOWN*1.2)

@@ -124,6 +124,16 @@ func _by_clicks() -> void:
 	await click()
 	check(held._swings>=0.,"a click on it is a blow and not a knock with the hand")
 	await secs(.6)
+	g.prefs.hands = false
+	place.s.nearer = 0
+	await secs(.6)
+	var soon: int = place._todo.size()
+	await click()
+	check(held._swings<0. and place._todo.size()>soon,"without hands on the screen it is a knock as ever")
+	g.prefs.hands = true
+	place._todo.clear()
+	place.s.nearer = 9
+	await secs(1.)
 	await stand(Vector3(1.45,0.,-1.),Vector3(1.45,1.1,.2))
 	check(g.player.target=="front","she looks at the front door from inside")
 	await click()
@@ -142,6 +152,8 @@ func _of_what() -> void:
 			["the wastebasket",Vector3(-1.75,0.,-3.1),Vector3(-1.3,.36,-3.25),"blow_steel"],
 			["the counter",Vector3(-1.,0.,-.8),Vector3(-1.,.6,-1.47),"blow_wood"],
 			["the pipe",Vector3(-1.5,low,-9.5),Vector3(-2.03,.72,-9.6),"blow_pipe"],
+			["its lower edge",Vector3(-1.5,low,-9.5),Vector3(-2.03,.64,-9.6),"blow_pipe"],
+			["its upper edge",Vector3(-1.5,low,-9.5),Vector3(-2.03,.80,-9.6),"blow_pipe"],
 			["the wall 17 cm above it",Vector3(-1.5,low,-9.5),Vector3(-2.1,.90,-10.1),"blow_wall"],
 			["the wall 17 cm below it",Vector3(-1.75,low,-9.5),Vector3(-2.1,.54,-9.9),"blow_wall"],
 			["the bars of the first cell",Vector3(-1.3,low,-8.35),Vector3(-.7,.4,-8.0),"blow_bars"],
@@ -209,3 +221,13 @@ func _who_answers() -> void:
 	await strike(3)
 	await secs(5.)
 	check(knocks.is_empty() and place._blows.is_empty(),"after that nobody answers any more")
+
+	place.s.nearer = 0
+	place.s.said.erase("three")
+	await strike(2)
+	var end := clock+15.
+	while not night.busy() and clock<end:
+		place._speak_of_three()
+		await process_frame
+	check(night.busy() and knocks.size()==3,"whoever speaks of the third cell hears the answer out")
+	if knocks: check(clock-knocks[-1]>=place.QUIET-.05,"and begins %.2f s after its last knock" % (clock-knocks[-1]))

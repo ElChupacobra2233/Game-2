@@ -44,6 +44,7 @@ var night
 var sound		# sound/out_there.gd, or null in a tool
 var held		# held/held.gd: what she carries in her hands. null while nobody is to see it.
 var place: Place
+var wants_light := false	# What the player's own key has last done to the flashlight.
 var where := ""		# Id of the place. "" is the station.
 var way := ""		# How the player came here.
 var shade := 0.
@@ -266,6 +267,9 @@ func _move(new_way: String, data: Variant = null) -> bool:
 	var known: Variant = data if data!=null else _kept.get(to)
 	if known is Dictionary: place.restore(known.duplicate(true))
 	var stand: Dictionary = place.enter(new_way)
+	# At the wheel it is out, and with a load in her arms. Whoever had it on has it on again
+	# when she gets out somewhere in the dark. The yard has lamps, and mostly a load.
+	if wants_light and not place.drives() and to!="yard" and new_way.begins_with("ride"+Place.WAY): stand = {"torch":true}.merged(stand,true)
 	player.roam(true)
 	player.restore({"at":place.to_global(stand.at),"yaw":float(stand.get("yaw",0.)),
 		"pitch":float(stand.get("pitch",0.)),"torch":bool(stand.get("torch",player.torch.visible))})
@@ -306,6 +310,7 @@ func clear() -> void:
 	_part()
 	_drop_ahead()
 	_kept.clear()
+	wants_light = false
 	where = ""
 	way = ""
 	if night: night.state.place = ""
@@ -414,7 +419,7 @@ func word(what: String) -> String:
 # Saves. ----------------------------------------------------------------------
 
 func dump() -> Dictionary:
-	var out := {"id":where,"way":way,"kept":_kept.duplicate(true)}
+	var out := {"id":where,"way":way,"kept":_kept.duplicate(true),"wants_light":wants_light}
 	if place:
 		out.data = place.dump()
 		out.at = place.here()
@@ -427,6 +432,7 @@ func dump() -> Dictionary:
 func restore(data: Dictionary) -> bool:
 	clear()
 	_kept = data.get("kept",{}).duplicate(true)
+	wants_light = str(data.get("wants_light",data.get("torch",false)))=="true"
 	if data.get("id","")=="": return false
 	if not land(data.way,data.get("data",{})): return false
 	if where!=data.id: return false

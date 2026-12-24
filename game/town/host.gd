@@ -303,6 +303,8 @@ func resume(queue: Array) -> void:
 		"knock": _glass = PALM
 		"opened": _bolt_to = 1.
 	_bolt = _bolt_to
+	# The first edition knows nothing of what is held and carries the word out of the jail with it.
+	if town.held and town.where!="cells": town.held.restore({})
 	main.dialogue.queue = night.restored_speech(queue,main.items.log) if night.has_method("restored_speech") else []
 	tell("begin")
 
@@ -1088,6 +1090,7 @@ func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool
 		# Somebody else holds it.
 		if town.away() and town.place.light_at is Transform3D: return true
 		player.torch.visible = not player.torch.visible
+		town.wants_light = player.torch.visible
 		main.items.erase("light_rests")
 		main.sound.fx("switch")
 		tell("did:torch" if player.torch.visible else "did:torch_off")
@@ -1100,8 +1103,9 @@ func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool
 	if action=="use" or pad==JOY_BUTTON_A or mouse==MOUSE_BUTTON_LEFT:
 		if town.away():
 			# A click on nothing that is of use is a blow with what she holds. What else iron
-			# strikes instead of using it, the place knows.
-			if action!="use" and town.held and town.held.holds()!="" and town.place.strikes(player.target): town.held.swing()
+			# strikes instead of using it, the place knows. Without hands on the screen
+			# nothing strikes, and a click is a use as ever.
+			if action!="use" and town.held and town.held.holds()!="" and main.prefs.hands and town.place.strikes(player.target): town.held.swing()
 			else: main.use(player.target)
 			return true
 		if main.items.receiver!="":

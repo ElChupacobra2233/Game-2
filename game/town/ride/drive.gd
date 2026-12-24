@@ -467,6 +467,7 @@ func dump() -> Dictionary:
 		else:
 			var right := snappedf((beside(road,where(),0.).affine_inverse()*at).x,.001)
 			if absf(right-LANE*way)>.3: off = {"right":right}
+			if halted: off.stands = halted	# At a stop, but not in its turnout.
 		if _skip: off.skip = _skip
 	return {"at":snappedf(at_,.001),"odometer":odometer,"off":off,"road":road,"way":way}
 
@@ -478,13 +479,17 @@ func restore(data: Dictionary) -> void:
 	_skip = String(off.get("skip",""))
 	if off.has("right"): aside(float(off.right))
 	_bay = String(off.get("bay",""))
+	_stands = String(off.get("stands",""))
 
 ## Once the halts are known: back into the turnout she stood in.
 var _bay := ""
+var _stands := ""
 func settle() -> void:
 	for stop in halts:
+		if stop.id==_stands and stop.road==road: halted = _stands
 		if stop.id!=_bay or stop.road!=road: continue
 		_pull(stop.at-PULL_IN*way,stop.at,LANE*way,stop.bay)
 		s = far[-1]; _pulled = _bay; halted = _bay
 		_stand()
 	_bay = ""
+	_stands = ""

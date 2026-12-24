@@ -25,6 +25,7 @@ func _run() -> void:
 	for hands in ["0","1"]:
 		OS.set_environment("HWH_HELD",hands)
 		await _start(hands=="1")
+	await preload("silent.gd").wait(self)
 	print("REHEARSE  %s  %d wrong" % ["NOT OK" if bad else "ok",bad])
 	quit(1 if bad else 0)
 

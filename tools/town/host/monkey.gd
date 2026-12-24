@@ -335,7 +335,9 @@ func right(calm: bool):
 		_ignored[question] = _ignored.get(question,0)+1
 		await nonsense()
 		return
-	if step and step[0]=="call" and step[1] in ["_knock","_opened"]: _decided = second
+	# At the last door she takes her time: it is her decision from here until she has done it.
+	var last: bool = step and step[0]=="call" and step[1] in ["_knock","_opened"]
+	if last: _decided = INF
 	did_("right "+str(step).left(46)+("" if step else g.host.goal().left(30)))
 	# Whoever stands in the corner of a room cannot walk through the desk.
 	OS.set_environment("ENDING",ending)
@@ -343,7 +345,7 @@ func right(calm: bool):
 	if event.begins_with("place:") and g.town.where!="yard": await toward("yard")
 	elif event!="" and g.town.away() and event.get_slice(":",0) not in ["place","there","home","help","say"]: await toward("")
 	else: await act(step)
-	if step and step[0]=="call" and step[1] in ["_knock","_opened"]: _decided = second
+	if last: _decided = second
 	await frames(6)
 
 ## Something under her feet, and no wall on the way there.
@@ -629,7 +631,8 @@ func compare(before: Dictionary, how: String):
 	if not before.moves and not before.dark and now.at.distance_to(before.at)>.1: fail("%s: she stands %.2f m away" % [how,now.at.distance_to(before.at)])
 	# At a crossing the hint comes back after two seconds, and at the first stop the one for the
 	# door as soon as the truck stands, which it does after a load.
-	var hint: bool = "Look left or right" in str(before.goal)+str(now.goal) or now.goal.begins_with("Get out. The door")
+	# In the old exchange every cord is out after a load, and the headset lies on the board.
+	var hint: bool = "Look left or right" in str(before.goal)+str(now.goal) or now.goal.begins_with("Get out. The door") or now.place=="exchange" and now.goal=="Put on the headset."
 	if not (before.call or before.dark or before.jumps or hint) and now.goal!=before.goal: fail("%s: the goal is '%s' and was '%s'" % [how,now.goal,before.goal])
 	if now.torch!=before.torch and not before.dark: fail("%s: the light is %s" % [how,"on" if now.torch else "off"])
 

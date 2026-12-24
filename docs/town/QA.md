@@ -201,7 +201,9 @@ runs all of them that need no picture, one after the other, each with a profile 
 own. It takes ten minutes on a busy computer. The engine's own test (`tools/town/test_story.gd`)
 and the map's (`tools/map/town_pins.gd`) are stages there too.
 
-Each ends with one line, `NAME  ok` or `NAME  NOT OK`, and the exit code follows it.
+Each ends with one line, `NAME  ok` or `NAME  NOT OK`, and the exit code follows it. `run.py`
+wants to see that line: a program that is gone before its test has come to the end leaves
+with 0 as well.
 "First look" and "places" need a display. Those in GDScript run from the worktree with
 
     godot --headless --path game -s ../tools/town/qa/<file>.gd -- <arguments>
@@ -222,6 +224,7 @@ Each ends with one line, `NAME  ok` or `NAME  NOT OK`, and the exit code follows
 | held | `godot --headless --path game --audio-driver Dummy -s ../tools/town/test_held.gd`, quarter of a minute; with a display also five shapes of picture | What she carries (`HELD.md`): when each arm is seen and when not, how fast it comes and goes, that a save keeps it, that a blow is heard once and stops before a person, that no sleeve shows its open end, and that her hands are no brighter than what stands round them | ok, 0 failures. It switches the hands on for itself |
 | rehearse | `godot --headless --fixed-fps 60 --path game --audio-driver Dummy -s ../tools/town/qa/rehearse.gd -- --rehearse`, quarter of a minute | What only a real graphics card does and no other stage would see: the preparation before the title and before a place, once as the game is shipped and once with the hands. A thing that is freed while the renderer is still told about it takes the whole program with it | ok. On 7010301 it ends with signal 11 as soon as the hands are switched on |
 | blows | `godot --headless --fixed-fps 60 --path game --audio-driver Dummy -s ../tools/town/cells/blows.gd`, quarter of a minute | The iron bar in the sheriff's office: what a click strikes and what it uses, what each thing sounds like, and who answers down among the cells, how often, from where, and when not | ok |
+| wheel | `godot --headless --fixed-fps 60 --path game --audio-driver Dummy -s ../tools/town/ride/faults.gd`, one minute | The truck with real keys: the goal at a crossing, at a stop, beside a turnout and in the drowned truck, before and after a load; the door answers only when she stands; Reduce flashes keeps the lamps in the water calm | ok. On f203b62 the goal beside a turnout is lost with a load |
 | pins | `godot --headless --path game -s ../tools/map/town_pins.gd` (by the map's builder) | Pins on the ten places by mouse, keyboard and controller, and the old nights keep their four | ok |
 
 `tell=17` prints everything that happens to player 17, `list=1` every moment with its
@@ -253,6 +256,15 @@ made for two threads. When a place is loaded behind the running game, one materi
 eleven whole nights. `tools/town/qa/stand_in.gd` lets two threads make materials for twelve seconds: the stand-in
 lost over ten thousand of about six million, the real renderer none. `run.py` leaves up to three such lines out of
 its verdict (`heard()`); a fourth, or any other error of the stand-in, still fails.
+
+One more message of it has been seen once, in the longest of the random nights (two hours at the wheel and through
+all places, 479 loads): `Condition "!F" is true. Continuing.` from `servers/rendering/storage/utilities.h`, twice in
+the frame in which a place was taken down. It says that a list of who uses what had already been cleared. The night
+went on without a trace of it. Where it comes from has not been found; with a real renderer it has never been seen.
+
+A test that has run the whole game and frees it ends with `silent.gd`: the sounds that were playing go only when the
+audio thread has had its turn, and on a busy machine the program was sometimes gone before that ("34 resources still in
+use"). Not after `g._shut()`: there the game waits for its sounds itself and then ends the program, test or no test.
 
 ## 3. The download
 

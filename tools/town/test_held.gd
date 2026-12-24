@@ -270,6 +270,7 @@ func run() -> void:
 	held = null
 	g.queue_free()
 	for i in 12: await process_frame
+	await preload("qa/silent.gd").wait(self)
 	print("HELD  %s  %d failures" % ["NOT OK" if fails else "ok",fails])
 	quit(1 if fails else 0)
 

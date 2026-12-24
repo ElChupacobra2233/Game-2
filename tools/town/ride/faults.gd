@@ -86,6 +86,20 @@ func run():
 	await _until(func(): return g.town.where=="school")
 	note("E at the window leads to: "+g.town.where)
 
+	# At the same stop, but so near that there was no way into the turnout any more.
+	await ride("yard>ride",["school_called","school_pinned"])
+	here().drive.place("school",1,here().STOPS.school[1]-6.)
+	here()._driven = 200.
+	here().said.pedal = true
+	if not await hold(func(): return here().drive.halted=="school"): fail("she does not stop beside the turnout")
+	if here().drive._pulled!="": fail("this was meant to be beside the turnout")
+	await frames(20)
+	want("door","beside the turnout")
+	data = JSON.parse_string(JSON.stringify(g.town.dump()))
+	g.town.restore(data)
+	await _until(func(): return not g.town.travelling)
+	want("door","beside the turnout, loaded")
+
 	await ride("motel>ride",["school_called","school_done","motel_called","motel_done","house_called"],["ora"])
 	want("under the lamp","from Fire 2")
 	await hold(func(): return here()._asked>2.5)

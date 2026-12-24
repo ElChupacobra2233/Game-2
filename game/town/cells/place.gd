@@ -644,7 +644,7 @@ func strikes(what: String) -> bool:
 func _sounds_of(p: Vector3, body: Object) -> String:
 	if p.z<STAIR and p.y<_river: return "wade%d" % (randi()%4)
 	var from := eye()
-	if p.x<-1.9 and p.z<-7.1 and Geometry2D.get_closest_point_to_segment(PIPE,Vector2(from.x,from.y),Vector2(p.x,p.y)).distance_to(PIPE)<.05: return "blow_pipe%d" % (randi()%2)
+	if p.x<-1.9 and p.z<-7.1 and Geometry2D.get_closest_point_to_segment(PIPE,Vector2(from.x,from.y),Vector2(p.x,p.y)).distance_to(PIPE)<.11: return "blow_pipe%d" % (randi()%2)
 	var of := str(body.get_meta("action",""))
 	var stuff := "bars" if of=="gate" or of.begins_with("cell_") else "wood" if of=="front" else "steel" if of=="box" or of=="radio" else str(body.get_meta("stuff","wall"))
 	return "blow_%s%d" % [stuff,randi()%2]
@@ -686,7 +686,7 @@ func _give_back(dt: float) -> void:
 	_blows.clear()
 
 func _speak_of_three() -> void:
-	if s.turned or night.busy() or _answer: return	# He listens as well.
+	if s.turned or night.busy() or _answer or _quiet<QUIET: return	# He listens as well.
 	if _mark("three"): night.say("cells_three")
 
 func _use_blanket() -> void:
