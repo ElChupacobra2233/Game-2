@@ -21,6 +21,16 @@ const SHUT := .8			# the screen door slaps behind you, this far past it
 # whoever stands there up to the hem, and no further.
 const HEM := 5
 const PACE := .95			# seconds that she takes for a stair
+# For whoever can hold a knife (_knows). tools/town/house/knife.py has the same measures.
+const BOARD := Vector3(1.150,1.10,-4.662)
+const BOARD_TOP := .019
+const FACE := 1.116			# where the front of the drawer stands
+const OPEN := .285			# how far it comes out
+const BODY := .31			# whoever stands before it takes a step back
+# Hers as it lies: point at -x, edge at -z, flat on its side with the tip down.
+const FLAT := Transform3D(Vector3(.99975,.0225,0.),Vector3(-.0225,.99975,0.),Vector3(0.,0.,1.),Vector3(0.,.0068,0.))
+const IN_DRAWER := Transform3D(Vector3(-0.7427,-0.0415,0.6684),Vector3(0.0309,-0.9991,-0.0278),Vector3(0.6690,0.0000,0.7433),Vector3(0.1263,0.0202,0.0577))
+const ON_LANDING := Vector3(-2.17,UPPER,-1.52)
 
 # Stock of outside.glb: colour as on a screen, and what air/plain.gdshader knows.
 const WEATHERED := {
@@ -43,6 +53,7 @@ const LENS := Vector3(.72,.93,-2.47)		# the good one
 var did := {}
 var pill := ""				# "", "whole", "half", "yellow"
 var stair := 12				# where Alice is. The landing is 12, she stops on HEM
+var knife := ""				# "" in the drawer, "hand", "board", "landing"
 
 var _screen: Node3D
 var _platter: Node3D
@@ -91,6 +102,17 @@ var _far: Array[Node3D] = []		# What of the outside no window shows
 var _set: Node3D
 var light
 var _other := 0.
+var _extra: Node3D			# board and drawer. Null as long as nobody is to see the knife
+var _drawer: Node3D
+var _knife: MeshInstance3D
+var _parts := {}			# what can be taken hold of there
+var _halves: Array[Node3D] = []
+var _slide := -1.			# seconds since the drawer was pulled
+var _cut := -1.				# since the knife went down on the tablet
+var _hush := 0.				# seconds in which nobody behind the door makes a sound
+var _heard := 0.			# and until she has understood that the knife lies there
+var _errand := false		# taken up again to cut something
+var _came_up := false		# with it, after she has asked
 
 
 func build() -> void:
@@ -298,7 +320,8 @@ func _kitchen() -> void:
 	_soft(self,Vector3(1.04,1.13,-4.95),Vector3(.24,.08,.09),"pillbox")
 	for bottle in [["white",Vector3(.86,1.14,-4.72)],["yellow",Vector3(.98,1.14,-4.62)]]:
 		_soft(self,bottle[1],Vector3(.09,.12,.09),bottle[0])
-	_soft(self,Vector3(1.16,1.13,-4.72),Vector3(.11,.09,.12),"cutter")
+	if _knows(): _knife_and_board()
+	else: _soft(self,Vector3(1.16,1.13,-4.72),Vector3(.11,.09,.12),"cutter")
 	# The wall phone by the way to the stair. Its other end is upstairs.
 	_hanging = _set.get_node("receiver")
 	_soft(self,PHONE+Vector3.DOWN*DANGLE,Vector3(.2,.34,.26),"extension")
@@ -337,7 +360,7 @@ func _names() -> void:
 	for pair in [["screen","Screen door"],["front","Front door"],["chart","Chart"],["pillbox","Pillbox"],
 			["white","White tablets"],["yellow","Yellow tablets"],["cutter","Tablet cutter"],
 			["extension","Telephone"],["curtain","Left curtain"],["curtain_right","Right curtain"],["knob","Alice's door"],
-			["gap","Under the door"],["chair","Chair"]]:
+			["gap","Under the door"],["chair","Chair"],["drawer","Drawer"],["knife","Knife"],["board","Breadboard"]]:
 		named(pair[0],pair[1])
 
 
@@ -351,6 +374,8 @@ func enter(_way: String) -> Dictionary:
 
 func leave() -> void:
 	_let_go()
+	# It never comes out of this house.
+	if town.held and town.held.holds()=="knife": town.held.restore({})
 	light.close()
 
 
@@ -386,6 +411,11 @@ func _settle() -> void:
 	_was_y = INF
 	mouth("door",Vector3(-1.75,UPPER+1.15,-1.1))
 	mouth("local",Vector3(-1.75,UPPER+1.15,-1.1) if stair>HEM else _tread(HEM)+Vector3(0,1.3,0))
+	_slide = -1.
+	_cut = -1.
+	_hush = 0.
+	_heard = 0.
+	_lay_out()
 
 
 func _free(body: CollisionObject3D, yes: bool) -> void:
@@ -463,6 +493,12 @@ func use(what: String) -> bool:
 				play("cut",Vector3(1.16,1.13,-4.72))
 			else:
 				play("click",Vector3(1.16,1.13,-4.72))
+		"drawer":
+			_pull()
+		"knife":
+			_take_knife()
+		"board":
+			_at_the_board()
 		"extension":
 			if did.get("lifted",false): _let_go()
 			else: _lift()
@@ -484,7 +520,9 @@ func use(what: String) -> bool:
 		"say:open":
 			night.say("house_knob_b")
 		"say:boots":
-			night.say("house_boots")
+			# Not with that in the hand.
+			if _in_her_hand(): night.say("house_knife_again" if did.get("asked",false) else "house_knife")
+			else: night.say("house_boots")
 		_:
 			return false
 	return true
@@ -501,9 +539,12 @@ func _part_curtain(how: float) -> void:
 
 
 func _at_her_door(what: String) -> void:
-	if did.get("open",false) or not _can() or night.busy():
+	if did.get("open",false) or not _can() or night.busy() or _hush>0. or _heard>0.:
 		return
-	if not did.get("knob",false):
+	if did.get("prove",false) and _in_her_hand():
+		if did.get("asked",false): _lay_down()
+		else: _ask()
+	elif not did.get("knob",false):
 		_turn = 1.
 		play("handle",_door.position+Vector3(0,.95,.7))
 		_true("knob")
@@ -591,6 +632,300 @@ func _stand_boots() -> void:
 	_wet.visible = did.get("curtain",false)
 	_wet_mat.visible = gone
 	light.loose(_boots,1. if gone else 0.)
+
+
+# ---------------------------------------------------------------- the knife
+
+## Everything in this part hangs on it. While it is false the house is the one of the first
+## edition, to the last pixel and word.
+func _knows() -> bool: return town!=null and town.held!=null and town.held.knows("knife")
+
+
+func _in_her_hand() -> bool: return knife=="hand" and _knows()
+
+
+## She has asked for it, and it is not on the way down to be used once more.
+func _must_lay() -> bool:
+	return _in_her_hand() and did.get("asked",false) and not _errand and not did.get("told",false)
+
+
+func _knife_and_board() -> void:
+	var kitchen: MeshInstance3D = _set.get_node("kitchen")
+	_without_cutter(kitchen)
+	_extra = load("res://town/house/knife.glb").instantiate()
+	kitchen.add_child(_extra)
+	light.dress(_extra,"res://town/house/knife.gd")
+	for title in ["board_shade","knife_shade"]:
+		var shade := ShaderMaterial.new()
+		shade.shader = load("res://town/people/contact.gdshader")
+		var node: MeshInstance3D = _extra.get_node(title)
+		for i in node.mesh.get_surface_count(): node.set_surface_override_material(i,shade)
+		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_drawer = _extra.get_node("drawer")
+	_knife = town.held.thing("knife")
+	_knife.layers = LAYER
+	add_child(_knife)
+	_parts.drawer = _soft(_drawer,Vector3(-.005,.053,0.),Vector3(.075,.14,.52),"drawer")
+	# Pulled out it is in the way as high as its bottom, so that nothing hides what lies in it.
+	_parts.tray = _hit(_drawer,Vector3(OPEN*.5,.004,0.),Vector3(OPEN,.024,.48))
+	_parts.front = _hit(_drawer,Vector3(.0095,.053,0.),Vector3(.019,.105,.48))
+	_parts.front.set_meta("stuff","wood")
+	_parts.tray.set_meta("stuff","steel")
+	_parts.board = _soft(self,BOARD+Vector3(0.,.012,0.),Vector3(.26,.05,.44),"board")
+	_parts.knife = _soft(self,Vector3.ZERO,Vector3(.36,.07,.09),"knife")
+	for turned in [0.,PI]:
+		var half: Node3D = _set.get_node("given").duplicate()
+		add_child(half)
+		half.rotation.y = turned
+		half.visible = false
+		_halves.append(half)
+
+
+## The plastic cutter lies in one mesh with the rest of the kitchen, and so does the skirt of
+## the sink, which must not hang through the drawer. The back of that skirt nobody ever sees: it
+## pays for the drawer.
+func _without_cutter(kitchen: MeshInstance3D) -> void:
+	var there := AABB(Vector3(1.10,1.1003,-4.79),Vector3(.12,.09,.14))
+	var opening := AABB(Vector3(1.128,1.0,-6.478),Vector3(.10,.1405,.496))
+	var skirt := AABB(Vector3(1.128,.38,-7.46),Vector3(.07,.7605,1.70))
+	var old := kitchen.mesh
+	var mesh := ArrayMesh.new()
+	var worn: Array[Material] = []
+	for i in old.get_surface_count():
+		worn.append(kitchen.get_surface_override_material(i))
+		var arrays := old.surface_get_arrays(i)
+		var stuff := old.surface_get_material(i)
+		if stuff and stuff.resource_name=="parts":
+			var p: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var of: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			var kept := PackedInt32Array()
+			for k in range(0,of.size(),3):
+				if there.has_point(p[of[k]]) and there.has_point(p[of[k+1]]) and there.has_point(p[of[k+2]]): continue
+				if skirt.has_point(p[of[k]]) and skirt.has_point(p[of[k+1]]) and skirt.has_point(p[of[k+2]]) and n[of[k]].x>.1 and n[of[k+1]].x>.1 and n[of[k+2]].x>.1: continue
+				kept.append_array([of[k],of[k+1],of[k+2]])
+			arrays[Mesh.ARRAY_INDEX] = kept
+			for k in p.size():
+				if opening.has_point(p[k]) and absf(n[k].y)<.4: p[k].y = .98
+			arrays[Mesh.ARRAY_VERTEX] = p
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+		mesh.surface_set_material(i,stuff)
+	kitchen.mesh = mesh
+	for i in worn.size(): kitchen.set_surface_override_material(i,worn[i])
+
+
+## Drawer, knife and what can be taken hold of, as `did` and `knife` say.
+func _lay_out() -> void:
+	if not _extra: return
+	# Whoever has no more use for it has laid it aside.
+	if knife=="hand" and (not _can() or did.get("told",false)): knife = "board"
+	if _in_her_hand(): town.held.take("knife")
+	elif town.held.holds()=="knife": town.held.lay()
+	var out: bool = did.get("drawer",false) or knife!="" or _lost()
+	if _slide<0.: _drawer.position.x = FACE-(OPEN if out else 0.)
+	_extra.get_node("drawer/tray").visible = out
+	_extra.get_node("drawer/heap").visible = out
+	_extra.get_node("drawer/heap").position.x = 0.
+	_extra.get_node("case_in").visible = out
+	_free(_parts.tray,not out)
+	_free(_parts.front,not out)
+	_free(_parts.drawer,out or not _can())
+	_free(_parts.board,not _can())
+	var parent: Node3D = _drawer if knife=="" else _extra if knife=="board" else _set.get_node("stair")
+	if _knife.get_parent()!=parent:
+		_knife.get_parent().remove_child(_knife)
+		parent.add_child(_knife)
+	_knife.visible = knife!="hand" and out
+	match knife:
+		"": _knife.transform = IN_DRAWER
+		"board": _knife.transform = Transform3D(Basis(Vector3.UP,-1.40),BOARD+Vector3(.045,BOARD_TOP,.085))*FLAT
+		"landing": _knife.transform = Transform3D(Basis(Vector3.UP,-.95),ON_LANDING)*FLAT
+	var shade: Node3D = _extra.get_node_or_null("knife_shade")
+	if not shade: shade = _set.get_node("stair/knife_shade")
+	var under: Node3D = _set.get_node("stair") if knife=="landing" else _extra
+	if shade.get_parent()!=under:
+		shade.get_parent().remove_child(shade)
+		under.add_child(shade)
+	shade.visible = knife in ["board","landing"]
+	if knife=="board": shade.transform = Transform3D(Basis(Vector3.UP,-1.40),BOARD+Vector3(.045,BOARD_TOP+.0006,.085))
+	elif knife=="landing": shade.transform = Transform3D(Basis(Vector3.UP,-.95),ON_LANDING+Vector3(0.,.0006,0.))
+	# On the landing it is of use only to whoever has nothing cut yet.
+	_free(_parts.knife,not _knife.visible or not _can() or _lost() or did.get("told",false) or knife=="landing" and (pill=="half" or did.get("half",false)))
+	var whole := _knife.transform
+	if knife=="": whole = Transform3D(Basis.IDENTITY,_extra.transform*Vector3(FACE-OPEN,_drawer.position.y,_drawer.position.z))*whole
+	_parts.knife.transform = Transform3D(Basis(Vector3.UP,atan2(-whole.basis.x.z,whole.basis.x.x)),whole*Vector3(-.0975,0.,0.)+Vector3(0.,.012,0.))
+
+
+## It jerks open, and everything in it slides forward and settles.
+func _pull() -> void:
+	if did.get("drawer",false) or not _can() or not did.get("platter",false): return
+	did.drawer = true
+	_slide = 0.
+	_lay_out()
+	_free(_parts.knife,true)
+	play("drawer",_drawer.position+Vector3(-.1,.06,0.),2.)
+	night.tell("drawer")
+
+
+func _take_knife() -> void:
+	if not knife in ["","board","landing"] or not _can() or not town.held.take("knife"): return
+	_errand = knife=="landing"
+	play("knife_take",_knife.global_position-global_position)
+	knife = "hand"
+	night.tell("knife")
+	_lay_out()
+
+
+## Her tablet, the knife, one cut. Without a tablet the knife stays there.
+func _at_the_board() -> void:
+	if _cut>=0.: return
+	if knife=="board": _take_knife()
+	elif not _in_her_hand():
+		play("knife_tap",BOARD+Vector3.UP*BOARD_TOP)
+	elif pill=="whole":
+		# Without hands on the screen there is nothing to be seen of it, and it is cut all the same.
+		if not town.held.press() and town.held.on and town.held.main.prefs.hands: return
+		_cut = 0.
+	else:
+		knife = "board"
+		play("knife_board",BOARD+Vector3.UP*BOARD_TOP)
+		_lay_out()
+
+
+## Where she can hear it.
+func _lay_down() -> void:
+	knife = "landing"
+	_heard = 1.5
+	play("knife_down",ON_LANDING,3.)
+	night.tell("knife_down")
+	_lay_out()
+
+
+func _ask() -> void:
+	night.say("house_knife_again" if did.get("asked",false) else "house_knife")
+	did.asked = true
+	_errand = false
+	_came_up = true
+
+
+func _mind_knife(at: Vector3, dt: float) -> void:
+	_extra.get_node("crumbs").visible = at.distance_to(BOARD)<3.2
+	# From the porch one looks along the table, and there every triangle is needed.
+	var under: MeshInstance3D = _extra.get_node("board_shade")
+	var dark := 1.-smoothstep(3.,3.7,at.distance_to(BOARD))
+	under.visible = dark>0.
+	if dark>0.: under.get_surface_override_material(0).set_shader_parameter("strength",.85*dark)
+	# From further away its front hides what lies in it.
+	var near: bool = knife!="" or did.get("drawer",false) or _lost()
+	near = near and Vector2(at.x-FACE,at.z+6.23).length()<2.6 and at.y<1.5
+	_extra.get_node("drawer/tray").visible = near
+	_extra.get_node("drawer/heap").visible = near
+	if knife=="": _knife.visible = near
+	if _slide>=0.: _slide_open(at,dt)
+	if _cut>=0.:
+		var before := _cut
+		_cut += dt
+		if before<.26 and _cut>=.26:
+			play("knife_cut",BOARD+Vector3.UP*BOARD_TOP)
+			pill = "half"
+			night.tell("cut")
+		if _cut>1.1: _cut = -1.
+	for i in 2:
+		_halves[i].visible = _cut>=0.
+		_halves[i].position = BOARD+Vector3(-.035,BOARD_TOP+.0004,-.045+(-1. if i==0 else 1.)*(.0022 if _cut>=.26 else 0.))
+	_heard = maxf(0.,_heard-dt)
+	if _hush>0.:
+		_hush -= dt
+		# Nor does anybody go on as long as he speaks.
+		if _hush<=0. and night.busy(): _hush = .01
+		elif _hush<=0. and not did.get("over",false):
+			level(_talk,0.)
+			level(_mutter,6. if did.get("lifted",false) else 0.)
+	if not _in_her_hand(): return
+	if at.y<UPPER-1.:
+		_came_up = false
+		_errand = false
+	var there := at.y>UPPER-.3 and Vector2(at.x+1.9,at.z+1.1).length()<1.05
+	if there and not _came_up and not _errand and did.get("prove",false) and not did.get("told",false) and _can() and not night.busy() and _hush<=0.: _ask()
+
+
+## _open_to() takes the door for seen as long as she stands close before it with her back to it.
+func _looks_north() -> bool:
+	var ahead: Vector3 = -player.camera.global_basis.z
+	return Vector2(ahead.x,ahead.z).normalized().y<.85
+
+
+## With the drawer open before her there is so much to be drawn that the parlor waits behind its wall.
+func _busy_there(at: Vector3) -> bool:
+	return _extra!=null and at.z<-4.3 and at.y<1.5 and _extra.get_node("drawer/heap").visible
+
+
+func _slide_open(at: Vector3, dt: float) -> void:
+	var before := _slide
+	_slide += dt
+	var way := pow(clampf((_slide-.08)/.52,0.,1.),1.5)
+	var back := .006*exp(-(_slide-.60)*14.)*absf(sin((_slide-.60)*24.)) if _slide>.60 else 0.
+	_drawer.position.x = FACE-OPEN*way+back
+	# What lies in it comes a moment later.
+	var late := pow(clampf((_slide-.16)/.52,0.,1.),1.5)
+	_extra.get_node("drawer/heap").position.x = (way-late)*.05
+	_knife.position.x = IN_DRAWER.origin.x+(way-late)*.06
+	if at.z<-5.68 and at.z>-6.78 and at.x>_drawer.position.x-BODY and at.x<FACE:
+		player.global_position.x = to_global(Vector3(_drawer.position.x-BODY,0.,0.)).x
+	if before<.75 and _slide>=.75: _lay_out_done()
+	if _slide>1.8:
+		_slide = -1.
+		play("creak_up",Vector3(-1.2,UPPER,-1.2))
+
+
+func _lay_out_done() -> void:
+	var slid := _slide
+	_slide = -1.
+	_lay_out()
+	_slide = slid
+
+
+## With the knife in her hand a click on this is a blow. Before Alice has said a word, and while
+## she does, it is the hand on the door as ever.
+func strikes(what: String) -> bool:
+	return what=="" or what=="knob" and _in_her_hand() and did.get("asked",false) and not night.busy()
+
+
+## Small sounds, except at one door.
+func struck(what: String, at: Vector3, body: Object) -> bool:
+	var p := to_local(at)
+	var stuff := _met_what(p,body)
+	if stuff=="": return false
+	play("tick_%s%d" % [stuff,randi()%2],p)
+	if what=="knife" and str(body.get_meta("action",""))=="knob" and _can() and not did.get("open",false) and _hush<=0.:
+		_hush = 4.
+		level(_talk,-60.)
+		level(_mutter,-60.)
+		_slip()
+	return true
+
+
+## What the point has met, by the furniture that stands there. "" is nothing to be seen.
+func _met_what(p: Vector3, body: Object) -> String:
+	if body.has_meta("stuff"): return body.get_meta("stuff")
+	match str(body.get_meta("action","")):
+		"knob","chair","screen","front": return "wood"
+	if absf(p.x)>10.7 or p.z<-14.7 or p.z>20.7: return ""
+	if p.y<.03: return ""										# mud
+	if p.z>14.9: return "steel"									# the truck
+	if p.z>.02 or p.z<-7.9: return "wood"						# clapboard and porches
+	if p.y>UPPER-.13 and p.y<UPPER+.02 and p.x<-1.8 or p.y<FLOOR+.02: return "wood"
+	if p.x<-1.9: return "wood" if absf(p.z-(FOOT+(p.y-FLOOR)/RISE*TREAD))<.4 else "wall"
+	if p.z<-3.94:
+		if p.x>1.10 and p.z<-5.74 and p.z>-7.52 and p.y<1.28: return "china" if p.y>1.13 else "cloth"
+		if p.x>1.02 and p.z<-5.24 and p.z>-5.76 and p.y<1.28: return "steel"
+		if p.x>.70 and p.z>-5.27 and p.z<-4.23 and p.y<1.12: return "wood" if p.y>1.06 else "steel"
+		if p.x<-1.03 and p.z<-7.03 and p.y<1.97: return "steel"		# the icebox
+		return "wall"
+	if p.z>-.5 and absf(absf(p.x)-.85)<.5 and p.y<2.45: return "cloth"
+	if p.x<-.96 and p.z>-3.14 and p.z<-1.16 and p.y<1.27: return "cloth"	# the sofa in its cover
+	if p.x>1.03 and p.z<-1.88 and p.y<1.23 or p.x<-1.32 and p.z>-.74 and p.y<1.82: return "wood"
+	return "wall"
 
 
 # ---------------------------------------------------------------- her side of the door
@@ -707,6 +1042,9 @@ func ninth() -> void:
 	_opening = -1.
 	_due = -1.
 	pill = ""
+	# It lies in the open drawer again.
+	knife = ""
+	if town.held and town.held.holds()=="knife": town.held.restore({})
 	_settle()
 
 
@@ -752,6 +1090,9 @@ func _seen(point: Vector3, narrow := .45) -> bool:
 func _in_hand() -> void:
 	var gives: String = {"yellow":"Push the yellow tablet under","whole":"Push the whole tablet under","half":"Push the half tablet under"}.get(pill,"")
 	if not did.get("prove",false) or did.get("half",false): gives = ""
+	if _knows() and not _lost():
+		if did.get("asked",false) and _in_her_hand(): gives = "Lay the knife down"
+		named("board","Cut the white tablet in half" if _in_her_hand() and pill=="whole" else "Lay the knife down" if _in_her_hand() else "Breadboard")
 	named("knob",gives if gives!="" else "Alice's door")
 	named("gap",gives if gives!="" else "Under the door")
 
@@ -763,6 +1104,7 @@ func frame(dt: float) -> void:
 	_screen_door(at,dt)
 	_plate(at,dt)
 	_fifth(at)
+	if _extra: _mind_knife(at,dt)
 	_turn = move_toward(_turn,0.,dt*1.1)
 	_knob.rotation.x = sin(_turn*PI)*.55
 	if _back>=0.:
@@ -818,7 +1160,7 @@ func _sort(at: Vector3) -> void:
 	var under := at.y>.2		# a porch roof hides the roof
 	for each in _skin: each.visible = not indoors and not (under and (String(each.name).begins_with("roof") or String(each.name).begins_with("chimney")))
 	# Rain is seen from indoors through the drawn curtain and the screen door.
-	if air.rain: air.rain.visible = yard or at.z<-6.
+	if air.rain: air.rain.visible = yard or at.z<-6. and not (indoors and _busy_there(at) and not (_open_to(DOOR) and _looks_north()))
 	var drawn: bool = did.get("curtain",false)
 	for each in _front: each.visible = yard and at.z>-7.9
 	_boots.visible = (drawn or at.z>-5.5 or did.get("boots_gone",false)) and not did.get("left",false)
@@ -838,7 +1180,7 @@ func _sort(at: Vector3) -> void:
 	if did.get("prove",false) and not did.get("seat",false) and at.y<FLOOR+.3 and not _lost():
 		did.seat = true
 		_draw_up()
-	for pair in [["kitchen",(indoors or near) and not (at.z>-3.8 and at.x>-1.8 and at.y<1.5 and not _open_to(OPENING))],["parlor",(indoors or deep) and not up],["stair",indoors and (at.x<.9 or at.z>-4.2 or up)]]:
+	for pair in [["kitchen",(indoors or near) and not (at.z>-3.8 and at.x>-1.8 and at.y<1.5 and not _open_to(OPENING))],["parlor",(indoors or deep) and not up and not (_busy_there(at) and not _open_to(OPENING))],["stair",indoors and (at.x<.9 or at.z>-4.2 or up)]]:
 		if _set.get_node(pair[0]).visible!=pair[1]:
 			_set.get_node(pair[0]).visible = pair[1]
 			_set.get_node(pair[0]+"_trim").visible = pair[1]
@@ -925,6 +1267,7 @@ func goal() -> String:
 	if not _can(): return "" if not night.has("house_done") else "Take Alice to the truck."
 	if not did.get("screen",false): return "Find a way into the house."
 	if not did.get("knob",false): return "Go up to Alice."
+	if _must_lay(): return "Lay the knife down."
 	if not did.get("half",false): return "Show Alice you're no burglar." if did.get("prove",false) else "Get Alice to open the door."
 	if not did.get("curtain",false): return "Look behind the left curtain in the parlor."
 	if not did.get("over",false): return "Tell Alice what is behind the curtain."
@@ -934,7 +1277,10 @@ func goal() -> String:
 func hints() -> Array:
 	if not _can(): return []
 	if not did.get("screen",false): return ["house_there_1","house_there_2","house_there_3"]
-	if not did.get("half",false): return ["house_prove_1","house_prove_2","house_prove_3"] if did.get("prove",false) else [""]
+	if _must_lay(): return ["house_knife_1","house_knife_2","house_knife_2"]
+	# Where the knives are is of use as long as hers lies with them.
+	var last := "house_prove_3_knife" if _knows() and knife=="" and pill!="half" else "house_prove_3"
+	if not did.get("half",false): return ["house_prove_1","house_prove_2",last] if did.get("prove",false) else [""]
 	if not did.get("curtain",false): return ["house_curtain_1","house_curtain_2","house_curtain_3"]
 	return [""]
 
@@ -947,7 +1293,10 @@ func dump() -> Dictionary:
 	keys.sort()
 	for key in keys:
 		if key!="lifted": kept[key] = did[key]		# the receiver is laid down
-	return {"did":kept,"pill":pill,"stair":stair}
+	var out := {"did":kept,"pill":pill,"stair":stair}
+	# Whoever drives away with it finds it on the board again.
+	if knife!="": out.knife = "board" if knife=="hand" and town.travelling else knife
+	return out
 
 
 func restore(data: Dictionary) -> void:
@@ -955,6 +1304,8 @@ func restore(data: Dictionary) -> void:
 	did.erase("lifted")
 	pill = data.get("pill","")
 	stair = int(data.get("stair",12))
+	knife = str(data.get("knife",""))
+	if knife not in ["hand","board","landing"]: knife = ""
 	did.erase("spoke")
 	_settle()
 	# Saved between her words and the door: she goes on from there.

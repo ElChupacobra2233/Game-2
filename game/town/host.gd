@@ -1104,7 +1104,9 @@ func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool
 			# A click on nothing that is of use is a blow with what she holds. What else iron
 			# strikes instead of using it, the place knows. Without hands on the screen
 			# nothing strikes, and a click is a use as ever.
-			if action!="use" and town.held and town.held.holds()!="" and main.prefs.hands and town.place.strikes(player.target): town.held.swing()
+			if action!="use" and town.held and town.held.holds()!="" and main.prefs.hands and town.place.strikes(player.target):
+				town.held.swing()
+				if town.held.swings(): _count("swing")
 			else: main.use(player.target)
 			return true
 		if main.items.receiver!="":
@@ -1201,10 +1203,13 @@ func _on_foot(event: String) -> bool:
 	return words.begins_with("Get up") or words.begins_with("Go ") or event.begins_with("there:") or event in ["use:flashlight","use:handset"]
 
 ## The very first keys stand there until each has been used once. On the road nobody walks,
-## and at the wheel the place says itself which key is the first.
+## and at the wheel the place says itself which key is the first. With the first iron or axe
+## in her hand she is told that a click swings it. Not with the knife: a blow at Alice's
+## door is a mistake, and nobody is lured into one.
 func _first() -> Array:
 	if town.travelling or goal()=="": return []
 	var ids := ["look"] if town.away() and town.place.drives() else ["walk","look","use"]
+	if town.away() and town.held and main.prefs.hands and town.held.holds() in ["iron","axe"]: ids.append("swing")
 	return ids.filter(func(id): return _times(id)==0)
 
 func _times(id: String) -> int: return int(main.items.get("known",{}).get(id,0))

@@ -374,13 +374,18 @@ func _land() -> void:
 		air.brush(line,2.,.42,.25)
 		air.brush(line,2.5,.34,.25,air.THICKET)
 	var bank: ShaderMaterial = air.plain(Color(.10,.12,.11))
-	for wall in [[Vector3(-1.,1.2,47.4),Vector3(52.,3.4,.2)],[Vector3(22.4,1.2,20.),Vector3(.2,3.4,55.)],[Vector3(-25.4,1.2,20.),Vector3(.2,3.4,55.)]]:
+	# They end behind the last bush, for from the landing one looks along the river past them.
+	# There the bank goes on, low and dark, and sinks into the water before the water ends.
+	const SINKS := .018
+	for wall in [[Vector3(-1.,1.2,47.4),Vector3(52.,3.4,.2),0.],[Vector3(22.4,1.2,21.8),Vector3(.2,3.4,51.4),0.],[Vector3(-25.4,1.2,22.2),Vector3(.2,3.4,50.6),0.],
+			[Vector3(-43.5,-1.4,2.1),Vector3(44.,1.,12.),SINKS],[Vector3(42.3,-1.4,2.1),Vector3(45.6,1.,12.),-SINKS]]:
 		var dark := MeshInstance3D.new()
 		var box := BoxMesh.new()
 		box.size = wall[1]
 		box.material = bank
 		dark.mesh = box
 		dark.position = wall[0]
+		dark.rotation.z = wall[2]
 		dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(dark)
 	# The other side of the river.

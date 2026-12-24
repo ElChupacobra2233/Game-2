@@ -345,6 +345,7 @@ func _help_tonight(k:Dictionary) -> void:
 		["Pause",[k.pause,"or","Esc"],["Menu"]]
 	] if help_page==0 else [
 		["Look closer",["",hold,"Right click"],["",hold,"LT"]],
+		["Swing what you carry",["Left click"],["A"]],
 		["Hurry, outside",["",hold,k.hurry],["",hold+" down","L"]],
 		["Bend down",["",hold,k.lower],["",hold+" down","L","inside"]],
 		["Turn around",["Mouse"],["","Press","R"]],

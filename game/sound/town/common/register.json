@@ -224,6 +224,11 @@
   "loop": false,
   "seconds": 6.0
  },
+ "line/drawer": {
+  "made": "red line: the drawer of tools/town/house/sounds.py stroke for stroke, two rooms away",
+  "loop": false,
+  "seconds": 2.6
+ },
  "line/drown": {
   "made": "beige line: water comes into the cable, two gulps, and the line is dead",
   "loop": false,
@@ -303,6 +308,11 @@
   "made": "red line: one step of a stair cries under a foot, and again when the foot leaves it",
   "loop": false,
   "seconds": 2.2
+ },
+ "line/stair_down": {
+  "made": "red line: three steps of the same stair cry one after the other, each lower and farther away",
+  "loop": false,
+  "seconds": 4.5
  },
  "line/stair_up": {
   "made": "red line: a step cries, and then the next one, higher and nearer",

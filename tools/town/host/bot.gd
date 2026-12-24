@@ -83,20 +83,22 @@ func reach(id: String) -> bool:
 	if g.player.seated:
 		g.player.get_up()
 		await secs(1.3)
-	for radius in [.75,1.05,1.35]:
-		for i in 12:
-			var angle := TAU*i/12.
-			var foot := Vector3(at.x+sin(angle)*radius,g.player.position.y,at.z+cos(angle)*radius)
-			if not g.town.away() and foot.z>7.65: continue	# Behind the south door.
-			if not g.player.can_stand(foot) if g.player.has_method("can_stand") else false: continue
-			var before = g.player.position
-			g.player.position = foot
-			await settle()
-			if g.player.position.distance_to(foot)>.15: continue
-			aim(at)
-			await settle()
-			if g.player.target==id: return true
-			g.player.position = before
+	# Not from inside a cupboard: whoever is wedged in one has no floor under her, and a load pushes her out.
+	for wedged in [false,true]:
+		for radius in [.75,1.05,1.35]:
+			for i in 12:
+				var angle := TAU*i/12.
+				var foot := Vector3(at.x+sin(angle)*radius,g.player.position.y,at.z+cos(angle)*radius)
+				if not g.town.away() and foot.z>7.65: continue	# Behind the south door.
+				if not g.player.can_stand(foot) if g.player.has_method("can_stand") else false: continue
+				var before = g.player.position
+				g.player.position = foot
+				await settle()
+				if g.player.position.distance_to(foot)>.15 or not wedged and not g.player.is_on_floor(): continue
+				aim(at)
+				await settle()
+				if g.player.target==id: return true
+				g.player.position = before
 	return false
 func use(id: String):
 	if await reach(id): await key(KEY_E)

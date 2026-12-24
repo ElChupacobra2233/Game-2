@@ -87,7 +87,7 @@ const TONIGHT := {
 	"msaa":"Smooths jagged edges.",
 	"reflections":"Show the surroundings reflected in wet windows, floors and water. Off helps a slow computer.",
 	"field":"A wider angle shows more of what is around you.",
-	"hands":"Show your hands at the telephones and on the map.",
+	"hands":"Show your hands at the telephones, on the map and with what you carry.",
 	"hold":"For hurrying, bending down, looking closer and driving. Off: press once to start, once more to stop.",
 	"flash_reduce":"Soften lightning and flickering lights.",
 	"physical":"Turn off for a larger keypad and a flat map in place of the ones on the desk.",

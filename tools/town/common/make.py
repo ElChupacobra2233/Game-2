@@ -962,6 +962,34 @@ def line_stair_up():
     return wire_(hall(x, .8, .40, 1800.), .014, seconds=3.6)
 
 
+@sound("line/stair_down", "red line: three steps of the same stair cry one after the other, each lower and farther away", None, -8.)
+def line_stair_down():
+    x = d.zero(4.4)
+    for n, (at, pitch) in enumerate(((.20, 330), (1.55, 287), (2.90, 249))):
+        one = d.zero(1.3)
+        struck(one, .02, .50, [128, 246, 410], .05, 140, 900, 60., .4)
+        creak(one, .08, .74, .85, pitch, pitch + 70)
+        d.add(x, wire.far(one, .95 - .17*n), at, 1.)
+    return wire_(hall(x, .8, .45, 1700.), .014, seconds=4.5)
+
+
+def of_the_house(name):
+    """The strokes of a sound that the player makes in Alice's house later on, to the last one."""
+    import importlib.util
+    file = ROOT / "tools/town/house/sounds.py"
+    spec = importlib.util.spec_from_file_location("house_sounds", file)
+    house = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(house)
+    d.seed("house " + name)
+    return house.ALL[name][0]()[0]
+
+
+@sound("line/drawer", "red line: the drawer of tools/town/house/sounds.py stroke for stroke, two rooms away", None, -8.)
+def line_drawer():
+    x = np.concatenate((d.zero(.25), of_the_house("drawer")))
+    return wire_(hall(x, .6, .35, 2400.), .014, seconds=2.6)
+
+
 @sound("line/handle", "red line: a door knob is turned slowly as far as it goes, and held there", None, -11.)
 def line_handle():
     x = d.zero(1.9)

@@ -86,6 +86,7 @@ STAGES = {
     "pins": [*GODOT, "../tools/map/town_pins.gd"],
     "held": [*GODOT, "../tools/town/test_held.gd"],
     "blows": [*GODOT[:2], "--fixed-fps", "60", "--audio-driver", "Dummy", *GODOT[2:], "../tools/town/cells/blows.gd"],
+    "knife": [*GODOT[:2], "--fixed-fps", "60", "--audio-driver", "Dummy", *GODOT[2:], "../tools/town/house/knife.gd"],
     "axe": [*GODOT[:2], "--fixed-fps", "60", "--audio-driver", "Dummy", *GODOT[2:], "../tools/town/school/axe.gd"],
     "wheel": [*GODOT[:2], "--fixed-fps", "60", "--audio-driver", "Dummy", *GODOT[2:], "../tools/town/ride/faults.gd"],
 }
