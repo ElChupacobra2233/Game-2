@@ -23,6 +23,9 @@ static func of(title: String) -> Dictionary:
 		"sol": return night(4)
 		"dell": return night(5)
 		"lyle": return night(6)
+		"without": return without(["owen","dell"],night(4))
+		"without_all": return without(["owen","dell"],night(6))
+		"without_dawn": return without(["owen","lyle"],night(6,{"finale":"dawn","handed":true}))
 		"inside": return night(6,{"finale":"inside"})
 		"names": return night(6,{"finale":"names"})
 		"knock": return night(6,{"finale":"knock"})
@@ -33,3 +36,13 @@ static func of(title: String) -> Dictionary:
 		"open": return night(6,{"handed":true,"finale":"open"})
 		"out": return night(6,{"finale":"out"})
 	return {}
+
+## The same night, but these were too late.
+static func without(gone: Array, state: Dictionary) -> Dictionary:
+	state["lost"] = []
+	for id in gone:
+		if id not in state.guests: continue
+		state.sheet[ORDER.find(id)]["lost"] = true
+		state.guests.erase(id)
+		state.lost.append(id)
+	return state

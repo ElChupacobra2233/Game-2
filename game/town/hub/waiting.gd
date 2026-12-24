@@ -51,9 +51,11 @@ var _strip_stuff: ShaderMaterial
 var _time := 0.
 var _shown := ""
 var _lean := 0.
+var _cold := false	# The heater is off.
 var _cot: Node3D
 var _free: Node3D
 var _blankets: Node3D
+var _left := {}	# What each of them leaves behind.
 
 func build(owner_) -> void:
 	hub = owner_
@@ -194,15 +196,18 @@ func _people() -> void:
 	# Whoever opens finds these where the people were.
 	_blankets = hub._at(self,Vector3.ZERO)
 	_blankets.name = "Left"
-	_folded(_blankets,OWEN_UP[0]-Vector3.UP*.008,.04)
+	# One heap for each, so that only those lie here who were here.
+	_left.owen = hub._at(_blankets,Vector3.ZERO)
+	_folded(_left.owen,OWEN_UP[0]-Vector3.UP*.008,.04)
 	for id in PLACES:
+		_left[id] = hub._at(_blankets,Vector3.ZERO)
 		var at: Vector3 = PLACES[id][0]
 		# One of the chairs has been turned towards the door.
 		var turn := deg_to_rad(PLACES[id][1] if id!="alice" else -118.)
 		if PLACES[id][2]:
-			hub.put(_blankets,"chair",at,turn,true)
-			hub.ground(_blankets,"chair",at,turn,true)
-		_folded(_blankets,Vector3(at.x,.46 if PLACES[id][2] else TOP-.008,at.z),turn+.06)
+			hub.put(_left[id],"chair",at,turn,true)
+			hub.ground(_left[id],"chair",at,turn,true)
+		_folded(_left[id],Vector3(at.x,.46 if PLACES[id][2] else TOP-.008,at.z),turn+.06)
 
 ## Nobody is ever seen to move. But whoever has not been looked at for a while
 ## may sit a little differently.
@@ -287,7 +292,8 @@ func _gap() -> void:
 func sync(state: Dictionary) -> void:
 	var guests: Array = state.get("guests",[])
 	var finale := str(state.get("finale",""))
-	var told := var_to_str([guests,finale])
+	var lost: Array = state.get("lost",[])
+	var told := var_to_str([guests,finale,lost])
 	if told==_shown: return
 	_shown = told
 	var count := guests.size()
@@ -298,8 +304,8 @@ func sync(state: Dictionary) -> void:
 	_folk.ora_cups.visible = "ora" in guests and not gap
 	# He sleeps until everybody is in, and again in the morning.
 	var here: bool = "owen" in guests and not empty and not gap
-	_folk.owen_asleep.visible = here and (morning or count<6)
-	_folk.owen_up.visible = here and not morning and count>=6
+	_folk.owen_asleep.visible = here and (morning or count+lost.size()<6)
+	_folk.owen_up.visible = here and not morning and count+lost.size()>=6
 	_folk.owen_cup.visible = here
 	for node in _asks:
 		var on: bool = node.visible
@@ -312,19 +318,23 @@ func sync(state: Dictionary) -> void:
 	for id in heads.keys():
 		if id not in guests or empty or gap: heads.erase(id)
 	_blankets.visible = empty
-	_wool.visible = gap
+	_cold = gap or empty
+	for id in _left: _left[id].visible = id in guests
+	_wool.visible = gap and count>0
 	_glow.light_energy = .0 if gap else .10
 	_strip.visible = count>0 and not gap and not empty
 	if _boots: _boots.visible = here
 	_warm.light_energy = .16 if count>0 and not gap and not empty else 0.
 	_shade.set_shader_parameter("lit",Vector3.ZERO if gap else Vector3(.62,.36,.13))
-	_cot.visible = count>0
-	_look(_cot,"pillow" if empty else "none")
-	_look(_free,"slept" if morning else "down" if empty else "made")
+	# Whoever is lost never came to lie here: the cot stands ready, and stays so.
+	_cot.visible = count>0 or not lost.is_empty()
+	var used := "owen" in guests
+	_look(_cot,"pillow" if empty and used else "none" if used else "folded" if "lyle" in guests else "made")
+	_look(_free,"slept" if morning and count>0 else "down" if empty else "made")
 	_lean = CRACK if gap else 0. if morning or empty else HALF
 
 func _look(bed: Node3D, how: String) -> void:
-	bed.get_node("Made").visible = how=="made"
+	bed.get_node("Made").visible = how in ["made","folded"]
 	bed.get_node("Pillow").visible = how in ["made","down","pillow"]
 	bed.get_node("Dented").visible = how=="slept"
 	for state in ["Down","Slept"]:
@@ -334,6 +344,6 @@ func frame(dt: float) -> void:
 	_time += dt
 	_shift(dt)
 	# The bar of an old heater is never quite the same.
-	_bar.set_shader_parameter("lit",Vector3.ZERO if _wool.visible or _blankets.visible else Vector3(2.4,.50,.075)*(.94+.06*sin(_time*1.7)*sin(_time*.61)))
+	_bar.set_shader_parameter("lit",Vector3.ZERO if _cold else Vector3(2.4,.50,.075)*(.94+.06*sin(_time*1.7)*sin(_time*.61)))
 	# The station sets the door every frame, so this does it after the station.
 	if is_instance_valid(hub.station.get("service")) and not hub._state.is_empty(): hub.station.service.lean(_lean)
