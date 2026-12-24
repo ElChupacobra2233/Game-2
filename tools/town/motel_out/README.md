@@ -40,6 +40,8 @@ from its middle, the beam ends at 48.
   has changed over there.
 - Before door six, with the key in hand, things only go away: `_before_six()` in place.gd. First the fir, then the ice
   machine and the tube, then the hiss behind the door, then the lamp in the window. Opening the door ends it.
+- Losing: a wrong key tried in door six and the new valve before the old one cost a minute each. The gap kills whoever
+  walks at it in the dark a second time, after he has stopped her once. `ninth()` leaves the bed made and the hose on it.
 - The ground dips under the building. At the height of the carpet it tore through it.
 - Rain out there comes from the game (`rain_gallery`). The place adds only a little of its own, or nobody
   understands Ora.
@@ -59,6 +61,7 @@ Triangles include rain and sky. Two budgets are missed. Room six alone holds 115
 
 ## Honest limits
 
+- Losing was played by the bot only (`whole.py shut --lose motel`, `--die motel`).
 - By numbers the sound from door six to the truck has no gap, click, hiss or audible loop. One line stays under the
   measure: Ora's whisper at the walkway is 9 dB above the rain, 12 are asked. What is left there is the rain of the game.
   The bot does not wait before door six, so the last two seconds there are tested but not on the tape.

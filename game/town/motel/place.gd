@@ -56,6 +56,7 @@ var _s := {
 	"plank":"loose",	# loose, held, laid
 	"moved":false,		# The bottle has been set down a second time.
 	"key":"nine",		# nine, turned, held, used
+	"wrong":0,			# The number of a key that opens another door, in her hand.
 	"open":false,		# Door six.
 	"work":0,			# 0 to 3, as in room_six.gd.
 	"beside":false,		# The new bottle stands next to the old one.
@@ -72,6 +73,7 @@ var _tags := {}
 var _leaf_shut: StaticBody3D
 var _far_six: Node3D
 var _lamp_lit := true
+var _edge := 0	# At the gap in the dark: 1 he has stopped her, 2 she has stepped back since.
 var _built := false	# From then on what moves takes its time.
 var _set_here: Area3D
 var _ora: Node3D
@@ -421,6 +423,8 @@ func _halos() -> void:
 
 func enter(_way: String) -> Dictionary:
 	if _waits() and _s.at==Vector3.INF and not _s.beside: _s.carry = true
+	_edge = 0
+	if _lost() and _s.stage!="over": _empty()
 	_show()
 	_was_z = 26.
 	return {"at":Vector3(0.,.01,26.4),"yaw":0.,"torch":false} if _s.carry else {"at":Vector3(0.,.01,26.4),"yaw":0.}
@@ -428,6 +432,47 @@ func enter(_way: String) -> Dictionary:
 ## Her hour has struck, the bottle is here, and she is not in the truck yet.
 func _waits() -> bool:
 	return night.has("motel_called") and night.has("bottle_full") and not night.has("motel_done")
+
+func _mistake() -> void:
+	if night.has_method("slip"): night.slip()
+	else: print("SLIP")
+
+func _lost() -> bool: return night.has("motel_lost")
+
+## The ninth minute, while it is black. Amos, the woman and Ora are gone. The bed is made,
+## the hose still lies up to the pillow, and what hissed for him hisses on for nobody.
+func ninth() -> void:
+	_empty()
+	_quiet_bell()
+	_echo.clear()
+	_turning = 0.
+	_lying = false	# Nothing to say about the flashlight: it is in her hand.
+	_taken = false
+	light_at = null
+	lamp_level(2,1.)
+	lamp_level(5,1.)
+	lamp_level(7,0.)
+	level(_hum,0.)
+	level(_ice,0.)
+	level(_hiss,0.)
+	level(_river,WATER)
+	_at_her_ear = false
+	_built = false
+	_show()
+
+func _empty() -> void:
+	if _s.carry:
+		# It has rolled away from her, as far as the ground lets it.
+		_s.carry = false
+		var feet := here()
+		_s.at = Vector3(.4,0.,clampf(feet.z+1.4,-NEAR,NEAR)) if _on_walkway(feet) else feet+Vector3(.5,0.,.9)
+		play("bottle_ring",_s.at)
+	if _s.plank=="held": _s.plank = "loose"
+	_s.wrong = 0
+	_s.ora = Vector3.INF
+	_s.open = true
+	_dread = -1.
+	_go("over")
 
 func dump() -> Dictionary:
 	var out := _tidy(_s)
@@ -455,6 +500,8 @@ func restore(data: Dictionary) -> void:
 	_dread = 0.
 	_heard = 0.
 	_at_her_ear = false
+	_edge = 0
+	if _lost() and _s.stage!="over": _empty()
 	_show()
 
 func leave() -> void:
@@ -464,7 +511,10 @@ func leave() -> void:
 ## Everything as _s says.
 func _show() -> void:
 	var shut: bool = not _waits() and _s.stage!="over"
-	_chain.visible = shut
+	_chain.visible = shut or _lost()
+	# Unhooked at one side, it hangs down from the other.
+	var hook := Vector3(-.545,.86,NEAR+.12)
+	_chain.transform = Transform3D(Basis(Vector3.BACK,-PI*.5)*Basis.from_scale(Vector3(.76,.76,1.)),Vector3.ZERO).translated_local(-hook).translated(hook) if _lost() and not shut else Transform3D.IDENTITY
 	_block(_chain_stop,shut)
 	_bottle.visible = not _s.carry and _s.at!=Vector3.INF
 	_block(_bottle_stop,_bottle.visible)
@@ -474,7 +524,7 @@ func _show() -> void:
 	_board.visible = _s.plank!="held"
 	_board.position = Vector3(.04,.022,LOOSE) if _s.plank!="laid" else Vector3(0.,.022,(GAP.x+GAP.y)*.5)
 	_board.rotation.y = .03 if _s.plank!="laid" else 0.
-	for area in _board.find_children("*","Area3D",true,false): _block(area,_s.plank=="loose")
+	for area in _board.find_children("*","Area3D",true,false): _block(area,_s.plank=="loose" and not _lost())
 	_block(_gap_stop,_s.plank!="laid")
 	_block(_gap_floor,_s.plank=="laid")
 	_block(_gap_use,_s.plank=="held")
@@ -484,6 +534,8 @@ func _show() -> void:
 	_tags[9].visible = _s.key in ["nine","turned"]
 	_tags[9].rotation.z = 0. if _s.key=="nine" else PI
 	_block(_tags[9].find_children("*","Area3D",true,false)[0],_tags[9].visible)
+	for n: int in _tags:
+		if n!=9: _tags[n].visible = n!=int(_s.wrong)
 	words.key9 = "Key, 9" if _s.key=="nine" else "Key, 6"
 	_swing(_s.open,true)
 	six.bottle(_s.beside)
@@ -500,6 +552,9 @@ func _show() -> void:
 	# In the doorway she is the one of the room, whose light knows her shadow.
 	var waits: bool = _s.stage in ["stands","gone"]
 	six.ora(waits)
+	if _lost():
+		for it: Node3D in [six._hose,six._part("regulator"),six._part("old_bottle")]: it.visible = true
+		six._part("new_bottle").visible = _s.beside
 	six.receiver(_s.stage in ["asks","answer"])
 	six.breath(_breath)
 	var there: bool = _s.ora!=Vector3.INF
@@ -527,7 +582,9 @@ func use(what: String) -> bool:
 			# Nobody drives off with a woman on the walkway.
 			return _s.stage in ["stands","gone","along","back"]
 		"chain": play("chain_rattle",Vector3(0.,.8,NEAR))
-		"bottle": _take()
+		"bottle":
+			if _lost(): play("bottle_touch",_s.at)
+			else: _take()
 		"plank":
 			if _s.carry: _put_down()
 			_s.plank = "held"
@@ -621,9 +678,20 @@ func _lay() -> void:
 func _at_key(what: String) -> void:
 	var tag: Node3D = _tags[int(what.trim_prefix("key"))]
 	if what!="key9":
-		play("key_back",tag.position)
+		# Every key can be taken along. The door says which one it wants, and its tag what it is for.
+		if not _waits() or _s.key in ["held","used"]:
+			play("key_back",tag.position)
+			return
+		if _s.carry: _put_down()
+		if _s.wrong: play("key_back",_tags[int(_s.wrong)].position)
+		_s.wrong = int(what.trim_prefix("key"))
+		play("key_take",tag.position)
+		_show()
 		return
 	if not _waits(): return
+	if _s.wrong:
+		play("key_back",_tags[int(_s.wrong)].position)
+		_s.wrong = 0
 	if _s.key=="nine":
 		_s.key = "turned"
 		play("tag_turn",tag.position)
@@ -638,6 +706,12 @@ func _at_key(what: String) -> void:
 func _at_door() -> void:
 	if _s.key in ["nine","turned"]:
 		play("door_locked",DOOR6+Vector3.UP)
+		if _s.wrong and _waits():
+			# It goes in and does not turn. Back at the board it hangs on its nail again.
+			play("collar_stuck",DOOR6+Vector3.UP)
+			_s.wrong = 0
+			_show()
+			_mistake()
 		return
 	if _s.key=="held":
 		if _s.carry: _put_down()
@@ -668,6 +742,8 @@ func _at_bottles(what: String) -> void:
 	if step!=_s.work:
 		# The collar will not move under pressure, and the new valve only sighs.
 		play("done_click" if step<_s.work else ["","collar_stuck","valve_sigh"][step],at)
+		# "Which of the two is still open?" Now both are, and neither gives him anything.
+		if step==2 and _s.work==0: _mistake()
 		return
 	_s.work += 1
 	six.work(_s.work)
@@ -778,9 +854,27 @@ func _quiet_bell() -> void:
 func _crossing(feet: Vector3) -> void:
 	if not _on_walkway(feet): return
 	if _s.plank=="loose" and (_was_z-LOOSE)*(feet.z-LOOSE)<0.: play("plank_rock",Vector3(0.,0.,LOOSE))
-	if _s.carry and _s.plank!="laid" and feet.z<GAP.x+.34 and feet.z>GAP.x-.5 and player.wish()!=Vector2.ZERO:
-		if not _s.said.has("catwalk_gap"): play("foot_over",Vector3(0.,-.2,GAP.x))
-		_once("catwalk_gap")
+	_brink(feet)
+
+## In the dark, with both arms full, she does not see the gap. The first time a foot finds
+## nothing, and he says so. Whoever steps back and walks on again without a light falls.
+func _brink(feet: Vector3) -> void:
+	if _s.plank!="loose" or player.torch.visible:
+		_edge = 0 if _s.plank!="loose" else _edge
+		return
+	if _edge==1 and feet.z>GAP.x+1. and not night.busy(): _edge = 2
+	if feet.z>GAP.x+.34 or feet.z<GAP.x-.5: return
+	var wish: Vector2 = player.wish()
+	if (player.basis*Vector3(wish.x,0.,wish.y)).z>-.3: return
+	if _edge==2:
+		_edge = 0
+		play("foot_over",Vector3(0.,-.2,GAP.x))
+		if night.has_method("die"): night.die("fall")	# The night of tools/town/walk.gd knows neither.
+	elif _edge==0:
+		_edge = 1
+		play("foot_over",Vector3(0.,-.2,GAP.x))
+		night.say("catwalk_gap")
+		_s.said.catwalk_gap = true
 
 ## It is heard being set down a second time, and stands six steps nearer.
 func _again(feet: Vector3) -> void:

@@ -29,3 +29,23 @@ func solve(place: Node, _night: Object) -> Array:
 		"along": return ["wait quiet","go 6.6,-31.5","wait .3","go 3,-26","wait .3","go 0,-20.5","wait .3","go 0,-17.5","wait .3"]
 		"back": return ["wait quiet","go 0,-8","wait .3","go 0,0","wait .3","go 0,10","wait .3","go 0,20.5","wait .5"]
 	return []
+
+## One mistake. Where she is just now decides which one lies at hand.
+func wrong(place: Node, night: Object) -> Array:
+	var now: String = place.call("_now")
+	if now in ["key","turn"]: return ["go 1.86,-33.1","use key3","go 6.6,-33.2","use door6"]
+	# The room asks for the old valve first. She opens the new one.
+	if now=="old_valve": return ["go 7.2,-36.3","use new_valve"]
+	# Not there yet: on, until one of the two is possible.
+	var lines: Array = solve(place,night)
+	if now in ["look","plank","lay","bottle"]:
+		lines = []
+		if now=="look": lines.append_array(["wait quiet","go 0,4.7","press F","wait .5"])
+		if now in ["look","plank"]: lines.append_array(["go -.1,4.7","use plank"])
+		if now!="bottle": lines.append_array(["go 0,-2.05","use gap","wait .5"])
+		lines.append_array(["go 1.86,-33.1","use key3","go 6.6,-33.2","use door6"])
+	return lines
+
+## Across the walkway with the bottle and without a light, twice.
+func deadly(_place: Node, _night: Object) -> Array:
+	return ["wait quiet","go 0,-2.4","look gap","press W","wait .3","wait quiet","go 0,1","wait .5","go 0,-2.4","press W","wait .3"]
