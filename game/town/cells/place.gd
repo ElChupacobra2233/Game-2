@@ -415,7 +415,7 @@ func _things() -> void:
 	_hit(self,Vector3(-2.06,.32,-8.2),Vector3(.08,.3,.22),"box")
 	named("box","Talking box")
 	# The release: a stub on the end wall and a plate over it.
-	_soft(self,RELEASE+Vector3(0.,.08,.05),Vector3(.6,.7,.2),"release")
+	_parts.release_hit = _soft(self,RELEASE+Vector3(0.,.08,.05),Vector3(.6,.7,.2),"release")
 	named("release","Square stub: EMERGENCY RELEASE, ALL CELLS")
 	# Cell two: a chalk line. Cell three: the blanket, the bunk, the cup.
 	var blanket := _at(self,Vector3.ZERO,0.,true)
@@ -1060,6 +1060,7 @@ func _show() -> void:
 	_usable(_parts.cable_hit,s.out and not s.cable and not gone())
 	_parts.cable.visible = not s.cable or _held>0.
 	if s.iron==2: named("release","Turn the iron")
+	_usable(_parts.release_hit,not s.turned)
 
 func _usable(thing: CollisionObject3D, on: bool) -> void:
 	for child in thing.get_children():

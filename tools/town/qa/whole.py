@@ -29,7 +29,7 @@ import tempfile
 import time
 import zipfile
 
-from run import FAULT, ROOT
+from run import FAULT, ROOT, heard
 
 ENDINGS = ("shut", "open", "out", "lost")
 FIRST = "first"  # Not an ending of the night, only as far as the south door.
@@ -64,7 +64,7 @@ def play(ending, game, options):
             except subprocess.TimeoutExpired:
                 code = 124
     text = log.read_text(errors="replace")
-    wrong = [line.strip()[:200] for line in text.splitlines() if line.startswith("FAIL") or FAULT.search(line) or MISSING.search(line)]
+    wrong = [line.strip()[:200] for line in heard(text) if line.startswith("FAIL") or FAULT.search(line) or MISSING.search(line)]
     end = re.search(r"end: list (\S*) step (\S*) place (\S*) ending (\S*) stuck (\d+) fails (\d+)", text)
     wrong += [line.strip()[:200] for line in text.splitlines() if line.startswith("Leaked instance")]
     if code:

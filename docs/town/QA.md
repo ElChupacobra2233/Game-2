@@ -241,6 +241,15 @@ Every later trip takes about 2 more in the black and 1.5 less at the flashlight.
 game itself leaves `warm.gd` out on a machine that draws with its processor. On a real
 graphics card nobody has measured it yet.
 
+### The stand-in for the renderer
+
+The tests run without a picture. What the engine then puts in the place of the renderer keeps lists that are not
+made for two threads. When a place is loaded behind the running game, one material gets lost there now and then:
+`ERROR: Parameter "material" is null.` from `servers/rendering/dummy/`, and one left over at the end. Seen once in
+eleven whole nights. `tools/town/qa/stand_in.gd` lets two threads make materials for twelve seconds: the stand-in
+lost over ten thousand of about six million, the real renderer none. `run.py` leaves up to three such lines out of
+its verdict (`heard()`); a fourth, or any other error of the stand-in, still fails.
+
 ## 3. The download
 
 There is one edition. Its archives are called `HighWaterHotline-<commit>-Linux-x64.zip`

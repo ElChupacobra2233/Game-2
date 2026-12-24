@@ -362,8 +362,10 @@ func _arrows(delta:float) -> Vector2:
 func _steps() -> bool:
 	return ["forward","backward","left","right"].any(func(id): return Input.is_physical_key_pressed(keys[id]))
 
-## The mouse has moved, whatever that did.
+## The mouse has moved, whatever that did. At the wheel one looks ahead for minutes,
+## and that says nothing about anybody's touchpad.
 func mouse_moved() -> void:
+	if driven: return
 	if _steps(): _under_way += 1
 	else: _still += 1
 
@@ -475,7 +477,7 @@ func _physics_process(delta:float) -> void:
 	var move := Vector2.ZERO
 	if walking:
 		_walk_on(delta)
-		if _steps(): _held += delta
+		if _steps() and not driven: _held += delta
 		if not smooth: _turn_view(delta)
 		move = wish()
 	if driven:

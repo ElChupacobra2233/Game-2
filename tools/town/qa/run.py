@@ -24,6 +24,22 @@ FAULT = re.compile(r"SCRIPT ERROR:|ERROR:|[Ll]eaked at exit|Missing station soun
 # The engine's test makes these mistakes on purpose and counts that all four are reported.
 PROVOKED = {"engine": ("There is no scene called nowhere", "There is no phone called green", "cross out: never written",
                        "Nobody can hear red, the line is not open")}
+# Without a picture the engine puts something in the place of the renderer whose lists are not made for two threads. When a
+# place is loaded behind the running game, one material gets lost there now and then: one line, and one left over at the end.
+# The real renderer locks its lists; stand_in.gd shows both. Up to LOST of them say nothing about the game.
+LOST = 3
+
+
+def heard(text):
+    """The lines of a log that are not empty, without what only the stand-in for the renderer has lost."""
+    lines = [line for line in text.splitlines() if line.strip()]
+    lost = [i for i, line in enumerate(lines[:-1]) if line.startswith('ERROR: Parameter "material" is null.') and "(servers/rendering/dummy/" in lines[i + 1]]
+    if len(lost) > LOST:
+        return lines
+    left = [i for i, line in enumerate(lines) if (n := re.match(r"ERROR: (\d+) RID allocations of type '\w*RendererDummy\w*DummyMaterial\w*' were leaked at exit", line)) and int(n[1]) <= len(lost)]
+    return [line for i, line in enumerate(lines) if i not in lost and i not in left]
+
+
 STAGES = {
     "notes": [sys.executable, "tools/town/qa/notes.py"],
     "lines": [sys.executable, "tools/town/lines.py", "--check"],
@@ -70,7 +86,7 @@ def main():
             except subprocess.TimeoutExpired:
                 code = 124
         shutil.rmtree(home, ignore_errors=True)
-        lines = [line for line in log.read_text(errors="replace").splitlines() if line.strip()]
+        lines = heard(log.read_text(errors="replace"))
         faults = [line for line in lines if FAULT.search(line) and not any(each in line for each in PROVOKED.get(name, ()))]
         good = code == 0 and not faults
         print(f"{name:12}{'PASS' if good else 'FAIL'}  {time.monotonic() - start:4.0f} s   {lines[-1].strip()[:150] if lines else ''}", flush=True)

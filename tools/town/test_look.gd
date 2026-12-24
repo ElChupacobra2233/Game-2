@@ -121,6 +121,16 @@ func run() -> void:
 		await physics_frame
 	want(she.mouse_follows() and not she.touchpad_stops(),"a mouse is still taken for a touchpad")
 	press([KEY_W],false)
+	# At the wheel one looks ahead for a long time, with W down.
+	she._still = 60
+	she._under_way = 20
+	she._held = 4.5
+	she.driven = true
+	press([KEY_W],true)
+	for i in 400: await physics_frame
+	press([KEY_W],false)
+	she.driven = false
+	want(not she.touchpad_stops(),"whoever drives without looking around has a touchpad")
 	await _walk_on()
 	print("looking while walking: %d checks, %d faults" % [checks,bad])
 	quit(1 if bad else 0)
