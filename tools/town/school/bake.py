@@ -26,8 +26,8 @@ from things import Mesh, box, join
 from shade import Shadow, cut, spread, unit
 
 PLAN = {k: things.plan(k) for k in ("FLOORS", "WALLS", "CEILINGS", "STILL")}
-BOY = np.array([-14.86, .17, 12.06])
-LAMPS = [dict(at=BOY, aim=(1, 0, 0), shade=(-3, -2), size=.03), dict(at=BOY, aim=(1, 0, 0), shade=(-3, -2), size=.03),
+BOY = np.array([-14.90, .055, 12.03])		# It lies on the floor of the cupboard. Same numbers in place.gd.
+LAMPS = [dict(at=BOY, aim=(1, 0, 0), shade=(-3, -2), size=.03), dict(at=BOY, aim=(.105, .19, -.976), shade=(.50, .97), size=.03, spill=.10),
          dict(at=(-12.88, 1.95, 0), aim=(1, 0, 0), shade=(-.2, .3), size=.09), dict(at=(3, 6.85, 15.6), aim=(0, -1, 0), shade=(-.03, .4), size=.2)]
 # Where somebody can be: x, y, z of two corners.
 ROOMS = [(-13, -.54, -1.3, 16.1, 2.36, 1.3), (14.5, 0, -2.9, 16.1, 2.36, -1.3), (-13, -.54, 1.3, -10.6, 2.36, 7.4), (-15.2, -.18, 7.4, -8.2, 2.36, 13.4),
@@ -77,9 +77,10 @@ def furnish():
     things.make_all(); parts = {}
     for name, x, y, z, turn in PLAN["STILL"]:
         for stock, meshes in things.shop.fixtures[name].parts.items():
-            if stock == "wood" and name.split("_")[0] in ("rail", "cupboards", "table", "speaker", "counter", "stand", "cork", "board", "shelf"): stock = "wood_level"
+            if stock == "wood" and name.split("_")[0] in ("rail", "speaker", "counter", "stand", "cork", "board"): stock = "wood_level"
+            if stock == "wood" and name in ("cupboards", "shelf"): stock = "wood_cross" if name == "cupboards" else "wood_level"
             whole = join(meshes)
-            if name == "cupboards": whole = finer(whole, .30)
+            if name in ("cupboards", "stand"): whole = finer(whole, .14 if stock == "coat" else .30)
             parts.setdefault(stock, []).append(whole.turn("y", turn).move(x, y, z))
     return {k: join(v) for k, v in parts.items()}
 
@@ -113,7 +114,7 @@ def direct(shadow, p, n, lamp):
     at = np.array(lamp["at"], float); see = shadow.lamp(p, n, at, lamp["size"], 24)
     way = at-p; d2 = (way**2).sum(1); l = way/np.sqrt(d2)[:, None]
     t = np.clip((-(l@np.array(lamp["aim"], float))-lamp["shade"][0])/(lamp["shade"][1]-lamp["shade"][0]), 0, 1)
-    return see, see*np.maximum(0, (n*l).sum(1))*t*t*(3-2*t)/(d2+lamp["size"]**2)
+    return see, see*np.maximum(0, (n*l).sum(1))*(t*t*(3-2*t)+lamp.get("spill", 0))/(d2+lamp["size"]**2)
 
 def hemi(rays):
     k = np.arange(rays)+.5; r = np.sqrt(k/rays); a = k*np.pi*(1+5**.5); return np.c_[r*np.cos(a), r*np.sin(a), np.sqrt(1-r*r)]

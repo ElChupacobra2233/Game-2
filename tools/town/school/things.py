@@ -104,13 +104,13 @@ def cupboards():
     """A low bench of three doors, 3.7 m long, 98 cm high and 48 deep. Looks towards +X. Origin: middle of the foot."""
     f = Fixture("cupboards"); high, deep = .96, .46
     at = lambda x, y, z, a, b, c, tone=PLY: box(x, y, z, .003).move(a, b, c).shade(tone)
-    f.add("paint", at(deep, .024, 3.7, 0, .012, 0, GREEN), at(.014, high, 3.7, -deep/2+.007, high/2, 0, GREEN))
-    for z in (-1.838, -.6, .6, 1.838): f.add("paint", at(deep-.004, high, .024, 0, high/2, z, GREEN))
+    f.add("coat", at(deep, .024, 3.7, 0, .012, 0, GREEN), at(.014, high, 3.7, -deep/2+.007, high/2, 0, GREEN))
+    for z in (-1.838, -.6, .6, 1.838): f.add("coat", at(deep-.004, high, .024, 0, high/2, z, GREEN))
     f.add("wood", box(deep+.05, .03, 3.76, .006).move(.012, high+.015, 0).shade(PLY))
     for i, z in enumerate((-1.2, 0., 1.2)):
         d = Fixture(f"door_{i+1}")		# Hinged at its left edge, seen from the room.
         wide = 1.16
-        d.add("paint", box(.019, .90, wide, .003).move(.0095, .485, -wide/2).shade(GREEN))
+        d.add("coat", box(.019, .90, wide, .003).move(.0095, .485, -wide/2).shade(GREEN))
         d.add("paint", lathe([(.0, .03), (.014, .028), (.017, .018), (.009, .006), (.012, 0)], 16, axis="x").move(.019, .56, -wide+.06).shade(CREAM))
         for y in (.14, .80): d.add("metal", lathe([(0, -.03), (.005, -.03), (.005, .03), (0, .03)], 10).move(.021, y, .002).shade(STEEL), box(.002, .058, .03, .0006).move(.020, y, -.016).shade(STEEL))
     lamp = Fixture("night_light")		# A plastic flashlight set on its end.
@@ -129,6 +129,18 @@ def blanket():
         return x*.20*out, np.maximum(high, .001)+.004, z*.31*out
     f = Fixture("blanket"); f.add("denim", sheet(at, 26, 36, back=False).shade((.62, .60, .56)))
 
+def mop():
+    """Forgotten in the corner by the main switch: a mop in its wringer bucket. Origin: middle of the bucket's foot."""
+    f = Fixture("mop"); f.add("iron", lathe([(0, .01), (.125, .01), (.13, 0), (.165, .25), (.173, .256), (.173, .268), (.160, .268), (.122, .03), (0, .03)], 22).shade((.40, .42, .40)))
+    f.add("metal", tube([(.168*cos(t), .25+.17*sin(t), .03*sin(t)) for t in np.linspace(.25, pi-.25, 11)], .003, n=5).shade(STEEL))
+    top = np.array((-.10, 1.36, -.155)); foot = np.array((.03, .20, .02)); f.add("wood", tube([tuple(foot), tuple(top)], .0125, n=9, caps=True).shade((.50, .39, .25)))
+    f.add("metal", tube([tuple(foot-.02*(top-foot)), tuple(foot+.07*(top-foot))], .022, n=9, caps=True).shade(STEEL))
+    r = np.random.default_rng(12)		# Strings, stiff with old water, some over the rim.
+    for i in range(34):
+        a = 2.4*i; out = r.uniform(.06, .135); over = i % 6 == 0
+        end = [(.185*cos(a), .262, .185*sin(a)), (.20*cos(a), r.uniform(.10, .17), .20*sin(a))] if over else [(out*cos(a), r.uniform(.10, .16), out*sin(a)), ((out+.01)*cos(a+.3), .06, (out+.01)*sin(a+.3))]
+        f.add("cloth", tube(curve([tuple(foot), (.45*out*cos(a), .285 if over else .22, .45*out*sin(a)), *end], 3), .0062, n=4).shade(np.array((.40, .37, .31))*r.uniform(.7, 1.05)))
+
 def furniture():
     c = Fixture("chair")			# Seat at 28 cm.
     seat = sheet(lambda u, v: ((u-.5)*.30, .280+.010*(2*u-1)**2-.012*np.exp(-((v-.95)/.12)**2)+.008*v, (v-.5)*.29), 10, 8, thick=.008).shade(PLY)
@@ -140,13 +152,13 @@ def furniture():
         for z in (.15, -.165): c.add("rubber", lathe([(0, 0), (.013, 0), (.013, .022), (.009, .024)], 6).move(s*.158, 0, z).shade(BLACK))
     c.add("metal", tube([(-.139, .262, -.09), (.139, .262, -.09)], .007, n=6).shade(STEEL), tube([(-.139, .262, .10), (.139, .262, .10)], .007, n=6).shade(STEEL))
     t = Fixture("table")
-    t.add("paint", lathe([(0, .462), (.52, .462), (.52, .486), (0, .486)], 40, .004).shade((.60, .52, .36)))
+    t.add("wood_cross", lathe([(0, .462), (.52, .462), (.52, .486), (0, .486)], 40, .004).shade(PLY))
     for k in range(4):
         a = pi/4+k*pi/2; t.add("metal", tube([(.44*cos(a), .004, .44*sin(a)), (.36*cos(a), .462, .36*sin(a))], .012, n=8).shade(STEEL))
 
     c = Fixture("counter")			# Of the office, under its window. Paneled front to the corridor side.
     c.add("wood", box(2.6, .035, .55, .006).move(0, 1.0475, 0).shade(OAK), box(2.56, 1.03, .50, .004).move(0, .515, 0).shade(OAK))
-    s = Fixture("stand"); s.add("wood", box(.62, .03, .95, .004).move(0, .705, 0).shade(PLY), *[box(.05, .69, .05, .004).move(a*.27, .345, b*.43).shade(PLY) for a in (-1, 1) for b in (-1, 1)], box(.56, .022, .88, .003).move(0, .22, 0).shade(PLY))
+    s = Fixture("stand"); s.add("wood_cross", box(.62, .03, .95, .004).move(0, .705, 0).shade(PLY), box(.56, .022, .88, .003).move(0, .22, 0).shade(PLY)); s.add("wood", *[box(.05, .69, .05, .004).move(a*.27, .345, b*.43).shade(PLY) for a in (-1, 1) for b in (-1, 1)])
     s.add("paint", box(.34, .24, .26, .01).move(.02, .352, -.22).shade((.34, .28, .19)), box(.30, .16, .30, .01).move(-.03, .312, .20).shade((.25, .30, .34)))
     Fixture("plinth").add("paint", box(.44, .14, 3.68, .003).move(0, .07, 0).shade((.16, .17, .15)))
 
@@ -389,7 +401,7 @@ def shelter(rays=72, reach=.35):
         for m in meshes: m.tone = m.tone*seen[start:start+len(m.p)][:, None]; start += len(m.p)
 
 def make_all():
-    for make in (fish, hooks, cage, cupboards, blanket, furniture, lessons, outside, wall_gear, pipe, corridor, phone): make()
+    for make in (fish, hooks, cage, cupboards, blanket, mop, furniture, lessons, outside, wall_gear, pipe, corridor, phone): make()
 
 def main():
     make_all()

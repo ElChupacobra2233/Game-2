@@ -141,6 +141,14 @@ def knock(rng):
 	for at, g in [(0,.8),(.21,1.)]: put(x, at, ring(.25, [(196,.03,1),(371,.035,.7),(820,.015,.3)])*fall(.25, .06), g)
 	return room(x, rng, .5, .15)
 
+@sound("The flat of a fist on the small plywood door, five times, the latch jumping", peak=.62)
+def hammer(rng):
+	x = np.zeros(int(R*1.7))
+	for at, g in [(0,.75),(.19,.9),(.37,1.),(.57,.85),(.74,1.)]:
+		at = max(0., at+rng.normal(0, .012)); put(x, at, ring(.4, [(94,.07,1),(151,.05,.8),(287,.035,.45),(530,.02,.2)])*fall(.4, .1), g); put(x, at, band(noise(rng, .05), 150, 1500)*fall(.05, .010, .0004), g*.55)
+		for k in range(3): put(x, at+.035+.022*k+rng.uniform(0, .006), ring(.06, [(1830,.008,1),(2960,.006,.6),(4100,.004,.3)]), g*.16*.6**k)
+	return room(x, rng, .8, .3, 2200)
+
 @sound("Plywood on a magnet latch, a dry hinge", peak=.4)
 def little_door(rng):
 	x = np.zeros(int(R*1.1)); put(x, 0, ring(.2, [(310,.02,1),(940,.012,.5)])); k = t(.8)
