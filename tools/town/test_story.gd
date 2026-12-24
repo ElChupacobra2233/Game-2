@@ -212,6 +212,7 @@ func _initialize() -> void:
 	_pipe()
 	_forgotten()
 	_truck()
+	_last_booth()
 	_dawn()
 	_marks()
 	_way_out()
@@ -631,8 +632,24 @@ func _forgotten() -> void:
 		_same([desk.night.state.list,desk.night.state.come],["home",case[2]],"nobody is left behind at "+case[0])
 		desk.leave()
 
+## Outside at the end only the booth rings. Whoever does not go there reads it after a while.
+func _last_booth() -> void:
+	var desk := _reach("the last booth",func(night) -> bool: return night.state.list=="out" and night.waits_for()=="place:box_lift","out")
+	_same([desk.night.goal(),desk.night.ringing],["",""],"nobody tells her at first")
+	desk.pass_by(11.)
+	_same(desk.night.goal(),"Wade over to the ringing phone booth and pick up.","she reads it after ten seconds")
+	desk.do("load")
+	_same(desk.night.goal(),"Wade over to the ringing phone booth and pick up.","and also after a load")
+	desk.do("place:box_lift")
+	_same(desk.night.goal(),"","not any more when she has picked up")
+	desk.leave()
+
 ## The water takes the truck at the exchange, and nobody walks home before the six are clear.
 func _truck() -> void:
+	for case in [["the booth",func(night) -> bool: return night.state.box=="lifted",true],["the key",func(night) -> bool: return night.state.truck_key,false]]:
+		var early := _reach(case[0],case[1])
+		_same(early.night.refuses("yard>ride"),case[2],"the truck is locked until she has its key, at "+case[0])
+		early.leave()
 	var desk := _reach("the exchange",func(night) -> bool: return night.state.list=="" and "exchange" in night._open_calls())
 	var way := func() -> Array: return [desk.night.refuses("exchange>ride"),desk.night.refuses("exchange>poles"),desk.night.refuses("ride>station")]
 	_same([way.call(),desk.night.has("truck_lost"),desk.night.refuses("ride>exchange")],[[false,true,false],false,false],"before she drives there")

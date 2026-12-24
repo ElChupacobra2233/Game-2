@@ -377,7 +377,7 @@ func _home() -> Array:
 
 func opening() -> void:
 	state.merge({"list":"","step":0,"spoken":false,"early":"","queue":[],"way":"","box":"","speaker":false,
-		"torch":false,"radio":false,"open_line":false,"truck_key":false,"turned":false,"looked":false,"helped":false,"speaker_gone":false,"cable":false,"barred":false,
+		"torch":false,"radio":false,"open_line":false,"truck_key":false,"turned":false,"looked":false,"helped":false,"overheard":false,"speaker_gone":false,"cable":false,"barred":false,
 		"pipe_fixed":false,"print":false,"finale":"","sheet":[],"sheet_date":false,"handed":false,"aboard":[],"guests":[],"before":0,"come":[],"answer":"","knock":0,"cut":"","tape":-1})
 	start("handover")
 
@@ -568,6 +568,7 @@ func on(event: String) -> void:
 	if event in ["heard:yard_lift","heard:yard_looks"]: state.looked = true
 	if event=="still:5" and _lost():
 		return
+	if event=="still:10" and state.list=="out" and waits_for()=="place:box_lift": state.overheard = true
 	if state.list=="":
 		_free(event)
 		return
@@ -711,13 +712,14 @@ func _come_home() -> void:
 			for who in PLACES[place].who: board(who)
 	if state.aboard: start("home")
 
-## Ways that are there and lead nowhere now: the truck stands under water at the
-## exchange, nobody walks home before the six lines are clear, and nobody drives there
-## before the call: no way leads back.
+## Ways that are there and lead nowhere now: the truck is locked until she has its key, and
+## in the end it stands under water at the exchange. Nobody walks home before the six lines
+## are clear, and nobody drives there before the call: no way leads back.
 func refuses(way: String) -> bool:
 	match way.get_slice(":",0):
 		"ride>exchange": return not has("exchange_called")
-		"exchange>ride","yard>ride": return has("truck_lost")
+		"exchange>ride": return has("truck_lost")
+		"yard>ride": return has("truck_lost") or not state.truck_key
 		"exchange>poles": return not has("exchange_done")
 	return false
 
@@ -822,6 +824,8 @@ func goal() -> String:
 			# The map hangs indoors. Whoever is out already may just as well drive.
 			if state.list=="school" and state.place!="": return "Go out to the truck."
 			if step.size()>6: return "Answer him."
+			# She hears it ringing. After a while it is written there as it was the first time.
+			if state.list=="out" and state.overheard: return "Wade over to the ringing phone booth and pick up."
 			return step[3]
 		"offer": return step[4] if step.size()>4 else "Answer him."
 	return ""

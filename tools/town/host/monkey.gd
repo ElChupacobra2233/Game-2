@@ -11,7 +11,7 @@ extends "bot.gd"
 ##	ENDING=shut	what she does at the door: shut, open or out
 ##	ENDING=first HWH_FIRST_PART=1	the version that ends at the south door
 ##	PAST=shut	the end of the night before, for a second night
-##	MOOD=1		1 skips every sentence, 2 never answers of her own accord, 0 neither
+##	MOOD=1		1 skips every sentence, 2 answers a question when she has ignored it five times, 0 neither
 ##	MOST=4000	seconds of the game after which it is given up
 ##	TELL=1		prints every single thing she does
 
@@ -59,6 +59,7 @@ var _decided := -99.
 var _still_for := 0.
 var _spots := {}	# Where each scene was said.
 var mood := 0
+var _ignored := {}	# How often she has left a question without an answer.
 var _said_ := {}	# Every line she has heard, and where.
 var _twice := {}
 var _late := {}
@@ -300,7 +301,10 @@ func right(calm: bool):
 		await answer(night.state.cut)
 		return
 	var step: Array = night._step() if night.state.list!="" else []
-	if mood==2 and night.offered and not calm:
+	var question := "%s:%s" % [night.state.list,night.state.step]
+	if mood==2 and night.offered and not calm and _ignored.get(question,0)<5:
+		# She hangs up on him again and again, and he calls again and again.
+		_ignored[question] = _ignored.get(question,0)+1
 		await nonsense()
 		return
 	if step and step[0]=="call" and step[1] in ["_knock","_opened"]: _decided = second
@@ -565,9 +569,10 @@ func photo() -> Dictionary:
 	return {"state":s,"time":g.shift.time,"place":g.town.where,"at":g.player.position,"goal":g.host.goal(),"torch":g.player.torch.visible,
 		"call":not g.shift.works.talk.is_empty(),"jumps":g.shift.jumping() or _last_word(),"dark":g.town.travelling,"moves":g.player.cinematic or g.player.seated}
 
-## What is being said ends in a moment, also after a load, and then the night goes on.
+## What is being said ends in a moment, also after a load, and then the night goes on. Whoever
+## skips every sentence has skipped it before anybody can look.
 func _last_word() -> bool:
-	return g.dialogue.busy() and g.dialogue.queue.is_empty() and g.dialogue.remaining<.5
+	return g.dialogue.busy() and g.dialogue.queue.is_empty() and (mood==1 or g.dialogue.remaining<.5)
 
 func compare(before: Dictionary, how: String):
 	counts.loads += 1
