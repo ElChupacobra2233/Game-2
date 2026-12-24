@@ -64,6 +64,7 @@ var _cover: ColorRect
 var _words: Label
 var _share: Label
 var _clock := 0
+var _began := 0
 
 ## Tools bring a tree of their own and look at single places. A processor that
 ## draws has nothing to gain, because it prepares no programs for a card.
@@ -92,27 +93,41 @@ func _input(event: InputEvent) -> void:
 	if _clock==0: return
 	get_viewport().set_input_as_handled()
 	if _seconds()<PATIENCE or not event.is_pressed() or event.is_echo(): return
-	if event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton: skipped = true
+	# The game's own key for skipping. A click, the volume or a change of windows
+	# means something else.
+	if (event is InputEventKey and (event.physical_keycode==KEY_SPACE or event.keycode==KEY_SPACE)) or (
+		event is InputEventJoypadButton and event.button_index==JOY_BUTTON_X): skipped = true
 
 ## Returns when the station may be shown.
 func run(game) -> void:
 	_clock = Time.get_ticks_usec()
+	_began = _clock
 	_lay_cover()
 	var tree := get_tree()
 	tree.paused = true
 	gather(game)
 	_take_over(game)
+	_tell()
 	await tree.process_frame
+	# What was pressed on a window that did not answer yet counts for nothing.
+	_clock = Time.get_ticks_usec()
 	for i in range(0,_pages.size(),AT_ONCE):
 		await _leaf_through(_pages.slice(i,i+AT_ONCE))
 		if skipped: break
 	for group: Array in [] if skipped else _groups:
 		_open_worlds(group)
+		var since := Time.get_ticks_usec()
 		for state: int in REHEARSED:
 			_light(state)
 			_show(group,true)
 			RenderingServer.force_draw(false,.02)
 			_show(group,false)
+			# A slow driver takes seconds for one group. The window answers meanwhile.
+			if Time.get_ticks_usec()-since>100000:
+				_tell()
+				await tree.process_frame
+				if skipped: break
+				since = Time.get_ticks_usec()
 		done += 1
 		_tell()
 		await tree.process_frame
@@ -379,8 +394,8 @@ func _lay_cover() -> void:
 	_cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_cover.draw.connect(_scribble.bind(_cover))	# Lines without a finish of their own.
 	add_child(_cover)
-	_words = _line(Type.BODY,17,Color("9aa39d"),-64.)
-	_share = _line(Type.MONO,15,Color("c9a56a"),-92.)
+	_words = _line(Type.BODY,17,Color("9aa39d"),-76.)
+	_share = _line(Type.MONO,15,Color("c9a56a"),-104.)
 
 func _line(font: Font, size_: int, ink: Color, up: float) -> Label:
 	var line := Label.new()
@@ -394,6 +409,6 @@ func _line(font: Font, size_: int, ink: Color, up: float) -> Label:
 	return line
 
 func _tell() -> void:
-	if _seconds()<PATIENCE: return
-	_words.text = "Getting the station ready for your graphics card. Later starts are quicker. Any key skips this, but the picture may then stop for a moment during play."
+	if Time.get_ticks_usec()-_began<PATIENCE*1e6: return
+	_words.text = "Getting the station ready for your graphics card. Later starts are quicker.\nSpace, or X on a controller, skips this, but then the picture may stop for a moment during play."
 	_share.text = "%d %%"%roundi(100.*done/maxi(steps,1))

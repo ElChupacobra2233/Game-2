@@ -29,11 +29,14 @@ var shade := 0.
 var travelling := false
 var exposure := Atmosphere.EXPOSURE*1.05
 var calm := false	# The player has chosen Reduce flashes: what blinks swells instead.
+var mirrors := true	# Window reflections and Dynamic shadows, as chosen. A place reads them.
+var casts := true
 var log_sounds := false
 var plain_places := OS.get_environment("HWH_PLAIN_PLACES")!=""	# Gray rooms everywhere, for the test of the whole night.
 var _parts: Array[Node3D] = []	# Of the station. Hidden while the player is away.
 var _kept := {}		# What each place remembered when it was left.
 var _turn := 0
+var _dark := 0.	# How long the sounds of the way have already been heard in the black.
 var _handles := 0
 var _missing := {}
 var _next := ""		# The place that is fetched ahead,
@@ -70,13 +73,14 @@ func go(new_way: String) -> void:
 	var under := UNDER
 	# What is heard of the way takes its time, and the picture waits for it.
 	if sound: under = maxf(under,_heard_of(new_way))
+	_dark = 0.
 	# One black picture first, or the work is seen as a frozen one.
 	if not await _tick(turn): return
 	_move(new_way)
 	player.cinematic = true
 	if place and Warm.wanted(get_tree()): await Warm.run(place,player)
 	if turn!=_turn: return
-	if not await _stay_dark(turn,under): return
+	if not await _stay_dark(turn,maxf(under-_dark,UNDER)): return
 	travelling = false
 	player.cinematic = false
 	arrived.emit(where)
@@ -292,6 +296,7 @@ func expose(value: float) -> void:
 ## Main calls this while the game runs, so that a pause holds a place as well.
 func frame(dt: float) -> void:
 	if not _wanted.is_empty(): _fetch()
+	if travelling: _dark += minf(dt,.1)
 	if not place or travelling: return
 	if place.drives(): _drive(dt)
 	place.frame(dt)

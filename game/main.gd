@@ -25,7 +25,8 @@ const DEFAULTS := {
 	"keys_map":Keys.STANDARD,"dead_zone":.16,"limit":0,"drawn":0,"contrast":false,"stay":false,
 	"master":0.86,"speech":1.0,"ambience":0.82,"effects":1.0,"sensitivity":1.0,"invert":false,"look_speed":1.0,
 	"field":63.0,"sway":0.72,"brightness":1.05,"subtitles":true,"caption_size":23,"guide":true,
-	"flash_reduce":false,"reflections":true,"hq_glass":false,"physical":true,"hands":true,"grain":true,"after_hours":true,"fullscreen":false,"shadows":true,"msaa":true,"focus":true,"pace":true,"hold":true
+	"flash_reduce":false,"reflections":true,"hq_glass":false,"physical":true,"hands":true,"grain":true,"after_hours":true,"fullscreen":false,"shadows":true,"msaa":true,"focus":true,"pace":true,"hold":true,
+	"small":false	# She has made the window small again. Has no row in the settings.
 }
 const INITIAL := {"lamp":true,"fan":true,"drawer":false,"lights":true,"cabinet":false,
 	"frequency":"162.4","receiver":"","field":{},"markers":[],"trace":"","notes":"","log":[],"number":"","witnessed":false,"audited":{},"tray":"records","files":{},"last_file":"carbon","photo_print":false,"cards":{},
@@ -90,6 +91,11 @@ var last_acoustic := ""
 var standing_by := false
 var report_tail := 0.0
 var quitting := false
+var windowed := false	# A window of a player's own, not one of a tool.
+var _notch := 0.	# What has come together of a notch of the wheel,
+var _notch_way := 0
+var _notch_at := 0
+var _notch_through := true
 var ui_ready := false
 var lens_time := 0.0
 # What the night runs above its usual rate, and how long it had a reason to.
@@ -123,6 +129,14 @@ func _ready() -> void:
 	if not InputMap.action_has_event("ui_accept",accept):
 		InputMap.action_add_event("ui_accept",accept)
 	get_tree().auto_accept_quit = false
+	# Tools bring a tree of their own and choose the size of their window.
+	windowed = DisplayServer.get_name()!="headless" and get_tree().get_script()==null
+	player.smooth = windowed
+	player.wary = windowed
+	if windowed:
+		# Between two ticks her eyes are where they would be by then. For that the clock
+		# of the ticks must not be bent to the pictures.
+		Engine.physics_jitter_fix = 0.
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	world.name = "Station"
 	add_child(world)
@@ -134,20 +148,25 @@ func _ready() -> void:
 	ears.make_current()
 	station = preload("res://world/station.gd").new()
 	world.add_child(station)
+	_answer()
 	storm = preload("res://storm/storm.gd").new()
 	world.add_child(storm)
+	_answer()
 	desk = preload("res://desk/desk.gd").new()
 	world.add_child(desk)
+	_answer()
 	world.add_child(papers)
 	world.add_child(video)
 	video.commission(player.camera,station.operator_chair,desk,papers)
 	storm.bind_return(video.view)
 	sound = preload("res://sound/sound.gd").new()
 	world.add_child(sound)
+	_answer()
 	station.replacement.follow_mixer(sound.visitor_elapsed)
 	world.add_child(closing)
 	world.add_child(town)
 	host.bind(self)
+	_answer()
 	if desk.has_signal("dub_marked"): desk.connect("dub_marked",_dub_mark)
 	if desk.has_signal("digit_requested"): desk.connect("digit_requested",_digit)
 	if desk.has_signal("tune_requested"): desk.connect("tune_requested",_tune_requested)
@@ -203,6 +222,8 @@ func _ready() -> void:
 	var available:=Input.get_connected_joypads()
 	if not available.is_empty(): _controller(available[0])
 	_apply()
+	# Not before all is built: until then the window only holds the splash picture.
+	if windowed: _first_window()
 	var rehearsal: CanvasLayer = null
 	if Rehearsal.wanted(get_tree()):
 		rehearsal = Rehearsal.new()
@@ -218,6 +239,54 @@ func _ready() -> void:
 	if _campaign_ready() and ResourceLoader.exists("res://campaign/desk_art.gd"):
 		add_child(load("res://campaign/desk_art.gd").new())
 	if rehearsal: rehearsal.leave()
+
+## The system asks a window every few seconds whether it still lives. While the
+## station is built nobody answers, so this does it between two big pieces.
+func _answer() -> void:
+	if windowed: DisplayServer.force_process_and_drop_events()
+
+## As large as the screen, unless she has made it small and left it so.
+func _first_window() -> void:
+	if prefs.fullscreen or prefs.small: return
+	if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_WINDOWED:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)
+
+## What she has done to the window herself, with its own buttons.
+func _note_window() -> void:
+	if not windowed: return
+	match DisplayServer.window_get_mode():
+		DisplayServer.WINDOW_MODE_WINDOWED: prefs.small = true
+		DisplayServer.WINDOW_MODE_MAXIMIZED: prefs.small = false
+
+## F11, or Alt and Enter, as everywhere. A key that she uses for something keeps to that.
+func _wants_window(event: InputEvent) -> bool:
+	if not event is InputEventKey or not event.pressed or event.echo: return false
+	if event.keycode in [KEY_ENTER,KEY_KP_ENTER]: return event.alt_pressed
+	return event.keycode==KEY_F11 and prefs.keys_map.find_key(KEY_F11)==null and menu.capture_key==""
+
+func _whole_screen() -> void:
+	_note_window()
+	prefs.fullscreen = not prefs.fullscreen
+	_apply()
+	record.write("settings",prefs)
+	if menu.active=="settings": menu.settings(prefs,menu.category)
+
+## Two fingers on a touchpad send many small parts of a notch. They are added up, and
+## one whole one goes on. True for a part that is only kept.
+func _part_of_notch(event: InputEvent) -> bool:
+	if not event is InputEventMouseButton or event.button_index not in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]: return false
+	if event.factor<=0. or event.factor>=1.: return false
+	if not event.pressed: return not _notch_through
+	var now := Time.get_ticks_msec()
+	if event.button_index!=_notch_way or now-_notch_at>300: _notch = 0.
+	_notch_way = event.button_index
+	_notch_at = now
+	_notch += event.factor
+	_notch_through = _notch>=.999
+	if not _notch_through: return true
+	_notch -= 1.
+	event.factor = 1.
+	return false
 
 func _environment() -> void:
 	var sky := WorldEnvironment.new()
@@ -319,6 +388,7 @@ func _read_prefs(saved:Dictionary) -> void:
 			if row.size()==5 and (v is float or v is int) and is_finite(v):
 				prefs[id]=clampf(float(v),row[2],row[3])
 				if id=="caption_size": prefs[id]=roundi(prefs[id])
+	if saved.get("small") is bool: prefs.small=saved.small
 
 func _controller(id:int) -> void:
 	player.device=id
@@ -365,6 +435,8 @@ func _apply() -> void:
 	environment.tonemap_exposure = prefs.brightness*Atmosphere.EXPOSURE
 	town.expose(environment.tonemap_exposure)
 	town.calm = prefs.flash_reduce
+	town.mirrors = prefs.reflections
+	town.casts = prefs.shadows
 	sound.levels(prefs.master,prefs.ambience,prefs.speech,prefs.effects)
 	vignette.set_shader_parameter("amount",0.021 if prefs.grain else 0.0)
 	vignette.set_shader_parameter("soft",0. if prefs.contrast else 1.)
@@ -388,7 +460,8 @@ func _apply() -> void:
 		var asked:bool = applied_full!=int(prefs.fullscreen)
 		applied_full = int(prefs.fullscreen)
 		if asked and prefs.fullscreen != full:
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if prefs.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if prefs.fullscreen else
+				DisplayServer.WINDOW_MODE_MAXIMIZED if windowed and not prefs.small else DisplayServer.WINDOW_MODE_WINDOWED)
 	if not dialogue.current.is_empty(): dialogue.refresh_caption()
 	# The desk at the title is synchronized once. What is chosen there counts at once.
 	if ui_ready and mode=="title": _sync()
@@ -1087,7 +1160,7 @@ func _front_menu() -> void:
 	menu.in_hall = front.hall
 	if host.leads():
 		menu.open_town = true
-		menu.night(_open_night(),_lost_night())
+		menu.night(_open_night(),_lost_night(),_kept_night())
 		return
 	var saved := _progress(false)
 	menu.front(not saved.is_empty(),profile.has_file(_campaign_ready()),_campaign_ready(),_night(saved))
@@ -1104,6 +1177,9 @@ func _open_night() -> bool:
 func _lost_night() -> bool:
 	var saved := _progress("town")
 	return saved.get("ended","")=="lost" and saved.get("over",false)==true and _has("checkpoint","town")
+
+## Something she has saved by hand before the end of the last night.
+func _kept_night() -> bool: return not _open_night() and _has("manual","town")
 
 func _remember() -> void:
 	if in_game and not open_town: after.remember(shift,items,director.memory.get("habits",{}))
@@ -1193,6 +1269,7 @@ func _shut() -> void:
 	# Print and sound go in the same frame. The mixer takes another quarter of
 	# a second to let go of the device.
 	if mode=="leaving": menu.off_desk_end()
+	_note_window()
 	profile.flush()
 	record.write("settings",prefs)
 	await sound.drain()
@@ -1263,10 +1340,12 @@ func _command(id:String) -> void:
 			else: begin({},extended)
 		"night_continue": _load_slot("auto","town")
 		"night_back": _load_slot("checkpoint","town")
+		"night_kept": _load_slot("manual","town")
 		"night":
 			if not record.recover(_slot("","town")):
 				menu.storage_notice("The saved night could not be read. Check your disk and try again.")
 			elif _open_night(): menu.confirm("night","Start over? The night you are in is lost.","Begin the night")
+			elif _lost_night() or _kept_night(): menu.confirm("night","Start over? The saved night is lost.","Begin the night")
 			else: begin_night()
 		"yes|night":
 			if _confirming(id): begin_night()
@@ -1423,7 +1502,15 @@ func _heard(id:String) -> void:
 	if id=="booth_1": profile.unlock("PARTY_LINE")
 
 func _input(event:InputEvent) -> void:
+	if event is InputEventJoypadButton and event.pressed and player: player.pressed_on[event.device] = true
 	if not ui_ready or quitting: return
+	if windowed and _wants_window(event):
+		_whole_screen()
+		get_viewport().set_input_as_handled()
+		return
+	if mode=="play" and _part_of_notch(event):
+		get_viewport().set_input_as_handled()
+		return
 	director.vigil.touch(event,prefs.dead_zone)
 	stay.touch(event,prefs.dead_zone)
 	if mode=="leaving" or after_line>0.:
@@ -1445,7 +1532,7 @@ func _input(event:InputEvent) -> void:
 		# until there is a deliberate turn or an actual click.
 		if not gamepad or sweep.length_squared()<=4.: return
 		gamepad = false
-	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value)>maxf(.32,prefs.dead_zone)):
+	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value)>maxf(.32,prefs.dead_zone) and player.trusts(event.device)):
 		if player.device!=event.device: _controller(event.device)
 		gamepad = true
 	elif event is InputEventKey or event is InputEventMouseButton:
