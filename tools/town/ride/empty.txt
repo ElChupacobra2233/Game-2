@@ -1,0 +1,9 @@
+# tools/town/ride/ride.sh "school>ride" --flags=school_called,school_done,house_called,lost --script=tools/town/ride/empty.txt
+# Owen is lost. The seat is wet, the belt is done up, and only the way home is open.
+eyes -58 -28
+wait 1
+shot 60_empty_seat
+wait 3
+shot 61_empty_seat_dark
+obey
+expect place station

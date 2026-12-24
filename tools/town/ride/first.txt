@@ -1,0 +1,21 @@
+# tools/town/ride/ride.sh "yard>ride" --flags=school_called --script=tools/town/ride/first.txt
+# Somebody who only looks, and then only holds the one key. She has to get to the school.
+wait 1
+shot 40_sits_down
+wait 11
+where
+shot 41_nobody_touches_anything
+expect goal hold
+drive 2
+expect goal hold
+drive 2
+nothing hold
+save
+load
+wait 1
+nothing hold
+hold 95
+shot 42_at_the_school
+expect goal door
+use door
+expect place school

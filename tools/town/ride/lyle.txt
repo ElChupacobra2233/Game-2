@@ -1,0 +1,8 @@
+# tools/town/ride/ride.sh "kit>ride" --flags=sol_in,kit_called,kit_done,school_done,motel_done,cells_done --script=tools/town/ride/lyle.txt
+# Kit's lane ends at Lyle, so he sits beside her from the first metre. Then home.
+expect flag lyle_in
+look north
+shot 20_lyle
+look west
+obey
+expect place station

@@ -1,0 +1,22 @@
+{
+	"made_by": "tools/town/ride/sounds.py",
+	"format": "mono, 24000 Hz, Ogg Vorbis, synthesized, no recordings",
+	"files": {
+		"engine.ogg": "Loop. A worn six at about 1370 rpm, every firing laid singly with its cylinder's own strength, a misfire now and then, muffler echoes, cab resonances and a panel that buzzes in and out.",
+		"engine_idle.ogg": "Loop. The same six at about 615 rpm, slower, less even, one loose tappet and a dash that rattles with the firings.",
+		"tyres.ogg": "Loop. Shaped noise for wet asphalt, some thousand grains of spray in the wheel arch, five uneven patches taken by both axles.",
+		"rain_roof.ogg": "Loop. About forty thousand drops on modes of thin sheet steel and glass, with the short echoes of the cab.",
+		"gravel.ogg": "Loop. Grains of stone, mud noise and low rumble, four holes that the springs take.",
+		"heater.ogg": "Loop. Filtered air in step with a wheel of 27 turns a second, a dry bearing and a leaf in the cage.",
+		"radio_bed.ogg": "Loop. Receiver hiss between 300 and 2600 Hz that thins out at the edge of the squelch, a trace of hum.",
+		"wiper.ogg": "Motor with worn brushes, rubber noise out and back in 1.4 s, stick-slip squeak on the way back, knock of the arm at rest.",
+		"door.ogg": "Latch, stick-slip of a dry hinge, then the slam: some sixty steel modes, air, glass in its channel, springs that settle.",
+		"door_far.ogg": "The passenger door, farther off: latch, hinge, a weight on the coils of the bench, wool on vinyl, slam.",
+		"handle.ogg": "Lever, rod and return spring as struck metal. The door does not open.",
+		"signal.ogg": "Two contacts of a relay under the dash, tick and lower tock.",
+		"gear.ogg": "Column shifter through two gates, then the play in the drive line as a low struck clunk.",
+		"brake.ogg": "Narrow unsteady noise for wet linings, front springs by stick-slip, the nose coming up again.",
+		"splash.ogg": "Low push of water, a sheet of noise and 150 hits under the floor pan, bubbles as it runs off.",
+		"blanket.ogg": "Pulls of wool as gated noise, then one breath out through two soft resonances."
+	}
+}

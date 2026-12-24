@@ -1,0 +1,10 @@
+# tools/town/ride/ride.sh "exchange>ride" --flags=exchange_key --script=tools/town/ride/south.txt
+# Kit's lane, the poles, our own crossing from the other side, West Bench to its end.
+to kit
+shot 43_kit
+past poles 100
+turn
+past bench 700
+shot 44_west_bench
+to house
+shot 45_house

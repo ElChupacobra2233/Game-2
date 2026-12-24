@@ -1,0 +1,8 @@
+# tools/town/ride/ride.sh "exchange>ride" --flags=sol_in,lyle_in,school_done,motel_done,cells_done,kit_done --script=tools/town/ride/shut.txt
+# The other half of closed.txt, from the old exchange.
+wet lane
+shot 32_lane_closed
+wet fire
+shot 33_fire_closed
+wet cider
+shot 34_cider
