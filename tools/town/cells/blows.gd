@@ -116,8 +116,14 @@ func _by_clicks() -> void:
 	place.s.nearer = 9
 	await stand(Vector3(-1.4,low,-9.),Vector3(-2.1,.2,-9.))
 	check(g.player.target=="" ,"she looks at the bare wall")
+	check("swing" in g.host._first(),"as long as she has not swung it she is told how: %s" % [g.host._first()])
+	check(g.hud.first_row.visible,"and that stands on the screen")
+	night.state.held = {"right":"knife"}
+	check("swing" not in g.host._first(),"with the knife nobody tells her")
+	night.state.held = {"right":"iron"}
 	await click()
 	check(held._swings>=0.,"a click there is a blow")
+	check("swing" not in g.host._first(),"and from then on she knows")
 	await secs(.6)
 	await stand(Vector3(-1.4,low,-9.),Vector3(-2.03,.72,-9.))
 	check(g.player.target=="pipe","she looks at the pipe")

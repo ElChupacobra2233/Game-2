@@ -171,6 +171,9 @@ func swing() -> bool:
 	main.sound.there.strike(load(AIR),Vector3.INF,BLOWS[_shows].air*(.56 if _stops else 1.))
 	return not _stops
 
+## While a blow is on its way, there and back.
+func swings() -> bool: return _swings>=0.
+
 ## True when it begins. The place plays the sound .26 seconds later, when it is down.
 func press() -> bool:
 	if not _ready_to(PRESS): return false
