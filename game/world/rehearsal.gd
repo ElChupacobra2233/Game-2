@@ -37,6 +37,8 @@ const STROKES := ["dateline","held_mark","ink","ink_wax","lit","typed","wax"]
 const SOLID := ["res://world","res://fixtures","res://desk","res://desk/pencil","res://storm","res://storm/relay","res://watch",
 	"res://art","res://duty","res://epilogue","res://campaign","res://town/hub","res://town/people","res://town/first"]
 const NEXT_DOOR := "wing_"
+## Her own hands out in the town. They are there when the night begins, and come up with the first light.
+const HANDS := "res://town/held"
 ## The cameras along the river, built when somebody tunes to them. Loaded for the
 ## drawing and let go again: a preload would keep their pictures for the whole night.
 const FIELD := "res://storm/relay.gd"
@@ -235,7 +237,8 @@ func _make_up_for(game) -> void:
 		if node is MeshInstance3D and (node.mesh==null or node.mesh.get_surface_count()==0): continue
 		for material in worn(node):
 			if material is ShaderMaterial and material.shader: known[material.shader.resource_path] = true
-	for place: String in SOLID:
+	var hands := HANDS+"/held.gd"
+	for place: String in SOLID+([HANDS] if ResourceLoader.exists(hands) and load(hands).wanted() else []):
 		if not DirAccess.dir_exists_absolute(place): continue
 		for file in ResourceLoader.list_directory(place):
 			var path := place.path_join(file)

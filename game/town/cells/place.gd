@@ -22,6 +22,7 @@ extends "res://town/place.gd"
 
 const FRONT := Vector3(1.95,0.,.26)	# Hinge of the front door. It opens outwards.
 const WEDGE := Vector3(1.76,.03,1.1)	# Where the iron keeps it open.
+const CROOK := 1.048	# How far the crook leans to one side when the bar lies as it is made.
 const GATE := Vector3(-1.87,0.,-5.12)	# Hinge of the barred gate.
 const LOW := -.96
 const END := -14.55
@@ -51,9 +52,14 @@ const WORDS := {
 const OpenAir := preload("res://town/open_air.gd")
 const People := preload("res://town/people/people.gd")
 
+## Where the answers to her blows come from, one after the other. After the last of these
+## one more knock is right beside her, and then nobody answers any more.
+const NEARER := [END+.3,-13.4,-12.2]
+const QUIET := 1.4		# So long it waits until it is sure that she has finished.
+
 ## All there is to remember.
 var s := {"key":"","seen":"","gate":false,"iron":0,"turned":false,"out":false,"cable":false,
-	"clacks":0,"said":[],"dell":0.,"three":false,"up":false,"swept":false}
+	"clacks":0,"said":[],"dell":0.,"three":false,"up":false,"swept":false,"nearer":0}
 var air := OpenAir.new()
 var _falling := false
 var _knock_in := 3.
@@ -76,11 +82,14 @@ var _rolled := [0.,0.,0.]
 var _rolling := [false,false,false]
 var _river := 0.
 var _iron := 0.			# How far the handle has turned.
+var _bar: MeshInstance3D	# The iron as it is seen in her hand, while it is.
 var _aside := 0.		# The blanket of cell three.
 var _pushed := 0.		# Seconds for which somebody holds the front door.
 var _still := 0.
 var _stood := Vector3.INF
 var _todo: Array = []	# [seconds, callable]
+var _blows: Array[float] = []	# How long after the one before it each of her blows came,
+var _quiet := 0.				# and how long the last of them is ago.
 var _mouth := Vector3.INF
 var _paced := 0.
 var _burns := 1.
@@ -123,7 +132,10 @@ func _sharpen(on: bool) -> void:
 	for i: int in [2,3]:
 		view.set_positional_shadow_atlas_quadrant_subdiv(i,Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4 if on else [Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16,Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_64][i-2])
 
-func leave() -> void: _sharpen(false)
+func leave() -> void:
+	_sharpen(false)
+	# It never comes out of this house.
+	if town.held: town.held.restore({})
 
 func enter(_door_: String) -> Dictionary:
 	_door = 1. if s.iron==0 and not _shut_up() else 0.
@@ -395,6 +407,13 @@ func _things() -> void:
 	_fixture(iron,"iron")
 	_parts.iron = iron
 	_parts.iron_hit = _soft(self,WEDGE+Vector3.UP*.07,Vector3(.3,.24,.4),"iron")
+	if town and town.held:
+		# What lies there is what she has in her hand afterwards.
+		for part in iron.get_children(): part.visible = false
+		_bar = town.held.thing("iron")
+		iron.add_child(_bar)
+		_parts.iron_hit.position.x = 1.72
+		_parts.iron_hit.get_child(0).shape.size = Vector3(.58,.24,.34)
 	named("iron","Crooked iron under the door")
 	# The key board.
 	for i in KEYS.size():
@@ -604,6 +623,35 @@ func _knock() -> void:
 	# Whoever answers is further along, not where Dell is.
 	_after(1.4,func() -> void: play("answer_pipe",Vector3(-2.,.72,END+.3)))
 
+## What she strikes with the iron. Down there it is given back, blow for blow as she has
+## struck them, and one more.
+func struck(_what: String, at: Vector3, _body: Object) -> void:
+	var p := to_local(at)
+	var bars := absf(p.x+.7)<.14 and p.z<-7.1 or absf(p.z-GATE.z)<.2 and p.x>GATE.x-.1 and p.x<-.93 and p.y<2.12
+	var on_pipe := p.x<-1.95 and p.z<-7.2 and absf(p.y-.72)<.2
+	var wood := p.z>-4.9 and p.z<-.02 and p.y>.02 and absf(p.x)<2.98
+	play("blow_%s%d" % ["pipe" if on_pipe else "bars" if bars else "wood" if wood else "wall",randi()%2],p)
+	if p.z>-5.3 or over() or int(s.nearer)>NEARER.size(): return
+	if _blows.size()<9: _blows.append(_quiet if _blows else 0.)
+	_quiet = 0.
+
+func _give_back(dt: float) -> void:
+	if not _blows: return
+	_quiet += dt
+	# Nobody talks into it, and it does not talk into anybody.
+	if _quiet<QUIET or night.busy(): return
+	var from := int(s.nearer)
+	s.nearer = from+1
+	if from>=NEARER.size(): play("answer_here",Vector3(-2.,.72,clampf(here().z,-14.,-7.3)))
+	else:
+		var spot := Vector3(-2.,.72,NEARER[from])
+		var at := 0.
+		for gap in _blows:
+			at += minf(gap,QUIET)
+			_after(at,play.bind("answer_one",spot))
+		_after(at+maxf(.75,minf(_blows[-1],QUIET)*1.25),play.bind("answer_more",spot))
+	_blows.clear()
+
 func _speak_of_three() -> void:
 	if s.turned or night.busy(): return
 	if _mark("three"): night.say("cells_three")
@@ -711,6 +759,7 @@ func frame(dt: float) -> void:
 	_burn_lamps(dt)
 	_box_speaks(feet)
 	_hold(dt)
+	_give_back(dt)
 	_dell(feet,dt)
 	if s.out and not over() and feet.z>-4.3 and feet.z<0. and not night.busy() and _mark("cable"): night.say("cells_cable")
 
@@ -1053,6 +1102,11 @@ func _show() -> void:
 	_parts.iron.visible = s.iron!=1 and not _shut_up() or gone()
 	if s.iron==0: _parts.iron.transform = Transform3D(Basis(Vector3.UP,.5),WEDGE)
 	elif s.iron==2: _parts.iron.position = RELEASE+Vector3(0.,0.,.2)
+	if _bar and s.iron==0:
+		# Flat on the step, one end under the door, the crook towards whoever comes.
+		_parts.iron.transform = Transform3D(Basis(Vector3.UP,-.12)*Basis(Vector3.BACK,-.013)*Basis(Vector3.RIGHT,PI+CROOK),Vector3(1.887,.0118,1.1))
+		_bar.transform = Transform3D.IDENTITY
+	elif _bar: _bar.transform = Transform3D(Basis(Vector3.UP,-PI*.5)*Basis(Vector3.RIGHT,PI*.5+CROOK),Vector3(0.,0.,.037))
 	_parts.slept.visible = not gone()
 	_parts.nobody.visible = gone()
 	_usable(_parts.iron_hit,s.iron==0 and not _shut_up())
@@ -1061,6 +1115,10 @@ func _show() -> void:
 	_parts.cable.visible = not s.cable or _held>0.
 	if s.iron==2: named("release","Turn the iron")
 	_usable(_parts.release_hit,not s.turned)
+	# From the front door to the stub on the end wall it is in her right hand.
+	if town.held:
+		if s.iron==1: town.held.take("iron")
+		else: town.held.lay()
 
 func _usable(thing: CollisionObject3D, on: bool) -> void:
 	for child in thing.get_children():

@@ -665,6 +665,85 @@ def answer_pipe():
     return inside(d.band(x, 40, 1650), "cell", 1.15)
 
 
+def _along(at_first, contact, gain, long=1.):
+    """One knock from further along the pipe. The high part arrives first, through the iron."""
+    x = bare(1.25)
+    d.add(x, d.band(pipe(contact*.7, .1, 1.35*long), 500, 3000), at_first, .3*gain)
+    d.add(x, pipe(contact, .1, 1.35*long), at_first+.009, gain)
+    d.add(x, thud(104, .03), at_first+.009, .62*gain)
+    return inside(d.band(x, 40, 1650), "cell", 1.15)
+
+
+def answer_one():
+    return _along(.004, .0028, 1.)
+
+
+def answer_more():
+    # Whoever knocks has taken the time for this one.
+    return _along(.004, .0031, 1., 1.3)
+
+
+def answer_here():
+    """A knuckle on the pipe an arm away, from the other side of it."""
+    x = bare(1.3)
+    d.add(x, pipe(.0027, .12, 1.2), .004, 1.)
+    d.add(x, thud(96, .034), .004, .7)
+    t = d.ticks(.5)
+    # Skin on wet iron, going away downwards.
+    d.add(x, d.noise(t, 500, 3200)*d.shape(t, [0, .06, .34, .5], [0, 1., .5, 0])*d.contour(t, 42., .05, 1.), .30, .035)
+    return inside(x, "cell", .34)
+
+
+def blow_pipe():
+    """The crooked iron on the water pipe, as hard as an arm can."""
+    x = bare(1.5)
+    d.add(x, pipe(.00032, .8, .75), .004, 1.)
+    d.add(x, struck(_iron("bar"), .0003, .6), .004, .9)
+    d.add(x, thud(d.random(70, 80), .045), .005, .5)
+    d.add(x, struck(_iron("bolt"), .0009, .4), .006, .35)
+    # It springs back and touches once more.
+    d.add(x, pipe(.0006, .4, .6), d.random(.085, .115), .16)
+    return inside(x, "cell", .7)
+
+
+def blow_bars():
+    x = bare(1.7)
+    d.add(x, struck(_iron("gate"), .0004, .6), .004, 1.)
+    d.add(x, struck(_iron("bar"), .0003, .6), .004, 1.1)
+    d.add(x, thud(84, .04), .005, .3)
+    rattle(x, d.random(.07, .10), .34, 4)
+    return inside(x, "cell", .65)
+
+
+def blow_wall():
+    """On painted brick: a hard dead crack, a chip of paint, the iron hums in the fist."""
+    x = bare(1.2)
+    d.add(x, struck([(hz*d.random(.97, 1.03), tau*.55, gain) for hz, tau, gain in _iron("bar")], .00025, .8), .004, 1.)
+    d.add(x, thud(d.random(118, 134), .019, 1.3), .004, .75)
+    s = d.ticks(.07)
+    d.add(x, d.noise(s, 900, 6500)*np.exp(-s/.012), .005, .4)
+    at = .16
+    for _ in range(5):
+        chip = d.ticks(.02)
+        d.add(x, d.noise(chip, 1800, 7500)*np.exp(-chip/.003), at, d.random(.02, .07))
+        at += d.random(.02, .13)
+    return inside(x, "cell", .5)
+
+
+def blow_wood():
+    """On oak and drawers. What lies on it jumps."""
+    x = bare(1.1)
+    d.add(x, struck([(hz*d.random(.95, 1.05), tau, gain) for hz, tau, gain in
+                     ((172, .020, 1.), (286, .019, .95), (447, .015, .9), (812, .011, .8), (1510, .007, .6), (2600, .004, .4))], .0005, .8), .004, 1.)
+    d.add(x, thud(d.random(76, 88), .03, 1.1), .004, .42)
+    d.add(x, struck(_iron("bar"), .0005, .3), .005, .22)
+    at = .05
+    for gain in (.09, .05, .03):
+        d.add(x, struck(_iron("case"), .0008, .4), at, gain)
+        at += d.random(.05, .09)
+    return inside(x, "office", .4)
+
+
 def hammer():
     x = bare(3.7)
     at = .004
@@ -893,6 +972,20 @@ STEPS = {
     "gravel": (gravel, -9., "line_county.foot(gravel) with a low heel, wet crunch and a few bubbles, open air"),
     "board": (board, -10., "line_county.foot(lino) with the weight of the concrete under it, small room"),
 }
+BLOWS = {
+    "blow_pipe": (blow_pipe, -4., "The water pipe under a 0.32 ms contact with the modes of the crooked iron in it, one spring back, concrete corridor"),
+    "blow_bars": (blow_bars, -4., "The gate's 30 modes and the iron's own under a 0.3 ms contact, four weaker rattles, concrete corridor"),
+    "blow_wall": (blow_wall, -5., "The iron's modes cut short, a hard thud, a burst of grit and five falling chips, concrete corridor"),
+    "blow_wood": (blow_wood, -5., "Five damped wood modes, a low thud, the iron and three small things that jump, small room"),
+}
+for _name, _entry in BLOWS.items():
+    for _i in range(2):
+        SINGLES[f"{_name}{_i}"] = _entry
+SINGLES.update({
+    "answer_one": (answer_one, -11., "One knock of answer_pipe. The game gives her blows back with it, at her own distances"),
+    "answer_more": (answer_more, -9.5, "The same with a longer contact: the one that is too many"),
+    "answer_here": (answer_here, -9., "One knuckle on the pipe close by, then skin on wet iron going away; hardly any room"),
+})
 for _name, _entry in STEPS.items():
     for _i in range(4):
         SINGLES[f"{_name}{_i}"] = _entry

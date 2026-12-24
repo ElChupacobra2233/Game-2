@@ -271,6 +271,94 @@
   "frames": 155758,
   "sha256": "24a631d42d1d5c2c9e1784b6d2735076668383b2918865329469d3c24eac4252"
  },
+ "blow_pipe0": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "The water pipe under a 0.32 ms contact with the modes of the crooked iron in it, one spring back, concrete corridor",
+  "loop": false,
+  "frames": 23279,
+  "sha256": "42626061185fe716a5482af55ccd1d562c3a73a96e3efd3b47ee15c07afe17d5"
+ },
+ "blow_pipe1": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "The water pipe under a 0.32 ms contact with the modes of the crooked iron in it, one spring back, concrete corridor",
+  "loop": false,
+  "frames": 24191,
+  "sha256": "d75f38b16027fed3dc39d06d647ba7e1879f30075833890b141653656f960b38"
+ },
+ "blow_bars0": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "The gate's 30 modes and the iron's own under a 0.3 ms contact, four weaker rattles, concrete corridor",
+  "loop": false,
+  "frames": 41828,
+  "sha256": "00842d0f55eb9929be02750a257a60e05463f10891fdb13c76c766b37999bab0"
+ },
+ "blow_bars1": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "The gate's 30 modes and the iron's own under a 0.3 ms contact, four weaker rattles, concrete corridor",
+  "loop": false,
+  "frames": 41548,
+  "sha256": "24d688d3a88a1f40422c47241cb1af4bcbd13e9c1f4fdc5d702ebfa50db1f3be"
+ },
+ "blow_wall0": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "The iron's modes cut short, a hard thud, a burst of grit and five falling chips, concrete corridor",
+  "loop": false,
+  "frames": 22114,
+  "sha256": "3f415412bb5a013c5150179f60a3b01e000427778824c349715b6a7a332ececc"
+ },
+ "blow_wall1": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "The iron's modes cut short, a hard thud, a burst of grit and five falling chips, concrete corridor",
+  "loop": false,
+  "frames": 21216,
+  "sha256": "fef8bcd1f7a4066381ed16dd97882954dac154e2b21a69ae1df41610e58f21d9"
+ },
+ "blow_wood0": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Five damped wood modes, a low thud, the iron and three small things that jump, small room",
+  "loop": false,
+  "frames": 9857,
+  "sha256": "8d100b333965bfc64b00877e20fccbfebd27d69aaaf542bd067f080b25028b85"
+ },
+ "blow_wood1": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "Five damped wood modes, a low thud, the iron and three small things that jump, small room",
+  "loop": false,
+  "frames": 9959,
+  "sha256": "753d0e0db861aaef2d0dced4d09b415a2dadf8f64c1035171edec00ff0be38bb"
+ },
+ "answer_one": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "One knock of answer_pipe. The game gives her blows back with it, at her own distances",
+  "loop": false,
+  "frames": 32998,
+  "sha256": "76c547c459a3815f87d2abe7ea800eb50733ef12c41f27cfacfff5fa9e231550"
+ },
+ "answer_more": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "The same with a longer contact: the one that is too many",
+  "loop": false,
+  "frames": 35370,
+  "sha256": "0e98225bd4aee9b547318ea53f79cd31d245f436b75fa4fa8b42e2d88102a830"
+ },
+ "answer_here": {
+  "source": "tools/town/cells/sounds.py",
+  "licence": "Original synthesis, no recorded or third-party material",
+  "about": "One knuckle on the pipe close by, then skin on wet iron going away; hardly any room",
+  "loop": false,
+  "frames": 25516,
+  "sha256": "07acc3e249f1005d8617644be97b006637a8a4d17006861744196ed50c348192"
+ },
  "wade0": {
   "source": "tools/town/cells/sounds.py",
   "licence": "Original synthesis, no recorded or third-party material",

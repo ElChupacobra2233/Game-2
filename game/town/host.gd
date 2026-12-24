@@ -9,6 +9,7 @@ const NIGHT := "res://town/night.gd"
 const SAMPLE := "res://town/sample_night.gd"
 const LINES := "res://town/lines.json"
 const HUB := "res://town/hub/hub.gd"
+const HELD := "res://town/held/held.gd"
 const Plain := preload("res://town/hub_plain.gd")
 const Keys := preload("res://controls.gd")
 const REACH_SPEED := preload("res://desk/desk.gd").REACH_SPEED
@@ -144,7 +145,14 @@ func bind(owner) -> void:
 	town.bind(main.player,rooms,main.sound.there)
 	town.arrived.connect(_arrived)
 	main.player.chair_moved.connect(_chair)
+	_give_hands()
 	show(false)
+
+## What she carries is seen in her hands. The first version has come without them.
+func _give_hands() -> void:
+	if not ResourceLoader.exists(HELD) or not load(HELD).wanted(): return
+	town.held = load(HELD).new()
+	town.held.setup(main)
 
 ## The station has its hub only in this night.
 func show(on: bool) -> void:
@@ -303,6 +311,7 @@ func valid(data: Dictionary) -> bool:
 	var snapshot: Dictionary = data.shift
 	if not snapshot.get("state") is Dictionary or not main._finite_number(snapshot.get("time")): return false
 	if not snapshot.get("history",[]) is Array or not snapshot.state.get("flags",{}) is Dictionary: return false
+	if not snapshot.state.get("held",{}) is Dictionary: return false
 	var pose: Dictionary = data.player
 	if not pose.get("at") is Vector3 or not pose.at.is_finite() or not pose.get("torch") is bool: return false
 	if not main._finite_number(pose.get("pitch")) or not main._finite_number(pose.get("yaw")): return false
@@ -361,11 +370,10 @@ func _rest_light(down: bool) -> void:
 # Every frame. -----------------------------------------------------------------
 
 func frame(dt: float) -> void:
-	if _leaves>0.:
-		_alone_with_the_rain(dt)
-		return
-	if _gone>0.:
-		_lies_there(dt)
+	if _leaves>0. or _gone>0.:
+		if _leaves>0.: _alone_with_the_rain(dt)
+		else: _lies_there(dt)
+		if town.held: town.held.follow(dt)
 		return
 	var night = main.shift
 	night.tick(dt)
@@ -382,6 +390,7 @@ func frame(dt: float) -> void:
 	if night.ringing!="" and night.ringing==main.items.receiver and not town.away(): _through()
 	main.dialogue.tick(dt)
 	town.frame(dt)
+	if town.held: town.held.follow(dt)
 	var now: int = night.state.hash()
 	if now!=_state:
 		_state = now
@@ -1089,7 +1098,9 @@ func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool
 		return true
 	if action=="use" or pad==JOY_BUTTON_A or mouse==MOUSE_BUTTON_LEFT:
 		if town.away():
-			main.use(player.target)
+			# A click on nothing that is of use is a blow with what she holds.
+			if player.target=="" and action!="use" and town.held and town.held.holds()!="": town.held.swing()
+			else: main.use(player.target)
 			return true
 		if main.items.receiver!="":
 			# This key never hangs up by accident, there is another one for that.

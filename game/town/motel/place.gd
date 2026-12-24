@@ -366,6 +366,13 @@ func _bottle_made() -> void:
 	_case.material_override = _paint("1b1c1e",.4)
 	add_child(_case)
 	_case.global_transform = global_transform*Transform3D(Basis.IDENTITY,LAID_LIGHT).looking_at(LAID_AT,Vector3.UP)*Transform3D(Basis(Vector3.RIGHT,-PI*.5),Vector3(0.,0.,.12))
+	if town and town.held:
+		# The one that she had in her hand.
+		var lies := _case.global_transform*Transform3D(Basis(Vector3.RIGHT,PI*.5)*Basis(Vector3.UP,-PI*.5),Vector3(0.,-.10,0.))
+		_case.queue_free()
+		_case = town.held.thing("flashlight")
+		add_child(_case)
+		_case.global_transform = lies
 	_case.visible = false
 	_bottle = _at(self,Vector3.ZERO,0.,true)
 	var body := MeshInstance3D.new()
@@ -505,6 +512,9 @@ func restore(data: Dictionary) -> void:
 	_edge = 0
 	if _lost() and _s.stage!="over": _empty()
 	_show()
+
+## Ora's bottle takes both arms, and so does the plank.
+func arms_full() -> bool: return _s.carry or _s.plank=="held"
 
 func leave() -> void:
 	light_at = null

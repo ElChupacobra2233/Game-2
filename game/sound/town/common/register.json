@@ -9,6 +9,11 @@
   "loop": false,
   "seconds": 2.6
  },
+ "blow_air": {
+  "made": "an arm goes back, a wet sleeve, and two pounds of iron come forward through the air",
+  "loop": false,
+  "seconds": 0.488
+ },
  "bolt": {
   "made": "the bolt of the south door: a square bar of iron leaves its staple, runs the length of a hand and stops",
   "loop": false,

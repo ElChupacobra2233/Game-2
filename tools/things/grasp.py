@@ -41,7 +41,7 @@ def spots(i, lo, hi, n, angle=180.):
 def soft(d, k=.5): return -k*np.log(np.exp(-d/k).mean(-1))
 
 
-def close(name, solid, first, last, bend, thumb, over=None, at=None, sink=(.7, .7, .9), cup=9., lane=18.4, spread=SPREAD, deep=1.4, thumb_pull=.05, report=True):
+def close(name, solid, first, last, bend, thumb, over=None, at=None, sink=(.7, .7, .9), cup=9., lane=18.4, spread=SPREAD, deep=1.4, thumb_pull=.05, couple=0., report=True):
 	r, off = laid(solid, first, last, deep, cup)
 	fingers = np.array([[b[0], s, t, b[1], b[2]] for b, s, t in zip(bend, spread, TWIST)], float)
 	pose = lambda f, t=thumb: Pose(f, t, cup, r, -r@off)
@@ -69,7 +69,8 @@ def close(name, solid, first, last, bend, thumb, over=None, at=None, sink=(.7, .
 			near = far.argmin(1)
 			room = np.where(far.min(1) < 14., (q[np.arange(3), near]*base_n[near]).sum(1), far.min(1)).min()
 			out = [1.*(soft(s[:8])+sink[0]), 1.*(soft(s[8:15])+sink[1]), 1.*(soft(s[15:])+sink[2]), .8*np.minimum(s+1.6, 0.), .7*min(room-.5, 0.),
-				.03*(y[[0, 3, 4]]-bend[i]), .10*(y[1]-spread[i]), .3*(y[2]-TWIST[i]), .3*min(y[4]-12., 0.), .10*max(y[3]-108., 0.)]
+				.03*(y[[0, 3, 4]]-bend[i]), .10*(y[1]-spread[i]), .3*(y[2]-TWIST[i]), .3*min(y[4]-12., 0.), .10*max(y[3]-108., 0.),
+				couple*(y[4]-.62*y[3])]	# The last joint follows the middle one.
 			if neighbour is not None: out.append(.45*(p[21, 0]-mids[neighbour[0]]-neighbour[1]*lane))
 			if full: return s, p, room
 			return np.concatenate([np.ravel(v) for v in out])
@@ -115,16 +116,22 @@ def close(name, solid, first, last, bend, thumb, over=None, at=None, sink=(.7, .
 
 
 GRASPS = {
-	"torch": lambda: dict(solid=things.SOLIDS["torch"], first=(86., -25.), last=(68., 24.), bend=[(58, 72, 26)]*2+[(60, 72, 26), (60, 68, 24)], thumb=(8, -34, -18, 14, 26), at=np.array([-40., -19., 5.])),
+	"torch": lambda: dict(solid=things.SOLIDS["torch"], first=(86., -25.), last=(74., 24.), deep=5.5, bend=[(38, 62, 40), (48, 64, 42), (42, 66, 42), (36, 66, 30)], couple=.12, thumb=(-5, -20, -10, 0, 5), at=np.array([-50., -5., 19.]), thumb_pull=.03),
 	"bar": lambda: dict(solid=things.SOLIDS["bar"], first=(86., -25.), last=(66., 24.), bend=[(82, 104, 36), (84, 104, 38), (85, 104, 38), (84, 100, 36)], thumb=(16, -22, -24, 16, 24), over=(DIGITS[0].joints[1]+15., -45.)),
 	"knife": lambda: dict(solid=things.SOLIDS["knife"], first=(86., -25.), last=(66., 24.), bend=[(80, 100, 36), (82, 100, 38), (83, 100, 38), (82, 98, 36)], thumb=(16, -22, -24, 16, 24), over=(DIGITS[0].joints[1]+15., -45.)),
 	"axe": lambda: dict(solid=things.SOLIDS["axe"], first=(85., -25.), last=(66., 24.), bend=[(74, 92, 34), (76, 92, 36), (77, 92, 36), (76, 88, 34)], thumb=(14, -24, -24, 16, 24), over=(DIGITS[0].joints[2]-3., -40.)),
 }
 
+# What was set by hand afterwards, by the number of the digit. On top of the flashlight the first
+# finger reaches under the barrel and the thumb lies along its far side. On the bar the thumb
+# bends over the first finger and lies on the middle one.
+BY_HAND = dict(torch={0: (37.4, 3.8, -.7, 69.5, 49.), 4: (-14., -10., -16., 0., 34.)}, bar={4: (-16.3912, -55.46, 4.2954, 37.3927, 45.2332)})
+
 if __name__ == "__main__":
 	kept = things.KEPT
 	for name in sys.argv[1:] or list(GRASPS):
 		x, r = close(name, **GRASPS[name]())
+		for digit, angles in BY_HAND.get(name, {}).items(): x[digit*5:digit*5+5] = angles
 		old = json.loads(kept.read_text()) if kept.exists() else {}
 		old[name] = dict(x=[round(float(v), 4) for v in x], frame=np.round(r, 6).tolist())
 		kept.write_text(json.dumps(old, indent=0))

@@ -237,7 +237,7 @@ def bar(count=96):
 	i, j = np.meshgrid(np.arange(n-1), np.arange(count), indexing="ij")
 	k = (j+1) % count
 	cross = (np.sign(pts[-1][j, 1]+1e-6) != np.sign(pts[-1][k, 1]+1e-6)) & (reach[i+1] > total-27.)	# No skin over the slot.
-	f = np.concatenate([np.stack((i*count+j, i*count+count+j, i*count+k), -1)[~cross], np.stack((i*count+k, i*count+count+j, i*count+count+k), -1)[~cross]])
+	f = np.concatenate([np.stack((i*count+j, i*count+k, i*count+count+j), -1)[~cross], np.stack((i*count+k, i*count+count+k, i*count+count+j), -1)[~cross]])
 	uv = np.column_stack((np.tile(np.arange(count)/count, n), np.repeat((reach-reach[0])/(total-reach[0]), count)))
 	v = v.reshape(-1, 3)
 	# The walls of the slot and the end of each tine.
@@ -247,7 +247,7 @@ def bar(count=96):
 	rows = np.r_[rows[0]-1, rows]
 	jump = [j for j in range(count) if np.sign(pts[-1][j, 1]+1e-6) != np.sign(pts[-1][(j+1) % count, 1]+1e-6)]
 	(a1, a2) = jump
-	for s1, s2 in (((a1+1) % count, a2), (a1, (a2+1) % count)):
+	for s1, s2 in (((a1+1) % count, a2), ((a2+1) % count, a1)):
 		q = np.concatenate([v[rows*count+s1], v[rows*count+s2]])
 		m = len(rows)
 		g = np.concatenate([np.stack((np.arange(m-1), np.arange(m-1)+1, np.arange(m-1)+m), -1), np.stack((np.arange(m-1)+1, np.arange(m-1)+m+1, np.arange(m-1)+m), -1)])
@@ -259,7 +259,7 @@ def bar(count=96):
 		start = who[np.flatnonzero(np.diff(np.r_[who[-1]-count, who]) > 1)[0]] if (np.diff(np.r_[who[-1]-count, who]) > 1).any() else who[0]
 		order = [(start+t) % count for t in range(len(who))]
 		q = last[order]
-		g = np.array([(0, t+1, t) for t in range(1, len(q)-1)])
+		g = np.array([(0, t, t+1) for t in range(1, len(q)-1)])
 		extra_p.append(q); extra_f.append(g+at); extra_uv.append(np.column_stack((np.full(len(q), .5), np.full(len(q), .999))))
 		at += len(q)
 	p, f, uv = np.concatenate(extra_p), np.concatenate(extra_f), np.concatenate(extra_uv)
@@ -329,9 +329,9 @@ def creased(p, f, angle=38.):
 
 
 def hook():
-	"""The bar again, a third of a turn further round in the fist: the claw then hangs
-	to the left when the arm comes from behind and the back of the hand is seen."""
-	c, s = -.5, -np.sqrt(.75)
+	"""The bar again, a sixth of a turn back in the fist: the claw then hangs
+	to the left when the arm comes from the right and the thumb's side of the hand is seen."""
+	c, s = .5, -np.sqrt(.75)
 	r = np.array([[1., 0., 0.], [0., c, -s], [0., s, c]])
 	return [(how, p@r.T, uv, f, kind) for how, p, uv, f, kind in bar()]
 

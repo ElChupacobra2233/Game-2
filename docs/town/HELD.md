@@ -1,6 +1,8 @@
 # Things in the hand
 
-The owner's idea, 23 December: things are held and seen the way Half-Life holds its crowbar. This is the plan for it. Nothing here is built yet, and no hand goes into the game before the owner has seen a picture of it.
+The owner's idea, 23 December: things are held and seen the way Half-Life holds its crowbar. This is the plan for it. No hand goes into the game before the owner has seen a picture of it.
+
+**Built and joined, but switched off: the flashlight in the left hand and the crooked iron in the right.** One word switches them on, `SHOWN` in `game/town/held/held.gd`. Knife, axe, wrench and bottle are only planned. What is built is at the end of this page.
 
 **The rule of the whole thing: nothing in this game can be fought. A weapon does not protect you. It makes somebody afraid of you.** You are the burglar, the caller, the one at the door. With a knife in the hand that can be seen.
 
@@ -32,4 +34,16 @@ Somebody knocks, and she stands in the hall with the iron in her hand, or withou
 
 ## What it takes
 
-`game/town/held/held.gd`: `take(id)`, `lay(at)`, `holds() -> String`, `swing()`; `state.held` in the save; events `did:lay:<id>`, `use:<thing>` with `held` set; places ask `place.holds("knife")`. Five models, seven grips, sounds for swing, six materials and laying down on three floors. New words: Alice 3, he 2, Dell 1. The owner sees a picture of each grip first. Order: flashlight and iron, then knife with Alice's door, then axe with the drawing, then wrench and bottle.
+Five models, seven grips, sounds for swing, six materials and laying down on three floors. New words: Alice 3, he 2, Dell 1. The owner sees a picture of each grip first. Order: flashlight and iron, then knife with Alice's door, then axe with the drawing, then wrench and bottle.
+
+## What is built
+
+- `game/town/held/held.gd`, one node before her eyes: `take(id)`, `lay()`, `holds()`, `swing()`. `state.held` of the story is `{"right":"iron"}` or `{}` and is saved with everything else. `tools/things/NEXT.md` says how arms, light and grips are made.
+- `town/host.gd` makes it when the night is bound (`_give_hands()`) and lets it follow after the place in every frame. `town.held` is null while nobody is to see it, so a place asks `if town.held` first. Both arms are down while she sits, drives, reads, holds a receiver, and while the place says `arms_full()`: Owen in the school, Ora's bottle and the plank at the motel.
+- The flashlight is seen whenever it is hers and burns.
+- The iron comes up when she takes it from under the front door of the sheriff's office and goes down when it is on the square stub. It never leaves that house: `leave()` takes it out of her hand, and it is there again when she comes back.
+- A click on nothing that is of use is a blow, a third of a second long. When the claw arrives, `place.struck(what, at, body)` hears what it has met. In the sheriff's office that is pipe, bars, wall or wood (`blow_*`). Before a person it stops half way.
+- **Down among the cells her blows are given back.** Something at the end of the corridor waits until she has finished and until nobody speaks. Then it knocks on the pipe, as often as she has struck and at her own distances, and once more. The next answer comes from nearer, the third from nearer still. The fourth is one knock on the pipe beside her. After that nothing answers any more. No goal and no line says a word about it.
+- `HWH_HELD=1` switches all of it on in the editor's engine, for tests and pictures; the finished program does not listen to it. Stage `held` of `tools/town/qa/run.py`.
+
+Not built: laying a thing down where she likes (Q), notches in wood, the iron on the truck's seat and at the last door, Dell's question.

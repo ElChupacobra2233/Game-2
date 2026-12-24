@@ -312,6 +312,9 @@ func _nudge() -> void:
 	elif not carried: play("child_shift",Plan.CUPBOARD[2])
 	else: play("flag_rope",Vector3(3.5,3.,12.))
 
+## Owen lies in both her arms until he sits in the truck.
+func arms_full() -> bool: return carried and not done
+
 func goal() -> String:
 	if not night.has("school_called"): return "The school is locked. Get back in the truck."
 	if done: return "Get back in the truck."

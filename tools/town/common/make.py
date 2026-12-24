@@ -1159,6 +1159,21 @@ def finish(x, rms, peak, loop):
     return d.master(x, rms, peak, loop)
 
 
+# What she carries --------------------------------------------------------------------------
+
+@sound("blow_air", "an arm goes back, a wet sleeve, and two pounds of iron come forward through the air", None, -15.)
+def blow_air():
+    x = d.zero(.62)
+    t = d.ticks(.13)
+    d.add(x, d.noise(t, 420, 3600)*np.sin(np.pi*t/.13)**1.5*d.contour(t, 60., .2, 1.), 0., .10)
+    # The iron is a hand's breadth wide at its claw: a low breath that rises and falls with its speed.
+    t = d.ticks(.40)
+    fast = d.shape(t, [0., .11, .15, .24, .40], [0., .85, 1., .30, 0.])
+    for low, high, gain in ((140, 420, .8), (380, 1100, 1.), (900, 2600, .5)):
+        d.add(x, d.norm(d.noise(t, low, high))*fast**(1.+low/500.)*d.contour(t, 34., .55, 1.), .06, gain)
+    return x
+
+
 # When something goes wrong -----------------------------------------------------------------
 
 @sound("keys", "the beige telephone: four of its keys go down, one after the other, without haste", None, -9.)

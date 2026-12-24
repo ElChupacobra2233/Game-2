@@ -19,6 +19,7 @@ const REACH := 11.
 const WARM := .09			# Seconds for the coil to come up.
 
 var sway := 1.
+var hand := HAND			# What she carries (town/held) shows it in her left one.
 ## Somebody else holds it, there and pointing this way (-z). Null is her own hand.
 var elsewhere: Variant = null
 var _aim := Quaternion.IDENTITY
@@ -31,7 +32,7 @@ var _told := Vector4.INF
 
 func _init() -> void:
 	name = "Flashlight"
-	position = HAND
+	position = hand
 	spot_range = 14.
 	# The shaders divide this fall-off out again and keep the shadow.
 	spot_attenuation = 2.
@@ -77,8 +78,8 @@ func _follow(delta: float) -> void:
 		global_transform = elsewhere
 		_held = false
 		return
-	position = HAND
-	var want := (eye.global_basis*Basis.looking_at(Vector3(0.,0.,-MEET)-HAND)).get_rotation_quaternion()
+	position = hand
+	var want := (eye.global_basis*Basis.looking_at(Vector3(0.,0.,-MEET)-hand)).get_rotation_quaternion()
 	if not _held:
 		_held = true
 		_aim = want

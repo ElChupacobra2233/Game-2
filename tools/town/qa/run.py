@@ -55,6 +55,7 @@ STAGES = {
     "travel": [*GODOT, "../tools/town/qa/travel.gd"],
     "warm": [*GODOT, "../tools/town/qa/warm.gd"],
     "pins": [*GODOT, "../tools/map/town_pins.gd"],
+    "held": [*GODOT, "../tools/town/test_held.gd"],
 }
 
 

@@ -137,7 +137,7 @@ func _gone_meanwhile() -> void:
 func _finishes(release: bool) -> void:
 	var missing := PackedStringArray()
 	for path in _shaders("res://town"):
-		if path.get_base_dir() in Rehearsal.SOLID or path in UNUSED: continue	# Drawn before the title, or never.
+		if path.get_base_dir() in Rehearsal.SOLID+[Rehearsal.HANDS] or path in UNUSED: continue	# Drawn before the title, or never.
 		if FileAccess.get_file_as_string(path).contains("shader_type spatial") and not worn.has(path): missing.append(path.trim_prefix("res://town/"))
 	if missing.is_empty(): return
 	print("Worn by nothing in the nine places: "+", ".join(missing))

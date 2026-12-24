@@ -59,6 +59,7 @@ func carry(name: String) -> Dictionary:
 	dressed.remove_child(sleeve)
 	rig.add_child(sleeve)
 	dressed.free()
+	sleeve.mesh = quiet(sleeve.mesh)
 	h.sleeve = sleeve
 	h.grip = grip
 	var pivots := PackedVector3Array()
@@ -96,6 +97,8 @@ func carry(name: String) -> Dictionary:
 	body.material_override = mat
 	mat.set_shader_parameter("lip",.05 if name=="torch" else 0.)
 	h.body = body
+	h.fist = thing
+	h.baked = info
 	h.thing = mat
 	for m in h.skin+h.cloth+[mat]:
 		room._hall.adopt(m)
@@ -106,10 +109,44 @@ func carry(name: String) -> Dictionary:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if part!=body or name!="torch" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return h
 
-## at: the middle of the grip, head: where the thing points, elbow: the way from the
-## wrist to it, all as the eye sees them. side -1 is the left hand.
+## How a thing lies in the fist, in the space of the fist. NAME_over: turned round, its head
+## leaves on the side of the little finger. NAME_slide: how far the hand sits towards the
+## head, in metres. NAME_spin: turned about its own axis, in degrees. hold.py bakes with the
+## same, as lies().
+static func lies(s: Dictionary, name: String) -> Transform3D:
+	var turn := Basis(Vector3.RIGHT,deg_to_rad(s.get(name+"_spin",0.)))
+	if s.get(name+"_over",false): turn = Basis.from_scale(Vector3(-1.,-1.,1.))*turn
+	return Transform3D(turn,Vector3(s.get(name+"_slide",0.)*(-1. if s.get(name+"_over",false) else 1.),0.,0.))
+
+## True if the shade of hand, cuff and thing on each other was baked for another grip.
+static func stale(baked: Dictionary, s: Dictionary, name: String) -> bool:
+	if baked.get("over",false)!=s.get(name+"_over",false): return true
+	for k: String in ["slide","spin","back"]:
+		if absf(baked.get(k,0.)-s.get(name+"_"+k,0.))>(.5 if k=="spin" else .0005): return true
+	return false
+
+## So close to the beam the loose threads would glow like wire. They are as dull as the cloth.
+static func dull(c: Color) -> Color:
+	var g := c.get_luminance()
+	return Color(lerpf(c.r,g,.45)*.40,lerpf(c.g,g,.45)*.40,lerpf(c.b,g,.45)*.40,c.a)
+
+func quiet(mesh: ArrayMesh) -> ArrayMesh:
+	var out := ArrayMesh.new()
+	for i in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(i)
+		var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+		var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+		for k in c.size():
+			if uv[k].x<-.5: c[k] = dull(c[k])
+		a[Mesh.ARRAY_COLOR] = c
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a)
+		out.surface_set_material(i,mesh.surface_get_material(i))
+	return out
+
+## at: the middle of the grip, head: where the fist points, on the side of the first finger,
+## elbow: the way from the wrist to it, all as the eye sees them. side -1 is the left hand.
 ## roll turns the hand further round the thing than the forearm goes, in degrees; back is
-## how far the cuff has slipped up the arm.
+## how far the cuff has slipped up the arm, less than nothing towards the hand.
 func place(h: Dictionary, at: Vector3, head: Vector3, elbow: Vector3, side: float, bend: float, sag: Vector3, roll: float, back: float) -> void:
 	head = head.normalized()
 	var out := (elbow-head*elbow.dot(head)).normalized()
@@ -136,7 +173,7 @@ func place(h: Dictionary, at: Vector3, head: Vector3, elbow: Vector3, side: floa
 		m.set_shader_parameter("direction",axis.normalized())
 		m.set_shader_parameter("elbow",curve)
 		m.set_shader_parameter("reach",clampf(axis.length()+.062,.33,3.15))
-	print(h.name,": wrist turned by %.1f degrees, forearm to the thing %.1f" % [rad_to_deg(angle),rad_to_deg(to.angle_to(Vector3(-1.,0.,0.)))])
+	print(h.name,": wrist turned by %.1f degrees, forearm to the thing %.1f" % [rad_to_deg(angle),rad_to_deg(to.angle_to(h.fist.basis*Vector3.LEFT))])
 
 func cone() -> ArrayMesh:
 	var p := PackedVector3Array()
@@ -159,9 +196,9 @@ func cone() -> ArrayMesh:
 	return m
 
 const START := {"size":[1280,720],"eye":[.03,1.51,4.35],"look":[-.02,1.42,7.977],"fov":63.,"power":true,"time":2478.,"show":["torch"],"torch_on":true,
-	"torch_at":[-.170,-.150,-.365],"torch_to":[.04,-.04,-3.2],"torch_elbow":[-.42,-.08,.21],"torch_sag":[-.01,-.03,.03],
+	"torch_at":[-.200,-.178,-.430],"torch_to":[.04,-.04,-3.2],"torch_elbow":[-.37,-.19,.02],"torch_sag":[-.01,-.03,.03],"torch_over":true,"torch_spin":180.,"torch_roll":-5.,"torch_back":-.018,
 	"bar_at":[.205,-.205,-.46],"bar_head":[-.17,.80,-.57],"bar_elbow":[.36,-.20,.20],"bar_sag":[.01,-.03,.03],"bend":.7,
-	"hook_at":[.205,-.205,-.46],"hook_head":[-.17,.80,-.57],"hook_elbow":[.102,-.026,.427],"hook_sag":[.01,-.03,.03],"hook_roll":45.,
+	"hook_at":[.215,-.185,-.46],"hook_head":[-.30,.86,-.40],"hook_elbow":[.33,-.16,.28],"hook_sag":[.01,-.03,.03],"hook_roll":10.,
 	"knife_at":[.19,-.19,-.43],"knife_head":[-.2,.5,-.84],"knife_elbow":[.30,-.27,.24],"knife_sag":[.01,-.03,.03],
 	"haze":.010,"haze_at":.20,"fill":[.045,.040,.034],"from":[-.45,.80,.40],"beam":3.,"lens":-.200,"level":1.,"scale":1.}
 
@@ -186,7 +223,12 @@ func shot(name: String, s: Dictionary) -> void:
 		var side := -1. if k=="torch" else 1.
 		var at := vec(s[k+"_at"])
 		var head: Vector3 = vec(s[k+"_to"])-at if s.has(k+"_to") else vec(s[k+"_head"])
+		# at is the middle of the thing and stays that, whatever the hand does.
+		hands[k].fist.transform = lies(s,k)
+		at += head.normalized()*s.get(k+"_slide",0.)
+		if s.get(k+"_over",false): head = -head
 		place(hands[k],at,head,vec(s[k+"_elbow"]),side,s.bend,vec(s[k+"_sag"]),s.get(k+"_roll",0.),s.get(k+"_back",0.))
+		if stale(hands[k].baked,s,k): print(k,": its shade was baked for another grip")
 	torch.visible = s.torch_on
 	beam.visible = s.torch_on and s.beam>0.
 	if beam.mesh==null: beam.mesh = cone()

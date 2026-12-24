@@ -25,7 +25,9 @@ const PRINT := {
 	"motel/slipper_deck":"[ Slippers. ]", "motel/third_step":"[ One more step. ]",
 	"house/slipper":"[ Slippers on the stairs. ]", "house/stair":"[ A stair creaks. ]",
 	"school/hum_back":"[ The hum is back. ]", "school/child_shift":"[ Something moves in a cupboard. ]",
-	"cells/knock_pipe":"[ A knock on the pipe. ]", "cells/answer_pipe":"[ A knock from further along. ]"
+	"cells/knock_pipe":"[ A knock on the pipe. ]", "cells/answer_pipe":"[ A knock from further along. ]",
+	"cells/answer_one":"[ Knocks from further along. ]", "cells/answer_more":"[ One more than yours. ]",
+	"cells/answer_here":"[ A knock on the pipe, beside you. ]"
 }
 const PAUSE := 8000	# Milliseconds of quiet after which the same thing is written again.
 const SINGLE := ["motel/bottle_down","house/stair"]	# But these every time: the second one was not her.
@@ -39,6 +41,7 @@ const IN := .7
 var player
 var night
 var sound		# sound/out_there.gd, or null in a tool
+var held		# held/held.gd: what she carries in her hands. null while nobody is to see it.
 var place: Place
 var where := ""		# Id of the place. "" is the station.
 var way := ""		# How the player came here.
