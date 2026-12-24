@@ -154,7 +154,8 @@ func _night():
 			stuck = 1
 			fail(_in_circles)
 			break
-		if Time.get_ticks_msec()-since>30000:
+		# The real road home with nobody beside her is a silent minute.
+		if Time.get_ticks_msec()-since>(90000 if g.town.where=="ride" else 30000):
 			stuck = 1
 			fail("nothing goes on at "+here)
 			break
