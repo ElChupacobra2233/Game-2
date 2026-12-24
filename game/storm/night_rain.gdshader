@@ -12,6 +12,7 @@ render_mode unshaded, cull_disabled, depth_draw_never, fog_disabled;
 #include "res://storm/gust.gdshaderinc"
 #include "res://storm/strike.gdshaderinc"
 #include "res://storm/downpour.gdshaderinc"
+uniform vec4 round_her = vec4(0.);	// Where somebody is out in it, and whether.
 uniform sampler2D burst : repeat_disable, filter_linear_mipmap;
 varying vec3 lit;
 varying float body;
@@ -43,9 +44,12 @@ void vertex() {
 	if (kind<BOXES) {
 		speed = 9.65-10.3*exp(-.6*size);
 		float tall = TALL[kind];
+		// The rain under the windows goes with whoever stands out here.
+		bool hers = round_her.w>0. && (kind==0 || kind==2);
+		if (hers) tall = 4.6;
 		float count = TIME*speed/tall+CUSTOM0.x;
 		vec4 h = flood_hash(vec3(CUSTOM0.x*937.,CUSTOM0.y*619.,floor(count)));
-		p.xz = mix(BOX[kind].xy,BOX[kind].zw,h.xy);
+		p.xz = hers ? round_her.xy+(h.xy-.5)*(kind==0 ? 5. : 9.) : mix(BOX[kind].xy,BOX[kind].zw,h.xy);
 		float lean = rain_lean(p.xz,TIME)*(.88+.24*h.z);
 		float gone = fract(count);
 		fall = vec3(RAIN_WIND.x*lean,-1.,RAIN_WIND.y*lean);
@@ -53,6 +57,11 @@ void vertex() {
 		p.y = water+tall*(1.-gone);
 		strength = smoothstep(-.12,.12,rain*rain_sheet(p.xz,TIME)*.92-CUSTOM0.y);
 		strength *= smoothstep(0.,.12,p.y-water)*smoothstep(0.,.04,gone);
+		if (hers) {
+			// Not through the roofs: the station, its awning, the shed, the box.
+			vec4 past = vec4(max(abs(p.x)-4.25,abs(p.z-3.14)-5.35),max(abs(p.x)-1.54,abs(p.z-9.24)-1.17),max(abs(p.x+4.31)-1.75,abs(p.z-13.09)-1.85),max(abs(p.x+7.93)-.9,abs(p.z-1.22)-.66));
+			strength *= step(0.,min(min(past.x,past.y),min(past.z,past.w)));
+		}
 	} else if (kind==7) {
 		// A strike on the flood. The water draws the ring at the same place.
 		int layer = int(p.y+.5);

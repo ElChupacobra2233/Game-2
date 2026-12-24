@@ -1,0 +1,41 @@
+go 0,11.7
+go -2,11
+go -5.2,9.6
+# the shed
+flag motel_called
+go -3.66,10.4
+use shed_door
+wait 1
+go -3.66,12.8
+torch on
+shot shed
+use bottle_1
+use bottle_1
+expect no flag bottle_full
+use bottle_2
+expect no flag bottle_full
+use bottle_2
+expect flag bottle_full
+state truck_key true
+torch on
+wait .3
+expect goal Pick the bottle up
+save
+load
+expect goal Pick the bottle up
+use yard>ride!
+expect said ride_no_bottle
+# With the light on: it goes out, and she keeps the bottle.
+use bottle_down
+wait .3
+expect no goal Pick the bottle up
+save
+load
+expect flag bottle_full
+go -3.66,12
+go -3.75,10
+go -2.6,9.7
+go -2,11.5
+go 0,11.7
+go 0,9
+go 0,8

@@ -15,8 +15,10 @@
 // and drawn the way the water sees it. The water takes the picture of the twins
 // and breaks it up. storm/night.gd feeds the globals.
 global uniform vec4 storm_state;	// lightning, mains, rain, height of the flood
-global uniform vec4 storm_bolt;		// bearing of the stroke, share of it that is open sky
+global uniform vec4 storm_bolt;		// bearing of the stroke (x, z), first gray light (y), share of the stroke that is open sky
 global uniform float storm_eyes;	// 1 once the eyes in the dispatch room are used to the dark
+global uniform vec4 torch_at;		// The flashlight (world/torch.gd): its lens, and how bright.
+global uniform vec4 torch_along;	// Axis of its beam, and the roll of the hand.
 
 varying vec3 night_point;	// upright world position
 varying vec3 night_face;	// normal of the mesh there
@@ -97,6 +99,8 @@ void night_parts(vec3 ray, out vec3 calm, out vec3 town, out vec3 lit) {
 	float up = abs(ray.y);
 	vec2 flat_ = ray.xz/max(.001,length(ray.xz));
 	calm = mix(NIGHT_HIGH,NIGHT_LOW,exp(-up*4.2))+NIGHT_FLATS*pow(max(0.,flat_.y*.5+.5),6.)*exp(-up*3.);
+	// Morning behind a closed deck: gray all over, a little paler low in the east.
+	calm += storm_bolt.y*(vec3(.118,.141,.166)*(.62+.45*exp(-up*2.6))+vec3(.085,.070,.058)*pow(max(0.,flat_.x*.5+.5),4.)*exp(-up*4.5));
 	town = NIGHT_TOWN*pow(max(0.,dot(flat_,NIGHT_TOWN_AT)*.5+.5),9.)*exp(-up*7.5);
 	float near = max(0.,dot(ray,normalize(vec3(storm_bolt.x,.36,storm_bolt.z))));
 	lit = NIGHT_BOLT*(.030+.20*pow(near,4.)+.95*pow(near,24.))*(.30+.70*exp(-up*1.3));
@@ -116,11 +120,86 @@ vec3 night_deck(vec3 ray) {
 vec3 night_dome(vec3 n) {
 	float up = .5+.5*n.y;
 	vec3 calm = mix(NIGHT_LOW*.16,NIGHT_LOW*.42+NIGHT_HIGH*.60,up);
+	calm += storm_bolt.y*vec3(.098,.116,.136)*(.22+.78*up);
 	float turned = max(0.,.5+.5*dot(n,normalize(vec3(storm_bolt.x,.55,storm_bolt.z))));
 	return calm+NIGHT_BOLT*storm_state.x*(.012+.110*turned*turned)*(.30+.70*up);
 }
 
 float night_mains(int i) { return storm_state.y; }
+
+// How bright the flashlight is, once somebody has carried it outdoors. Whoever
+// holds it behind the panes lights the room, and the yard stays as it was.
+float night_hand() {
+	vec2 past = abs(torch_at.xz-vec2(0.,3.14))-vec2(3.72,4.88);
+	return max(past.x,past.y)>0. ? torch_at.w : 0.;
+}
+
+// Its light at a place, square on, and the way it comes. The beam is the one of
+// world/torch.gdshaderinc without the picture: the knot, the skirt, and the
+// streak that the coil leaves in it.
+const vec3 NIGHT_HAND = vec3(1.,.71,.41);
+vec3 night_carried(vec3 p, out vec3 came) {
+	vec3 to = p-torch_at.xyz;
+	float d = max(length(to),.001);
+	vec3 l = -to/d;
+	came = vec3(0.);
+	float along = dot(to,torch_along.xyz);
+	float hand = night_hand();
+	if (hand<=0. || along<=.01) return l;
+	vec3 side = normalize(cross(torch_along.xyz,vec3(0.,1.,.0001)));
+	vec3 over = cross(side,torch_along.xyz);
+	float s = sin(torch_along.w), c = cos(torch_along.w);
+	vec2 off = vec2(dot(to,side),dot(to,over))/along;
+	off = vec2(off.x*c-off.y*s,off.x*s+off.y*c);
+	float r = length(off);
+	float knot = exp(-pow(r*8.4,1.42))*(1.+.16*sin(off.x*31.+1.1)*smoothstep(.30,.02,abs(off.y)));
+	float beam = knot+.0232*smoothstep(1.08,.60,r)*(1.+.12*sin(r*41.));
+	came = NIGHT_HAND*(hand*NIGHT_PI*beam/((d+.28)*(d+.28)));
+	return l;
+}
+
+// One lamp on a finish: matt and shine together. Came is its light square on.
+vec3 night_lit(vec3 came, vec3 l, vec3 n, vec3 v, vec3 matt, float rough, vec3 f0) {
+	float ndl = dot(n,l);
+	if (ndl<=0.) return vec3(0.);
+	float a = max(rough*rough,.004);
+	float ndv = max(abs(dot(n,v)),.04);
+	vec3 h = normalize(l+v*.9999);
+	float ndh = max(0.,dot(n,h));
+	float d = ndh*ndh*(a*a-1.)+1.;
+	float k = a*.5;
+	float shape = a*a/(NIGHT_PI*d*d)*.25/((ndl*(1.-k)+k)*(ndv*(1.-k)+k));
+	vec3 f = f0+(1.-f0)*pow(clamp(1.-dot(h,v),0.,1.),5.);
+	return min(came*ndl*(matt/NIGHT_PI+f*shape),vec3(6.));
+}
+
+// The flashlight on a finish that counts its lamps itself.
+vec3 night_held(vec3 p, vec3 n, vec3 v, vec3 matt, float rough, vec3 f0) {
+	if (night_hand()<=0.) return vec3(0.);
+	vec3 came;
+	vec3 l = night_carried(p,came);
+	vec3 seen = night_lit(came,l,n,v,matt,rough,f0);
+	// Lamp and eye are one hand apart, so a wet face straight ahead throws it
+	// right back. The eye closes against that before it goes white.
+	float glare = max(seen.r,.0001);
+	return seen*(min(glare,.16)+.34*(1.-exp(-max(glare-.16,0.)/.34)))/glare;
+}
+
+// What the rain in its beam sends back to the eye.
+vec3 night_shaft(vec3 eye, vec3 p) {
+	if (night_hand()<=0.) return vec3(0.);
+	const vec2 STEP[5] = {vec2(.75,.55),vec2(1.45,.95),vec2(2.8,1.9),vec2(5.5,3.5),vec2(10.5,6.5)};
+	vec3 way = p-eye;
+	float far = length(way);
+	way /= max(far,.001);
+	vec3 sum = vec3(0.);
+	for (int i=0; i<5; i++) {
+		vec3 came;
+		night_carried(eye+way*STEP[i].x,came);
+		sum += came*(STEP[i].y*smoothstep(STEP[i].x*.7,STEP[i].x*1.4,far));
+	}
+	return sum*(NIGHT_SCATTER*.9*(.4+.8*storm_state.z)/(4.*NIGHT_PI));
+}
 
 // Light of one lamp at a point: the way to it, its distance, and how much of
 // its intensity the shade lets through.
@@ -139,6 +218,11 @@ vec3 night_lamps(vec3 p, vec3 n) {
 		float share;
 		vec3 l = night_toward(i,p,share);
 		sum += NIGHT_LAMP[i]*(share*max(0.,dot(n,l)));
+	}
+	if (night_hand()>0.) {
+		vec3 came;
+		vec3 l = night_carried(p,came);
+		sum += came*max(0.,dot(n,l));
 	}
 	return sum/NIGHT_PI;
 }
@@ -162,7 +246,7 @@ vec3 night_gloss(vec3 p, vec3 n, vec3 v, float rough, vec3 f0) {
 		vec3 f = f0+(1.-f0)*pow(clamp(1.-dot(h,v),0.,1.),5.);
 		sum += NIGHT_LAMP[i]*f*(shape*share*ndl);
 	}
-	return min(sum,vec3(24.));
+	return min(sum,vec3(24.))+night_held(p,n,v,vec3(0.),rough,f0);
 }
 
 // A finish out in the rain. Open is how much of the sky and the lamps the
@@ -184,7 +268,13 @@ vec3 night_beaded(vec3 p, vec3 n, vec3 v) {
 	vec3 l = night_toward(4,p,share);
 	float near = exp(-20.*(1.-dot(l,v)));
 	float flash = storm_state.x*.05;
-	return NIGHT_LAMP[4]*(share*near*smoothstep(.05,.5,dot(n,v)))*.85+NIGHT_BOLT*flash;
+	vec3 back = NIGHT_LAMP[4]*(share*near*smoothstep(.05,.5,dot(n,v)))*.85+NIGHT_BOLT*flash;
+	if (night_hand()>0.) {
+		vec3 came;
+		l = night_carried(p,came);
+		back += came*(exp(-20.*(1.-dot(l,v)))*smoothstep(.05,.5,dot(n,v))*.85);
+	}
+	return back;
 }
 
 // How much of the picture the air swallows between two points.
@@ -222,5 +312,5 @@ vec3 night_air(vec3 eye, vec3 p, vec3 seen) {
 	float clear = night_clear(eye,p);
 	vec3 way = p-eye;
 	vec3 level = normalize(vec3(way.x,max(.02,abs(way.y)*.3),way.z));
-	return seen*clear+night_deck(level)*(.62*(1.-clear))+night_glare(eye,p);
+	return seen*clear+night_deck(level)*(.62*(1.-clear))+night_glare(eye,p)+night_shaft(eye,p);
 }

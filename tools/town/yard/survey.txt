@@ -1,0 +1,4 @@
+use booth_door!
+use shed_door!
+wait 1.2
+survey

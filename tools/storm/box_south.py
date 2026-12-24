@@ -5,7 +5,8 @@ and has the one at the gate in front of them. What those two reach, and what
 they throw back, is looked up here once and kept in a picture. Axes are those of
 the yard: +Z away from the station, asphalt at -.61, metres. Writes
 
-    game/storm/box_south.glb        SouthYard
+    game/storm/box_south.glb        SouthYard, and ShedDoor, the leaf of the
+                                    medics' shed, which hangs on its hinge
     game/storm/box_south_wires.glb  SouthWeave, the bays of chain link, and
                                     SouthWires, what is too thin to have sides
     game/storm/box_south_sheet.png  colour and roughness
@@ -49,6 +50,10 @@ WEST = np.array([[0.,0.,1.],[0.,1.,0.],[-1.,0.,0.]])
 UPRIGHT = np.array([[0.,1.,0.],[-1.,0.,0.],[0.,0.,1.]])
 TANK,GIRTH,HALF = np.array([3.419,.697,13.11]),.697,1.44
 SHED = (np.array([-6.0085,-.592,11.2795]),np.array([-2.6115,2.834,14.9005]))
+# The leaf of the shed: its middle, the axis it turns on, and the hole behind it.
+LEAF = np.array([-3.664,.885,SHED[0][2]-.046])
+HINGE = np.array([LEAF[0]+.515,0.,LEAF[2]-.022])
+HOLE = (np.array([LEAF[0]-.505,-.225]),np.array([LEAF[0]+.505,1.985]))
 PLAIN,LENS,JEWEL = 0.,.25,.5
 
 
@@ -348,6 +353,7 @@ class South(Job):
         self.weave = Mesh(sheet)
         self.weight = []			# How finely a piece is lit, by the vertex.
         self.done = 0
+        self.leaf = []				# Which points belong to the door of the shed.
 
     def lit(self,much,shade=True):
         """Everything since the last call gets that much room on the light map.
@@ -588,23 +594,30 @@ class South(Job):
         m = self.m
         low,high = SHED
         self.kind(metal=.08)
-        def sheeting(a,b,z_,axes):
-            """Ribs every .236. A is where the sheet starts, looking at it."""
+        def sheeting(a,b,z_,axes,hole=None):
+            """Ribs every .236. A is where the sheet starts, looking at it. The
+            hole is cut from place to place along it, and from foot to head."""
             wide = np.linalg.norm(b-a); d = (b-a)/wide; out = axes[2]
             cut = [(0.,0.)]
             for k in np.arange(.06,wide-.05,.236): cut += [(k-.034,0.),(k-.018,.030),(k+.018,.030),(k+.034,0.),(k+.108,0.),(k+.118,.006),(k+.128,0.)]
             cut = np.array([c for c in cut if c[0]<wide]+[(wide,0.)])
+            if hole:
+                more = np.array([k for k in hole[:2] if np.abs(cut[:,0]-k).min()>1e-4])
+                cut = np.vstack([cut,np.c_[more,np.interp(more,cut[:,0],cut[:,1])]]); cut = cut[np.argsort(cut[:,0],kind="stable")]
             f = np.diff(cut,axis=0); f = np.c_[-f[:,1],f[:,0]]; f = unit(f)
             P,N,U = [],[],[]
+            tall = high[1]-low[1]
             for i in range(len(cut)-1):
-                for j in (0,1):
-                    q = a+d*cut[i+j,0]+out*cut[i+j,1]
-                    P.append([q,q+UP*(high[1]-low[1])]); N.append([d*f[i,0]+out*f[i,1]]*2); U.append(m.sheet.at("siding",np.full(2,1.-abs(cut[i+j,0]/3.42-1.)),np.array([.002,.998])))
+                middle = (cut[i,0]+cut[i+1,0])*.5
+                for foot,head in ((0.,hole[2]),(hole[3],tall)) if hole and hole[0]<middle<hole[1] else ((0.,tall),):
+                    for j in (0,1):
+                        q = a+d*cut[i+j,0]+out*cut[i+j,1]
+                        P.append([q+UP*foot,q+UP*head]); N.append([d*f[i,0]+out*f[i,1]]*2); U.append(m.sheet.at("siding",np.full(2,1.-abs(cut[i+j,0]/3.42-1.)),.002+.996*np.array([foot,head])/tall))
             P,N,U = np.array(P),np.array(N),np.array(U); k = np.arange(0,len(P),2)
             idx = lambda i,j: i*2+j
             F = [(idx(i,0),idx(i+1,0),idx(i,1)) for i in k]+[(idx(i+1,0),idx(i+1,1),idx(i,1)) for i in k]
             m.put(P.reshape(-1,3),N.reshape(-1,3),np.broadcast_to(d,(len(P)*2,3)),U.reshape(-1,2),F)
-        sheeting(np.array([high[0],low[1],low[2]]),np.array([low[0],low[1],low[2]]),low[2],NORTH)
+        sheeting(np.array([high[0],low[1],low[2]]),np.array([low[0],low[1],low[2]]),low[2],NORTH,(high[0]-HOLE[1][0],high[0]-HOLE[0][0],HOLE[0][1]-low[1],HOLE[1][1]-low[1]))
         sheeting(np.array([high[0],low[1],high[2]]),np.array([high[0],low[1],low[2]]),high[0],EAST)
         # The rest is never seen from the station, and only has to stop the light.
         m.slab((low[0]+.01,1.12,(low[2]+high[2])*.5),(3.60,3.42,.02),("siding",(.0,.2),(.0,1.)),axes=WEST,bevel=.002)
@@ -624,18 +637,20 @@ class South(Job):
         # The door, two steps up, and the hood over the louvre.
         self.kind()
         front = low[2]-.028
-        door = np.array([-3.664,.885,front-.018])
+        door = LEAF
         for x in (-1.,1.): m.slab(door+[x*.555,.02,.004],(2.36,.060,.050),"painted",axes=UPRIGHT,bevel=.004)
         m.slab(door+[0.,1.185,.004],(1.17,.060,.050),"painted",axes=NORTH,bevel=.004)
-        m.slab(door,(1.03,2.24,.040),"door",axes=NORTH,bevel=.004)
         m.slab(door+[0.,1.29,-.075],(1.30,.200,.006),"painted",axes=turn(0.,-1.05,0.)@NORTH,bevel=.002)
+        m.slab((-3.664,-.355,front-.23),(1.30,.44,.09),"concrete",axes=FLAT,bevel=.012); m.slab((-3.664,-.50,front-.23),(1.10,.34,.22),"concrete",axes=NORTH,bevel=.01)
+        first = m.count
+        m.slab(door,(1.03,2.24,.040),"door",axes=NORTH,bevel=.004)
         for y in (-.85,.0,.85): self.kind(metal=.3); m.pipe([door+[.515,y-.055,-.022],door+[.515,y+.055,-.022]],.010,"scale",7)
         self.kind(metal=.6)
         k = door+[-.430,-.085,-.020]
         m.slab(k,(.050,.180,.006),"zinc",axes=NORTH,bevel=.002); m.pipe([k+[0.,.02,0.],k+[0.,.02,-.050],k+[.030,.018,-.062],k+[.115,.010,-.060]],.0095,"zinc",7)
         m.slab(k+[.0,.30,-.003],(.120,.040,.008),"zinc",axes=NORTH,bevel=.002); m.slab(k+[.03,.255,-.018],(.044,.040,.020),"brass",axes=NORTH,bevel=.004)
-        self.kind(); m.slab((-3.664,-.355,front-.23),(1.30,.44,.09),"concrete",axes=FLAT,bevel=.012); m.slab((-3.664,-.50,front-.23),(1.10,.34,.22),"concrete",axes=NORTH,bevel=.01)
-        m.slab(door+[0.,.392,-.0225],(.516,.387,.0020),"start","zinc",axes=NORTH,bevel=.0006)
+        self.kind(); m.slab(door+[0.,.392,-.0225],(.516,.387,.0020),"start","zinc",axes=NORTH,bevel=.0006)
+        self.leaf = range(first,m.count)
         m.slab((-5.173,2.057,front-.012),(1.148,.574,.0030),"station","zinc",axes=NORTH,bevel=.0008)
         frame = np.array([-5.144,.95,front-.030])
         for x in (-1.,1.): m.slab(frame+[x*.485,0.,0.],(1.16,.045,.070),"painted",axes=UPRIGHT,bevel=.004)
@@ -811,6 +826,19 @@ def look_up(p,n,uv,albedo,solid):
     return out[j,i]
 
 
+def hang(path,name,at):
+    """Puts a node of a model where it belongs."""
+    import json
+    from struct import pack,unpack
+    a = path.read_bytes()
+    long = unpack("<I",a[12:16])[0]
+    scene = json.loads(a[20:20+long])
+    next(n for n in scene["nodes"] if n["name"]==name)["translation"] = np.round(at,5).tolist()
+    meta = json.dumps(scene,separators=(",",":")).encode(); meta += b" "*(-len(meta)%4)
+    rest = a[20+long:]
+    path.write_bytes(pack("<4sIIII",b"glTF",2,20+len(meta)+len(rest),len(meta),0x4E4F534A)+meta+rest)
+
+
 def main():
     import bpy
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -821,13 +849,14 @@ def main():
     m = job.m
     weight = np.concatenate(job.weight)
     (p0,*_),f0 = m.arrays()
-    # What always lies under the flood, and what nobody can see, is left out.
+    # Only what is buried is left out. The yard is walked now, and its feet are seen.
     p,n,t,uv,colour,data = corners(m)
     faces = f0[np.linalg.norm(np.cross(p0[f0[:,1]]-p0[f0[:,0]],p0[f0[:,2]]-p0[f0[:,0]]),axis=1)>1e-9]
     w,solid = weight[faces].reshape(-1,2).T
-    high = p[:,1].reshape(-1,3).max(1)>-.47
+    leaf = ((faces>=job.leaf.start)&(faces<job.leaf.stop)).reshape(-1)
+    high = p[:,1].reshape(-1,3).max(1)>-.64
     keep = np.repeat(high,3)
-    p,n,t,uv,colour,data,w,solid = (a[keep] for a in (p,n,t,uv,colour,data,w,solid))
+    p,n,t,uv,colour,data,w,solid,leaf = (a[keep] for a in (p,n,t,uv,colour,data,w,solid,leaf))
     print("triangles",len(p)//3)
     # A place on the light map, by how much of the picture a piece will fill.
     where = unfold(p*w[:,None],.0022)
@@ -837,8 +866,10 @@ def main():
     noise = np.random.default_rng(8).random((LIGHT,LIGHT,1))
     a = np.clip(np.floor(light*255.+noise),0,255).astype(np.uint8)
     Image.fromarray(a,"RGBA").save(STORM/"box_south_light.png",optimize=True)
-    part = Loose(p,n,t,uv,np.c_[colour[:,:3],np.ones(len(p))],np.c_[where[:,0],1.-where[:,1]])
-    ship(STORM/"box_south.glb",[("SouthYard",[("South",part,data)])])
+    def part(on,at):
+        return Loose(p[on]-at,n[on],t[on],uv[on],np.c_[colour[on,:3],np.ones(on.sum())],np.c_[where[on,0],1.-where[on,1]]),data[on]
+    ship(STORM/"box_south.glb",[(name,[("South",*part(on,at))]) for name,on,at in (("SouthYard",~leaf,0.),("ShedDoor",leaf,HINGE))])
+    hang(STORM/"box_south.glb","ShedDoor",HINGE)
     write(STORM/"box_south_wires.glb",[("SouthWeave",job.weave)],[("SouthWires",thin)])
 
 

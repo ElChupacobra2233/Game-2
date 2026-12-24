@@ -37,6 +37,7 @@ var _leaf: ShaderMaterial
 var _loose: ShaderMaterial
 var _fogged: ShaderMaterial	# The pane in the door.
 var _looks := 0
+var _sides: ShaderMaterial
 var _breath := true
 var _below := {}	# What the flood shows of the parts that move.
 
@@ -83,6 +84,7 @@ func _glaze() -> void:
 	glass.set_shader_parameter("drops",preload("res://storm/car_rain.png"))
 	var pane := QuadMesh.new()
 	pane.size = PANE
+	_sides = glass
 	_fogged = glass.duplicate()
 	var window: MeshInstance3D = _world._add(pane,"Tempered glass",_fogged)
 	window.reparent(door,false)
@@ -217,6 +219,16 @@ func sync(context: Dictionary, time: float, sway: float) -> void:
 		_restore()
 		_open(.974 if escape>=20. else .0)
 	_wake(seen and escape>10.43,escape)
+
+## By the hand of somebody who stands at the box. At is where the receiver is,
+## in the axes of the box, or null for its hook.
+func pose(ajar: float, at: Variant = null, steam := 0.) -> void:
+	_open(ajar)
+	for mat in [_fogged,_sides]: mat.set_shader_parameter("steam",steam)
+	if at is Transform3D:
+		_hooked = false
+		_receiver(at)
+	else: _restore()
 
 func _open(amount: float) -> void:
 	if is_equal_approx(amount,_amount):

@@ -37,6 +37,8 @@ void fragment() {
 		seen = car_finish(p,flat_,n,v,paint*.30,.12,0.,open,car_lit,.8,.6);
 		seen += paint*car_round(p,normalize(-v+vec3(0.,.3,0.)))*.30;
 		seen += paint*night_beaded(p,normalize(mix(flat_,n,.5)),v)*.16;
+		// A small bulb behind the prisms.
+		seen += paint*parked*step(car_still.y,1.5)*(1.1+2.*pow(max(0.,dot(flat_,v)),3.))*(.6+.8*form.b);
 	} else {
 		seen = car_finish(p,flat_,n,v,paint,coat.a,UV2.y,open,car_lit,1.,1.);
 		seen += paint*night_beaded(p,normalize(mix(flat_,n,.4)),v)*(form.a*1.55);

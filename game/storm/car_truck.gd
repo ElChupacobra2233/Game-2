@@ -6,6 +6,10 @@ extends RefCounted
 const County := preload("res://storm/county.gd")
 const PARK := Vector3(7.81,-.61,-5.92)
 const YAW := -.973
+## In the night that leaves the station she stands under the lamp of the west lot
+## with her parking lights on, in sight of the south steps.
+const LOT := Vector3(-10.6,-.61,6.6)
+const LOT_YAW := .95
 const PARTS := ["Enamel","Glass","Lens","Amber"]
 
 func build(world) -> MeshInstance3D:

@@ -8,6 +8,7 @@ signal witnessed
 const Room = preload("res://world/room.gd")
 const Batch = preload("res://storm/batch.gd")
 const Lamps = preload("res://storm/lamps.gd")
+const Flood := preload("res://storm/flood.gd")
 const County = preload("res://storm/county.gd")
 const Patrol = preload("res://storm/patrol.gd")
 const Pane = preload("res://storm/pane.gd")
@@ -100,8 +101,17 @@ var _window := preload("res://storm/window.gd").new()
 var _window_reserved := false
 var _watching := true
 var _background_clear := true
+## What somebody who walks about out here does with it, while she is out here:
+## "flood" 0..1, "ring", and "door" and "receiver" of the call box. Empty else.
+var _visit := {}
+var _dawn_to := 0.
+var _dawn_rate := INF
+var _truck: Array = []	# The county truck and what the flood shows of it.
+var _taken := false
+var _far: RefCounted	# The lamps beyond the river. Not there until somebody asks.
 
 func _ready() -> void:
+	add_to_group("storm")
 	_scenery.name = "Bellwether exterior"
 	add_child(_scenery)
 	_rng.seed = 199711
@@ -119,7 +129,9 @@ func _ready() -> void:
 	_mirror(twigs).material_override = _orchard
 	row.free()
 	_parking_lot()
+	var before := _scenery.get_child_count()
 	_vehicle()
+	_truck = _scenery.get_children().slice(before)
 	var reserve := County.new()
 	var others := _scenery.get_child_count()
 	var lamps := reserve.build(self)
@@ -151,6 +163,10 @@ func empty_lot(on: bool) -> void:
 	if on==_empty: return
 	_empty = on
 	for node in _reserve: node.visible = not on
+	_yard.booth._shell.set_shader_parameter("cleared",on)
+	if not on: truck_taken(false)
+	_park(on)
+	far_side(on)	# From 23:47 on the lamps of the bridge burn over there.
 	for s: float in [-1.,1.]:
 		var lamp: Vector3 = Vector3(0.,-90.,0.) if on else County.frame()*(County.STOP*Vector3(s,1.,1.))
 		var side := "stop_left" if s>0. else "stop_right"
@@ -297,7 +313,7 @@ func _ease_witness(delta: float) -> void:
 func _rain() -> void:
 	_spray = preload("res://storm/rainfall.gd").new().build(self)
 	_caller.wet(self,_spray,[[SIGHTING,.178],[WATCHER,.29]])
-	preload("res://storm/flood.gd").fill(self)
+	Flood.fill(self)
 
 func _windows() -> void:
 	_glass = _weather("glass")
@@ -330,6 +346,7 @@ func _windows() -> void:
 	add_child(focus)
 
 func _lot_height(state: Dictionary, now: float) -> float:
+	if _visit.has("flood"): return lerpf(-.45,-.02,clampf(_visit.flood,0.,1.))
 	var context: Dictionary = state.get("context",{})
 	if not context.has("water"):
 		# The short shift has no modeled river beyond its first evacuation.
@@ -476,10 +493,10 @@ func sync(state: Dictionary) -> void:
 	var steady := _reduced_flash or _hurried
 	_patrol.sync(self,state,now,steady)
 	_move_traffic(ridge_traffic(state,now,steady))
-	_yard.payphone(bool(state.get("payphone",false)),_reduced_flash)
+	_yard.payphone(bool(_visit.get("ring",state.get("payphone",false))),_reduced_flash)
 	var context: Dictionary = state.get("context",{})
 	_reply.sync(context.get("flags",{}))
-	_yard.booth.sync(context,now,now-_ahead)
+	if _visit.is_empty(): _yard.booth.sync(context,now,now-_ahead)
 
 	# Inputs arrive every game frame. Only mutate render objects when a perceptible
 	# change occurs. The small quantization also avoids noise near exact save times.
@@ -518,15 +535,103 @@ func sync(state: Dictionary) -> void:
 		_glass.set_shader_parameter("electricity",reflected)
 		_side_glass.set_shader_parameter("electricity",reflected)
 		_light_flood()
-	var waterline := snappedf(_lot_height(state,now),.0005)
-	if waterline != _water_level:
-		_water_level = waterline
-		_flood.position.y = waterline
-		_lot.rise(waterline)
-		_figure.material_override.set_shader_parameter("waterline",waterline)
-		for twin: MeshInstance3D in _twins:
-			twin.position.y = 2.*waterline-_twins[twin]
+	_raise(snappedf(_lot_height(state,now),.0005))
 	_night()
+
+func _raise(waterline: float) -> void:
+	if waterline == _water_level: return
+	_water_level = waterline
+	_flood.position.y = waterline
+	_lot.rise(waterline)
+	_figure.material_override.set_shader_parameter("waterline",waterline)
+	for twin: MeshInstance3D in _twins:
+		twin.position.y = 2.*waterline-_twins[twin]
+
+## The yard is walked in (town/yard). Called again whenever something changes,
+## and with nothing in it when she has gone. sync() keeps to it in between.
+func visit(with: Dictionary) -> void:
+	var over := with.is_empty() and not _visit.is_empty()
+	_visit = with
+	_water.set_shader_parameter("abroad",0. if with.is_empty() else 1.)
+	if over:
+		_yard.booth.pose(0.)
+		tread(Vector4.ZERO,[])
+		rain_round(Vector4.ZERO)
+		return
+	_yard.payphone(bool(with.get("ring",false)),_reduced_flash)
+	_yard.booth.pose(float(with.get("door",0.)),with.get("receiver"),float(with.get("steam",0.)))
+	_raise(_lot_height({},_mission_time))
+	_night()
+
+func flood_level() -> float: return _water_level
+
+## First gray light, 0 to 1, over so many seconds. Holds until it is called again.
+func dawn(level: float, over := 0.) -> void:
+	_dawn_to = clampf(level,0.,1.)
+	_dawn_rate = 1./over if over>0. else INF
+	if over<=0.: Night.dawn(_dawn_to)
+
+## Somebody wades. Feet is where she stands and how much she stirs it, 0 to 1.
+## Each step sends off a ring: where, how old in seconds, how strong. At most six.
+func tread(feet: Vector4, steps: Array[Vector4]) -> void:
+	_water.set_shader_parameter("walker",feet)
+	if feet.w>0. or not steps.is_empty():
+		var rings := steps.duplicate()
+		rings.resize(6)
+		_water.set_shader_parameter("steps",PackedVector4Array(rings))
+
+## Rain falls round whoever is out in it, not only where the windows show it.
+func rain_round(at: Vector4) -> void: _spray.set_shader_parameter("round_her",at)
+
+## Cider Bridge goes, and the far bank with it. Bell, siren, the lamps from left
+## to right and a crash that comes late, all within so many seconds (3 to 12).
+func bridge_goes(seconds: float) -> void:
+	far_side(true)
+	_far.fall(seconds)
+
+## The night that leaves the station: what its flags say about the yard and the far
+## bank is so at once, whether she has just done it or loads it. Costs nothing when
+## it is asked every frame. empty_lot() begins and ends such a night.
+func tonight(flags: Dictionary) -> void:
+	truck_taken(flags.has("exchange_called"))
+	var lit: bool = not flags.has("bus_saved")
+	# While the bridge goes nobody touches its lamps.
+	if _far and _far.age>=0.: return
+	if lit!=(_far!=null and _far.burns()): far_side(lit)
+
+## Moves the county truck and what the flood shows of it.
+func _park(lot: bool) -> void:
+	const Truck := preload("res://storm/car_truck.gd")
+	var was := Transform3D(Basis(Vector3.UP,Truck.YAW),Truck.PARK)
+	var new := Transform3D(Basis(Vector3.UP,Truck.LOT_YAW),Truck.LOT)
+	var by := new*was.affine_inverse() if lot else was*new.affine_inverse()
+	for node: Node3D in _truck:
+		if node in _twins:
+			var upright := Transform3D(Basis.from_scale(Vector3(1.,-1.,1.))*node.basis,Vector3(node.position.x,_twins[node],node.position.z))
+			upright = by*upright
+			_twins[node] = upright.origin.y
+			node.transform = Transform3D(Basis.from_scale(Vector3(1.,-1.,1.))*upright.basis,Vector3(upright.origin.x,node.position.y,upright.origin.z))
+		else: node.transform = by*node.transform
+	for i in _service_truck.get_surface_override_material_count():
+		for body: MeshInstance3D in [_service_truck]+_truck.filter(func(node: Node) -> bool: return node is MeshInstance3D):
+			var coat: ShaderMaterial = body.get_surface_override_material(i)
+			coat.set_shader_parameter("car_lot",3 if lot else 0)
+			coat.set_shader_parameter("parked",1. if lot else 0.)
+	Flood.fill(self)
+
+## The water has taken the truck on her way to the exchange.
+func truck_taken(on: bool) -> void:
+	if on==_taken: return
+	_taken = on
+	for node in _truck: node.visible = not on
+	Flood.shade_truck(_water,not on)
+
+## The far bank as a loaded night finds it: its lamps lit, or dark for good.
+func far_side(on: bool) -> void:
+	if not _far:
+		if not on: return
+		_far = preload("res://storm/far_side.gd").new(self)
+	_far.stand(on)
 
 ## Actual visibility of the parked car from the desk or an inspection
 ## position. Each sample must clear the sash, sill and overhanging shade.
@@ -629,7 +734,8 @@ func _set_flash(intensity: float) -> void:
 
 ## Everything outside that is lit by storm/night.gdshaderinc reads this.
 func _night() -> void:
-	Night.feed(_flash,maxf(_electricity,0.),maxf(_storm,0.),_water_level)
+	# "hush" takes the lamps of the yard back, and the windows of the station stay.
+	Night.feed(_flash,maxf(_electricity,0.)*float(_visit.get("hush",1.)),maxf(_storm,0.),_water_level)
 
 ## Start a lightning event. Optional sighting is one-shot per visit.
 func strike(reveal := false) -> void:
@@ -717,7 +823,7 @@ func _frame(cam: Camera3D) -> void:
 	var show := _return_due() or not (inside or blocked)
 	# Standalone exterior tools have no interior walls. When the
 	# in-room monitor captures, its lens may see around the jamb.
-	var service := show or not is_instance_valid(_return_view) or not _jamb.is_point_over(p)
+	var service := show or _empty or not is_instance_valid(_return_view) or not _jamb.is_point_over(p)
 	if _service_truck.visible!=service:
 		_service_truck.visible = service
 	# In the lens of the south door the eye rests on the desk as well, and
@@ -743,6 +849,8 @@ func _refresh_windows(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_age += delta
+	if _far: _far.tick(delta)
+	if Night.gray!=_dawn_to: Night.dawn(move_toward(Night.gray,_dawn_to,delta*_dawn_rate))
 	if _hurried:
 		_ahead -= delta
 	if _panes[0].view:

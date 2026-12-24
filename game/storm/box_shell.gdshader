@@ -14,6 +14,7 @@ uniform sampler2D drops : repeat_enable, filter_linear_mipmap_anisotropic;	// ca
 uniform float ringing = 0.;
 uniform float answer = 0.;	// The two white lamps of the line test.
 uniform float ajar = 0.;	// The door leaves the place it was traced in.
+uniform bool cleared = false;	// In the new night nobody has left a cup here.
 uniform bool loose = false;	// The handset was never traced.
 const float MOST = .60;
 const float FAR = .012;
@@ -52,6 +53,7 @@ vec3 street(int i, vec3 p, vec3 n, vec3 v, float rough, vec3 f0) {
 void fragment() {
 	NIGHT_CLIP
 	vec3 p = night_point;
+	if (cleared && length(p.xz-vec2(-8.065,1.488))<.044 && p.y>.4405 && p.y<.53) discard;
 	vec3 v = normalize(night_eye-p);
 	vec3 flat_ = NIGHT_NORMAL;
 	vec4 coat = texture(sheet,UV);
@@ -73,6 +75,10 @@ void fragment() {
 	vec3 tube = traced.rgb*traced.rgb*MOST*BOX_COLD*box_deep(p.y);
 	float street_ = traced.a*traced.a*FAR;
 	vec3 bounce = BOX_COLD*.012*smoothstep(-.6,1.6,p.y);
+	// Her eyes get used to it once she stands in there. No window looks from here.
+	float hers = 1.+2.6*smoothstep(3.2,1.2,distance(CAMERA_POSITION_WORLD,vec3(-7.6,1.1,1.22)));
+	tube *= hers;
+	bounce *= hers;
 	if (loose) {
 		tube = box_matt(p,n)+bounce;
 	} else {
@@ -157,13 +163,14 @@ void fragment() {
 			seen += matt*NIGHT_LAMP[i]*(share*open*max(0.,dot(n,l))/NIGHT_PI)+street(i,p,skin,v,rough,f0)*open;
 		}
 	}
+	seen += night_held(p,skin,v,matt,rough,f0);
 	if (kind==1.) {
 		// Print on opal acrylic with the tube behind it, and the rain in front.
 		// The flood has the light of the number among its lamps.
 		vec3 through = paint*BOX_COLD*(BOX_SIGN*box_behind(p,abs(flat_.x)>.7)*(1.-.8*twin));
 		through *= 1.+.55*tilt.y*rain.b-.18*strings;
 		seen = through+(night_deck(ray)*woods_open(p,ray)*open+street(1,p,skin,v,.2,vec3(.04))*clamp(street_*400.,0.,1.))*f;
-		seen += paint*(night_dome(n)*open*.6+box_room(p,n)*storm_state.y);
+		seen += paint*(night_dome(n)*open*.6+box_room(p,n)*storm_state.y)+night_held(p,n,v,paint*.6,.2,vec3(.04));
 	} else if (kind==2.) {
 		seen = paint*BOX_COLD*(1.-.88*twin);
 	} else if (kind==3.) {

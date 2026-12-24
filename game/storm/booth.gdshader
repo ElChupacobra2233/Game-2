@@ -11,6 +11,7 @@ uniform sampler2D drops : repeat_enable, filter_linear_mipmap_anisotropic;	// ca
 // A patch of fresh breath on the inside: its middle on the pane in metres, half
 // its width, and how thick it lies.
 uniform vec4 mouth = vec4(0.);
+uniform float steam = 0.;	// Somebody stands in there and talks. From below and from the frame it creeps up.
 varying vec3 along;
 
 void vertex() {
@@ -26,6 +27,11 @@ void fragment() {
 	vec4 marks = texture(pane,UV);
 	float breath = marks.r*marks.r*.85+marks.r*.05;
 	float fresh = 0.;
+	if (steam>0.) {
+		vec2 rim = min(UV,1.-UV);
+		float creep = .62*(1.-smoothstep(0.,.42,min(rim.x*1.5,rim.y)))+.30*UV.y+.55*(marks.r-.3)+.3*(marks.b-.25);
+		breath += .60*smoothstep(1.-1.15*steam,1.35-1.15*steam,creep+.34)*(1.-breath);
+	}
 	if (mouth.w>0.) {
 		vec2 from = ((UV-.5)*vec2(.862,-1.262)-mouth.xy)/mouth.z;
 		// Frayed, thick where it struck, and already going from the rim.
@@ -67,6 +73,12 @@ void fragment() {
 		seen += street*(breath*(.008+.03*on*on+.20*pow(on,18.))+marks.g*(.03+.10*on*on)+cover*.02+marks.b*.03);
 	}
 	seen += NIGHT_BOLT*(storm_state.x*.030*(breath+marks.g));
+	if (night_hand()>0.) {
+		vec3 came;
+		vec3 s = night_carried(p,came);
+		seen += came*(breath*.045+marks.g*.06+marks.a*.008+cover*.012+marks.b*.02);
+		seen += night_held(p,wet,v,vec3(0.),.13,vec3(.045));
+	}
 	float ndv = max(abs(dot(wet,v)),.05);
 	float f = .045+.93*pow(max(0.,1.-ndv),5.);
 	vec3 ray = reflect(-v,wet);

@@ -27,6 +27,9 @@ uniform vec3 stop_right;
 uniform vec4 reserve = vec4(0.);
 uniform vec4 wake = vec4(0.);
 uniform vec4 caller = vec4(0.);
+uniform float abroad = 0.;	// Whether she stands outside, and sees more sides of it than the windows show.
+uniform vec4 walker = vec4(0.);	// Somebody who wades: x, z, the way she faces, how much she stirs.
+uniform vec4 steps[6];		// Rings of her last steps: x, z, age, strength.
 uniform float room = 0.;	// How much of the light in the dispatch room is on.
 // What stands between a lamp and the water. The call box is in front of the west
 // lamp, the truck's body and its cab in front of the east one, and south of the
@@ -82,6 +85,16 @@ bool lamp_in(vec3 at, vec3 candela, float share, vec3 p, vec3 v, float spread, f
 }
 #define FLOOD_LAMP(AT,CANDELA,SHARE) if (lit<LIGHTS && lamp_in(AT,CANDELA,SHARE,p,v,whole,steep,need[lit],power[lit])) { edge[lit] = vec3(-1.,1.,0.); lit++; }
 
+bool behind_station(vec3 p, vec3 lamp) {
+	vec3 way = lamp-p;
+	way += (1.-step(.0001,abs(way)))*.0002;
+	vec3 a = (vec3(-3.86,-1.,-1.86)-p)/way;
+	vec3 b = (vec3(3.86,3.1,8.14)-p)/way;
+	vec3 low = min(a,b);
+	vec3 high = max(a,b);
+	return max(max(low.x,low.y),max(low.z,.01))<min(min(high.x,high.y),min(high.z,1.));
+}
+
 // How deep a place lies in the shade that something standing in the lot throws,
 // and over what width that shade gives way to the light. Both in metres.
 vec2 shade_of(int i, vec3 p, vec3 at) {
@@ -128,6 +141,25 @@ float stripes(vec2 ground, float wear) {
 	return paint*step(abs(cross_lot),7.14)*step(row,2.703)*smoothstep(.30,.62,wear);
 }
 
+// The way from the south steps to the call box, for whoever has to wade it: two
+// worn lines, bars between them, and the pale kerb along the house. x is paint, y is stone.
+vec2 footway(vec2 ground, float wear) {
+	vec2 a = ground-vec2(-1.6,11.3);
+	vec2 b = ground-vec2(-5.35,9.3);
+	vec2 u = normalize(vec2(-3.75,-2.));
+	vec2 one = vec2(dot(a,u),dot(a,vec2(-u.y,u.x)));
+	vec2 two = vec2(9.3-ground.y,ground.x+5.35);
+	bool first = one.x<4.25;
+	vec2 on = first ? one : two;
+	float inside = step(first ? 0. : -.3,on.x)*step(on.x,first ? 4.25 : 7.3);
+	float line = 1.-smoothstep(.045,.065,abs(abs(on.y)-.62));
+	float bar = (1.-smoothstep(.19,.21,abs(fract(on.x/.95)-.5)*.95))*step(abs(on.y),.50);
+	vec2 past = max(vec2(-3.86,-1.86)-ground,ground-vec2(4.92,8.14));
+	float off = max(past.x,past.y);
+	float kerb = smoothstep(.40,.42,off)*(1.-smoothstep(.56,.58,off))*step(.03,abs(fract((past.x>past.y ? ground.y : ground.x)/.9)-.5));
+	return vec2(max(line,bar)*inside*smoothstep(.22,.55,wear),kerb);
+}
+
 // What a ray off the water would find in the mirrored picture if it went so far:
 // place in the picture, and how far off the thing there really is. Something
 // that stands in front of the water is not in the mirror, and counts as less
@@ -166,6 +198,10 @@ void fragment() {
 		shade[3] = darker(shade_of(3,p,NIGHT_AT[3]),shade_of(4,p,NIGHT_AT[3]));
 		shade[3].x -= 1.-gate;
 	}
+	if (abroad>0.) {
+		// Out here the station stands between a lamp and the water behind it.
+		for (int i=0; i<NIGHT_LAMPS; i++) if (behind_station(p,NIGHT_AT[i])) shade[i] = vec2(9.,.1);
+	}
 	// Light on level water, and how it changes with the slope.
 	vec3 level_ = vec3(0.);
 	vec3 east = vec3(0.);
@@ -188,6 +224,16 @@ void fragment() {
 	}
 	if (payphone>0. && p.x<-3.5 && p.x>-15. && abs(p.z-1.22)<8.) {
 		level_ += box_ring(p,up)*(payphone*smoothstep(-15.,-11.,p.x)*(1.-smoothstep(4.5,8.,abs(p.z-1.22))));
+	}
+	vec3 held;
+	vec3 hand_ = night_carried(p,held);
+	if (held.r>0.) {
+		// It looks down into the brown, and more of that comes back than of a
+		// lamp that only grazes the surface.
+		vec3 e = held*(2.4/NIGHT_PI);
+		level_ += e*max(hand_.y,0.);
+		east += e*hand_.x;
+		south += e*hand_.z;
 	}
 	float porch = 0.;
 	if (p.z>8. && storm_state.y>0.) {
@@ -242,6 +288,7 @@ void fragment() {
 	float keep = 1./sqrt(1.+foot*foot/.0022);
 	float evened = (1.-keep*keep)*(.5*dot(rough.zw,kept.zw)+.56*streak*streak);
 
+	float white = 0.;
 	// What stands in the water raises a rim, and sends waves back.
 	vec2 bend = vec2(0.);
 	float rim = 0.;
@@ -269,6 +316,33 @@ void fragment() {
 			amp *= vec4(shelter,shelter,shelter,1.);
 		}
 	}
+	if (walker.w>0.) {
+		// Two legs stand in it, each with a rim, and the water closes behind them.
+		vec2 offset = p.xz-walker.xy;
+		float near_her = length(offset);
+		if (near_her<3.4) {
+			vec2 stance = .12*vec2(cos(walker.z),-sin(walker.z));
+			for (int i=0; i<2; i++) {
+				vec2 way = offset+(i==0 ? stance : -stance);
+				float d = max(length(way)-.065,0.);
+				rim = max(rim,exp(-d/.016)*.45);
+				bend += way/max(length(way),.01)*((.05+.13*walker.w)*sin(d*62.-21.*TIME+float(i)*2.3)*exp(-d/.24)/(1.+pow(texel/.03,2.)));
+			}
+			for (int i=0; i<6; i++) {
+				if (steps[i].w<=0.) continue;
+				vec2 way = p.xz-steps[i].xy;
+				float d = length(way);
+				float age = steps[i].z;
+				// Long waves run ahead of the short ones.
+				float front = .10+.62*age;
+				float x = (d-front)/(.07+.17*age);
+				float uneven = .75+.25*sin(atan(way.y,way.x)*3.+float(i)*2.1+age);
+				float high = steps[i].w*exp(-age*1.05)*exp(-x*x)*uneven/(1.+.7*d);
+				bend += way/max(d,.01)*(.42*high*sin((d-front)*mix(44.,23.,min(1.,age*.7))));
+				white += .55*high*exp(-age*5.)*smoothstep(.35,.75,patch_.g+.3*sin(dot(p.xz,vec2(71.,-53.))));
+			}
+		}
+	}
 	if (wake.w>0.) {
 		// Short bow waves where the line worker wades through the car park.
 		vec2 offset = p.xz-wake.xy;
@@ -278,7 +352,6 @@ void fragment() {
 	}
 
 	// Rings of single drops, near enough to see them.
-	float white = 0.;
 	if (close>0.) {
 		for (int i=0; i<4; i++) {
 			vec4 strike = flood_strike(i,flood_cell(i,p.xz),TIME,storm_state.z);
@@ -370,6 +443,10 @@ void fragment() {
 		FLOOD_LAMP(there+ROAD_STOP,ROAD_TAIL*.9,near)
 	}
 	if (porch>0.) FLOOD_LAMP(PORCH_AT,PORCH_LAMP,porch*storm_state.y)
+	if (held.r>0.) {
+		vec3 there = torch_at.xyz-p;
+		FLOOD_LAMP(torch_at.xyz,held,dot(there,there))
+	}
 	if (p.x<-3. && abs(p.z)<6.) {
 		// The number over the door stands on its head in front of the step. Of the
 		// panel in the box nothing gets past the glass that could show out here.
@@ -389,6 +466,11 @@ void fragment() {
 		vec4 stain = texture(weather,ground*.61);
 		float clear = exp(-MURK*depth*2.5);
 		matt = mix(SILT*(1.-.55*clear),mix(ASPHALT,PAINT,stripes(ground,stain.r*.6+stain.b*.5)),clear);
+		if (abroad>0.) {
+			vec2 way = footway(ground,stain.r*.6+stain.b*.5);
+			clear = exp(-MURK*depth*.9);	// Painted anew last summer, and it is meant to be seen.
+			matt = mix(matt,mix(PAINT*1.5,vec3(.085,.080,.070),step(way.x,way.y)),max(way.x,way.y)*clear);
+		}
 	}
 
 	matt *= 1.-.45*still;
