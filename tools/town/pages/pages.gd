@@ -42,7 +42,7 @@ func all() -> Array:
 
 ## What stands on the screen while she plays.
 func screens() -> Array:
-	return ["goal","goal_long","goal_small","goal_warns","goal_last","sounds","window","outside","answers","one_answer","map","map_no_pin","map_no_goal","book","dial","dial_said","keypad","keypad_said"]
+	return ["goal","goal_swing","goal_long","goal_small","goal_warns","goal_last","sounds","window","outside","answers","one_answer","map","map_no_pin","map_no_goal","book","dial","dial_said","keypad","keypad_said"]
 
 func open(id: String) -> void:
 	menu.clear()
@@ -99,7 +99,7 @@ func show_screen(id: String, captions := true) -> void:
 	screen.message("[ A door, somewhere above you. ]" if heard else "",9. if heard else 0.)
 	var d := {"id":"window" if id=="window" else "red" if id=="answers" else "","word":"Look outside" if id=="window" else "Red telephone" if id=="answers" else "","fresh":true,
 		"receiver":"beige" if modal=="dial" else "","ringing":"beige" if id=="sounds" else "red" if id in ["dial_said","keypad_said"] else "","goal":"" if id=="map_no_goal" else LONG if id in ["goal_long","goal_small"] else LONG+LAST if id=="goal_last" else GOAL+WARNS if id=="goal_warns" else GOAL,
-		"keys":[] if id=="map_no_goal" or (pad and modal=="dial") else ["replay","help"],"first":["walk","look","use"] if id=="goal" else [],
+		"keys":[] if id=="map_no_goal" or (pad and modal=="dial") else ["replay","help"],"first":["walk","look","use"] if id=="goal" else ["swing"] if id=="goal_swing" else [],
 		"listed":false,"pins":id=="map","panel":id.begins_with("dial"),"skips":true,"guide":true,"stay":id!="goal_small","asked":0.,"free":modal=="","modal":modal,
 		"answers":answers,"picked":-1,"direct":true,"speaking":speaking,"shape":null,"dark":0.}
 	screen.shown_task = ""
