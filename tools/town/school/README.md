@@ -11,10 +11,14 @@ Plan in metres and what stands where: `game/town/school/plan.gd`. Rules, state a
     $PY tools/town/school/yard.py         8 s   the ground outside, the name over the doors, a lighter truck
     $PY tools/town/school/things.py       6 s   things.glb: what moves
     $PY tools/town/school/bake.py        19 s   still.glb: the building, what stands still, the light on it
-    python3 tools/town/school/sounds.py   5 s
+    $PY tools/town/school/ears.py        20 s   owen_ears.glb: Owen, both hands over his ears (the kit of tools/town/people, but not one of its figures)
+    $PY tools/town/school/split.py       40 s   axe.glb, axe_case.webp: the fire axe's case, his door after each blow. Needs pymeshlab and libopengl0
+    python3 tools/town/school/sounds.py   5 s   or only NAMES
 
     tools/town/school/check.sh           10 s   both walks with the stand-in of walk.gd, no pictures
     tools/town/school/play.sh             5 s   truck to truck with the real night.gd
+    axe.gd                               30 s   the fire axe in the whole game, with keys and clicks. Stage "axe" of qa/run.py
+    axe.gd -- --pictures=DIR             see its head: thirty pictures at 1920x1080, a minute each without a graphics card
     tools/town/school/sheet.sh LIST      20-60 s   pictures of LIST.txt on one sheet, imports what is new.
                                          Lists: shots_out shots_near shots_hall shots_rooms shots_owen shots_carry shots_gone shots_steps_a shots_steps_b
     tools/town/school/whole.sh ENDING    5 min   the whole night headless, the school real, the rest gray rooms
@@ -31,6 +35,11 @@ After things.py or a change of STILL, WALLS or LAMP in plan.gd run bake.py as we
 
 About 141,000 triangles with yard, trees, truck and Owen (`cost`, from the truck), 149 meshes, 96 draws at the most seen. Files 21 MB.
 Video memory: 308 MB at 1600x900 together with the walking tool. memory.sh lists what it is.
+
+## The fire axe
+
+docs/town/HELD.md says what it is for. Everything of it hangs on `knows_axe()`; while that is false nothing is loaded, shown, said or saved, and the pictures are the same to the pixel. The words `pane axe lies blows told` stand in `dump()` only once something has happened. A night with blows in it goes on without the hands as well: then the key at his door is the blow.
+With the door down and Owen in it there are 176,000 triangles; on the quiet way with his door open 166,000 as ever, places.py only counts the shut door.
 
 ## Limits today
 

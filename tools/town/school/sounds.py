@@ -212,6 +212,85 @@ def chair_right(rng): return band(room(_chair(rng, .7, .8, 235.), rng, 1.6, .5, 
 @sound("Another on the floor above: only what goes through the ceiling", peak=.34)
 def chair_up(rng): return band(room(_chair(rng, 1.1, .8, 160.), rng, 1.4, .4, 900), 50, 620)
 
+# The fire axe. ---------------------------------------------------------------
+
+def _shatter(rng, x, at, many, long, g):
+	"""Plate glass: every piece rings for itself, high and out of tune."""
+	for _ in range(many):
+		f = rng.uniform(2100, 8200); put(x, at+min(long*2.2, rng.exponential(long)), ring(.16, [(f,rng.uniform(.006,.035),1),(f*rng.uniform(1.4,1.9),rng.uniform(.004,.016),.6),(f*rng.uniform(2.1,2.6),.004,.3)]), g*rng.uniform(.10, 1.)**2)
+def _plop(rng, x, at, g):
+	"""Something small goes into the water: a slap, and the hole that closes."""
+	put(x, at, band(noise(rng, .09), 500, 5200)*fall(.09, .014), g*.8); put(x, at+.02, drip(rng, rng.uniform(360, 1100)), g)
+def _wood(rng, g=1.):
+	x = np.zeros(int(R*.42)); put(x, 0, ring(.4, [(96*rng.uniform(.95,1.05),.055,1),(171,.045,.9),(318,.028,.6),(640,.014,.4),(1240,.008,.3)]), .9); put(x, 0, band(noise(rng, .06), 220, 4200)*fall(.06, .007, .0003), .8); return x*g
+def _tear(rng, x, at, s, g):
+	"""Plywood lets go fibre by fibre."""
+	k = np.sort(rng.uniform(0, 1, int(s*190))**1.7)*s
+	for q in k: put(x, at+q, band(noise(rng, .014), rng.uniform(500, 1500), rng.uniform(3200, 8800))*fall(.014, rng.uniform(.0009, .0035), .0002), g*rng.uniform(.1, 1.)**2*(1-.7*q/s))
+	put(x, at, band(noise(rng, s), 380, 2600)*fall(s, s*.3, .01), g*.05)
+def _iron(rng, s=.9, g=1.): return g*ring(s, [(1130*rng.uniform(.98,1.02),.10,.5),(1874,.16,.8),(3260,.09,.7),(5210,.05,.4)])
+def _wave(rng, x, at, s, g):
+	n = noise(rng, s); k = t(s); put(x, at, (band(n, 260, 1500)*(1-np.exp(-k/.012))*np.exp(-k/(s*.22))+band(n, 1400, 5200)*np.exp(-((k-s*.16)/(s*.10))**2)*.8), g)
+
+@sound("The little hammer into the pane: it falls out of the frame, the pieces go into the water", peak=.62)
+def pane(rng):
+	x = np.zeros(int(R*2.3)); put(x, 0, ring(.1, [(2650,.012,1),(4300,.007,.7)])*fall(.1, .03), .8); put(x, 0, band(noise(rng, .08), 1200, 9500)*fall(.08, .010, .0002), 1.)
+	_shatter(rng, x, .002, 110, .07, .75); _shatter(rng, x, .30, 40, .16, .35)
+	for i in range(13): _plop(rng, x, .34+rng.exponential(.16), rng.uniform(.15, .8))
+	_shatter(rng, x, 1.15, 5, .20, .16)
+	return room(x, rng, 1.6, .28, 4200)
+
+@sound("The axe lifted out of its clip: a spring, wood along steel, one tooth of glass breaks off", peak=.42)
+def axe_out(rng):
+	x = np.zeros(int(R*1.2)); put(x, .02, ring(.3, [(930,.03,1),(1720,.05,.7),(2900,.02,.4)]), .8); put(x, .10, band(noise(rng, .45), 500, 2600)*np.sin(np.pi*t(.45)/.45)**2, .22); put(x, .42, _iron(rng, .6), .40); _shatter(rng, x, .50, 7, .05, .5); _plop(rng, x, .86, .5)
+	return room(x, rng, 1.2, .25, 3000)
+
+def _blow(rng, what):
+	x = np.zeros(int(R*1.1))
+	if what=="wood": put(x, .002, _wood(rng)); _tear(rng, x, .01, .10, .5); put(x, .003, _iron(rng, .4), .12)
+	if what=="wall":
+		put(x, .002, band(noise(rng, .07), 700, 7500)*fall(.07, .006, .0002), 1.); put(x, .002, ring(.2, [(126,.018,1),(233,.012,.7)]), .8); put(x, .003, _iron(rng, .8), .55)
+		for _ in range(7): _plop(rng, x, .25+rng.uniform(0, .35), rng.uniform(.05, .25))
+	if what=="steel": put(x, .002, ring(1., [(148,.11,1),(263,.16,.8),(421,.12,.7),(790,.09,.5),(1510,.05,.4)]), .8); put(x, .002, band(noise(rng, .05), 900, 7000)*fall(.05, .004, .0002), .8); put(x, .003, _iron(rng, .8), .5)
+	if what=="water": _wave(rng, x, .0, .9, 1.); [_plop(rng, x, .12+rng.exponential(.16), rng.uniform(.1, .5)) for _ in range(14)]
+	return room(x, rng, 1.3, .28, 2600)
+for _n in ("wood", "wall", "steel", "water"):
+	for _i in (0, 1):
+		def _f(rng, what=_n): return _blow(rng, what)
+		_f.__name__ = f"blow_{_n}{_i}"; sound(f"The axe against {_n}, as hard as she can", peak=.42 if _n=="water" else .58)(_f)
+
+@sound("The axe into the wired glass of a classroom door: it cracks from edge to edge, and the wire holds it", peak=.6)
+def blow_glass(rng):
+	x = np.zeros(int(R*1.1)); put(x, 0, band(noise(rng, .08), 900, 9500)*fall(.08, .010, .0002), 1.); put(x, .002, ring(.3, [(205,.05,1),(410,.03,.5),(655,.02,.3)]), .8); _shatter(rng, x, .004, 34, .035, .35)
+	for k in range(9): put(x, .06+.055*k+rng.uniform(0, .02), band(noise(rng, .02), 1800, 7000)*fall(.02, .003, .0003), .16*.8**k)
+	return room(x, rng, 1.3, .28, 3600)
+
+@sound("First blow at his door: the edge bites into plywood and is worked loose", peak=.66)
+def split_1(rng):
+	x = np.zeros(int(R*1.2)); put(x, .002, _wood(rng), 1.); _tear(rng, x, .004, .16, .75); k = t(.16); put(x, .40, np.sin(2*np.pi*np.cumsum(410+190*k/.16)/R)**3*np.sin(np.pi*k/.16)**2, .22); _tear(rng, x, .42, .16, .30)
+	return room(x, rng, 1.0, .26, 2600)
+
+@sound("Second blow: it goes through, the board splits along its length, chips on water", peak=.70)
+def split_2(rng):
+	x = np.zeros(int(R*1.5)); put(x, .002, _wood(rng), 1.); _tear(rng, x, .004, .34, 1.); put(x, .05, ring(.3, [(231,.05,1),(377,.04,.6)]), .5); _tear(rng, x, .46, .22, .5)
+	for i in range(6): _plop(rng, x, .30+rng.uniform(0, .5), rng.uniform(.1, .4))
+	return room(x, rng, 1.1, .26, 2600)
+
+@sound("Third blow: the hinges tear out, the door falls flat into the water, the water comes back from the walls", peak=.78)
+def door_falls(rng):
+	x = np.zeros(int(R*3.6)); put(x, .002, _wood(rng), 1.); _tear(rng, x, .004, .40, 1.1)
+	for at in (.10, .17): put(x, at, ring(.3, [(1460,.02,1),(2380,.03,.6),(3900,.01,.4)]), .35)
+	k = t(.4); put(x, .28, np.sin(2*np.pi*np.cumsum(230+90*k/.4+14*rng.standard_normal(len(k)).cumsum()*.04)/R)**5*np.sin(np.pi*k/.4)**2, .28)
+	put(x, .74, ring(.5, [(71,.09,1),(118,.07,.8),(204,.04,.5)]), 1.1); _wave(rng, x, .735, 1.3, 1.6); _wave(rng, x, 1.25, 1.6, .35); _wave(rng, x, 1.9, 1.5, .20)
+	for i in range(26): _plop(rng, x, .95+rng.exponential(.35), rng.uniform(.05, .5))
+	return room(x, rng, 1.5, .30, 2600)
+
+@sound("The axe let go: the head goes under, the handle knocks on the fallen door", peak=.55)
+def axe_down(rng):
+	x = np.zeros(int(R*1.7)); _wave(rng, x, .0, .8, .9); put(x, .05, _iron(rng, .6), .16); put(x, .05, ring(.2, [(140,.03,1),(260,.02,.6)]), .5); put(x, .22, _wood(rng), .55); put(x, .39, _wood(rng), .22); put(x, .47, _wood(rng), .10)
+	for i in range(8): _plop(rng, x, .2+rng.exponential(.25), rng.uniform(.1, .4))
+	return room(x, rng, 1.1, .26, 2600)
+
 def main():
 	OUT.mkdir(parents=True, exist_ok=True)
 	want = sys.argv[1:] or list(SOUNDS)

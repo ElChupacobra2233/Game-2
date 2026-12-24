@@ -1,4 +1,59 @@
 {
+ "axe_down": {
+  "how": "The axe let go: the head goes under, the handle knocks on the fallen door",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "axe_out": {
+  "how": "The axe lifted out of its clip: a spring, wood along steel, one tooth of glass breaks off",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "blow_glass": {
+  "how": "The axe into the wired glass of a classroom door: it cracks from edge to edge, and the wire holds it",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "blow_steel0": {
+  "how": "The axe against steel, as hard as she can",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "blow_steel1": {
+  "how": "The axe against steel, as hard as she can",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "blow_wall0": {
+  "how": "The axe against wall, as hard as she can",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "blow_wall1": {
+  "how": "The axe against wall, as hard as she can",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "blow_water0": {
+  "how": "The axe against water, as hard as she can",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "blow_water1": {
+  "how": "The axe against water, as hard as she can",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "blow_wood0": {
+  "how": "The axe against wood, as hard as she can",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "blow_wood1": {
+  "how": "The axe against wood, as hard as she can",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
  "card": {
   "how": "Card out of a brass holder",
   "loop": false,
@@ -31,6 +86,11 @@
  },
  "child_shift": {
   "how": "Somebody small shifts in a cupboard: cloth, a heel on plywood",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "door_falls": {
+  "how": "Third blow: the hinges tear out, the door falls flat into the water, the water comes back from the walls",
   "loop": false,
   "source": "tools/town/school/sounds.py"
  },
@@ -79,6 +139,11 @@
   "loop": false,
   "source": "tools/town/school/sounds.py"
  },
+ "pane": {
+  "how": "The little hammer into the pane: it falls out of the frame, the pieces go into the water",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
  "paper": {
   "how": "A drawing turned over on a counter",
   "loop": false,
@@ -116,6 +181,16 @@
  },
  "speaker_tick": {
   "how": "The relay of a loudspeaker, and its empty line for a moment",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "split_1": {
+  "how": "First blow at his door: the edge bites into plywood and is worked loose",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
+ "split_2": {
+  "how": "Second blow: it goes through, the board splits along its length, chips on water",
   "loop": false,
   "source": "tools/town/school/sounds.py"
  },

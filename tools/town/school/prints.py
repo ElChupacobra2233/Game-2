@@ -135,7 +135,8 @@ def fish(i):
     p.ink(p.shape(oval(cx+4, cy-ry+9, 4, 4)), (.02, .02, .02), .8)
     return p
 
-def drawing():
+def drawing(axe=False):
+    """With axe it is the one that lies in the cupboard when she has come in with it: drawn before, the same evening."""
     p = Page(640, 470, (.80, .77, .68), 21)
     p.crayon(p.shape([(0, 404), (160, 396), (420, 408), (640, 398), (640, 470), (0, 470)]), (.20, .36, .56), 1, .5)
     for i, (x, y) in enumerate([(66, 160), (150, 214), (232, 150), (120, 296)]):
@@ -154,13 +155,20 @@ def drawing():
     man = wobble([(560, 402), (556, 210), (536, 214), (524, 316), (512, 312), (528, 186), (562, 150), (566, 96), (586, 74), (606, 96), (606, 150), (634, 190), (636, 330), (624, 330), (618, 214), (610, 212), (612, 402)], 1.5, 12)
     p.crayon(p.shape(man), (.82, .64, .10), 9, .86); p.ink(p.line([*map(tuple, man), tuple(man[0])], 3), (.30, .22, .06), .55)
     p.crayon(p.shape(oval(586, 108, 13, 18)), (.07, .07, .08), 2, 1.)
+    if axe:
+        # He has pressed hard: the handle twice, the iron over and over, red as the one in the hall.
+        p.crayon(p.line(wobble([(537, 372), (523, 330), (506, 272), (484, 206)], .8, 31), 9), (.40, .23, .11), 31, .98); p.crayon(p.line([(535, 368), (507, 280), (486, 212)], 6), (.32, .18, .09), 32, .9)
+        iron = wobble([(498, 190), (478, 196), (452, 188), (437, 200), (440, 236), (452, 250), (474, 222), (503, 212), (524, 199), (520, 191)], 1.2, 33)
+        for k in (34, 35): p.crayon(p.shape(iron), (.54, .13, .09), k, .84)
+        p.crayon(p.line([(437, 199), (438, 222), (451, 251)], 5), (.22, .22, .25), 36, 1.); p.ink(p.line([*map(tuple, iron), tuple(iron[0])], 2.6), (.16, .06, .05), .6)
+        p.crayon(p.shape(oval(518, 314, 11, 9)), (.82, .64, .10), 37, 1.)
     p.text((70, 440), "OWEN", "hand", 40, (.14, .12, .16), tilt=3)
     return p
 
 def home():
     """The drawing for the corkboard at the station, a file of its own."""
     out = ROOT/"game/town/papers"; out.mkdir(exist_ok=True)
-    Image.fromarray((np.clip(drawing().a, 0, 1)*255+.5).astype("u1")).convert("RGB").save(out/"drawing.png", optimize=True)
+    for name, axe in (("drawing", False), ("drawing_axe", True)): Image.fromarray((np.clip(drawing(axe).a, 0, 1)*255+.5).astype("u1")).convert("RGB").save(out/f"{name}.png", optimize=True)
 
 def back():
     p = Page(640, 470, (.79, .76, .68), 22)
