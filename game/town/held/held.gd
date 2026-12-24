@@ -18,8 +18,8 @@ extends Node3D
 ## same lens and from the same corners (held_light.gdshaderinc). The light that the
 ## flashlight throws comes from world/torch.gd as before, only the beam starts at the glass.
 
-## Nothing of this is loaded or seen before this says true.
-const SHOWN := false
+## Nothing of this is loaded or seen while this says false.
+const SHOWN := true
 
 const Poses := preload("res://town/held/poses.gd")
 const PlaceLight := preload("res://town/place_light.gd")
