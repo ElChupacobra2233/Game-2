@@ -410,7 +410,7 @@ func _lamp(dt: float) -> void:
 func _show() -> void:
 	_hush()
 	_lamp(INF)
-	for i in 7: named("jack_%d" % (i+1),"Cord" if i==plugged else "DISPATCH" if i==CHILD else "Lamp")
+	for i in 7: named("jack_%d" % (i+1),"Pull the cord" if i==plugged else "DISPATCH" if i==CHILD else "Lamp")
 	shell.show_state()
 	board.show_state()
 	valley.show_state()

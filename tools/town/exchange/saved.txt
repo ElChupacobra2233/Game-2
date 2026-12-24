@@ -16,7 +16,7 @@ use jack_1
 wait quiet
 expect goal Pull the cord
 expect hint exchange_2
-expect name jack_1 Cord
+expect name jack_1 Pull the cord
 use jack_1
 expect name jack_1 Lamp
 expect answers 0
@@ -55,7 +55,7 @@ say coming
 wait quiet
 expect goal Pull the cord
 expect hint exchange_3
-expect name jack_3 Cord
+expect name jack_3 Pull the cord
 # Told, saved, and the cord was still in: he is told again, and it costs nothing.
 save
 load
@@ -109,7 +109,20 @@ use jack_7
 wait quiet
 say coming
 wait quiet
-expect name jack_7 Cord
+expect goal Pull the cord
+# In the silence after it she takes the headset off, and the cord comes out with it.
+use headset
+wait .5
+expect goal headset
+use headset
+expect goal last lamp
+use jack_7
+wait quiet
+expect goal last lamp
+say coming
+wait quiet
+expect goal Pull the cord
+expect name jack_7 Pull the cord
 use jack_7
 wait 17
 expect goal Turn the brass key
