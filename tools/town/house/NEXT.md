@@ -16,9 +16,9 @@
 - What `hear.sh` still finds is not from the house. The list for the sound builder: `tools/town/house/heard.txt`.
 
 ## Losing Alice
-- A minute: the whole pill, the yellow one (both by the story), the handle of her door after she has asked twice what she takes at ten, and going back up past the fifth step once she comes down behind.
+- A minute: the whole pill, the yellow one (both by the story), and going back up past the fifth step once she has set out. Asking again at her door is free (docs/town/HUNT.md, goals_a-6), and so is going up to look before she has set out.
 - `ninth.txt` shows what is left (start with --flags=house_called,house_done,house_lost). `solve.gd` has `wrong()`. `whole.py shut --lose house` passes.
-- Weak: the bot only knows the yellow pill; the handle and the stair are counted in the real night by `slips.txt` with `real.gd`. No bolt is to be seen on her door.
+- Weak: the bot only knows the yellow pill; the stair is counted in the real night by `slips.txt` with `real.gd`. No bolt is to be seen on her door.
 
 ## Second look, 24 December
 A reader who had never seen the house named the ten worst things from pictures. Repaired:
@@ -30,6 +30,7 @@ A reader who had never seen the house named the ten worst things from pictures. 
 - New: once the player has read who he is and gone back down, a kitchen chair stands beside her door, turned to it. Nobody ever says anything about it. Key `seat` in the save, false when it is missing.
 Still weak:
 - From the kitchen the wait for Alice shows mostly a wall. One has to step into the parlor to see where she comes down.
+- Waiting at the foot of the stair she does not come; the goal names the parlor and her wood creaks after six seconds, then every fifteen.
 - The gap of her door reads as a black stripe. The chart on the icebox burns out in the middle of the beam.
 - The toes are small and dark without the flashlight.
 - The light is still a draft trace.
