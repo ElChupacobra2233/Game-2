@@ -29,5 +29,5 @@ const FINISH := {
 	"glow": {"kind":"glow","colour":Vector3(1,0.81176,0.57255),"group":0,"power":14,"cast":false},
 	"slicker": {"kind":"laid","sheet":"bedlinen","size":Vector2(0.8,0.8),"tint":Vector3(0.99998,0.76505,0.1689),"rough":0.24,"relief":1,"by":"uv","thin":0,"sheen":0,"worn":"8d877a","wear":1,"wet":0.85,"spin":0,"cast":true,"grit":0.5},
 	"slicker_in": {"kind":"laid","sheet":"bedlinen","size":Vector2(0.4,0.4),"tint":Vector3(0.71542,0.66506,0.49389),"rough":0.8,"relief":1,"by":"uv","thin":0,"sheen":0.1,"worn":"8d877a","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
-	"corduroy": {"kind":"laid","sheet":"chenille","size":Vector2(0.12,0.12),"tint":Vector3(0.50646,0.41758,0.34131),"rough":1,"relief":1,"by":"uv","thin":0,"sheen":0.45,"worn":"8d877a","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 }
+const MODEL := "f4fa87828f"

@@ -33,6 +33,12 @@ var _names: Array[Node3D] = []	# In pencil, beside the lamps.
 var _sheet: Node3D
 var _photo: Node3D
 var _key: Node3D
+## The chair at her left hand. Eleven women have pushed theirs in. While she listens to the last
+## lamp and does not see it, this one comes out a little and turns to her. Nobody speaks of it.
+var _chair: Node3D
+var _chair_body: Node3D
+var _chair_rest: Transform3D
+var _taken := false
 var _nudged := {}
 var _time := 0.
 var _out := 0.		# How far the plug has come, 0 in the shelf, 1 in the jack.
@@ -44,7 +50,11 @@ func build(owner_) -> void:
 	place = owner_
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://town/exchange/jacks.json"))
 	for each in plan.jacks: jacks.append(Vector3(each[0],each[1],each[2]))
-	for each in plan.chairs: place._hit(self,Vector3(each[0],.42,each[1]-.03),Vector3(.26,.84,.28))
+	_chair = _part("chair5")
+	for each in plan.chairs:
+		var body: Node3D = place._hit(self,Vector3(each[0],.42,each[1]-.03),Vector3(.26,.84,.28))
+		if absf(each[0]-_chair.position.x)<.01: _chair_body = body
+	_chair_rest = _chair.transform
 	var length := POSITION*12.+.05
 	place._hit(self,Vector3(5.96,TOP*.5,FACE-.15),Vector3(length,TOP,.3))
 	place._hit(self,Vector3(5.96,SHELF-.09,FACE+.235),Vector3(length,.18,DEEP))
@@ -55,12 +65,41 @@ func build(owner_) -> void:
 	_cord.material_override = _loose({"kind":"part"})
 	add_child(_cord)
 	_head = _moving("headset",HEADSET,Vector3(.24,.07,.24),"headset",Vector3(0.,.02,0.))
+	_shade_of_head()
 	_key = _moving("key",KEY,Vector3(.055,.06,.07),"valley_key",Vector3(0.,0.,.03))
 	place._soft(self,KEY+Vector3(-.09,0.,0.),Vector3(.11,.06,.02),"plate")
 	_cut = _moving("cut",CUT,Vector3(.045,.22,.05),"cut_cord",Vector3(0.,-.09,.02))
 	_sheet = _leaf("sheet",SHEET,Vector2(.216,.279))
 	_photo = _leaf("photo65",PHOTO,Vector2(.203,.152))
 	for i in CHILD: _names.append(_part("pencil%d" % i))
+
+	var fall := Gradient.new()
+	fall.offsets = PackedFloat32Array([0.,.05,.14,.32,.62,1.])
+	fall.colors = PackedColorArray([Color(1.,.78,.42),Color(.62,.36,.13),Color(.25,.13,.04),Color(.085,.041,.011),Color(.02,.009,.002),Color.BLACK])
+	var round_ := GradientTexture2D.new()
+	round_.gradient = fall
+	round_.fill = GradientTexture2D.FILL_RADIAL
+	round_.fill_from = Vector2(.5,.5)
+	round_.fill_to = Vector2(1.,.5)
+	round_.width = 256
+	round_.height = 256
+	# What the lamps throw on the board. By the time of the last one everything else is dark.
+	var shine := StandardMaterial3D.new()
+	shine.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	shine.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shine.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	shine.albedo_texture = round_
+	var faint := shine.duplicate()
+	faint.albedo_color = Color(.42,.42,.42)
+	for i in 7:
+		var halo := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2.ONE*(.44 if i==CHILD else .16)
+		halo.mesh = quad
+		halo.material_override = shine if i==CHILD else faint
+		halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		halo.position = Vector3(0.,0.,.0025)
+		_lamps[i].add_child(halo)
 
 ## A part of the set that moves. It is traced where it lies.
 func _part(title: String) -> Node3D: return place.set_.find_child(title,true,false)
@@ -69,6 +108,24 @@ func _loose(what: Dictionary) -> ShaderMaterial:
 	var stock: ShaderMaterial = place.light.make("cord",what)
 	stock.set_shader_parameter("place_loose",1.)
 	return stock
+
+## Its shade is a picture under it (tools/town/exchange/headset_shade.py) and goes when it goes.
+func _shade_of_head() -> void:
+	var shade := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(.32,.32)
+	shade.mesh = quad
+	shade.rotation.x = -PI/2.
+	shade.position.y = .0006
+	var dark := StandardMaterial3D.new()
+	dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dark.albedo_texture = preload("res://town/exchange/papers/headset_shade.png")
+	dark.albedo_color = Color(1.,1.,1.,.72)
+	shade.material_override = dark
+	shade.layers = place.LAYER
+	shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_head.add_child(shade)
 
 func _moving(title: String, _at: Vector3, size: Vector3, action: String, middle: Vector3) -> Node3D:
 	var node := _part(title)
@@ -80,12 +137,12 @@ func _lights() -> void:
 	_glow.albedo_color = Color("ffd08a")
 	_glow.emission_enabled = true
 	_glow.emission = Color("ffb45a")
-	_glow.emission_energy_multiplier = 5.
+	_glow.emission_energy_multiplier = 1.7
 	var cap := SphereMesh.new()
 	cap.radius = .0046
 	cap.height = .0075
-	cap.radial_segments = 10
-	cap.rings = 5
+	cap.radial_segments = 5
+	cap.rings = 2
 	for i in 7:
 		var lamp_ := MeshInstance3D.new()
 		lamp_.mesh = cap
@@ -137,6 +194,17 @@ func frame(dt: float) -> void:
 		_out = move_toward(_out,goal,dt*(3.4 if goal>_out else 2.2))
 		_draw_cord()
 	_burn()
+	if place.ringing and not _taken and not _sees_chair(): _take_chair()
+
+func _sees_chair() -> bool:
+	var eye: Vector3 = place.eye()
+	var ahead: Vector3 = -(place.global_basis.inverse()*place.player.camera.global_basis).z
+	return ahead.angle_to(_chair.position+Vector3(0.,.55,0.)-eye)<1.25
+
+func _take_chair() -> void:
+	_taken = true
+	_chair.transform = Transform3D(_chair_rest.basis*Basis(Vector3.UP,-1.02),_chair_rest.origin+Vector3(.03,0.,.17))
+	if _chair_body: _chair_body.position += Vector3(.03,0.,.17)
 
 ## A paper in use stands before the eyes and turns to them.
 func _follow(node: Node3D, id: String, rest: Vector3, turn: float, dt: float) -> void:

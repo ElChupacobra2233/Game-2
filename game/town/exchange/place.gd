@@ -50,6 +50,8 @@ var tried := false	# She has turned the key while a line was held, and the plate
 var freed := false	# The brass key has clicked. Until then nothing sounds, asks or helps.
 var _quiet := -1.	# Seconds since the child has said its last word.
 var _still := 0.
+var _bright := -1.	# Of the pendant.
+var _wide := -1.	# How far her eyes have got used to the dark.
 var _waiting := ""	# The scene that has to end before anything else can happen.
 
 func build() -> void:
@@ -357,6 +359,7 @@ func frame(dt: float) -> void:
 			freed = true
 			play("key_free",board.KEY)
 			_show()
+	_lamp(dt)
 	shell.frame(dt)
 	board.frame(dt)
 	valley.frame(dt)
@@ -378,10 +381,24 @@ func _next() -> String:
 	if ringing: return "child"
 	return "sheet"
 
+## The pendant over the seventh position. In the coat hall the eye gets used to the dark, and what
+## comes round the corner shows the way. Once the six are gone it sinks, so that the last lamp is the
+## brightest thing in the building, and with the key it sinks again: then the valley has lights.
+func _lamp(dt: float) -> void:
+	var at := here() if player and player.is_inside_tree() else Vector3.BACK
+	var wide := 1.-smoothstep(1.2,2.9,at.x) if at.z<-.1 and called() else 0.
+	var goal := .36
+	if called(): goal = (.22 if turned else .34 if cleared==6 else 1.)*lerpf(1.,4.,wide)
+	if not is_equal_approx(goal,_bright):
+		_bright = goal if _bright<0. else move_toward(_bright,goal,minf(dt,.1)*(.16 if cleared==6 and wide<=0. else 1.6))
+		light.level(0,_bright)
+	if not is_equal_approx(wide,_wide):
+		_wide = wide if _wide<0. else move_toward(_wide,wide,minf(dt,.1)*.7)
+		light.level(1,lerpf(1.,3.2,_wide))
+
 func _show() -> void:
 	_hush()
-	light.level(0,1. if called() else .36)
-	light.level(1,1.)
+	_lamp(INF)
 	shell.show_state()
 	board.show_state()
 	valley.show_state()

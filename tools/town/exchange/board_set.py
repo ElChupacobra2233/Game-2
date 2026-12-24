@@ -152,13 +152,13 @@ def bays():
     fx.add("brass", mitred([(0, .0010), (.0014, .0030), (.0030, .0010)], rounded(.030, .048, .004, 2, x, y+.0115), r=.0004).kept(.4))
     # Open at the back: forms of cable, laced every hand's breadth.
     def cable(path, r, stock, seed):
-        p = curve(path, 4)
+        p = curve(path, 3)
         wander = lumps(seed, .4)
         p = p+np.column_stack([wander(p), wander(p+3), wander(p+7)])*.004
-        fx.add(stock, tube(p, r, n=5).shade(dirt(seed, .2, .4)))
+        fx.add(stock, tube(p, r, n=3).shade(dirt(seed, .2, .4)))
         for q, w in zip(p[1:-1:3], p[2::3]):
             t = w-q; t = t/np.linalg.norm(t)
-            fx.add("lace", tube(np.array([q-t*.0015, q+t*.0015]), r*1.12, n=5))
+            fx.add("lace", tube(np.array([q-t*.0015, q+t*.0015]), r*1.12, n=4))
     for k, y in enumerate(ROWS):
         cable([(-.25, y, -.045), (-.05, y-.01, -.06), (.12, y-.004, -.055), (.235, y-.05, -.10), (.245, .70, -.16), (.235-.018*k, .30, -.19), (.23-.02*k, .03, -.17)], .009, "loom", 40+k)
         cable([(.25, y+.012, -.045), (.05, y+.004, -.065), (-.14, y-.01, -.07), (-.235, y-.06, -.11), (-.24, .66, -.17), (-.235+.02*k, .28, -.20), (-.23+.02*k, .03, -.18)], .0075, "loom", 60+k)
@@ -189,7 +189,7 @@ def fittings():
     shade = [(.018, .118), (.040, .112, .004), (.060, .086, .010), (.150, .012, .010), (.172, -.018, .002), (.169, -.019, .001), (.147, .006, .010), (.056, .080, .010), (.036, .104, .004), (.018, .108)]
     out = lathe(shade, 40, .001)
     outer = (out.n*np.column_stack([out.p[:, 0], np.full(len(out.p), .05), out.p[:, 2]])).sum(1) > 0
-    lamp.add("shade", out.shade(np.where(outer, .9, 1.)))
+    lamp.add("shade", out.shade(np.where(outer, .9, .05)))	# So near the bulb white enamel is only a flat disc.
     lamp.add("brass", lathe([(.0, .190), (.012, .186), (.016, .168), (.016, .118), (.019, .110)], 16, .001))
     lamp.add("phenol", lathe([(.017, .100), (.017, .060), (.014, .052), (.0, .052)], 14, .001))
     lamp.add("jacketed", tube(np.array([[0, .186, 0], [.001, .5, 0], [0, 1.18, 0]]), .0036, n=7))

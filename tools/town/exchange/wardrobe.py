@@ -1,4 +1,4 @@
-"""Twelve coats and a slicker: cut, sewn, hung on their hooks and let go.
+"""Twelve coats, cut, sewn, hung on their hooks and let go. And the raincoat of the station.
 
 Every garment is a net of threads about two centimetres apart, with the lengths
 of a real pattern: back, two fronts, set-in sleeves, collar, lapels. It starts
@@ -7,8 +7,8 @@ together to their places on the rail and lean on each other for a while.
 
 The falls that hang in the game are kept in falls/*.npz.
 	python tools/town/exchange/wardrobe.py fall   # computes them again (minutes, needs g++)
-coats(shop) and raincoat(shop) thin them, sew on what is too small to fall by
-itself, and hang them in a shop of tools/kit.
+coats(shop) thins them, sews on what is too small to fall by itself, and hangs them
+in a shop of tools/kit. raincoat(shop) takes the amber coat from tools/station/coat.
 """
 from math import pi, sin, cos
 from pathlib import Path
@@ -27,7 +27,8 @@ from shapes import Mesh, curve, dirt, join, lathe, lumps, tube  # noqa: E402
 FALLS = HERE/"falls"
 THREAD = .0215
 GAP = .36
-NAIL = (1.86, .045)		# The slicker's.
+NAIL = (1.80, .084)		# The raincoat's. As far from the wall as the hook in the station.
+STATION_FACES = 4200		# Of 20,200 in the station.
 HOOK = (1.725, .082)		# Height of the hook's crotch and how far it stands from the wall.
 KINDS = dict(stretch=0., shear=2e-5, bend=1/1300., far=1/330.)
 
@@ -489,31 +490,6 @@ COATS = [
     dict(name="coat_11", sewn=((.33,2,.015),(.43,2,.015),(.53,2,.015)), flaps=((.32,.44,5,10,.0),(.32,.44,-5,-10,.0),(.43,.455,4.8,10.2,.0),(.43,.455,-4.8,-10.2,.0)), yaw=-10., ahead=-.14, style="lapel", lapel=4, long=1.01, chest=1.10, waist=1.08, hem=1.40, brk=.56, buttons=((.40, 0),), firm=.9),
     dict(name="coat_12", sewn=((.36,1.6,.013),(.36,6,.013),(.46,1.6,.013),(.46,6,.013),(.56,26,.013)), flaps=((.37,.41,8,13,.0),(.37,.41,-8,-13,.0)), yaw=155., style="lapel", lapel=7, over=.085, brk=.66, long=1.07, chest=1.14, waist=1.12, hem=1.50, buttons=((.45, 0),), firm=1.1),
 ]
-SLICKER = dict(name="raincoat", yaw=24., style="round", lapel=4, free=1, dip=.06, long=1.16, chest=1.30, waist=1.32, hem=1.42, shoulder=.215, sleeve=.62, under=.46, top=.52, cuff=.34, hood=True, buttons=((.25, 0), (.42, 0), (.60, 0)), sewn=((.20,2,.008),(.32,2,.008),(.44,2,.008),(.56,2,.008),(.68,2,.008),(.80,2,.008)), flaps=((.40,.44,5,9.5,.0),(.40,.44,-5,-9.5,.0)), firm=1.9, thick=.013)
-
-
-def slicker():
-    """The raincoat hangs alone in the corner by the door, on a nail."""
-    room = Hanging([garment(SLICKER)])
-    corner = ((0, 0, 1, .004), (-1, 0, 0, -.215))		# West wall and front wall.
-    at = (0, NAIL[0], NAIL[1])
-    room.put([(-.25, NAIL[0], .46)])
-    room.rub = .05
-    # Somebody has thrown the hood back over one shoulder.
-    g = room.g[0]
-    room.run(.4, drag=8.)
-    hood = room.start[0]+g.collar[4:].ravel()
-    for _ in range(10):
-        room.v[hood] += [1.1, .1, 1.0]
-        room.run(.05, drag=3.)
-    room.run(1.2, drag=2.)
-    room.run(1.4, [(0, NAIL[0], NAIL[1])], drag=2., planes=corner)
-    room.run(2.5, drag=1.5, planes=corner)
-    room.rub = .4
-    room.run(1.5, drag=9., planes=corner)
-    np.savez_compressed(FALLS/"raincoat.npz", x=room.of(0).astype("f4"))
-
-
 def garment(spec):
     return Garment(**spec)
 
@@ -537,8 +513,7 @@ def fall():
     room.rub = .4
     room.run(1.5, drag=9.)
     for k, c in enumerate(COATS): np.savez_compressed(FALLS/(c["name"]+".npz"), x=(room.of(k)-[GAP*k, 0, 0]).astype("f4"))
-    slicker()
-    print(f"{n} coats and a slicker {time.time()-began:.0f} s")
+    print(f"{n} coats {time.time()-began:.0f} s")
 
 
 # --- Sewing ---------------------------------------------------------------
@@ -845,20 +820,72 @@ def coats(shop, only=None):
             fx.add(stock, *[m.move(*-g.home) for m in parts])
 
 
+def station_coat(target=STATION_FACES):
+    """The amber coat of the station's own hall (tools/station/coats.py), as it fell there, in the frame of
+    a hook: along the wall, up, out into the room. It is the same coat: when it is gone from here it hangs there."""
+    for where in (HERE.parents[1]/"station/coat", HERE.parents[1]/"station"):
+        if str(where) not in sys.path: sys.path.append(str(where))
+    import coats as rail
+    import finish
+    import tidy
+    from drop import HOOK as THERE
+    from garment import arclen
+    import cut
+    cloth, x = rail.settled("coat_amber")
+    at = np.array([THERE[0], THERE[1], rail.COATS["coat_amber"]["z"]])
+    x = tidy.untangle(cloth, x, quiet=True)
+    face, made = finish.Surface(cloth, x), finish.Build()
+    finish.dome.__defaults__ = 1.25, 8		# Snaps with eight sides for twelve.
+    kept = finish.cloth(made, face, target)
+    finish.hems(made, face, kept)
+    for sg, side in ((1, "front_l"), (-1, "front_r")):
+        lie = finish.flap(made, face, side, (sg*.185, .53), .165, .066, "flap", nu=6, nv=3, turn=sg*.10)
+        for u in (-.055, .055):
+            q, off = lie(u, .050)
+            finish.snap(made, face, side, q, off=off)
+    for y in np.linspace(.135, .74, 6): finish.snap(made, face, "front_l", (0., y))
+    for sg, side in ((1, "sleeve_l"), (-1, "sleeve_r")):
+        lie = finish.flap(made, face, side, (.035, cut.SLEEVE-.046), .095, .028, "tab", nu=4, nv=2, lift=(.0022, .0024), r=.008)
+        q, off = lie(-.035, .014)
+        finish.snap(made, face, side, q, off=off)
+        reach = cut.BOW+cut.LEAF-.018
+        a = sg*(arclen()-.022/reach)
+        finish.snap(made, face, "leaf", (reach*np.sin(a), cut.BOW-reach*np.cos(a)), r=.0060, h=.0022)
+    finish.hanger(made, face, at)
+    out = made.done()
+    turned = lambda v: np.stack([-v[:, 2], v[:, 1], v[:, 0]], 1)
+    whole = turned(x-at)+[0, NAIL[0], NAIL[1]], cloth.face
+    return whole, turned(out["p"]-at)+[0, NAIL[0], NAIL[1]], turned(out["n"]), out["uv"]*1.73, out["f"], out["kind"]
+
+
 def raincoat(shop):
     """The yellow one, a thing of its own that can be taken away, its nail and its puddle."""
     cloth_stocks(shop)
-    g = garment(SLICKER)
-    g.part[g.collar[1:4].ravel()] = 5
-    x = np.load(FALLS/"raincoat.npz")["x"].astype(float)
-    g.home = np.array([0, *NAIL])
-    sight = Sight([(x, tri(g.faces))], to_wall(eyes(), NAIL_AT[2]))
-    sight.of = {g.name: x}
+    home = np.array([0, *NAIL])
+    whole, p, n, uv, f, kind = station_coat()
+    sight = Sight([whole], to_wall(eyes(), NAIL_AT[2]))
+    mid, way = p[f].mean(1), np.cross(p[f[:, 1]]-p[f[:, 0]], p[f[:, 2]]-p[f[:, 0]])
+    way /= np.maximum(np.linalg.norm(way, axis=1, keepdims=True), 1e-12)
+    flip = (way*n[f].sum(1)).sum(1) < 0
+    f = np.where(flip[:, None], f[:, ::-1], f); way[flip] *= -1
+    small = kind[f[:, 0]] > 0
+    # Seen from one of the corners is seen, or the thinned cloth has holes along its folds.
+    look = lambda sign: np.any([sight.seen(mid*.4+p[f[:, k]]*.6, sign*way, .007) for k in range(3)]+[sight.seen(mid, sign*way, .007)], axis=0)
+    front, back = look(1), look(-1) & ~small
+    soaked, stain = lumps(771, .16), lumps(772, .05)
+    # Water has sunk to the hem, and every fold keeps its dirt.
+    tone = 1-.24*smooth(1.30, .80, p[:, 1]+.10*soaked(p))-.07*np.clip(stain(p), 0, 1)
     fx = shop.fixture("raincoat", NAIL_AT, 90, moves=True, casts=False, corner=.40)
-    for stock, parts in sew(g, x, sight, {0: ("slicker", "slicker_in"), 5: ("corduroy", "corduroy"), "button": "steel", "loop": "cord"}, 1650, seed=77).items():
-        fx.add(stock, *[m.move(*-g.home) for m in parts])
+
+    def add(stock, some, side=1, back=0.):
+        used, t = np.unique(some, return_inverse=True)
+        t = t.reshape(-1, 3)[:, ::side]
+        fx.add(stock, Mesh(p[used]-n[used]*back, n[used]*side, t, 1., uv[used], tone[used][:, None]).move(*-home))
+    add("slicker", f[front & ~small])
+    add("slicker_in", f[back], -1, .0012)
+    add("steel", f[front & small])
     nail = shop.fixture("coat_nail", (WEST_WALL, NAIL[0], NAIL_AT[2]), 90)
-    nail.add("iron", tube([(0, -.006, 0), (0, .002, NAIL[1]+.010)], .0021, n=6, caps=True), lathe([(0, 0), (.0048, 0, 0), (.0044, .0018, 0), (0, .0020)][::-1], 8, 0, axis="z").move(0, .002, NAIL[1]+.010))
+    nail.add("iron", tube([(0, -.012, 0), (0, -.004, NAIL[1]*.7), (0, .006, NAIL[1]+.012)], .0026, n=6, caps=True), lathe([(0, 0), (.0056, 0, 0), (.0050, .0018, 0), (0, .0020)][::-1], 8, 0, axis="z").move(0, .006, NAIL[1]+.012))
     puddle(shop)
 
 
@@ -909,4 +936,3 @@ def puddle(shop):
 
 if __name__ == "__main__":
     if "fall" in sys.argv: fall()
-    if "slicker" in sys.argv: slicker()
