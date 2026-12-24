@@ -41,7 +41,7 @@ What to do next always stands in the upper left corner. The clock only moves whe
 | Drive the truck | Hold W, look where to turn | Left stick, look where to turn |
 | Save the night, load it | F5, F9 | Pause menu |
 
-Keys can be changed in Settings. On a slow computer the 3D resolution goes down by itself and comes back when there is room. The first start takes longer, because every surface is drawn once before the title; any key skips that.
+Keys can be changed in Settings. On a slow computer the 3D resolution goes down by itself and comes back when there is room. The first start takes longer, because every surface is drawn once before the title; Space, or X on a controller, skips that.
 
 ## Run from source
 

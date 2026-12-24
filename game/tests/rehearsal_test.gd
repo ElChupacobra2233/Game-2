@@ -144,7 +144,7 @@ func run() -> void:
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
 	way._input(click)
-	for code in [KEY_ALT,KEY_META,KEY_VOLUMEUP,KEY_PRINT,KEY_SHIFT,KEY_ESCAPE]:
+	for code in [KEY_ALT,KEY_META,KEY_VOLUMEUP,KEY_PRINT,KEY_SHIFT,KEY_TAB]:
 		var other := InputEventKey.new()
 		other.keycode = code
 		other.physical_keycode = code

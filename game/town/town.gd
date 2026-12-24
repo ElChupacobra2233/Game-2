@@ -14,6 +14,20 @@ const Atmosphere := preload("res://world/atmosphere.gd")
 const StandIn := preload("res://town/blank/stand_in.gd")
 const Warm := preload("res://town/warm.gd")
 const PLAIN := "res://town/blank/plain.gd"
+## What a place lets be heard and nobody says, for whoever cannot hear it. Only what is
+## there, never what it means.
+const PRINT := {
+	"yard/bottle_ring_1":"[ It rings. ]", "yard/bottle_ring_3":"[ It rings. ]",
+	"yard/bottle_full":"[ It does not ring. ]",
+	"motel/bottle_down":"[ A bottle is set down. ]", "motel/knock_soft":"[ A knock overhead. ]",
+	"motel/chain_slide":"[ Overhead, a chain. ]", "motel/door_above":"[ Overhead, a door. ]",
+	"motel/slipper":"[ Slippers. ]", "motel/slipper_iron":"[ Slippers on the iron stairs. ]",
+	"motel/slipper_deck":"[ Slippers. ]", "motel/third_step":"[ One more step. ]",
+	"house/slipper":"[ Slippers on the stairs. ]", "house/stair":"[ A stair creaks. ]",
+	"school/hum_back":"[ The hum is back. ]", "school/child_shift":"[ Something moves in a cupboard. ]",
+	"cells/knock_pipe":"[ A knock on the pipe. ]", "cells/answer_pipe":"[ A knock from further along. ]"
+}
+const PAUSE := 8000	# Milliseconds of quiet after which the same thing is written again.
 const HOME := {"at":Vector3(0.,.005,7.2),"yaw":0.,"pitch":-.06}
 const OUT := .34	# Seconds until it is black.
 const UNDER := .55	# And stays so, at the least.
@@ -36,6 +50,7 @@ var plain_places := OS.get_environment("HWH_PLAIN_PLACES")!=""	# Gray rooms ever
 var _parts: Array[Node3D] = []	# Of the station. Hidden while the player is away.
 var _kept := {}		# What each place remembered when it was left.
 var _turn := 0
+var _heard := {}	# When something of PRINT was last heard.
 var _dark := 0.	# How long the sounds of the way have already been heard in the black.
 var _handles := 0
 var _missing := {}
@@ -435,6 +450,16 @@ func _known(from: String, sound_id: String) -> bool:
 func shot(from: String, sound_id: String, at: Vector3, gain: float) -> void:
 	if log_sounds: print("TOWN  sound ",sound_id,"" if at==Vector3.INF else " at %s" % (at-(place.position if place else Vector3.ZERO)))
 	if _known(from,sound_id) and sound: sound.shot(sound_path(from,sound_id),at,gain)
+	_print(from+"/"+sound_id)
+
+## Steps are written once, not one by one. A bottle answers every time.
+func _print(what: String) -> void:
+	if not PRINT.has(what) or not sound or not sound.ear: return
+	var text: String = PRINT[what]
+	var now := Time.get_ticks_msec()
+	var fresh: bool = what.begins_with("yard/") or now-int(_heard.get(text,-PAUSE))>=PAUSE
+	_heard[text] = now
+	if fresh: sound.ear.sound_caption.emit(text)
 
 func loop(from: String, sound_id: String, at: Vector3, reach: float, gain: float) -> int:
 	_handles += 1

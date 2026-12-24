@@ -93,9 +93,9 @@ func _input(event: InputEvent) -> void:
 	if _clock==0: return
 	get_viewport().set_input_as_handled()
 	if _seconds()<PATIENCE or not event.is_pressed() or event.is_echo(): return
-	# The game's own key for skipping. A click, the volume or a change of windows
+	# The game's own key for skipping, and two that nobody presses for nothing. A click, the volume or a change of windows
 	# means something else.
-	if (event is InputEventKey and (event.physical_keycode==KEY_SPACE or event.keycode==KEY_SPACE)) or (
+	if (event is InputEventKey and not event.alt_pressed and event.keycode in [KEY_SPACE,KEY_ENTER,KEY_KP_ENTER,KEY_ESCAPE]) or (
 		event is InputEventJoypadButton and event.button_index==JOY_BUTTON_X): skipped = true
 
 ## Returns when the station may be shown.

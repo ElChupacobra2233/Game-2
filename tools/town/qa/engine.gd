@@ -109,6 +109,13 @@ func run() -> void:
 	for i in 300: way._process(.2)
 	check(way.scale==scale,"The black costs no pixels: %.2f" % way.scale)
 	game.town.travelling = false
+	# What is only heard is written, too.
+	var read := []
+	game.sound.sound_caption.connect(func(text): read.append(text))
+	for each in ["yard/bottle_ring_1","yard/bottle_ring_3","yard/bottle_full","motel/slipper","motel/slipper","motel/spark"]: game.town._print(each)
+	check(read==["[ It rings. ]","[ It rings. ]","[ It does not ring. ]","[ Slippers. ]"],"The sounds are written: %s" % str(read))
+	for each: String in game.town.PRINT:
+		check(ResourceLoader.exists(game.town.sound_path(each.get_slice("/",0),each.get_slice("/",1))),"There is no sound "+each)
 	# {gas}
 	game.hud.use_pad = false
 	check(game.hud.with_keys("Hold {gas}.")=="Hold %s." % game.hud.keys.forward,"The gas is a key")
