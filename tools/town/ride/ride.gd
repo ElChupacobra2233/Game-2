@@ -30,7 +30,7 @@ func _do(command: String) -> void:
 		"wet": await _wet(rest)
 		"where": pass
 		"hide": for it in town.place.find_children(rest,"Node3D",true,false): it.visible = false
-		"trip": town.place.side.ladder(rest.to_int())
+		"trip": town.place.side.ladder(rest.to_int()); town.place.side.chair(rest.to_int())
 		"obey": await _obey(rest.to_float() if rest else 400.)
 		"hold":
 			player.face(0.,-.04)
@@ -46,6 +46,21 @@ func _do(command: String) -> void:
 		"told":
 			var got: Array = town.place.hints()
 			if not rest in got: fail("The hints are %s, not %s" % [got,rest])
+			return
+		"tune":	# tune water open .3: one number of every finish on that shader
+			var bits := rest.split(" ",false)
+			for it: MeshInstance3D in town.find_children("*","MeshInstance3D",true,false):
+				var m = it.material_override
+				if m is ShaderMaterial and m.shader.resource_path.get_file().get_basename()==bits[0]: m.set_shader_parameter(bits[1],bits[2].to_float())
+			return
+		"haze":
+			var v := rest.split_floats(" ")
+			town.place.air.haze(v[0],v[1],v[2],v[3])
+			return
+		"park":	# park X,Y,Z DEGREES: the truck as it stands before a place, to look at
+			var v := rest.replace(","," ").split_floats(" ")
+			preload("res://town/people/people.gd").truck(town.place,Vector3(v[0],v[1],v[2]),deg_to_rad(v[3]),{"solid":false})
+			await _wait(.2)
 			return
 		"eyes":
 			player.face(deg_to_rad(rest.get_slice(" ",0).to_float()),deg_to_rad(rest.get_slice(" ",1).to_float()) if " " in rest else 0.)

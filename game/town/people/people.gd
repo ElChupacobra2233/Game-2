@@ -150,6 +150,11 @@ static func truck(parent: Node3D, at: Vector3, turn := 0., values := {}) -> Node
 		var label := body.mesh.surface_get_material(i).resource_name
 		var finish := {"rain":values.get("wet",1.)}
 		body.set_surface_override_material(i,_solid_of(STORM+"car_truck",finish))
+		# The panes have no place on the sheet: without this they wear stripes of its paint.
+		if label=="Glass":
+			var pane := ShaderMaterial.new(); pane.shader = load("res://town/air/plain.gdshader")
+			for each: Array in [["weather",load("res://town/air/noise.png")],["tint",Vector3(.010,.012,.014)],["rough",.07],["rain",values.get("wet",1.)]]: pane.set_shader_parameter(each[0],each[1])
+			body.set_surface_override_material(i,pane)
 	if values.get("solid",true):
 		_stop(it,Vector3(0.,.80,0.),Vector3(1.96,1.2,4.86))
 		_stop(it,Vector3(0.,1.62,-.35),Vector3(1.60,.70,2.6))

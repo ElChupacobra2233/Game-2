@@ -29,9 +29,13 @@ var _dim := PackedFloat32Array([1.,1.,1.,1.,1.,1.,1.,1.])
 func build() -> void:
 	add_child(air)
 	air.build(self)
+	# The woods behind the station are farther off than the sky stands, and only their rims were seen.
+	(air.get_node("Sky").mesh as SphereMesh).radius = 285.
+	(air.get_node("Sky").mesh as SphereMesh).height = 570.
 	road = air.road([Vector3(106.,DEEP,0.),Vector3(66.,DEEP,1.4),Vector3(24.,DEEP,-1.2),Vector3(-18.,DEEP,.6),Vector3(-60.,DEEP,1.4),Vector3(-108.,DEEP,0.)],
 		{"right":"flat","left":"ditch","bare":.25,"traffic":.5})
 	air.pond(Rect2(-150.,-60.,300.,120.),0.,Vector2(.12,.04),{"murk":2.6,"open":.8})
+	_banks()
 	air.haze(1.,.30,-.2,1.4)
 	air.clearing(Vector3.ZERO,Vector2(210.,17.),0.)
 	# The poles stand on her right, each with a lamp of the old kind.
@@ -61,8 +65,50 @@ func _box(at: Vector3, size: Vector3, colour: Color, label: String, values := {}
 	var it := Batch.new(); it.box(Vector3.ZERO,size,colour)
 	Plain.add(air,self,it.mesh(),label,{"rough":.9}.merged(values,true),at)
 
+## The dark of the woods on the flood, on both sides of the road.
+func _banks() -> void:
+	for side: float in [-1.,1.]:
+		var tool := SurfaceTool.new(); tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var rows := int(road.length/4.)
+		for i in rows+1:
+			var d := minf(road.length-.1,i*4.)
+			for each: Array in [[4.4,0.],[9.,1.],[46.,1.4]]:
+				var at: Vector3 = road.beside(d,side*each[0])
+				tool.set_uv(Vector2(d,each[1])); tool.add_vertex(Vector3(at.x,.03,at.z))
+		# And on beside the station, as far as the woods behind it.
+		var on := [[-107.,0.],[-150.,0.]]
+		var wall := 6.4 if side*road.beside(20.,1.).z-side*road.beside(20.,0.).z>0. else -12.4
+		for k in 2:
+			for each: Array in [[0.,.35],[3.,1.],[40.,1.4]]:
+				tool.set_uv(Vector2(-on[k][0],each[1])); tool.add_vertex(Vector3(on[k][0],.03,wall+signf(wall)*each[0]))
+		for i in rows+2:
+			if i==rows: continue
+			for k in 2:
+				var a := i*3+k
+				for q: int in [a,a+1,a+4,a,a+4,a+3]: tool.add_index(q)
+		var it := MeshInstance3D.new(); it.mesh = tool.commit(); it.name = "Bank"; it.layers = LAYER
+		it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		it.material_override = air.finish("plain",{"weather":air.AIR+"noise.png"},-8)
+		it.material_override.shader = preload("res://town/poles/bank.gdshader")
+		add_child(it)
+
 ## Behind her: brick, a door that has shut, no light.
 func _exchange() -> void:
+	# What tells a building from a box: a plinth, windows in deep frames, a gutter, a lintel.
+	var trim := Batch.new()
+	var stone := Color(.30,.29,.26)
+	trim.box(Vector3(101.95,-.1,0.),Vector3(.16,.9,15.2),Color(.21,.20,.18))
+	trim.box(Vector3(101.95,4.62,0.),Vector3(.20,.16,15.2),stone)
+	for z: float in [-7.3,7.3]: trim.box(Vector3(101.90,2.3,z),Vector3(.11,5.6,.11),stone)
+	trim.box(Vector3(101.90,2.32,0.),Vector3(.22,.22,2.7),stone)
+	for x: float in [-1.12,1.12]: trim.box(Vector3(101.92,.95,x),Vector3(.18,2.6,.16),stone)
+	for z: float in [-5.4,-3.1,3.1,5.4]:
+		trim.box(Vector3(101.90,1.02,z),Vector3(.26,.10,1.62),stone)
+		trim.box(Vector3(101.93,3.62,z),Vector3(.18,.20,1.62),stone)
+		for e: float in [-.72,0.,.72]: trim.box(Vector3(101.93,2.3,z+e),Vector3(.12,2.5,.07),stone)
+		for y: float in [1.9,2.75]: trim.box(Vector3(101.93,y,z),Vector3(.10,.05,1.44),stone)
+	Plain.add(air,self,trim.mesh(),"Stone",{"rough":.8})
+	for z: float in [-5.4,-3.1,3.1,5.4]: _box(Vector3(101.97,2.3,z),Vector3(.06,2.5,1.44),Color(.02,.025,.03),"Dark window",{"rough":.08})
 	_box(Vector3(108.,2.2,0.),Vector3(12.,6.,15.),Color(.17,.10,.08),"Exchange")
 	_box(Vector3(108.,5.3,0.),Vector3(12.6,.3,15.6),Color(.13,.13,.12),"Its roof")
 	_box(Vector3(101.96,.9,0.),Vector3(.1,2.5,2.),Color(.10,.12,.10),"Its door")
@@ -95,6 +141,10 @@ func _station() -> void:
 	it.material_override = glass
 	add_child(it); it.position = Vector3(x+.02,HOME.y,HOME.z)
 	it.rotation.y = PI/2.
+	# Somebody has sat here, on the step under her window, and looked in.
+	_box(Vector3(x+.95,-.20,HOME.z),Vector3(1.9,.60,3.4),Color(.24,.24,.23),"Step",{"rough":.6})
+	var chair: Node3D = preload("res://town/ride/chair.gd").make(air,self)
+	chair.position = Vector3(x+1.15,.10,HOME.z+.42); chair.rotation.y = PI/2.-.14
 	air.lamp(7,HOME+Vector3(.5,0.,0.),OpenAir.BULB*3.,Vector3(1.,-.12,0.),Vector2(-1.2,-1.),1.)
 	# Woods all round it, or the water would run to the edge of the world.
 	air.timber([Vector3(-100.,-.4,21.),Vector3(-122.,-.4,20.),Vector3(-129.,-.4,8.),Vector3(-129.,-.4,-10.),Vector3(-122.,-.4,-21.),Vector3(-100.,-.4,-22.)],18.,.09,.4)
