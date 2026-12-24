@@ -151,7 +151,6 @@ func _lights() -> void:
 		add_child(lamp_)
 		_lamps.append(lamp_)
 		place._soft(self,jacks[i]+Vector3(0.,.008,.008),Vector3(.046,.048,.03),"jack_%d" % (i+1))
-		place.named("jack_%d" % (i+1),"DISPATCH" if i==CHILD else "Lamp")
 
 func _leaf(id: String, at: Vector3, size: Vector2) -> Node3D:
 	var node: Node3D = place._at(self,at,0.,true)

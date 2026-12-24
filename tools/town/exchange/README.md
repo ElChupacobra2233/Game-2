@@ -43,6 +43,9 @@ to the turnout, `real.txt` is walked in the real place with that story, then the
     godot --headless --path game --fixed-fps 60 -s ../tools/town/exchange/real.gd -- exchange \
         --script=../tools/town/exchange/real.txt --order=kit --ending=shut
 
+`saved.txt` is the second walk for `real.gd`: saves in the middle of a call and between the sirens, and what the board says about letting
+go. It also looks at answers, voices, names, hints and slips (`_board`).
+
 `--order` is who is fetched last, `cells` or `kit`. `--ending` is `shut`, `open` or `out`.
 
 `drowned_truck.py` cuts `truck.glb` out of `storm/car_truck.glb`: what shows over the water, 3,400 of 33,400 triangles. It borrows

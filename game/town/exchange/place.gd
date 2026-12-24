@@ -80,7 +80,7 @@ func build() -> void:
 	named("exchange>poles","Home, along the poles")
 	named("exchange>ride","The truck")
 	for word in [["entry","Door"],["headset","Headset"],["sheet","Sheet of 1965"],["photo65","Photograph"],
-			["valley_key","ALL VALLEY"],["cut_cord","0009"],["plate","ALL VALLEY"],["raincoat","Raincoat"],["master_clock","Master clock"],["coats","Coats"]]:
+			["valley_key","Brass key"],["cut_cord","0009"],["plate","ALL VALLEY"],["raincoat","Raincoat"],["master_clock","Master clock"],["coats","Coats"]]:
 		named(word[0],word[1])
 	_sounds()
 	dress(self)
@@ -281,11 +281,16 @@ func _pull() -> void:
 func _unplug(loud: bool) -> void:
 	if plugged>=0:
 		if loud: play("plug_out",board.jack(plugged))
-		night.offer({})
+		_hang_up()
 	plugged = -1
 	told = false
 	_waiting = ""
 	_show()
+
+## Nobody is heard and nobody can be answered without a cord. The stand-in nights of the tools have no _cut().
+func _hang_up() -> void:
+	night.offer({})
+	if night.has_method("_cut"): night._cut(func(each): return each.scene.begins_with("line_"))
 
 ## A minute of the valley. The third is the last. line_hold_1 to 6 and exchange_cord count by themselves.
 func _slip() -> void:
@@ -335,12 +340,17 @@ func goal() -> String:
 	if cleared==6 and not ringing: return "The board is dark. Try the key."
 	if cleared==6: return "Answer the last lamp."
 	if plugged<0: return "Clear the six lines in the order they called."
-	return "Tell him somebody's coming." if CALLERS[plugged]==MEN[cleared] else "Somebody called before him. Look at the sheet."
+	return "Tell him somebody's coming." if CALLERS[plugged]==MEN[cleared] else "He isn't next. Pull the cord, then look at the sheet."
 
 func hints() -> Array:
 	if not called() or done(): return []
 	# Not a word from him in this silence, unless she forgets the cord.
 	if silent() and (board.child_done or _quiet<SILENCE): return [""]
+	# The goal names the key, and he has nothing to say about it.
+	if board.child_done or cleared==6 and not ringing: return [""]
+	if plugged>=0 and told: return ["exchange_3"]
+	if cleared==6: return ["exchange_1","exchange_3"]
+	if plugged>=0 and CALLERS[plugged]!=MEN[cleared]: return ["exchange_2"]
 	return ["exchange_1","exchange_2","exchange_3"]
 
 func frame(dt: float) -> void:
@@ -399,6 +409,7 @@ func _lamp(dt: float) -> void:
 func _show() -> void:
 	_hush()
 	_lamp(INF)
+	for i in 7: named("jack_%d" % (i+1),"Cord" if i==plugged else "DISPATCH" if i==CHILD else "Lamp")
 	shell.show_state()
 	board.show_state()
 	valley.show_state()
@@ -419,9 +430,10 @@ func restore(data: Dictionary) -> void:
 	freed = bool(data.get("freed",false))
 	if board.child_done and not freed: _quiet = 0.
 	sung = bool(data.get("sung",false)) or done()
-	if turned:
-		valley.wake(true)
-		if not sung: awake()
+	# Saved between the sirens, they begin again.
+	if turned: valley.wake(sung)
+	# Every cord is out after a load, whatever was being said.
+	_hang_up()
 	_show()
 
 func leave() -> void:
