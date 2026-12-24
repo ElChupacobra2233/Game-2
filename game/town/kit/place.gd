@@ -415,7 +415,7 @@ func _slip() -> void:
 func _current() -> void:
 	if town.travelling: return
 	if _pulled and night.has("kit_called") and night.has_method("die"):
-		night.die("water")
+		night.die("river" if night.knows("self_river") else "water")
 		return
 	_pulled = true
 	play("pulled")

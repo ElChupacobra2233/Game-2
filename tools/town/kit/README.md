@@ -54,4 +54,4 @@ goes through the whole of it with the checks. Pictures land in `build/town/kit/`
 ## What goes wrong here
 
 - A minute each (`night.slip()`): every wrong flowerpot, once, until the key is found; the left burner, which has no pilot, left hissing for nine seconds. The third mistake is `die("kit")`.
-- Death: through the broken rail into the river. The current brings her back to the lane once, the second time it is `die("water")`. The river gets loud at the gap. The place remembers the first time after she has left, too.
+- Death: through the broken rail into the river. The current brings her back to the lane once, the second time it is `die("river")` (`"water"` as long as the story has no scene `self_river`). The river gets loud at the gap. The place remembers the first time after she has left, too.
