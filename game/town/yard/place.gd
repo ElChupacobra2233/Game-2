@@ -21,6 +21,7 @@ const HATCH := Vector3(-3.72,1.69,.24)	# The west window, where her desk is seen
 const ASPHALT := Ground.ASPHALT
 const PULL := 14.		# How the player gathers speed (dispatcher.gd).
 const FULL := 2			# Which bottle does not ring.
+const LISTENS := .7		# Seconds between a knock and the press that takes it.
 
 var ground := Ground.new()
 var shell := Shell.new()
@@ -42,6 +43,7 @@ var _cab_at := Vector3.ZERO
 var _with := ""			# The full bottle: "" in the rack, "arms", "down", "gone" with the truck.
 var _down := Vector3.ZERO	# Where she has set it down.
 var _knocked := 0		# Which bottle was knocked on last.
+var _heard := 0.		# For how long she has been able to listen to it.
 var _travel := 0.
 var _rings: Array[Vector4] = []	# Of her last steps in the water.
 var _stir := 0.
@@ -183,12 +185,17 @@ func _pipe() -> void:
 ## A knock first, and whoever uses the same one again takes it.
 func _bottle(which: int) -> void:
 	if _carries(): return
-	if _knocked!=which or not _wanted():
+	# Who presses twice in a hurry has only knocked twice. After that the bottle says
+	# what a second press does, and a wrong one is chosen and not stumbled into.
+	if _knocked!=which or _heard<LISTENS or not _wanted():
 		_knocked = which
+		_heard = 0.
+		_call_bottles()
 		play("bottle_full" if which==FULL else "bottle_ring_%d" % which,shell.bottle_at(which)+Vector3.UP*.5)
 		shell.knock(which)
 		return
 	_knocked = 0
+	_call_bottles()
 	play("bottle_lift",shell.bottle_at(which))
 	if which==FULL:
 		_take()
@@ -196,6 +203,9 @@ func _bottle(which: int) -> void:
 		night.tell("bottle_full")
 	else: night.say("shed_empty")
 	_show()
+
+func _call_bottles() -> void:
+	for i in 3: named("bottle_%d" % (i+1),"Take this one" if i+1==_knocked and _wanted() else "Oxygen bottle")
 
 ## Both arms round it. The light goes out by itself.
 func _take() -> void:
@@ -225,6 +235,7 @@ func _set_down() -> void:
 # What goes on by itself. ------------------------------------------------------
 
 func frame(dt: float) -> void:
+	_heard += dt
 	_key.visible = (_seen or _state("box","")=="lifted") and not _state("truck_key",false)
 	# While she stood in the box. By the time she comes home from the school they are dry.
 	_prints.visible = (_seen or _state("box","")=="lifted" or _state("truck_key",false)) and not night.has("school_called")

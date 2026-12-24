@@ -12,9 +12,14 @@ torch on
 shot shed
 use bottle_1
 use bottle_1
+expect unsaid shed_empty
+wait .8
+use bottle_1
+expect said shed_empty
 expect no flag bottle_full
 use bottle_2
 expect no flag bottle_full
+wait .8
 use bottle_2
 expect flag bottle_full
 state truck_key true
