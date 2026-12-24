@@ -41,5 +41,6 @@ Played by `knife.gd` with real clicks, by `whole.py` both ways, and looked at in
 - Until `game/town/held/knife.res` is there the crooked iron stands in: twice as long, 48,284 triangles. With the drawer open the tightest view has 147,894 without it, so the knife that lies there may have 12,000.
 - `drawer.json` keeps how everything fell into the drawer. After `knife.py --settle` the last printed line belongs into `IN_DRAWER` of `place.gd`.
 - In the light of the oil lamp the pull is hardly to be seen; the flashlight finds it at once. The crumbs are small from standing height.
-- The tablet on the board is seen for about a second, before and after the cut. Nobody has looked at that from near.
+- After the cut the two halves lie on the board for not quite a second, about twelve pixels wide in 1920x1080. At the moment of the press the hook of the iron covers the tablet; to be looked at again with the real knife.
+- `knife_look.gd` draws the pictures: open_torch, open, taken, on_board, landing_torch, press, cut and the others named at its top.
 - Nobody has listened to the new sounds.
