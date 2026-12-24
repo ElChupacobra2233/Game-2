@@ -26,3 +26,9 @@ one leaves a dot. In `Room.give`, before `out = ...`:
     light = (lit*np.minimum(1, 3./np.maximum((lit@LUMA)[..., None], 1e-9))).reshape(light.shape)
 
 Tried in `tools/town/exchange/calm_light.py`: all dots of the switch room are gone. That file can go once this is in the kit.
+
+## A fault seen once in the yard (24 December, not from here)
+
+One whole night (`whole.py shut --fast`, while the stages of run.py ran beside it) reported `Parameter "t" is null` from
+`game/town/yard/station.gd` line 42, where the pictures of the station are loaded, and then one texture leaked at exit. The night
+came to its ending. The next night over the same files did not say it at that place.

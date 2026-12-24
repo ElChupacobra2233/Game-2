@@ -3,7 +3,7 @@ extends Node3D
 
 const GROUND := -.72
 const HOOK := -.75	# z of the first of twelve hooks, 36 cm apart.
-const RAINCOAT := Vector3(-.88,1.25,-.42)
+const RAINCOAT := Vector3(-.90,1.27,-.42)
 const CLOCK := Vector3(10.1,1.75,-2.6)
 const LAMP := Vector3(6.24,2.05,-4.45)
 const ROOF := 3.5
@@ -20,7 +20,7 @@ var _outer: Node3D		# And from the lot.
 var front: Node3D
 var _bar: StaticBody3D
 var _swing := 0.
-const HEM := Vector3(-.905,.585,-.47)
+const HEM := Vector3(-.846,.735,-.538)
 var _coat: Node3D
 var _drop: MeshInstance3D
 var _hang := 0.		# Seconds that the drop has been there.
@@ -144,8 +144,8 @@ func _coats() -> void:
 	var bead := SphereMesh.new()
 	bead.radius = .0032
 	bead.height = .0085
-	bead.radial_segments = 6
-	bead.rings = 2
+	bead.radial_segments = 3
+	bead.rings = 1
 	var water := StandardMaterial3D.new()
 	water.albedo_color = Color(.55,.50,.38)
 	water.roughness = .05
@@ -155,7 +155,7 @@ func _coats() -> void:
 	_drop.layers = place.LAYER
 	_drop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_drop)
-	place._soft(self,RAINCOAT,Vector3(.3,1.1,.34),"raincoat")
+	place._soft(self,RAINCOAT,Vector3(.28,1.08,.32),"raincoat")
 
 func _clock() -> void:
 	place._hit(self,CLOCK+Vector3(0.,-.25,0.),Vector3(.24,1.5,.5),"master_clock")

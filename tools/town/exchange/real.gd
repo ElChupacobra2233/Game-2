@@ -80,6 +80,7 @@ func _answer(id: String) -> void:
 
 func _do(command: String) -> void:
 	if command.begins_with("--"): return	# Mine, _story() has read it.
+	if command.begins_with("expect") and _board(command.trim_prefix("expect").strip_edges()): return
 	match command:
 		"save":
 			_moment = str_to_var(var_to_str({"town":town.dump(),"night":host.save()}))
@@ -97,6 +98,30 @@ func _do(command: String) -> void:
 			now.sort()
 			if now!=had: fail("Flags then %s, now %s" % [had,now])
 		_: await super(command)
+
+## What the board shows and says: expect answers N, voice SCENE, no voice, name ID TEXT, hint SCENE, siren N, slips N.
+func _board(what: String) -> bool:
+	var word := what.get_slice(" ",0)
+	var rest := what.substr(word.length()).strip_edges()
+	var is_: String
+	var speech := []
+	for entry in night.works.saying: speech.append(entry.scene)
+	match word:
+		"answers": is_ = str(night.offered.size())
+		"voice": is_ = rest if rest in speech else ",".join(speech)
+		"silence":
+			rest = ""
+			for scene in speech: if scene.begins_with("line_"): is_ += scene+" "
+			for row in host.rows: if row.id.begins_with("t_line_"): is_ += row.id+" "
+		"name":
+			is_ = town.word(rest.get_slice(" ",0))
+			rest = rest.substr(rest.get_slice(" ",0).length()).strip_edges()
+		"hint": is_ = ",".join(town.hints())
+		"siren": is_ = str(town.place.valley._next)
+		"slips": is_ = str(night.slips("exchange"))
+		_: return false
+	if is_!=rest: fail("%s: wanted \"%s\", it is \"%s\"" % [word,rest,is_])
+	return true
 
 ## What is left of the night without a place: the way home, the door and the ending.
 func _end() -> void:

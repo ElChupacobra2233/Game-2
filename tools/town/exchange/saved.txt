@@ -1,0 +1,146 @@
+# Saved in bad moments, and told how to let go. For real.gd, with the real story.
+go 0.4,2.6
+go 0.4,0.5
+use entry
+wait 1.6
+go 0.4,-1.0
+go 0.9,-3.8
+go 3.0,-3.8
+go 6.24,-4.1
+wait quiet
+use headset
+wait quiet
+# A man who is not next: the goal, the hint and the name of the thing say how to let go of him.
+expect name jack_1 Lamp
+use jack_1
+wait quiet
+expect goal Pull the cord
+expect hint exchange_2
+expect name jack_1 Cord
+use jack_1
+expect name jack_1 Lamp
+expect answers 0
+expect slips 0
+# Saved while the answers stand there: nothing is plugged in afterwards, so nothing may be answered.
+use jack_3
+wait quiet
+expect answers 3
+save
+load
+wait .5
+expect answers 0
+expect silence
+expect goal headset
+use headset
+# Saved in the middle of what he says.
+use jack_3
+wait .5
+expect voice line_tomas
+save
+load
+wait .1
+expect silence
+expect answers 0
+use headset
+# She takes the headset off while he speaks.
+use jack_3
+wait .1
+use headset
+wait .1
+expect silence
+use headset
+use jack_3
+wait quiet
+say coming
+wait quiet
+expect goal Pull the cord
+expect hint exchange_3
+expect name jack_3 Cord
+# Told, saved, and the cord was still in: he is told again, and it costs nothing.
+save
+load
+wait .5
+expect answers 0
+use headset
+use jack_3
+wait quiet
+expect answers 3
+say coming
+wait quiet
+use jack_3
+use jack_5
+wait quiet
+say coming
+wait quiet
+use jack_5
+use jack_1
+wait quiet
+say coming
+wait quiet
+use jack_1
+use jack_6
+wait quiet
+say coming
+wait quiet
+use jack_6
+use jack_4
+wait quiet
+say coming
+wait quiet
+use jack_4
+use jack_2
+wait quiet
+say coming
+wait quiet
+use jack_2
+expect slips 0
+wait 9
+expect goal last lamp
+use jack_7
+wait quiet
+expect answers 1
+save
+load
+wait .5
+expect answers 0
+expect goal headset
+use headset
+use jack_7
+wait quiet
+say coming
+wait quiet
+expect name jack_7 Cord
+use jack_7
+wait 17
+expect goal Turn the brass key
+expect name valley_key Brass key
+expect hint 
+use valley_key
+wait 12
+expect siren 3
+# Saved between the sirens: they begin again, and the night waits for the last one.
+save
+load
+wait 1
+expect goal Listen
+expect no flag exchange_done
+expect siren 0
+wait 12
+expect siren 3
+wait 27
+expect flag exchange_done
+wait quiet
+save
+load
+wait 1
+expect siren 6
+expect flag exchange_done
+expect goal poles
+go 6.24,-3.6
+go 3.0,-3.6
+go 0.9,-3.8
+go 0.4,-1.0
+go 0.4,3.0
+go -5,8
+go -7.4,8
+expect place poles

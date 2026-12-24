@@ -48,17 +48,21 @@ def whole(mesh):
     return kit.Mesh(mesh.p, mesh.n, mesh.t, mesh.e, mesh.uv, mesh.tone)
 
 
-def put(title, name, at, yaw=0., moves=False, corner=.16):
+def put(title, name, at, yaw=0., moves=False, corner=.16, casts=True):
     """A fixture of board_set.py as one of the kit."""
-    fx = shop.fixture(name, at, yaw, moves, corner=corner)
+    fx = shop.fixture(name, at, yaw, moves, corner=corner, casts=casts)
     for stock, parts in hall.fixtures[title].parts.items(): fx.add(MAP.get(stock, stock), *[whole(m) for m in parts])
+
+
+BESIDE = 5		# The chair at her left hand. It does not stay where it is (board.gd).
 
 
 def switchboard():
     board.bays(); board.fittings(); board.headset(); board.chair(); board.leavings(); board.cut_cord()
     for i in range(12): put("lit" if i == board.LIT else f"bay{(i*2+i//3) % 3}", f"position{i}", board.at(i), corner=.16 if i == board.LIT else .45)
     for title in ("ends", "backdoor", "rose", "lamp", "bulb", "leavings"): put(title, title, hall.fixtures[title].at)
-    for title in ("headset", "key", "cut"): put(title, title, hall.fixtures[title].at, moves=True)
+    # The headset is on her head for most of the hour. Its shade goes with it (headset_shade.py).
+    for title in ("headset", "key", "cut"): put(title, title, hall.fixtures[title].at, moves=True, casts=title != "headset")
     plug = hall.Fixture("plug", (board.at(board.LIT)[0]+.024, board.SHELF+.004, board.FACE+.068))
     shell, tip = board.plug(12)
     plug.add("jacketed", shell); plug.add("brass", tip)
@@ -70,7 +74,7 @@ def switchboard():
         at, yaw = (board.WEST+board.POSITION*(i+.5)+rng.uniform(-.02, .02), 0., -4.12+rng.uniform(-.015, .02)), rng.uniform(-7, 7)
         if i == board.LIT: at, yaw = (6.72, 0., -3.30), -128.
         elif i in (0, 9): continue
-        put("chair", f"chair{i}", at, yaw, corner=.5)
+        put("chair", f"chair{i}", at, yaw, corner=.5, moves=i == BESIDE)
         chairs.append([round(at[0], 4), round(at[2], 4)])
     x, _, z = board.at(board.LIT)
     prints = shop.fixture("prints")

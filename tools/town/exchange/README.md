@@ -12,6 +12,7 @@ Python with `tools/kit/requirements.txt`, from the root of the repository.
 | rooms, board, coats, clock: `set.glb`, `set.gd`, `jacks.json` | `py tools/town/exchange/set.py` | 5 s |
 | light, after every change of the model | `py tools/town/exchange/calm_light.py --draft`, `--middle`, for keeps without either | 1.5, 2 or 8 min |
 | papers and prints (before set.py, which reads the cells of the atlas) | `py tools/town/exchange/papers.py [names]` | 2 min, photograph 6 to 8 |
+| shade under the headset | `py tools/town/exchange/headset_shade.py` | seconds |
 | pane of the windows | `py tools/town/exchange/valley.py` | seconds |
 | sounds | `py tools/town/exchange/sounds.py`, import, `--imports`, import | 22 s |
 | fall of the coats, only for a new cut | `py tools/town/exchange/wardrobe.py fall` (needs g++) | |
@@ -19,7 +20,7 @@ Python with `tools/kit/requirements.txt`, from the root of the repository.
 Then `godot --headless --path game --import`.
 
 `set.py` puts together `board_set.py` (board, chairs, lamp, headset), `house_set.py` (rooms, doors, clock) and
-`wardrobe.py` (coats, raincoat). `board_set.py` uses the shapes of `tools/station`, `kit_shop_names.py` gives them stocks.
+`wardrobe.py` (coats, and the raincoat out of `tools/station/coat`). `board_set.py` uses the shapes of `tools/station`, `kit_shop_names.py` gives them stocks.
 
 ## Test
 
@@ -28,7 +29,7 @@ sentence, a right one out of turn, the cut cord and three saves. Pictures with `
 
 ## Light
 
-Group 0 is the pendant (.36 before the hour), group 1 the weak cool light of the wet windows. The coat hall is black
+Group 0 is the pendant (.36 before the hour, 1 at the board, more for eyes in the coat hall, .34 for the last lamp, .22 after the key), group 1 the weak cool light of the wet windows. The coat hall is black
 without the flashlight, on purpose.
 
 ## Listen
@@ -41,6 +42,9 @@ to the turnout, `real.txt` is walked in the real place with that story, then the
 
     godot --headless --path game --fixed-fps 60 -s ../tools/town/exchange/real.gd -- exchange \
         --script=../tools/town/exchange/real.txt --order=kit --ending=shut
+
+`saved.txt` is the second walk for `real.gd`: saves in the middle of a call and between the sirens, and what the board says about letting
+go. It also looks at answers, voices, names, hints and slips (`_board`).
 
 `--order` is who is fetched last, `cells` or `kit`. `--ending` is `shut`, `open` or `out`.
 
