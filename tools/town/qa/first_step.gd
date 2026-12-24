@@ -38,4 +38,4 @@ func _run() -> void:
 			game.use(lifted)
 		await get_tree().process_frame
 	if lifted=="" or int(night.state.get("step",0))<1: return _end("the first call was not answered: %s step %s" % [night.state.get("list",""),night.state.get("step","")])
-	_end("ok  title after %.1f s, first call answered %.1f s later, the clock says %s" % [title,_seconds(),game.clock_text()])
+	_end("ok  version %s, title after %.1f s, first call answered %.1f s later, the clock says %s" % [ProjectSettings.get_setting("application/config/version","unknown"),title,_seconds(),game.clock_text()])
