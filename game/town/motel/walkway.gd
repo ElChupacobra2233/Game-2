@@ -149,6 +149,13 @@ func _river(values: Dictionary) -> ShaderMaterial:
 	var code: String = load("res://town/air/water.gdshader").code
 	# The sky of the screen has the flashlight in it.
 	var meet: String = load("res://town/air/meet.gdshaderinc").code
+	# Of the woods across it the picture knows only pieces, and pieces hang in the water
+	# like torn paper. Far away only what shines is mirrored; the trees are painted below.
+	var ends := "return air_met(at,b,distance(eye,p)+b,blur,lens,limit);"
+	assert(meet.contains(ends),"meet.gdshaderinc has changed")
+	meet = meet.replace(ends,"""vec4 met = air_met(at,b,distance(eye,p)+b,blur,lens,limit);
+			met.a *= max(1.-smoothstep(7.,16.,b),smoothstep(.02,.10,max(met.r,max(met.g,met.b))));
+			return met;""")
 	code = code.replace('#include "res://town/air/meet.gdshaderinc"',meet)
 	for each: Array in [
 		["if (t>240.) break;","if (t>150.) break;"],

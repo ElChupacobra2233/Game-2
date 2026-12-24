@@ -33,6 +33,9 @@ func solve(place: Node, _night: Object) -> Array:
 ## One mistake. Where she is just now decides which one lies at hand.
 func wrong(place: Node, night: Object) -> Array:
 	var now: String = place.call("_now")
+	# The last one with the bottle in her arms: it has to roll away from her.
+	if now=="bottle" and night.has_method("slips") and night.slips("motel")>=2:
+		return ["go 3,-26","go 0,-20.5","go 0,-2.05","use bottle","wait .5","go 0,-20.5","go 1.86,-33.1","use key3","use bottle","wait .3","go 6.6,-33.2","use door6"]
 	if now in ["key","turn"]: return ["go 1.86,-33.1","use key3","go 6.6,-33.2","use door6"]
 	# The room asks for the old valve first. She opens the new one.
 	if now=="old_valve": return ["go 7.2,-36.3","use new_valve"]

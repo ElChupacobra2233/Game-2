@@ -38,10 +38,13 @@ const People := preload("res://town/people/people.gd")
 const GLARE := Vector3(34.,27.6,18.)
 const CONE := Vector2(.95,.995)
 const HAZE := 5.
+const FAINT := .28		# What the flashlight gives in Ora's hand, against her own.
+const FAILS := 5.3		# Seconds from one failing to the next.
 ## Where the flashlight lies while both hands work at the bottles: on the
 ## floor. Higher up its shadows fall in stripes.
 const LAID_LIGHT := Vector3(6.85,.05,-35.9)
 const LAID_AT := Vector3(7.6,.5,-37.4)
+const GUIDE := Vector3(.66,2.15,-6.3)	# The bulb on the walkway, behind the gap.
 const FIR := Vector3(9.2,2.5,-21.6)
 const ARMS := Vector3(0.,-.35,-.42)
 const SIX_STEPS := 4.5		# Metres.
@@ -164,6 +167,11 @@ func _thing(part: String, name_: String, on: Node3D) -> bool:
 	on.add_child(_looks[part].thing(name_))
 	return true
 
+var _pear: MeshInstance3D
+var _left: Node3D				# What lies in the lost room besides.
+var _shades: Array[Node3D] = []	# What stands between the light and the planks: she, and once somebody else.
+var _sank := 0					# How often the light has almost gone out over the river.
+var _under: MeshInstance3D		# The light under door six.
 var _paints := {}
 func _paint(colour: String, rough := .85) -> ShaderMaterial:
 	var key := colour+str(rough)
@@ -352,6 +360,7 @@ func _door_six() -> void:
 
 func _people() -> void:
 	# One outline and nothing more: no face, no hand.
+	_shades = [_stander(),_stander()]
 	_ora = People.outline(self,Vector3.ZERO,0.,{"solid":false,"seen":Vector4.ZERO,"sky":.12})
 	_ora_stop = _hit(_ora,Vector3(0.,.8,0.),Vector3(.5,1.6,.4))
 
@@ -398,6 +407,8 @@ func _lights() -> void:
 	air.lamp(1,Vector3(-8.4,2.5,FACE+.9),air.BULB*.7,Vector3.DOWN,Vector2(-.1,.3),.9)
 	air.lamp(2,Vector3(.4,2.5,FACE+.3),air.TUBE*.35,Vector3.DOWN,Vector2(-.1,.3),.9)
 	air.lamp(3,DOOR6+Vector3(1.4,1.4,.2),air.BULB*.35,Vector3.BACK,Vector2(-.2,.4),.6)
+	_far_lamp()
+	_door_out()
 	# The flashlight in her hand, for whoever looks into it.
 	air.lamp(7,Vector3(0.,1.4,0.),GLARE,Vector3.DOWN,CONE,2.4,HAZE)
 	lamp_level(7,0.)
@@ -409,6 +420,64 @@ func _lights() -> void:
 		var wide := 1.5-k*.34
 		_slab(FIR+Vector3(0.,-.65+k*.42,0.),Vector3(wide,.05,.04),"2f6b46","",.4,false)
 	if not done: _label("PINE REST",FIR+Vector3(0.,-1.05,.08),.003)
+
+## One bare bulb on the walkway, a few steps behind the gap. With both arms round the bottle it
+## is all there is to see the planks by: the wet edges shine towards it. When she
+## comes back with Ora it is out. Nobody says a word about it.
+func _far_lamp() -> void:
+	_slab(GUIDE*Vector3(1.,0.,1.)+Vector3(.10,GUIDE.y*.5+.0,-.04),Vector3(.06,GUIDE.y+.3,.06),"3d3a34","",.6,false)
+	_slab(GUIDE+Vector3(.03,.14,-.04),Vector3(.20,.03,.03),"3d3a34","",.6,false)
+	var parts := [[Vector3(0.,.115,0.),.14,.025,.055,"49524c"],[Vector3(0.,.075,0.),.022,.022,.05,"24221f"]]
+	for each: Array in parts:
+		var it := MeshInstance3D.new()
+		var tin := CylinderMesh.new()
+		tin.bottom_radius = each[1]
+		tin.top_radius = each[2]
+		tin.height = each[3]
+		tin.radial_segments = 20
+		it.mesh = tin
+		it.position = GUIDE+each[0]
+		it.material_override = _paint(each[4],.55)
+		add_child(it)
+	_pear = MeshInstance3D.new()
+	var round_ := SphereMesh.new()
+	round_.radius = .03
+	round_.height = .07
+	round_.radial_segments = 14
+	round_.rings = 8
+	_pear.mesh = round_
+	_pear.position = GUIDE+Vector3(0.,.02,0.)
+	var burns := StandardMaterial3D.new()
+	burns.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	burns.disable_fog = true
+	_pear.material_override = burns
+	add_child(_pear)
+	air.lamp(6,GUIDE,air.BULB*2.,Vector3.DOWN,Vector2(-1.4,-1.2),1.3)
+
+## The outside of door six, which the light of the room does not know, and the crack
+## under it. As long as somebody is up in there, there is light in it.
+func _door_out() -> void:
+	var skin := MeshInstance3D.new()
+	var sheet := BoxMesh.new()
+	sheet.size = Vector3(.886,2.03,.004)
+	skin.mesh = sheet
+	skin.position = Vector3(-.446,1.02,.026)
+	skin.material_override = _paint("2c4436",.6)
+	six._part("door").add_child(skin)
+	_under = MeshInstance3D.new()
+	var crack := BoxMesh.new()
+	crack.size = Vector3(.86,.011,.01)
+	_under.mesh = crack
+	_under.position = DOOR6+Vector3(0.,.008,-.03)
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(.62,.33,.10)
+	_under.material_override = glow
+	add_child(_under)
+
+func _guided(on: bool) -> void:
+	lamp_level(6,1. if on else 0.)
+	(_pear.material_override as StandardMaterial3D).albedo_color = Color(1.,.80,.50) if on else Color(.045,.043,.04)
 
 ## air/halo.gdshader writes where the lamp is in the world and forgets that the
 ## card has a place of its own, so a halo hangs twice as far out. A card that
@@ -426,6 +495,8 @@ func enter(way: String) -> Dictionary:
 	if way!="ride>motel": push_warning("motel: nobody comes by "+way)
 	if _waits() and _s.at==Vector3.INF and not _s.beside: _s.carry = true
 	_edge = 0
+	_sank = 0
+	_no_shades()
 	if _lost() and _s.stage!="over": _empty()
 	_show()
 	_was_z = 26.
@@ -462,7 +533,54 @@ func ninth() -> void:
 	_built = false
 	_show()
 
+## In the lost room: one cup for each of the two, and at the end of the hose what he
+## breathed through, on the made bed.
+func _left_behind() -> void:
+	_left = Node3D.new()
+	six.add_child(_left)
+	var model: Node3D = (load("res://town/relief/relief.glb") as PackedScene).instantiate()
+	var cup: Node3D = model.find_child("relief_cup",true,false)
+	cup.owner = null
+	for each in cup.find_children("*","",true,false): each.owner = null
+	cup.reparent(_left,false)
+	model.free()
+	six.light.dress(cup,"res://town/relief/relief.gd")
+	six.light.loose(cup,1.)
+	cup.transform = Transform3D(Basis(Vector3.UP,1.9),Vector3(.075,.567+cup.position.y,-4.80))
+	var mask := MeshInstance3D.new()
+	mask.layers = six._hose.layers
+	mask.mesh = _mask()
+	mask.material_override = six._hose.material_override
+	# It lies on its rim, the hose goes into its nose.
+	mask.position = Six.HOSE[-1]+Vector3(-.035,-.03,-.03)
+	mask.rotation = Vector3(-.35,.7,-.5)
+	_left.add_child(mask)
+
+func _mask() -> ArrayMesh:
+	# Rim, bulge, shoulder, spout, and back down inside, or one could look through it.
+	var line: Array[Vector2] = [Vector2(.046,0.),Vector2(.050,.004),Vector2(.046,.010),Vector2(.040,.026),Vector2(.027,.042),Vector2(.013,.050),Vector2(.009,.056),Vector2(.008,.074),Vector2(.002,.074)]
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_smooth_group(0)
+	for i in line.size()-1:
+		for k in 24:
+			var spots: Array[Vector3] = []
+			for corner: Array in [[i,k],[i+1,k],[i+1,k+1],[i,k],[i+1,k+1],[i,k+1]]:
+				var a: float = TAU*corner[1]/24.
+				# Narrower at the nose than at the chin.
+				var wide: float = line[corner[0]].x*(1.+.28*cos(a) if corner[0]<5 else 1.)
+				spots.append(Vector3(sin(a)*line[corner[0]].x*.86,line[corner[0]].y,cos(a)*wide))
+			for spot in spots:
+				tool.set_color(Color(.50,.55,.47,1.))
+				tool.set_uv(Vector2(.16,7.))
+				tool.set_uv2(Vector2.ZERO)
+				tool.add_vertex(spot)
+	tool.index()
+	tool.generate_normals()
+	return tool.commit()
+
 func _empty() -> void:
+	_no_shades()
 	if _s.carry:
 		# It has rolled away from her, as far as the ground lets it.
 		_s.carry = false
@@ -503,6 +621,8 @@ func restore(data: Dictionary) -> void:
 	_heard = 0.
 	_at_her_ear = false
 	_edge = 0
+	_sank = 0
+	_no_shades()
 	if _lost() and _s.stage!="over": _empty()
 	_show()
 
@@ -524,8 +644,8 @@ func _show() -> void:
 		_bottle.position = _s.at
 		_bottle.rotation.y = _s.turn
 	_board.visible = _s.plank!="held"
-	_board.position = Vector3(.04,.022,LOOSE) if _s.plank!="laid" else Vector3(0.,.022,(GAP.x+GAP.y)*.5)
-	_board.rotation.y = .03 if _s.plank!="laid" else 0.
+	_board.position = Vector3(.07,.036,LOOSE) if _s.plank!="laid" else Vector3(0.,.022,(GAP.x+GAP.y)*.5)
+	_board.rotation = Vector3(.012,.11,.05) if _s.plank!="laid" else Vector3.ZERO
 	for area in _board.find_children("*","Area3D",true,false): _block(area,_s.plank=="loose" and not _lost())
 	_block(_gap_stop,_s.plank!="laid")
 	_block(_gap_floor,_s.plank=="laid")
@@ -548,6 +668,7 @@ func _show() -> void:
 	if lit!=_lamp_lit: six.lamp(lit,(.9 if lit else .35) if _built else 0.)
 	_lamp_lit = lit
 	lamp_level(3,1. if lit else 0.)
+	_guided(_s.stage not in ["along","back","over"] and not _lost())
 	var now := "gone" if _s.stage in ["gone","along","back","over"] else "night"
 	if six.state!=now: six.show_state(now)
 	if six.step!=_s.work: six.work(_s.work,0.)
@@ -557,6 +678,8 @@ func _show() -> void:
 	if _lost():
 		for it: Node3D in [six._hose,six._part("regulator"),six._part("old_bottle")]: it.visible = true
 		six._part("new_bottle").visible = _s.beside
+		if not _left: _left_behind()
+	if _left: _left.visible = _lost()
 	six.receiver(_s.stage in ["asks","answer"])
 	six.breath(_breath)
 	var there: bool = _s.ora!=Vector3.INF
@@ -818,6 +941,7 @@ func frame(dt: float) -> void:
 	_was_z = feet.z
 	_breath = move_toward(_breath,1. if _s.work>=3 else .3,dt*.18)
 	six.breath(_breath)
+	_under.visible = _lamp_lit and six.door<.03 and _dread<2.4
 
 func _task(feet: Vector3, dt: float) -> void:
 	if _t>1.5 and _s.stage=="": _once("catwalk_there")
@@ -1017,7 +1141,7 @@ func _along(feet: Vector3, dt: float) -> void:
 	if close!=_at_her_ear: level(_river,-26. if close else WATER)
 	_at_her_ear = close
 	if _s.stage=="back":
-		_light(feet,looks)
+		_light(feet,looks,dt)
 		_seen = _seen+dt if looks else 0.
 		if _seen>.35 and _step==0:
 			_step = 1
@@ -1073,20 +1197,54 @@ func _notice(text: String) -> void:
 
 ## The flashlight in her hand. It looks past the player at the planks, or into
 ## the eyes of whoever turns round.
-func _light(feet: Vector3, looks: bool) -> void:
+func _light(feet: Vector3, looks: bool, dt: float) -> void:
 	var shake := Vector3(sin(_clock*7.1)+.6*sin(_clock*11.3),sin(_clock*6.3+1.)+.5*sin(_clock*13.7),0.)*.035
 	# Seen from in front she stands in the middle of the glare.
-	var side := .3 if looks else .45
-	var at: Vector3 = _s.ora+Vector3(side if feet.x<.1 else -side,1.42,0.)
+	var side := .3 if looks else .13
+	var at: Vector3 = _s.ora+Vector3(side if feet.x<.1 else -side,1.42 if looks else 2.1,0.)
 	# At arm's length, or she would stick out through the card of its halo.
 	if looks: at += (eye()-at).normalized()*.4
-	var to: Vector3 = eye() if looks else feet+(feet-_s.ora).normalized()*1.1
+	var to: Vector3 = eye() if looks else feet+(feet-_s.ora).normalized()*2.4
 	var pose := Transform3D(Basis.IDENTITY,at).looking_at(to+shake*at.distance_to(to)*.5,Vector3.UP)
 	lamp(7,at,GLARE,-pose.basis.z,CONE,HAZE if looks else .2)
-	lamp_level(7,1.)
+	# From behind it only shows the next planks. The beam itself does that.
+	lamp_level(7,1. if looks else .02)
 	light_at = pose
+	_shades[0].visible = not looks
+	_shades[0].position = feet
+	if looks:
+		_shades[1].visible = false
+		return
+	_weak(dt)
+	# When it has almost gone out over the middle of the river a second shadow stands
+	# beside hers. It is gone when the light sinks again. Whoever turns round sees Ora alone.
+	_shades[1].visible = _sank==1
+	_shades[1].position = feet+Vector3(.27 if feet.x<.1 else -.27,0.,-.1)
+
+func _no_shades() -> void:
+	for it in _shades: it.visible = false
+
+func _stander() -> Node3D:
+	var it := People.outline(self,Vector3.ZERO,PI,{"solid":false,"seen":Vector4.ZERO,"sky":0.})
+	for part: GeometryInstance3D in it.find_children("*","GeometryInstance3D",true,false):
+		part.layers = 1
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	# The light is held high, so that the head falls on the planks four metres on.
+	it.scale = Vector3.ONE*.84
+	it.visible = false
+	return it
+
+## Three old cells in a hand that is tired: weak, never steady, and now and then
+## it almost goes out. The flashlight warms up by itself, so it is held back here.
+func _weak(dt: float) -> void:
+	var burns := FAINT*(1.+.10*sin(_clock*2.3)+.07*sin(_clock*5.9+1.)+.05*sin(_clock*17.))
+	var sinks := fmod(_clock,FAILS)
+	if sinks>=.45 and sinks-dt<.45 and here().z>-10.: _sank += 1
+	if sinks<.9: burns *= 1.-.72*sin(PI*sinks/.9)*(.75+.25*sin(_clock*41.))
+	player.torch._heat = clampf(sqrt(burns),.05,1.)-dt/player.torch.WARM
 
 func _over() -> void:
+	_no_shades()
 	_go("over")
 	light_at = null
 	lamp_level(7,0.)
