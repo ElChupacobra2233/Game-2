@@ -160,6 +160,12 @@ func run() -> void:
 	town._heard["[ Slippers. ]"] -= town.AGAIN+100
 	for i in 2: town._print("motel/slipper")
 	check(read==["[ Slippers. ]","[ Slippers on the iron stairs. ]","[ Slippers. ]"],"Slippers, stairs, slippers: %s" % str(read))
+	# Her own foot on the stair must not use up the line for the one that nobody did.
+	for each: String in town.SINGLE:
+		read.clear()
+		town._heard.clear()
+		for i in 2: town._print(each)
+		check(read.size()==2,"%s is written both times: %s" % [each,str(read)])
 	for each: String in town.PRINT:
 		check(ResourceLoader.exists(town.sound_path(each.get_slice("/",0),each.get_slice("/",1))),"There is no sound "+each)
 	# {gas}

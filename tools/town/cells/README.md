@@ -54,7 +54,7 @@ end there with Dell aboard and the pin on the board.
 
 ## Light that is not a shadow map
 - The cage of the corridor lamp and the pipe on the wall are computed in `light()` of `finish.gdshader` (`caged`, `past_the_pipe`): a shadow map drew their edges as stairs. Their stocks `cage` and `pipe` therefore throw none.
-- Up in the office the corridor lamp has no shadow and lights only what stands behind the gate (`BEHIND_GATE`). It comes back at z -2.9. The blue lamp draws the small things only once she is inside (`NEAR_FRONT`).
+- The corridor lamp keeps its shadow all the way: in this renderer a lamp with a shadow comes out brighter than one without, and the light behind the bars used to jump by a fifth on the way to the gate. From the street it lights only what stands behind the gate (`BEHIND_GATE`), from z -.2 on everything. With Dynamic shadows off no lamp has a shadow, and it stays behind the gate everywhere. The blue lamp draws the small things only once she is inside (`NEAR_FRONT`).
 - Dell wears `soaked.gdshader`, a copy of `town/people/cloth_air.gdshader` with less gloss. If that changes, change this too.
 - The dead lamp at the far end burns in the river, and only there: fixture `untrue`, drawn for the camera of the mirror alone. Nobody mentions it.
 

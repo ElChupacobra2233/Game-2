@@ -28,6 +28,7 @@ const PRINT := {
 	"cells/knock_pipe":"[ A knock on the pipe. ]", "cells/answer_pipe":"[ A knock from further along. ]"
 }
 const PAUSE := 8000	# Milliseconds of quiet after which the same thing is written again.
+const SINGLE := ["motel/bottle_down","house/stair"]	# But these every time: the second one was not her.
 const AGAIN := 5000	# And after which it is, when something else was written in between.
 const LATE := 12000	# What was heard so long ago is not written any more.
 const HOME := {"at":Vector3(0.,.005,7.2),"yaw":0.,"pitch":-.06}
@@ -276,6 +277,7 @@ func _script(to: String) -> GDScript:
 
 ## Leave whatever place this is. What it knows is kept for the next visit.
 func _part() -> void:
+	_late = ""
 	if not place: return
 	var left := where
 	_kept[where] = place.dump()
@@ -465,7 +467,7 @@ func _print(what: String) -> void:
 	var text: String = PRINT[what]
 	var now := Time.get_ticks_msec()
 	var quiet := PAUSE if text==_written else AGAIN
-	var fresh: bool = what.begins_with("yard/") or now-int(_heard.get(text,-PAUSE))>=quiet
+	var fresh: bool = what.begins_with("yard/") or what in SINGLE or now-int(_heard.get(text,-PAUSE))>=quiet
 	_heard[text] = now
 	if not fresh: return
 	_written = text

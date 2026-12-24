@@ -199,6 +199,7 @@ void fragment() {
 		var kit: Node = load(path).instantiate()
 		for part: MeshInstance3D in kit.find_children("*","MeshInstance3D",true,false):
 			var label := part.name.split("__")
+			if title=="office" and label[0]=="tray": label[0] = "desk_tray"	# The cells have a tray of their own.
 			if not _models.has(label[0]): _models[label[0]] = []
 			_models[label[0]].append(["prints_"+title if label[1]=="prints" else "blue" if label[0]=="bluelamp" and label[1]=="glow" else "fence" if label[0]=="fence" and label[1]=="pine" else label[1],part.mesh])
 		kit.free()
@@ -249,7 +250,7 @@ func _share_shadows() -> void:
 		if box.end.z>-5.3 and box.size.length()>.7: it.layers |= UPSTAIRS
 		if box.end.z>-2.2 and box.size.length()>1.9: it.layers |= NEAR_FRONT
 		if box.end.z<-4.5: it.layers |= BEHIND_GATE
-		if box.end.z>.25: it.layers |= STREET
+		if box.end.z>.282: it.layers |= STREET	# The linoleum runs to .28 under the door, and it lies inside.
 		# From the desk only the first cell is to be seen.
 		if box.position.z<-4.8 and box.end.z>-8.2 and box.size.length()>1.2: it.layers |= DOWNSTAIRS
 	# Dell is made in the office and goes everywhere, and so does the iron.
@@ -302,7 +303,7 @@ func _lot() -> void:
 	exit(self,Vector3(1.3,.9,8.9),Vector3(4.,2.2,.5),"cells>ride")
 	named("cells>ride","The truck")
 
-const FURNITURE := ["office","counter","bell","book","tray","leaflets","desk","blotter","radio","phone","ashtray","desk_lamp","reports","typewriter",
+const FURNITURE := ["office","counter","bell","book","desk_tray","leaflets","desk","blotter","radio","phone","ashtray","desk_lamp","reports","typewriter",
 	"chair","wastebasket","side_table","coffee","gun_rack","bulletin","clock","clock_hands","county_map","key_board","duty","calendar","coat_hooks",
 	"switch","striplight","skirting","mat","files_1","files_2"]
 
@@ -842,15 +843,14 @@ func _hide(feet: Vector3) -> void:
 	# Its light gets as far as the desk and no further, so up there it only counts while the
 	# barred gate is in the picture. That spares its shadows on the way out.
 	_parts.bulb.visible = feet.z<-3.8 or (feet.z<.4 or _door>0. and feet.z<4.) and _sees(AABB(Vector3(-2.1,-.6,-6.4),Vector3(1.3,2.8,2.4)))
-	# From the desk one only sees its glow behind the gate. So up there it lights nothing but
-	# what stands behind that, and no shadow has to hold it back from the office.
-	# The same holds everywhere for a player who has switched Dynamic shadows off, and the
-	# blue lamp then stays out of the office.
+	# From the street one only sees its glow behind the gate. So out there it lights nothing but
+	# what stands behind that. The same holds everywhere for a player who has switched Dynamic
+	# shadows off, and the blue lamp then stays out of the office. The shadow itself must not
+	# come and go on the way: with it a lamp is brighter in this renderer than without.
 	var casts := _allowed("casts")
-	var close := casts and feet.z<-2.9
-	if _parts.bulb.shadow_enabled!=close:
-		_parts.bulb.shadow_enabled = close
-		_parts.bulb.light_cull_mask = 0xFFFFFFFF if close else BEHIND_GATE
+	var reach := 0xFFFFFFFF if casts and feet.z<-.2 else BEHIND_GATE
+	if _parts.bulb.light_cull_mask!=reach: _parts.bulb.light_cull_mask = reach
+	if _parts.bulb.shadow_enabled!=casts: _parts.bulb.shadow_enabled = casts
 	if _parts.blue.shadow_enabled!=casts:
 		_parts.blue.shadow_enabled = casts
 		_parts.blue.light_cull_mask = 0xFFFFFFFF if casts else STREET

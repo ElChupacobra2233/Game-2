@@ -127,7 +127,8 @@ void light() {
 		adds = max(vec3(0.),adds+(loose-.5)/255.*step(1.5,share)*step(1e-5,adds.b));
 		// The renderer encodes a lamp with a curve that swallows the darkest steps.
 		// This is that curve turned round, to the letter.
-		SPECULAR_LIGHT += torch ? night_linear(adds) : pow((adds+.055)/1.055,vec3(2.4))*step(vec3(1e-6),adds);
+		// A flame without a shadow is added before that, like any other light.
+		SPECULAR_LIGHT += !torch && ring<1.5 ? sum : torch ? night_linear(adds) : pow((adds+.055)/1.055,vec3(2.4))*step(vec3(1e-6),adds);
 	}
 }
 #endif

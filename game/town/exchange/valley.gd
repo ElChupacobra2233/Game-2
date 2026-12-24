@@ -71,10 +71,11 @@ func frame(dt: float) -> void:
 	_move()
 
 func show_state() -> void:
-	_glass.set_shader_parameter("burning",1. if place.called() else .36)
 	_move()
 
 func _move() -> void:
+	# The mirrored lamp is as bright as the one over the board, and sinks with it.
+	_glass.set_shader_parameter("burning",clampf(place._bright,0.,1.))
 	_glass.set_shader_parameter("now",_t)
 	_glass.set_shader_parameter("clock",_clock)
 

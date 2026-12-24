@@ -40,7 +40,7 @@ All numbers are metres from the middle of the place, as in `_hit()`: +x east, -z
 | `expect ...` | `flag NAME`, `no flag NAME`, `goal some words`, `place ID`, `at X,Z`, `target ID` (what the eye rests on) |
 | `cost` | triangles, meshes, materials, draws in the picture from here, video memory |
 
-A script may be named from where you stand or from the top of the repository. Options: `--from=WAY`, `--dir=FOLDER` for the pictures, `--flags=a,b` set before the place is built, `--script=FILE`, `--cell=.125` for a finer survey, `--quiet`. Outside: `WALK_SIZE=1280x800`, `WALK_LIMIT=900` seconds, `DISPLAY`.
+A script may be named from where you stand or from the top of the repository. Options: `--from=WAY`, `--dir=FOLDER` for the pictures, `--flags=a,b` set before the place is built, `--set=casts:off,calm:on` for the settings of the player (`casts` Dynamic shadows, `mirrors` Window reflections, `calm` Reduce flashes), `--script=FILE`, `--cell=.125` for a finer survey, `--quiet`. Outside: `WALK_SIZE=1280x800`, `WALK_LIMIT=900` seconds, `DISPLAY`.
 
 ## survey
 

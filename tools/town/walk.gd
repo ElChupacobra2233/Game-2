@@ -22,7 +22,7 @@ const HELP := """
   around NAME     ten pictures: eight round the compass, up and down
   survey          a map of everywhere the player can get to, holes, ways, things
   save            remember this moment.  load: come back to it as after a restart
-  flag NAME [off] water 0.6    lights on|off
+  flag NAME [off] water 0.6    lights on|off    set casts|mirrors|calm on|off
   goal            print the goal.  hint: ask the trainer.  where: feet and heading
   expect flag NAME | no flag NAME | goal TEXT | place ID | at X,Z | target ID
   cost            triangles, draws, materials, sheets
@@ -51,10 +51,12 @@ func run() -> void:
 	var way := ""
 	var commands: Array[String] = []
 	var flags := PackedStringArray()
+	var chosen := PackedStringArray()
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--from="): way = arg.trim_prefix("--from=")
 		elif arg.begins_with("--dir="): out = arg.trim_prefix("--dir=")
 		elif arg.begins_with("--flags="): flags = arg.trim_prefix("--flags=").split(",",false)
+		elif arg.begins_with("--set="): chosen = arg.trim_prefix("--set=").split(",",false)
 		elif arg.begins_with("--cell="): _survey_cell = arg.trim_prefix("--cell=").to_float()
 		elif arg.begins_with("--script="):
 			var path := arg.trim_prefix("--script=")
@@ -104,6 +106,7 @@ func run() -> void:
 	town.bind(player)
 	town.night = night
 	town.log_sounds = not quiet
+	for each in chosen: _choose(each.replace(":"," "))
 	night.set("town",town)
 	print("WALK  ",way)
 	var before := Time.get_ticks_msec()
@@ -220,12 +223,19 @@ func _do(command: String) -> void:
 			await _tick()
 		"water": night.water = rest.to_float()
 		"lights": night.lights(rest!="off")
+		"set": _choose(rest)
 		"goal": print("WALK  goal: ",town.goal())
 		"where": print("WALK  feet at %.4v, looks %.1f degrees round, %.1f up" % [town.place.here() if town.place else player.global_position,rad_to_deg(player.rotation.y),rad_to_deg(player.pitch)])
 		"hint": print("WALK  hints: ",town.hints())
 		"expect": _expect(rest)
 		"cost": await _cost()
 		_: fail("No command \"%s\"\n%s" % [word,HELP])
+
+## What the player can choose in the menu: Dynamic shadows, Window reflections, Reduce flashes.
+func _choose(text: String) -> void:
+	var what := text.get_slice(" ",0)
+	if what in ["casts","mirrors","calm"]: town.set(what,not text.ends_with(" off"))
+	else: fail("There is no setting "+what)
 
 func _wait(seconds: float) -> void:
 	for i in maxi(1,roundi(seconds*60.)): await _tick()

@@ -224,6 +224,8 @@ func _put_in(name_: String) -> void:
 		# Rain and the lamps of the lane fall on whatever stands out there.
 		mesh.material_override = wet if name_=="yard" and title!="Door" else finish
 		mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		# In her hand it moves in every picture, and every shadow in the kitchen would be drawn anew.
+		if title.begins_with("Pad"): mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		match title:
 			"PadFace":
 				mesh.material_override = _dye("pad",false)
@@ -709,6 +711,8 @@ func _pose() -> void:
 	_parts.flame.scale = Vector3(1.,.35+.65*_flame,1.)
 	_parts.pilot.visible = not night.has("kit_home")
 	for each: OmniLight3D in _parts.burner:
+		# From the lane nobody can tell a ring from a point, and each of them draws the kitchen once more.
+		each.visible = each==_parts.burner[0] or _flame>.02 or here().z<12.
 		each.light_energy = (1.45*_flame*flicker if _flame>.02 else .11*float(_parts.pilot.visible))/_parts.burner.size()
 	_parts.steam.visible = _pour<.3
 	if "Tea" in _parts: _parts.Tea.visible = _pour<.45
@@ -740,7 +744,7 @@ func _show(now := false) -> void:
 		_parts.lyle = People.standing(self,"lyle",LYLE,-.16)
 		for mesh: MeshInstance3D in _parts.lyle.find_children("*","MeshInstance3D",true,false):
 			if mesh.name not in [&"Lantern",&"Globe",&"Flame",&"Contact"]: mesh.material_override = air.finish(HERE+"shape.gdshader")
-		air.lamp(1,LYLE+Basis(Vector3.UP,-.16)*Vector3(.18,.733,.422),OpenAir.BULB*.8,Vector3.DOWN,Vector2(-1.5,-1.2),.9)
+		air.lamp(2,LYLE+Basis(Vector3.UP,-.16)*Vector3(.18,.733,.422),OpenAir.BULB*.8,Vector3.DOWN,Vector2(-1.5,-1.2),.9)
 	_parts.cup_zone.collision_layer = 0 if night.has("kit_cup") else 1
 	_pose()
 
