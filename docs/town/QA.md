@@ -318,6 +318,30 @@ with an empty profile, the Windows one under Wine. It has to come to the title, 
 night, answer the first call and leave without an error. Both drafts of d60fb1d did,
 without a picture.
 
+### A small update
+
+The whole game is two files for the chat. What is repaired afterwards goes out as an update:
+only the files that differ from the delivered version, laid over the old ones at the start.
+
+    python3 tools/town/qa/update.py --list OLD-Windows-x64.zip OLD-Linux-x64.zip tools/town/qa/delivered_OLD.json.gz
+    python3 tools/town/qa/update.py tools/town/qa/delivered_OLD.json.gz NEW-Windows-x64.zip HighWaterHotline-Update-NEW.zip NEW "what is new"
+    tools/town/qa/start_pack.sh OLD-Linux-x64.zip HighWaterHotline-Update-NEW.zip
+
+| Delivered | List | Packs |
+|---|---|---|
+| 0593503, 23 December, 8:18 PM | `delivered_0593503.json.gz` | 936,363,868 bytes, Windows and Linux |
+
+The delivered program needs nothing for it. It reads `override.cfg` beside itself, that names
+`update.gd` as the first script, and that one lays `update.pck` over the pack. It looks at the
+length of the pack first: over another version than the one it was made for it does nothing.
+Tried on 23 December with 0593503, on Linux and under Wine: both had the new file. Three
+things are read before the update and cannot be changed by it: `project.godot`, the sheets
+that it names for all shaders (room light and the beam of the flashlight) and new `class_name`s.
+The tool stops when one of them has changed.
+
+The credits show the version. `tools/package.py` writes it into every download, the update
+writes its own over it.
+
 ## 4. The day the nine places are joined
 
 Work in a checkout of its own, from its top folder, in this order. The times are those of
