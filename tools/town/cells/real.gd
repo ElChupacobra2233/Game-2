@@ -29,6 +29,7 @@ func _tick() -> void:
 ## "home": everybody aboard has been brought to the station, and she comes here again.
 ## The night itself is told only that; the way there and back is not played.
 ## ONLY=_06_,_07_ takes only pictures with one of these in their names. A picture is slow, walking is not.
+## "setting calm on": Reduce flashes. "setting mirrors off", "setting casts off": as the options hand them on.
 ## "weigh": the heaviest things that are visible now.
 ## "ninth": it is black, and the place does what the host asks of it then.
 func _do(command: String) -> void:
@@ -36,6 +37,10 @@ func _do(command: String) -> void:
 	if command.begins_with("shot ") and not only.is_empty() and not only.any(func(part: String) -> bool: return part in command): return
 	if command.begins_with("dark "):
 		town.place._parts[command.trim_prefix("dark ")].shadow_enabled = false
+		return
+	if command.begins_with("setting "):
+		town.set(command.get_slice(" ",1),command.get_slice(" ",2)=="on")
+		if town.get(command.get_slice(" ",1))==null: fail("town.gd does not know "+command.get_slice(" ",1))
 		return
 	if command=="weigh":
 		var by := {}

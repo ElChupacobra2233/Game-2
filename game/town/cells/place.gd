@@ -30,6 +30,7 @@ const CELLS := [-8.35,-10.8,-13.25]		# Middles, from the stair to the end.
 const DEEP := 1.6						# Back wall of the cells.
 const ROLL := .86						# How far a cell door runs.
 const LEVELS := [-.935,-.785,-.625,-.465,-.385]	# The river, one after each clack from the second to the fifth.
+const RADIO := Vector3(-.3,.9,-3.5)	# On the desk upstairs.
 const BOX := Vector3(-2.02,.32,-8.2)	# The intercom, whose loudspeaker is the radio's here.
 const BEHIND := .16		# So far does Dell stand back from the bars, with room for his elbow.
 const RELEASE := Vector3(-1.4,.36,-14.47)
@@ -103,7 +104,7 @@ func build() -> void:
 	_things()
 	if town.sound: town.sound.clocks([to_global(Vector3(-1.42,2.4,-4.9))])
 	_hum.burner = loop("burner",Vector3(-2.6,.95,-3.),3.2,-12.)
-	_hum.radio = loop("radio_idle",Vector3(-.3,.9,-3.5),5.,-14.)
+	_hum.radio = loop("radio_idle",RADIO,5.,-14.)
 	_hum.blue = loop("lamp_buzz",Vector3(1.45,2.62,.5),4.,-14.)
 	_hum.water = loop("cell_water",Vector3(-1.4,LOW+.2,-11.),9.,-5.)
 	_hum.rill = loop("rill",Vector3(-1.4,-.4,-6.4),6.,-8.)
@@ -233,6 +234,14 @@ const UPSTAIRS := 1<<11
 const DOWNSTAIRS := 1<<12
 const BEHIND_GATE := 1<<13
 const NEAR_FRONT := 1<<14
+const STREET := 1<<15
+
+## The settings of the player for Dynamic shadows and Window reflections, asked in every
+## picture because the menu can change them. Old town.gd does not know them: then all is on.
+func _allowed(what: String) -> bool:
+	var asked: Variant = town.get(what) if town else null
+	return not asked is bool or asked
+
 func _share_shadows() -> void:
 	for it: VisualInstance3D in find_children("*","GeometryInstance3D",true,false):
 		var box: AABB = global_transform.affine_inverse()*it.global_transform*it.get_aabb()
@@ -240,6 +249,7 @@ func _share_shadows() -> void:
 		if box.end.z>-5.3 and box.size.length()>.7: it.layers |= UPSTAIRS
 		if box.end.z>-2.2 and box.size.length()>1.9: it.layers |= NEAR_FRONT
 		if box.end.z<-4.5: it.layers |= BEHIND_GATE
+		if box.end.z>.25: it.layers |= STREET
 		# From the desk only the first cell is to be seen.
 		if box.position.z<-4.8 and box.end.z>-8.2 and box.size.length()>1.2: it.layers |= DOWNSTAIRS
 	# Dell is made in the office and goes everywhere, and so does the iron.
@@ -489,7 +499,8 @@ func use(what: String) -> bool:
 		"cell_one","cell_three": _look_in(what)
 		"release": _use_release()
 		"pipe": _knock()
-		"box","radio": play("radio_idle" if what=="radio" else "stub_hand",here()+Vector3.UP,-10.)
+		"box": play("stub_hand",here()+Vector3.UP,-10.)
+		"radio": play("radio_idle",RADIO,-10.)
 		"blanket": _use_blanket()
 		"cable": _use_cable()
 		_: return false
@@ -534,8 +545,8 @@ func _use_gate() -> void:
 	if s.key!="blank":
 		_mark("gate")
 		play("gate_wrong",lock)
-		# To try a locked gate is no mistake. A key that does not fit costs a minute.
-		if s.key!="": _mistake()
+		# To try a locked gate is no mistake. A key that does not fit costs a minute, once.
+		if s.key!="" and _mark("no_"+s.key): _mistake()
 		return
 	s.gate = true
 	s.key = ""
@@ -833,10 +844,17 @@ func _hide(feet: Vector3) -> void:
 	_parts.bulb.visible = feet.z<-3.8 or (feet.z<.4 or _door>0. and feet.z<4.) and _sees(AABB(Vector3(-2.1,-.6,-6.4),Vector3(1.3,2.8,2.4)))
 	# From the desk one only sees its glow behind the gate. So up there it lights nothing but
 	# what stands behind that, and no shadow has to hold it back from the office.
-	var close := feet.z<-2.9
+	# The same holds everywhere for a player who has switched Dynamic shadows off, and the
+	# blue lamp then stays out of the office.
+	var casts := _allowed("casts")
+	var close := casts and feet.z<-2.9
 	if _parts.bulb.shadow_enabled!=close:
 		_parts.bulb.shadow_enabled = close
 		_parts.bulb.light_cull_mask = 0xFFFFFFFF if close else BEHIND_GATE
+	if _parts.blue.shadow_enabled!=casts:
+		_parts.blue.shadow_enabled = casts
+		_parts.blue.light_cull_mask = 0xFFFFFFFF if casts else STREET
+	if _mirror: _mirror.allowed = _allowed("mirrors")
 	# Past the edge of the gate the cells come into sight from these places only.
 	var few := DOWNSTAIRS if feet.z>-4.45 else 0xFFFFFFFF
 	if _parts.bulb.shadow_caster_mask!=few: _parts.bulb.shadow_caster_mask = few
@@ -909,7 +927,8 @@ func _burn_glass(glass: StandardMaterial3D, colour: Color, energy: float, level_
 func _burn_lamps(dt: float) -> void:
 	_flicker = maxf(0.,_flicker-dt)
 	if _flicker<=0. and randf()<dt*.12: _flicker = randf_range(.05,.35)
-	var dip := .45 if _flicker>0. and fmod(_flicker,.11)>.05 else 1.
+	# With Reduce flashes they burn without a break.
+	var dip := .45 if _flicker>0. and not air.calm() and fmod(_flicker,.11)>.05 else 1.
 	_burns = 0. if over() else 1.
 	_parts.bulb.light_energy = 1.5*_burns*(1. if s.clacks<4 else dip)
 	_parts.blue.light_energy = (0. if over() else 2.2)*dip
@@ -1062,8 +1081,9 @@ func goal() -> String:
 	if s.gate and "release" in s.said: return "Find a handle for the emergency release."
 	if s.gate and "lock" in s.said: return "Find another way to open cell two."
 	if s.gate: return "Get cell two open."
-	if s.key: return "Try the key in the barred gate."
-	if "gate" in s.said: return "Find the key to the barred gate."
+	# The same words for the right key and a wrong one: the lock has to be looked at.
+	if s.key and not "no_"+s.key in s.said: return "Look at the lock of the barred gate. Does this key fit?"
+	if s.key or "gate" in s.said: return "Find the key to the barred gate."
 	return "Find the man in cell two."
 
 func hints() -> Array:
