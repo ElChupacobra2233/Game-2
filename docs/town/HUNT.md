@@ -85,6 +85,17 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** She dies without having done anything, right at the first puzzle outside. A save made by hand there kills her every time it is loaded, and with two deaths already the night is lost.
 - **Proposed:** school/place.gd restore(), before _set_out(): '_wary = live and night.has("shocked")'. Tried in run2.txt part K: she lives after Continue, can step back, and a second step into the water still kills her as intended.
 
+- **Second reader:** It is real. The bar in the doorway holds her at x 13.011, inside the biting zone x < SHOCK_X+.05 (game/town/school/place.gd:258; 255 in 0593503). Only _wary keeps the water off her until she has stepped back past SHOCK_X+.35 (257). restore() does not set _wary, so the first light frame after a load says school_shock a second time, and the second one kills. Measured by the finder: dead two seconds after Continue (run1.txt B, run2.txt K). Kit has just told her 'Not like that. Listen to it first.', so this is a natural moment to save or to leave. It costs one of three lives and nine minutes, and a save by hand made there kills her at every load.
+- **Better repair:**
+
+      game/town/school/place.gd, restore(), between '_rolling = false' and the last '_set_out()' (lines 316-317, in 0593503 313-314):
+      	# Saved at the edge of the water: it lets her step back first, as before the save.
+      	_wary = live and night.has("shocked")
+      It cannot make the water harmless: line 257 takes _wary away as soon as she is past 13.37, and everybody who comes in from outside passes there first.
+      Tried: at x 13.011 after the shock, Continue, eight seconds later alive with 0 deaths; she steps back to 14.1, _wary is false; the second step into the water still kills.
+      The helper's commit 1a69597 has the same line, so that commit only has to be in the update.
+      Test: those four steps as a case of the school's walk, plus whole.py with --die school, which shows that the water still kills.
+
 ### speed-5 · Two picture settings end at the station door: the school and the cells draw the place a second time for their water, and the cells keep two shadow lamps, whatever Window reflections and Dynamic shadows say.
 
 *small, sure 0.85*
@@ -93,6 +104,19 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** 1. Her PC is slow, so she switches both off. main._ready collects the lamps with shadows once, before any place exists (175-176), and _apply (375-379) switches only those. The setting for reflections reaches only the station (world/station.gd:205). 2. School: as long as she is in the building or at its door the mirror stands on UPDATE_ALWAYS. A second camera draws the place again in every picture, 640x360 in a 16:9 window, with its own 2x smoothing and its own shadow map. The place has about 141,000 triangles (tools/town/school/README.md). 3. Cells: the same while the water is in sight, with a shadow map of 2048 of its own. Two lamps there are made with shadows on (fixtures.gd:329), and each "looks six ways for its shadows" (cells/place.gd:201). With the flashlight on the cells already take 569 draws against the project's budget of 500 (tools/town/cells/README.md). 4. The automatic resolution does not shrink these second pictures either. Their size follows the visible rectangle, not the 3D scale.
 - **What it does to the player:** The two switches do little in the two places that draw everything twice. Whoever has a slow PC has nothing left there but the 3D resolution and Edge smoothing. Nobody has measured on a real card how many pictures a second it costs.
 - **Proposed:** Hand the two settings on as `calm` is handed on today. main.gd after line 367: `town.mirrors = prefs.reflections; town.casts = prefs.shadows`, with both variables in town.gd beside line 31. town.gd after line 227: `for lamp in place.find_children("*","Light3D",true,false): if lamp.shadow_enabled: lamp.shadow_enabled = casts`. school/place.gd:358: `var wet: bool = town.mirrors and at.x<19. and (...)`. cells/mirror.gd:41: `var seen := allowed and eye!=null and ...`, with `allowed` set from town.mirrors where the mirror is made (cells/place.gd:398-400); river.gdshader:40 can already do without its mirror. This takes effect at the next arrival, which is enough.
+
+- **Second reader:** It is real. game/town/school/place.gd:358-360 switches the mirror by position only. game/town/cells/mirror.gd:41 does so by height and direction of view only. game/town/cells/place.gd:404 and 408 make two lamps with shadow=true. town.gd gets only 'calm' from the settings (main.gd:367). The hint in options.gd:88 does say "of the station", so nothing false is promised, and both places are light compared with the station (school at most 96 draws, cells 326-427 by their READMEs). Only a slow PC notices it, in two of nine places. My run with the repair (hunt/speed_check/game.txt): setting off, the mirror of the school stops drawing and the water is told so; on again, both come back; the cells load without an error.
+- **Better repair:**
+
+      Only the mirror half.
+      - game/town/town.gd after line 31: var mirrors := true	# Window reflections, in the settings. The water in a place is one, too.
+      - game/main.gd after line 367 (town.calm = prefs.flash_reduce): 	town.mirrors = prefs.reflections
+      - game/town/school/place.gd:358 new: 	var wet: bool = town.mirrors and at.x<19. and (at.z<6. or at.x<-8.2)   and below it: 	_pools.set_shader_parameter("mirrored",town.mirrors)
+      - game/town/school/water.gdshader after line 12: uniform bool mirrored = true;	// Window reflections, in the settings.   and line 61: put the loop into if (mirrored) { ... }   Without this the last picture stays frozen in the water.
+      - game/town/cells/mirror.gd:41 new: 	var seen: bool = eye!=null and get_parent().town.mirrors and eye.global_position.y>level+.02 and _in_sight(eye)   (river.gdshader:40 already turns black without a mirror)
+      - tools/town/air/look.gd after line 35, the stand-in for the town: 	var mirrors := true
+      Leave the shadow lamps alone. Without shadow the blue lamp in front of the door (range 9) would shine through the front wall into the office. That is worse than the cost.
+      What could break: with the setting off the school's water turns black at a flat angle; look at one picture of it. The headless run does not compile shaders, so stage shaders is needed, then warm and travel.
 
 ## The motel {motel}
 
@@ -160,6 +184,22 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** Room six: 1. Ora speaks on the telephone and she saves. 2. After Continue the telephone rings, and at the same time Ora's sentence 'I can hear him. Oh, God bless you, I can hear him breathing.' is heard with the receiver down. 3. She picks up and hears the same sentence again. If the answers were on the screen, they stand there while it rings; key 1 makes them vanish and nothing follows. At the board of the exchange: the three answers stand there although no cord is in and the headset is off, and choosing one does nothing. Measured: run2.txt part H and run1.txt part X.
 - **What it does to the player:** The quietest and eeriest call of the night comes twice and shows its workings, and answers on the screen do nothing. Nobody gets stuck: it goes on once she picks up or plugs in again.
 - **Proposed:** motel restore(), before _show(): if _s.stage is 'rings', 'night.offer({})' and 'night._cut(func(each): return each.scene.begins_with("six_phone"))'. exchange restore(), before _show(): 'night.offer({})' and 'night._cut(func(each): return each.scene.begins_with("line_"))'. Ask has_method("_cut") first because of the stand-in nights of the tools. Not tried in the game.
+
+- **Second reader:** It is real. Motel: restore() sets the stage back to 'rings', but the sentence and the answers of the story stay (game/town/motel/place.gd:479-507). Exchange: nothing is plugged in and the headset is off after a load, but works.saying and the answers remain (game/town/exchange/place.gd:392-408). Measured by the finder: run2.txt part H, run1.txt part X. Ora is heard while the telephone rings, and the same sentence comes again when it is picked up; answers stand there that do nothing. Nobody gets stuck.
+- **Better repair:**
+
+      game/town/motel/place.gd, restore(), between line 506 (if _lost() and _s.stage!="over": _empty()) and the last _show():
+      	# It rings again, so nobody speaks out of it yet, and nobody waits for an answer.
+      	if _s.stage=="rings":
+      		night.offer({})
+      		if night.has_method("_cut"): night._cut(func(each: Dictionary) -> bool: return each.scene.begins_with("six_phone"))
+      game/town/exchange/place.gd, restore(), after line 403 (if board.child_done and not freed: _quiet = 0.):
+      	# The cord is out and the headset is off: nobody speaks, and nobody waits for an answer.
+      	night.offer({})
+      	if night.has_method("_cut"): night._cut(func(each: Dictionary) -> bool: return each.scene.begins_with("line_"))
+      has_method is there because of the stand-in nights of the tools. _cut() inside a restore is safe: it only appends 'heard:...', which both places ignore at that moment, and a sentence that was cut is not given back by restored_speech(). Do not do the same in one central place for the booth in the yard, because its receiver stays up.
+      Tried in both places, saved in the middle of the sentence and with the answers on the screen: silence and no answers after Continue, the call can be taken again and comes to its end, and at the board the first line can be cleared. The helper's commit 5d7033f repairs the exchange in the same way; I saw no commit for the motel yet.
+      Test: the load cases of the motel and of tools/town/exchange/real.gd.
 
 ### windows-4 · "Reduce flashes" does nothing for the flickering lamps of the new places, although PLAY.txt and the setting promise it; the motel's neon flickers almost ten times a second.
 
@@ -389,6 +429,19 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** The two switches do little in the two places that draw everything twice. Whoever has a slow PC has nothing left there but the 3D resolution and Edge smoothing. Nobody has measured on a real card how many pictures a second it costs.
 - **Proposed:** Hand the two settings on as `calm` is handed on today. main.gd after line 367: `town.mirrors = prefs.reflections; town.casts = prefs.shadows`, with both variables in town.gd beside line 31. town.gd after line 227: `for lamp in place.find_children("*","Light3D",true,false): if lamp.shadow_enabled: lamp.shadow_enabled = casts`. school/place.gd:358: `var wet: bool = town.mirrors and at.x<19. and (...)`. cells/mirror.gd:41: `var seen := allowed and eye!=null and ...`, with `allowed` set from town.mirrors where the mirror is made (cells/place.gd:398-400); river.gdshader:40 can already do without its mirror. This takes effect at the next arrival, which is enough.
 
+- **Second reader:** It is real. game/town/school/place.gd:358-360 switches the mirror by position only. game/town/cells/mirror.gd:41 does so by height and direction of view only. game/town/cells/place.gd:404 and 408 make two lamps with shadow=true. town.gd gets only 'calm' from the settings (main.gd:367). The hint in options.gd:88 does say "of the station", so nothing false is promised, and both places are light compared with the station (school at most 96 draws, cells 326-427 by their READMEs). Only a slow PC notices it, in two of nine places. My run with the repair (hunt/speed_check/game.txt): setting off, the mirror of the school stops drawing and the water is told so; on again, both come back; the cells load without an error.
+- **Better repair:**
+
+      Only the mirror half.
+      - game/town/town.gd after line 31: var mirrors := true	# Window reflections, in the settings. The water in a place is one, too.
+      - game/main.gd after line 367 (town.calm = prefs.flash_reduce): 	town.mirrors = prefs.reflections
+      - game/town/school/place.gd:358 new: 	var wet: bool = town.mirrors and at.x<19. and (at.z<6. or at.x<-8.2)   and below it: 	_pools.set_shader_parameter("mirrored",town.mirrors)
+      - game/town/school/water.gdshader after line 12: uniform bool mirrored = true;	// Window reflections, in the settings.   and line 61: put the loop into if (mirrored) { ... }   Without this the last picture stays frozen in the water.
+      - game/town/cells/mirror.gd:41 new: 	var seen: bool = eye!=null and get_parent().town.mirrors and eye.global_position.y>level+.02 and _in_sight(eye)   (river.gdshader:40 already turns black without a mirror)
+      - tools/town/air/look.gd after line 35, the stand-in for the town: 	var mirrors := true
+      Leave the shadow lamps alone. Without shadow the blue lamp in front of the door (range 9) would shine through the front wall into the office. That is worse than the cost.
+      What could break: with the setting off the school's water turns black at a flat angle; look at one picture of it. The headless run does not compile shaders, so stage shaders is needed, then warm and travel.
+
 ### windows-4 · "Reduce flashes" does nothing for the flickering lamps of the new places, although PLAY.txt and the setting promise it; the motel's neon flickers almost ten times a second.
 
 *hurts, sure 0.92*
@@ -537,6 +590,18 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** One or two minutes of driving are lost, without a reason she could see. After 45 seconds of play the next automatic save is right again.
 - **Proposed:** ride/place.gd:422: 'not town.travelling' becomes 'not (town.travelling and player.cinematic)'. town.go() and a death set cinematic, the black after a load does not. Not tried in the game.
 
+- **Second reader:** It is real. game/town/ride/place.gd:422 leaves the position out while town.travelling is true. That is meant for leaving the truck, but the black after a load sets travelling too, and main.gd saves 'auto' in exactly that black. Measured by the finder (run2.txt part G): the save then has an empty drive, the next Continue starts at the beginning of the road, and trips counts one more. After 45 seconds of play the next automatic save is right again, so only somebody who closes the window in the black loses the last stretch of road.
+- **Better repair:**
+
+      game/town/ride/place.gd, dump(), line 422.
+      Old: 	var on: bool = not town.travelling	# Leaving the truck forgets where it was.
+      New:
+      	# Leaving the truck forgets where it was. The black right after a load does not.
+      	var on: bool = not (town.travelling and player.cinematic)
+      go(), blink() and dying all set player.cinematic; the black after a load does not.
+      Tried on the levee road at 152.0: the save written in that black holds the road and the place, a second Continue stands at 152.0 with the same number of trips, and whoever leaves the truck for good still leaves an empty drive behind.
+      Test: the load case of the ride, with one save written in the black after Continue.
+
 ### windows-4 · "Reduce flashes" does nothing for the flickering lamps of the new places, although PLAY.txt and the setting promise it; the motel's neon flickers almost ten times a second.
 
 *hurts, sure 0.92*
@@ -596,6 +661,28 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** She misses the event the introduction builds up to, or the climax of the exchange. It only happens if she saves or leaves inside those seconds.
 - **Proposed:** exchange/place.gd:390: '"turned":turned' becomes '"turned":turned and sung'; she turns the key once more and hears all six. Bridge: give night.gd a restore(data) that calls super(data) and then, if state.list is 'handover', state.step is above 0 and the step before is ['call','_bridge_goes'], does 'state.step -= 1' and 'works.due.push_front("begin")'. Neither was tried in the game.
 
+- **Second reader:** It is real. Bridge: _bridge_goes() (game/town/night.gd:1036-1038) gives the effect once and goes on to the step ['wait',12], where the save stands. After a load nothing starts the bridge again (finder's run2.txt part I). Sirens: game/town/exchange/place.gd:405-407 calls valley.wake(true) and awake(), so all six lights are on at once without a sound and the goal is already 'Go home along the poles.' (finder's run1.txt part X). In both places she has to save or leave within 12 or 38 seconds, so it is rare, but what is lost is the event the introduction builds up to, or the climax of the exchange.
+- **Better repair:**
+
+      Bridge, game/town/night.gd, new function before 'func on(event' (631):
+      func restore(data: Dictionary) -> void:
+      	super(data)
+      	if state.list!="handover" or has("bus_saved") or state.step<1: return
+      	if _steps(state.list).slice(state.step-1,state.step)!=[["call","_bridge_goes"]]: return
+      	state.step -= 1
+      	works.still = 0.	# Or the twelve seconds would go on from where they were.
+      	if "begin" not in works.due: works.due.push_front("begin")
+      The line with works.still is needed and is missing in the lead's working copy. Without it the driver said 'Just saw the bridge go out in my mirror' 8.1, 4.1 and 1.1 seconds after the load when saved 4, 8 and 11 seconds into it, so into the bell and the crash. With it he always waits the full twelve.
+      Sirens, game/town/exchange/place.gd, restore(), old lines 405-407:
+      	if turned:
+      		valley.wake(true)
+      		if not sung: awake()
+      new:
+      	if turned: valley.wake(sung)	# Saved while they sound: all six once more.
+      This is simpler than the finder's proposal, because the key need not be turned a second time, and dump() stays as it is.
+      Tried: saved 2.5 s into the bridge it goes once more and he speaks after 12 s; saved 4.3 s into the sirens they begin at the first one, are heard to the end, and the night goes on. The helper's commit 5d7033f does the same for the sirens.
+      Test: _the_bridge_again() in test_story.gd (loads at .5, 4, 8 and 11 s) and tools/town/exchange/real.gd.
+
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
 ### saves-7 · After a save in the middle of a call inside a place, the voice and the answers go on although the receiver lies on the hook.
@@ -606,6 +693,22 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** Room six: 1. Ora speaks on the telephone and she saves. 2. After Continue the telephone rings, and at the same time Ora's sentence 'I can hear him. Oh, God bless you, I can hear him breathing.' is heard with the receiver down. 3. She picks up and hears the same sentence again. If the answers were on the screen, they stand there while it rings; key 1 makes them vanish and nothing follows. At the board of the exchange: the three answers stand there although no cord is in and the headset is off, and choosing one does nothing. Measured: run2.txt part H and run1.txt part X.
 - **What it does to the player:** The quietest and eeriest call of the night comes twice and shows its workings, and answers on the screen do nothing. Nobody gets stuck: it goes on once she picks up or plugs in again.
 - **Proposed:** motel restore(), before _show(): if _s.stage is 'rings', 'night.offer({})' and 'night._cut(func(each): return each.scene.begins_with("six_phone"))'. exchange restore(), before _show(): 'night.offer({})' and 'night._cut(func(each): return each.scene.begins_with("line_"))'. Ask has_method("_cut") first because of the stand-in nights of the tools. Not tried in the game.
+
+- **Second reader:** It is real. Motel: restore() sets the stage back to 'rings', but the sentence and the answers of the story stay (game/town/motel/place.gd:479-507). Exchange: nothing is plugged in and the headset is off after a load, but works.saying and the answers remain (game/town/exchange/place.gd:392-408). Measured by the finder: run2.txt part H, run1.txt part X. Ora is heard while the telephone rings, and the same sentence comes again when it is picked up; answers stand there that do nothing. Nobody gets stuck.
+- **Better repair:**
+
+      game/town/motel/place.gd, restore(), between line 506 (if _lost() and _s.stage!="over": _empty()) and the last _show():
+      	# It rings again, so nobody speaks out of it yet, and nobody waits for an answer.
+      	if _s.stage=="rings":
+      		night.offer({})
+      		if night.has_method("_cut"): night._cut(func(each: Dictionary) -> bool: return each.scene.begins_with("six_phone"))
+      game/town/exchange/place.gd, restore(), after line 403 (if board.child_done and not freed: _quiet = 0.):
+      	# The cord is out and the headset is off: nobody speaks, and nobody waits for an answer.
+      	night.offer({})
+      	if night.has_method("_cut"): night._cut(func(each: Dictionary) -> bool: return each.scene.begins_with("line_"))
+      has_method is there because of the stand-in nights of the tools. _cut() inside a restore is safe: it only appends 'heard:...', which both places ignore at that moment, and a sentence that was cut is not given back by restored_speech(). Do not do the same in one central place for the booth in the yard, because its receiver stays up.
+      Tried in both places, saved in the middle of the sentence and with the answers on the screen: silence and no answers after Continue, the call can be taken again and comes to its end, and at the board the first line can be cleared. The helper's commit 5d7033f repairs the exchange in the same way; I saw no commit for the motel yet.
+      Test: the load cases of the motel and of tools/town/exchange/real.gd.
 
 ### dead_ends-10 · In the old exchange the goal says 'Pull the cord.' after the cord has already come out together with the headset.
 
@@ -650,6 +753,19 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** 1. Her PC is slow, so she switches both off. main._ready collects the lamps with shadows once, before any place exists (175-176), and _apply (375-379) switches only those. The setting for reflections reaches only the station (world/station.gd:205). 2. School: as long as she is in the building or at its door the mirror stands on UPDATE_ALWAYS. A second camera draws the place again in every picture, 640x360 in a 16:9 window, with its own 2x smoothing and its own shadow map. The place has about 141,000 triangles (tools/town/school/README.md). 3. Cells: the same while the water is in sight, with a shadow map of 2048 of its own. Two lamps there are made with shadows on (fixtures.gd:329), and each "looks six ways for its shadows" (cells/place.gd:201). With the flashlight on the cells already take 569 draws against the project's budget of 500 (tools/town/cells/README.md). 4. The automatic resolution does not shrink these second pictures either. Their size follows the visible rectangle, not the 3D scale.
 - **What it does to the player:** The two switches do little in the two places that draw everything twice. Whoever has a slow PC has nothing left there but the 3D resolution and Edge smoothing. Nobody has measured on a real card how many pictures a second it costs.
 - **Proposed:** Hand the two settings on as `calm` is handed on today. main.gd after line 367: `town.mirrors = prefs.reflections; town.casts = prefs.shadows`, with both variables in town.gd beside line 31. town.gd after line 227: `for lamp in place.find_children("*","Light3D",true,false): if lamp.shadow_enabled: lamp.shadow_enabled = casts`. school/place.gd:358: `var wet: bool = town.mirrors and at.x<19. and (...)`. cells/mirror.gd:41: `var seen := allowed and eye!=null and ...`, with `allowed` set from town.mirrors where the mirror is made (cells/place.gd:398-400); river.gdshader:40 can already do without its mirror. This takes effect at the next arrival, which is enough.
+
+- **Second reader:** It is real. game/town/school/place.gd:358-360 switches the mirror by position only. game/town/cells/mirror.gd:41 does so by height and direction of view only. game/town/cells/place.gd:404 and 408 make two lamps with shadow=true. town.gd gets only 'calm' from the settings (main.gd:367). The hint in options.gd:88 does say "of the station", so nothing false is promised, and both places are light compared with the station (school at most 96 draws, cells 326-427 by their READMEs). Only a slow PC notices it, in two of nine places. My run with the repair (hunt/speed_check/game.txt): setting off, the mirror of the school stops drawing and the water is told so; on again, both come back; the cells load without an error.
+- **Better repair:**
+
+      Only the mirror half.
+      - game/town/town.gd after line 31: var mirrors := true	# Window reflections, in the settings. The water in a place is one, too.
+      - game/main.gd after line 367 (town.calm = prefs.flash_reduce): 	town.mirrors = prefs.reflections
+      - game/town/school/place.gd:358 new: 	var wet: bool = town.mirrors and at.x<19. and (at.z<6. or at.x<-8.2)   and below it: 	_pools.set_shader_parameter("mirrored",town.mirrors)
+      - game/town/school/water.gdshader after line 12: uniform bool mirrored = true;	// Window reflections, in the settings.   and line 61: put the loop into if (mirrored) { ... }   Without this the last picture stays frozen in the water.
+      - game/town/cells/mirror.gd:41 new: 	var seen: bool = eye!=null and get_parent().town.mirrors and eye.global_position.y>level+.02 and _in_sight(eye)   (river.gdshader:40 already turns black without a mirror)
+      - tools/town/air/look.gd after line 35, the stand-in for the town: 	var mirrors := true
+      Leave the shadow lamps alone. Without shadow the blue lamp in front of the door (range 9) would shine through the front wall into the office. That is worse than the cost.
+      What could break: with the setting off the school's water turns black at a flat angle; look at one picture of it. The headless run does not compile shaders, so stage shaders is needed, then warm and travel.
 
 ### dead_ends-4 · If she gets into the truck during her own answer on Kit's wall phone, his house can never be finished and the night cannot reach its end.
 
@@ -731,6 +847,29 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** It looks like stutter although nothing is slow, at the desk and in all places on foot, and no setting helps. A quick PC with a quick screen sees it most. The menu offers 90, 120 and 144 as frame limits, so such screens are expected. Tests that run headless or look at single pictures cannot see it.
 - **Proposed:** In dispatcher.gd: - `var _step := Vector3.ZERO`; after line 483 `_step = Vector3(get_position_delta().x,0.,get_position_delta().z)`; `_step = Vector3.ZERO` before the returns in lines 421 and 443. - Line 244: `head.position=basis.inverse()*(offset+_lag-_step*(1.-Engine.get_physics_interpolation_fraction()))`. - New `func _process(delta): if _step!=Vector3.ZERO and not cinematic and not driven: _set_eye()`, with process_priority -1 so that it runs before main. Lines 428-430 (arrows and stick) belong in the same _process. - Once at the start: `Engine.physics_jitter_fix = 0.` On paper the steps are then even at every rate; not tried in the game. Do not use the project switch physics_interpolation: it would also touch everything that is moved in _process.
 
+- **Second reader:** It is real. Code: game/dispatcher.gd moves and calls _set_eye (497) only in _physics_process (417-504). There is no _process, and nobody reads the interpolation fraction. Measured by me with the real dispatcher.gd (hunt/speed_check/walk.txt), W held for a second at 144 pictures/s: 84 of 143 pictures without any movement, then steps of up to 32 mm. At 120: 72 of 143, at 75: 29 of 143. Hurrying: up to 53 mm. Arrow keys: 58 of 100 pictures without turning, then up to 1.66 degrees. Even at 60 and at 30. At 45-50 the steps alternate one to two. Correction: V-Sync is on by default, and on an ordinary 60 Hz screen that half is mostly the missed refresh itself, so the repair adds little there. It counts above 60 Hz and on screens with a variable rate. The proposed version (x and z only) makes level walking even, but the height still jumps: on a 30 degree slope 84 of 143 pictures without change, on stairs 116 of 198. Setting physics_jitter_fix to 0 changed nothing in any row, so leave it alone.
+- **Better repair:**
+
+      This is the same fault as controls-3: put in ONE repair, this one. The finished file is new/dispatcher.gd (made from 1082395; dispatcher.gd is identical in wt/fix, so it can be copied). The edits in game/dispatcher.gd:
+      - after 100: var _step := Vector3.ZERO	# How far the last tick took the eyes. The pictures until the next one share it out.
+      - after 107 (name = "Dispatcher"): 	process_priority = -1	# Before main, which looks through these eyes.
+      - after 155 (_lag = Vector3.ZERO in reset): 	_step = Vector3.ZERO
+      - 244 old: head.position=basis.inverse()*(offset+_lag)   new: head.position=basis.inverse()*(offset+_lag-_step*(1.-Engine.get_physics_interpolation_fraction()))
+      - before 417 a new function:
+      func _process(delta:float) -> void:
+      	if cinematic: return
+      	if walking:
+      		var stick := _stick(JOY_AXIS_RIGHT_X,JOY_AXIS_RIGHT_Y)+_arrows(delta)
+      		if not stick.is_zero_approx(): look(stick*delta*1460.0*look_speed/sensitivity)
+      	if not driven and _step!=Vector3.ZERO: _set_eye()
+      - delete 428-430 (the same stick lines) in _physics_process
+      - first line inside 'if cinematic:' (418) and inside 'if driven:' (441): 		_step = Vector3.ZERO
+      - after 480 (var stood := position.y): 	var eyes := position+_lag
+      - after 486 (reset() of 'elif position.y < -1'): 	_step = position+_lag-eyes
+      	if _step.length_squared()>.04: _step = Vector3.ZERO	# She was put somewhere else.
+      Measured with it: 0 pictures without movement at 30, 45, 50, 60, 75, 90, 120, 144 and 240, every step 13.3 mm; slope 5.3-5.7 mm of height per picture instead of 0-13.7; stairs 1.2-11.1 instead of 0-26.7; arrows .69 degrees in every picture. The feet end in the same place on slope, stairs up and kerb, within 1 mm on stairs down. Sitting down, getting up, driving, restore and cinematic come out right. The whole game ran with it (truck, school, cells: hunt/speed_check/game.txt).
+      What could break: the eye is up to one tick behind the body (3.2 cm walking, 5.3 cm hurrying). A test that steps _physics_process by hand and expects the arrows or the stick to turn her would fail; I found none. A key press of .07 s turns .0153 rad, test_look.gd wants .001 to .05. Stages: look, then night and story (not run by me).
+
 ### controls-4 · Alt+Tab, the Windows key, a volume key, Print Screen or any mouse click ends the preparation before the title for good.
 
 *hurts, sure 0.85*
@@ -761,6 +900,16 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** What was left out is built during play. The file's own header names the moments: the first flashlight and the first look into the hall, which in the introduction is the scene where the lights go out. She did not choose that and does not know why the picture stops.
 - **Proposed:** rehearsal.gd:95: `if event is InputEventKey and event.keycode==KEY_SPACE or event is InputEventJoypadButton: skipped = true`, and in line 398 and PLAY.txt:14 "Space skips" instead of "Any key skips". Space is already the game's key for skipping, and game/tests/rehearsal_test.gd:132 presses it, so that test keeps passing.
 
+- **Second reader:** It is real. game/world/rehearsal.gd:95 sets skipped for every pressed InputEventKey, InputEventMouseButton and InputEventJoypadButton after 1.2 s. I gave the delivered script such events (run2.log 0.4): click, wheel, Alt, volume up, E, Space and a controller button all end it. The text at :398 speaks only of a key. Not tried on Windows itself. Small, because nothing is lost for good: the title comes, the game may pause for a moment when something is drawn for the first time, and the next start prepares everything again.
+- **Better repair:**
+
+      game/world/rehearsal.gd:95
+      old: `\tif event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton: skipped = true`
+      new: `\tif event is InputEventKey and KEY_SPACE in [event.keycode,event.physical_keycode] or event is InputEventJoypadButton: skipped = true`
+      :398 'Any key skips this, but' -> 'Space skips this, but'.
+      docs/town/PLAY.txt:14 and docs/town/PLAY_FIRST.txt:18 'Any key skips that, but' -> 'Space skips that, but' (docs/PLAY.txt:14 has the same sentence for the old edition).
+      With the new line only Space and a controller button end it (run2.log 0.4). Closing the window goes another way (_notification) and is untouched. game/tests/rehearsal_test.gd:128-143 presses KEY_SPACE as keycode and physical_keycode and checks that moving the mouse ends nothing, so by reading it keeps passing.
+
 ### speed-7 · In the preparation before the title one step builds the programs of two finishes in six lights within a single frame, so on a slow driver the words, the percentage and the skip key stand still for seconds, and a click made on the frozen icon can cancel the whole preparation.
 
 *small, sure 0.6*
@@ -769,6 +918,23 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** 1. run() starts its clock (line 99) and gathers everything (.84 s here, headless). Then each step draws six pictures of two finishes without a frame in between (lines 111-115). Only after the step come _tell(), a frame, and the look at `skipped`. 2. The first words therefore appear after the first finished step. In the main session's runs with a real GL driver without a card that was 5 to 8 s after the clock started, and the longest step took 57 s against 17 s for the usual one (town/lead/rehearse/*.txt). Those times are far too long for a real card; the ratio of about 3 is the point. 3. An older count gives 1,512 programs before the title (docs/qa/performance.md:49), about 15 per step. At .1 s per program a usual step takes 1.5 s and the longest about 5 s (calculated). 4. A key or click made on the frozen icon waits in the queue and arrives right after gathering. Line 94 ignores it only during the first 1.2 s of the clock. On a PC that gathers longer than that, it sets `skipped`, and all 104 steps are left out before a word was on the screen.
 - **What it does to the player:** On a slow driver the percentage moves in jerks and a key seems to do nothing for seconds. Whoever clicked impatiently on the icon of a slow PC loses the preparation without knowing it and gets the stops during play instead, on just the machine that needs it most.
 - **Proposed:** In run(): after `_take_over(game)` (line 104) `_clock = Time.get_ticks_usec()`, so that nothing pressed earlier counts. Before line 111 `var since := Time.get_ticks_usec()`, and after line 115, as in warm.gd: `if Time.get_ticks_usec()-since>100000: _tell(); await tree.process_frame; since = Time.get_ticks_usec(); if skipped: break`, written on separate lines so that the break belongs to the check.
+
+- **Second reader:** It is real. game/world/rehearsal.gd:109-119 draws the six states of REHEARSED with force_draw and gives the frame back only after the last. My run of the delivered file with 100 ms per forced picture (hunt/speed_check/game.txt): the ten longest stops of the window were 602-609 ms, six pictures in one block; with .5 s per picture it would be 3 s. The click: _clock starts at line 99, before gather and _take_over. If those two take longer than PATIENCE (1.2 s; .84 s measured on this machine), a press that waited in the queue counts. My run with 1.5 s added there: skipped true after step 1 of 104. An empty project started the normal way shows that such a key arrives before the first process_frame (3 of 3). Correction: the words do not wait for the first six-light step; they already come with the quick page steps (106-108, _tell at 183).
+- **Better repair:**
+
+      game/world/rehearsal.gd
+      1. The click, one line, the more valuable half: after line 105 (await tree.process_frame):
+      	skipped = closing	# What was pressed on the silent window before counts for nothing.
+      Closing the window meanwhile still works, because closing stays true. My patched copy does the same with a flag. In my test that flag did not stop the early key, because the test starts the game from inside a running frame and the key then comes after that signal; in a real start it comes before. Not tried in a real start.
+      2. The block: after line 110 (_open_worlds(group)): 		var since := Time.get_ticks_usec()
+      and after line 115 (_show(group,false)), inside the loop:
+      			if Time.get_ticks_usec()-since<100000: continue
+      			_tell()
+      			await tree.process_frame
+      			if skipped: break
+      			since = Time.get_ticks_usec()
+      Tried in the game: a key pressed in the middle of such a step ends the preparation there, its own things are gone, the game runs again, 0 things left in the wrong state. The longest stop with the repair was not measured; by its construction it is one program picture plus .1 s.
+      What could break: game/tests/rehearsal_test.gd presses Space after one process_frame; I replayed that order against the patched copy and it passed. Combine with controls-4 (only named keys skip), which changes _input and the text in _tell; the test then needs that key. Test: game/tests/rehearsal_test.gd.
 
 ### controls-5 · Scrolling with two fingers on a laptop touchpad counts every small message as a whole notch of a wheel.
 
@@ -890,6 +1056,18 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** The only help a slow PC gets by itself is taken away just when she steps into a new place. Calculated with the game's own rules for an 81-minute night on a card that manages 22 pictures a second at 100 % and 49 at 60 %: about 45 minutes at 22. This uses 29 ms per program (from QA.md:236-239) and program counts per place that I estimated from probe1.txt. With the same values a quick PC shows the first look at every place at 75 % (60 % with slower drivers) and needs 2.5 to 4 minutes to be sharp again. Once the driver has its programs, on the second night, it does not happen. It comes back after a new build or a new graphics driver.
 - **Proposed:** resolution.gd, before line 83: `var town = get_parent().get("town")`, and in the condition of line 83 add `or (town and town.travelling)`. The node hangs directly under main, and main.town is a member. travelling is true from the first darkening to the end of the black, also in _draw_unseen after a load. I tried exactly this condition in the same run (hunt/speed/mended.gd): .60 stayed .60 and .75 stayed .75.
 
+- **Second reader:** It is real. Code: game/world/resolution.gd:83 pauses the measuring only when the frame before was short (_last<.1). That one second is used up in the same call by the long build frame itself (_pause -= delta). In warm.gd:57-66 every frame is long, so the condition never holds again and lines 90-97 count these frames as play. One look below 40 % of the wanted rate is enough to go down (117-125). On a card that had settled at .60, lines 149-155 set the size back to 1.0 and ignore the next 120 late looks of 1.5 s, then 240, then 480. Runs: the hunter's run with the delivered scripts shows both cases (hunt/speed/probe2.txt). I did not repeat the delivered case. My own headless run of the whole game with the repair laid over it (hunt/speed_check/game.txt): ride to the school, 38 forced pictures of .32 s, 13.6 s of black, size .75 before and after, 0 looks ignored. Second trip with programs ready: 1.00 before and after. Corrections: a card that reaches about 55 pictures at .60 stays at .60 and is only blind for a while. The yard alone (five kinds) will usually not trigger it. It happens only while programs are new: first night, new build, new driver.
+- **Better repair:**
+
+      game/world/resolution.gd, line 83. Old:
+      	if (delta>.25 and _last<.1) or get_tree().paused or get_viewport().disable_3d or not get_window().has_focus(): _pause = 1.
+      New:
+      	# Nor does the black between two places, where new programs are built.
+      	var town: Variant = get_parent().get("town")
+      	if (delta>.25 and _last<.1) or (town and town.travelling) or get_tree().paused or get_viewport().disable_3d or not get_window().has_focus(): _pause = 1.
+      Fits a small update. The file is the same in wt/fix. It also covers the black after a load and at a death.
+      What could break: a parent without a town gives null and behaves as before (tried in my run). The drive itself is not 'travelling', so measuring goes on there. game/tests/resolution_test.gd only calls look, limit and least. Stages: travel, warm.
+
 ### speed-2 · At every start the window shows nothing but the icon for about 10 to 16 seconds in one block, without a word, and whoever clicks or presses a key meanwhile can get "(Not Responding)" from Windows.
 
 *hurts, sure 0.8*
@@ -898,6 +1076,18 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** 1. Double click: a window with the icon on a dark field. 2. The engine loads main.tscn with everything it preloads. Then main._ready builds station, storm, desk, sound and town up to its first await in line 210. Until then no frame is drawn and Windows gets no answer, because the engine takes window messages only in its main loop, after _ready. Measured here: 5.4 s loading plus 6.5 s _ready = 11.9 s in one block, with 428 MB read (probe2.txt); 16 s in a busier moment (probe1.txt). The delivered Windows program under Wine needed 10.9 s to the title (pack_logs/start_windows_0593503e.log). A hard disk adds about 4 s or more for the 428 MB (calculated). 3. PLAY.txt:13-15 says that the first start takes longer and that any key skips it. So she presses a key or clicks. After about five seconds without an answer Windows greys such a window, writes (Not Responding) and offers to close it.
 - **What it does to the player:** The very first impression looks like a crash. Some people will end the program there or start it a second time. Nothing says that something is going on. A good PC will be quicker than this shared machine, one with a slow disk slower. I could not measure a real Windows PC, and the Windows message follows from how Windows treats silent windows; I have not seen it.
 - **Proposed:** Smallest: in project.godot:5 a splash picture with one line of text ("High Water Hotline is loading. This can take half a minute.") instead of icon.png. Then call `DisplayServer.force_process_and_drop_events()` in main._ready after lines 136, 138, 140, 143, 146 and 150, so that Windows gets its answer; the longest piece left is the storm with 2.7 s. For the 5.4 s before _ready: a small first scene with the same line of text that loads the 24 big scripts one per frame (list CHUNKS in hunt/speed/probe2.gd, longest 1.1 s) and then changes to main.tscn.
+
+- **Second reader:** It is real. Code: main.gd preloads everything, and _ready has no await before line 210. The engine takes window messages only in its main loop, after that. My own run (hunt/speed_check/game.txt): 5.3 s loading plus 6.2 s _ready (7.7 s minus 1.5 s that my test waits), with 0 pictures drawn in all that time. The delivered program under Wine took 10.9 s to the title. This machine is shared and busy, so an ordinary PC with an SSD is probably quicker; I could not measure one. "(Not Responding)" follows from Windows' rule for silent windows after about 5 s. Neither of us has seen it. Severity lowered: nothing is lost and the title comes by itself. The costly part is that a click there can cancel the preparation, see the last finding; that one-line repair is worth more than this one.
+- **Better repair:**
+
+      Only the words, no change of the start order.
+      1. New picture game/ui/loading.png with its .import (lossless, no mipmaps), at most 1280x720, background exactly Color(.098,.1216,.1255): the icon and under it "High Water Hotline is loading. This can take half a minute."
+      2. Next full build: game/project.godot, line boot_splash/image: "res://icon.png" becomes "res://ui/loading.png". This also makes pack_list.py keep the picture.
+      3. Small update, which cannot change project.godot: tools/town/qa/update.py, text LOADER, directly after the line ProjectSettings.set_setting("application/config/version","{version}"), two tabs deep and without curly braces because of .format():
+      		var words := load("res://ui/loading.png") as Texture2D
+      		if words and DisplayServer.get_name()!="headless": RenderingServer.set_boot_image(words.get_image(),Color(.098,.1216,.1255),false)
+      Checked: set_boot_image(image, color, scale, use_filter=true) exists in 4.7.2, and an autoload's _init runs before main's _ready and can call it without an error (empty project, headless, 3 of 3). NOT seen: the picture itself. Somebody has to look at one start in a window before this is sent.
+      Do not use DisplayServer.force_process_and_drop_events() as proposed: from memory of the engine it throws away close, size and focus messages too, so a click on the X could be lost or leave the game running without a window.
 
 ### speed-4 · The advice for slow computers names first a setting that is already off and last the one that saves most, and it leaves out the window reflections.
 
@@ -908,6 +1098,18 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** On a PC that is held up by the number of draws or triangles she tries three switches with little or no gain, and may give up before the fourth, which takes away about two thirds of the work at the desk.
 - **Proposed:** PLAY.txt:57-59: "If the picture still stutters, turn off Dynamic shadows, then Window reflections and Edge smoothing, all under Settings, Picture, and then Depth of field under Look & movement." In options.gd:61 add to the hint for Window reflections: "Turning it off helps a slow computer."
 
+- **Second reader:** It is real. docs/town/PLAY.txt:57-59 says to turn off Detailed reflections first and Dynamic shadows last. game/main.gd:28 has hq_glass false (off already), shadows true, reflections true. docs/qa/performance.md, same pose: 721 draws and 1.60 million primitives with shadows, 217 and .60 million without. A picture that also draws the window reflection has 1,478 draws instead of 718. Those counts are from an old commit (ca453a03), so the size may differ today; what the settings do has not changed. Only somebody with a slow PC reads this, and the automatic 3D resolution helps first.
+- **Better repair:**
+
+      docs/town/PLAY.txt, from "If the picture" in line 57 to line 59. New text:
+      If the picture still stutters, turn off Dynamic shadows, then Window reflections and Edge smoothing, all under Settings, Picture, and then Depth of field under Look & movement.
+      (break the lines at the same width as the rest). PLAY.txt lies outside the pack, so this comes with the next full download; in a small update the sentence can go into UPDATE.txt.
+      game/ui/options.gd:88 (TONIGHT, the text shown in the new night, not line 61). Old:
+      	"reflections":"Show the room reflected in the wet windows and floor of the station.",
+      New:
+      	"reflections":"Show the surroundings reflected in wet windows, floors and water. Off helps a slow computer.",
+      The words "and water" are only true together with the repair of the next finding; without it leave them out. Test: tools/town/pages/words.gd (every setting has a hint, no hint without a setting), and look once whether the line still fits its box.
+
 ### speed-5 · Two picture settings end at the station door: the school and the cells draw the place a second time for their water, and the cells keep two shadow lamps, whatever Window reflections and Dynamic shadows say.
 
 *small, sure 0.85*
@@ -916,6 +1118,19 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** 1. Her PC is slow, so she switches both off. main._ready collects the lamps with shadows once, before any place exists (175-176), and _apply (375-379) switches only those. The setting for reflections reaches only the station (world/station.gd:205). 2. School: as long as she is in the building or at its door the mirror stands on UPDATE_ALWAYS. A second camera draws the place again in every picture, 640x360 in a 16:9 window, with its own 2x smoothing and its own shadow map. The place has about 141,000 triangles (tools/town/school/README.md). 3. Cells: the same while the water is in sight, with a shadow map of 2048 of its own. Two lamps there are made with shadows on (fixtures.gd:329), and each "looks six ways for its shadows" (cells/place.gd:201). With the flashlight on the cells already take 569 draws against the project's budget of 500 (tools/town/cells/README.md). 4. The automatic resolution does not shrink these second pictures either. Their size follows the visible rectangle, not the 3D scale.
 - **What it does to the player:** The two switches do little in the two places that draw everything twice. Whoever has a slow PC has nothing left there but the 3D resolution and Edge smoothing. Nobody has measured on a real card how many pictures a second it costs.
 - **Proposed:** Hand the two settings on as `calm` is handed on today. main.gd after line 367: `town.mirrors = prefs.reflections; town.casts = prefs.shadows`, with both variables in town.gd beside line 31. town.gd after line 227: `for lamp in place.find_children("*","Light3D",true,false): if lamp.shadow_enabled: lamp.shadow_enabled = casts`. school/place.gd:358: `var wet: bool = town.mirrors and at.x<19. and (...)`. cells/mirror.gd:41: `var seen := allowed and eye!=null and ...`, with `allowed` set from town.mirrors where the mirror is made (cells/place.gd:398-400); river.gdshader:40 can already do without its mirror. This takes effect at the next arrival, which is enough.
+
+- **Second reader:** It is real. game/town/school/place.gd:358-360 switches the mirror by position only. game/town/cells/mirror.gd:41 does so by height and direction of view only. game/town/cells/place.gd:404 and 408 make two lamps with shadow=true. town.gd gets only 'calm' from the settings (main.gd:367). The hint in options.gd:88 does say "of the station", so nothing false is promised, and both places are light compared with the station (school at most 96 draws, cells 326-427 by their READMEs). Only a slow PC notices it, in two of nine places. My run with the repair (hunt/speed_check/game.txt): setting off, the mirror of the school stops drawing and the water is told so; on again, both come back; the cells load without an error.
+- **Better repair:**
+
+      Only the mirror half.
+      - game/town/town.gd after line 31: var mirrors := true	# Window reflections, in the settings. The water in a place is one, too.
+      - game/main.gd after line 367 (town.calm = prefs.flash_reduce): 	town.mirrors = prefs.reflections
+      - game/town/school/place.gd:358 new: 	var wet: bool = town.mirrors and at.x<19. and (at.z<6. or at.x<-8.2)   and below it: 	_pools.set_shader_parameter("mirrored",town.mirrors)
+      - game/town/school/water.gdshader after line 12: uniform bool mirrored = true;	// Window reflections, in the settings.   and line 61: put the loop into if (mirrored) { ... }   Without this the last picture stays frozen in the water.
+      - game/town/cells/mirror.gd:41 new: 	var seen: bool = eye!=null and get_parent().town.mirrors and eye.global_position.y>level+.02 and _in_sight(eye)   (river.gdshader:40 already turns black without a mirror)
+      - tools/town/air/look.gd after line 35, the stand-in for the town: 	var mirrors := true
+      Leave the shadow lamps alone. Without shadow the blue lamp in front of the door (range 9) would shine through the front wall into the office. That is worse than the cost.
+      What could break: with the setting off the school's water turns black at a flat angle; look at one picture of it. The headless run does not compile shaders, so stage shaders is needed, then warm and travel.
 
 ### speed-6 · On the first trip to a place the screen is black without any sign for as long as the driver builds its programs, and after that the full length of the travel sounds is waited once more.
 
@@ -926,6 +1141,17 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** With a slow driver it is black for about 8 to 12 seconds, silent towards the end, and nothing reacts. Shortly after a start that looked frozen this seems like another crash. PLAY.txt:15-16 warns of "some seconds", but the game itself says nothing. How long it takes on a real card has not been measured.
 - **Proposed:** town.gd: `var _dark := 0.`; set `_dark = 0.` in line 72; in frame(dt), before the return in line 295, `if travelling: _dark += minf(dt,.1)`; line 79 becomes `_stay_dark(turn,maxf(under-_dark,UNDER))`. In host.frame, after three real seconds of black: `main.hud.caption("","The first time takes a little longer.",main.prefs.caption_size)`, cleared on arrival. The lines at a death already stand on black in this way (host.gd:657-660).
 
+- **Second reader:** It is real. game/town/town.gd:77 waits for Warm.run, then line 79 calls _stay_dark(turn,under), which counts from 0 again (112-118). The sounds of the way have gone on during Warm.run (game/sound/out_there.gd:609-618 advances by at most .1 s per frame). My run with the repair (hunt/speed_check/game.txt), a driver that needs about .2 s per program: black for 13.6 s, only .9 s of it after the last program, and every sound of the way had begun by then. With programs ready the black lasts 3.4 s, so nothing changes on later trips. As delivered, the whole length of the way (about 2.4 to 3.9 s) comes on top. Small, because it happens once per place and driver version, nothing is lost and the sounds are heard meanwhile.
+- **Better repair:**
+
+      game/town/town.gd
+      - after line 36 (var _turn := 0): var _dark := 0.		# So much of the sounds of the way has gone by already.
+      - before line 72 (if sound: under = ...): 	_dark = 0.
+      - line 79 old: 	if not await _stay_dark(turn,under): return   new: 	if not await _stay_dark(turn,maxf(under-_dark,UNDER)): return
+      - between 294 and 295 in frame(): 	if travelling: _dark += minf(dt,.1)	# As sound/out_there.gd counts it.
+      What could break: the picture coming before the last sound of the way. It does not, because both count with the same limit per frame, and UNDER stays the least black (0 sounds left at the arrival in my run). Stages: travel, warm.
+      Words on the black are not needed. The proposed "after three real seconds" would appear on nearly every normal trip, because the sounds alone take up to 3.9 s. If wanted all the same: not before under+2.5 real seconds, and only when no speech and no caption is on.
+
 ### saves-5 · Once a night has ended, the save she made by hand can no longer be loaded, and the next night deletes it without asking.
 
 *hurts, sure 0.65*
@@ -934,6 +1160,22 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** 1. Before the door she uses 'Save the night' or F5 to see the other endings later. 2. The night ends in the morning. 3. The title offers only 'Begin the night'; F9 does nothing there. 4. 'Begin the night' starts at once and the manual save is gone. After a lost night it is the same with 'Start over' and 'New night': no question, and both the manual save and the way behind 'Go back nine minutes' are deleted, while an open night does ask first. Measured: run1.txt parts F and E.
 - **What it does to the player:** There are three endings, but whoever saved before the last decision has to play the whole night again to see another. The comment at main.gd:948 shows that Continue is meant to have no way back; nobody tells the player that her own save becomes worthless too.
 - **Proposed:** main.gd:1269: 'elif _open_night() or _lost_night() or _has("manual","town"):' with the question 'Start over? The saved nights are lost.' And in menu.gd night(), when no night is open and a manual save exists, one more button 'Load the saved night' whose command in main.gd calls _load_slot("manual","town").
+
+- **Second reader:** It is real. F5 answers 'The night is saved.' After an ending _title() and menu.night() (game/main.gd:1090, game/ui/menu.gd:90-100) offer only 'Begin the night', and F9 on the title page does nothing. main.gd:1266-1270 asks a question only for an open night; otherwise begin_night() calls record.replace_shift(), which clears auto, checkpoint and manual (game/record.gd:71-77 and 128). Measured by the finder (run1.txt parts E and F). After a lost night 'New night' does not ask either, although it throws away the way back of nine minutes. The comment at main.gd:948 shows that no way back in front of an ending is intended, but neither the game nor PLAY.txt tells the player. It only concerns people who save by hand.
+- **Better repair:**
+
+      The least is the question. game/main.gd, after line 1269 (elif _open_night(): ...):
+      			elif _lost_night() or _has("manual","town"): menu.confirm("night","Start over? The saved night is lost.","Begin the night")
+      The way back to her own save as well:
+      game/main.gd:1090, old: 		menu.night(_open_night(),_lost_night())
+      new: 		menu.night(_open_night(),_lost_night(),_has("manual","town"))
+      game/ui/menu.gd:90, old: func night(open:bool,lost:bool=false) -> void:
+      new: func night(open:bool,lost:bool=false,own:bool=false) -> void:
+      game/ui/menu.gd, after line 99 (if lost: items = ...):
+      	elif own and not open: items["yes|load"] = "Load the saved night"
+      The command 'yes|load' exists already and finds the slot of the town from the title too, because _edition() (main.gd:824) says 'town' there. The other caller, tools/town/pages/pages.gd:61, keeps working because of the default value. The page then has six rows, as many as with 'Continue'; I have not seen it as a picture.
+      Tried: after the morning the row is there, 'Begin the night' asks first, 'Load the saved night' leads in front of her last decision, 'New night' after a lost night asks first, and the new night begins clean.
+      Test: a picture of the title with the new row (pages.gd), and these steps in the host test.
 
 ### windows-1 · When the game crashes, freezes or gets stuck on the player's PC, it leaves no usable trace, and no text says where to look or what to send.
 
@@ -1006,6 +1248,22 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** Whoever played the first part and presses Continue in the whole game never gets past the yard, and nothing says that only 'Start over' helps.
 - **Proposed:** night.gd:470: put both statements into the if: 'first_part = false' and 'state.truck_key = true'. Both callers (_wake and start) run only once the introduction is over, when the key is hers anyway, so this also heals saves that were already continued once. With the key set by hand the truck opened and the drive began (run1.txt, end of part A).
 
+- **Second reader:** It is real. game/town/night.gd:97 leaves every step about box, way and truck_key out of the first part, so its automatic save stands at list "" with truck_key false. _whole_game() (night.gd:469-470) only sets first_part = false. After that night.gd:834 refuses yard>ride, yard/place.gd:139 plays the locked door, and the key can never appear (yard/place.gd:168 and 224 need the receiver lifted, which only the introduction asks for). Both downloads use the same user folder, so the title of the whole game lights 'Continue' first. Runs: the finder's run1.txt part A and run2.txt part J; the reader of dead ends with saves of the real 26560bd (parts old and mid); mine: the delivered night.gd fails for three different saves of the first part (truck_key false, refuses('yard>ride') true). I found nothing in the code that deals with it. Until the update is out the way round it is 'Start over' on the title instead of 'Continue'; the player has both downloads and can meet this tonight.
+- **Better repair:**
+
+      game/town/night.gd, _whole_game(), line 470.
+      Old:
+      	if host!=null and "first_part" in host and not host.first_part: first_part = false
+      New:
+      	if host!=null and "first_part" in host and not host.first_part:
+      		first_part = false
+      		state.truck_key = true	# The first part has no yard and never gave her the key.
+      _wake() (472) and start() (476) call it for every list except 'handover', so it also heals nights that were already continued in 0593503. A new night of the whole game is in 'handover' until she has taken the key herself, so nobody gets it early (checked: a new night starts with truck_key false).
+      Tried: with the repair the loaded night has the key, the door of the truck opens and she drives (run2.txt part _first).
+      Test: _from_the_first_part() for tools/town/test_story.gd. It plays a first part, sets desk.first_part = false before the load and wants truck_key true and refuses('yard>ride') false. The present _first_part() never sets that, so it cannot see the fault.
+      
+      How all nine repairs were tried: together, in the delivered game, one headless run with the scripts patched in memory. 30 checks in the running game, 0 wrong. All of test_story.gd with the repaired night: 12078 checks, 86 nights, 1481 loads, 0 failures. Clumsy players: 64 nights, 0 stuck. Not tried in the Windows program and not looked at as a picture. Log: run2.txt. All repairs as one diff that applies to 1082395: repairs.diff in the same folder. The new tests are the five functions under 'What the hunt has found' in more/10_new_checks_repaired.gd there; they use only helpers that test_story.gd already has.
+
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
 ### saves-3 · 'Back to the last call' at home leads not to the call but back into the truck before the rescue she has just finished.
@@ -1016,6 +1274,18 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** 1. She brings Owen home and writes his name on the sheet; Cal rings (00:44). 2. She opens the pause menu and picks 'Back to the last call', for instance to hear Cal again. The question only says 'What you did since then is lost.' 3. She sits in the truck at 00:18: Owen is back in the school and the sheet is empty. 4. The automatic save is overwritten at once, so Continue leads there too. The same happens after the exchange: on the poles, in the yard and at the desk (03:02-03:05) it goes back to 02:17, before the whole exchange. Measured: run1.txt part D (saved steps 64, 65, 162); the list for all 170 steps comes from retry.py in the same folder.
 - **What it does to the player:** A finished rescue, or the whole old exchange with the walk home, has to be played again, about ten to fifteen minutes. There is no way to undo it unless she saved by hand.
 - **Proposed:** Do not add a step to the lists, that would shift saves (see the next finding). night.gd _write() (1040-1047): replace the last '_next()' with 'state.step += 1', 'checkpoint.emit()', '_begin()'. night.gd:866: after 'start("door")' also 'checkpoint.emit()'. Both run while an event is being handled, so the save is marked midway and the step begins again after a load. Not tried in the game.
+
+- **Second reader:** It is real. The last retry point is written on entering the truck (game/town/night.gd:854). The list 'home' writes its first one only at its very end (454), the list 'door' only at line 300. Measured in the delivered night: after bringing Owen home the menu item leads to place 'ride', nobody brought home, school_done false; on the way home along the poles it leads back in front of the whole exchange. The finder saw the same (run1.txt part D). 10 to 15 minutes are gone, and the automatic save is overwritten with them. The question 'What you did since then is lost' does not say that the rescue goes too.
+- **Better repair:**
+
+      game/town/night.gd, start(), between 'state.step = 0' (489) and '_begin()' (490):
+      	# 'Back to the last call' leads here, and not behind a rescue that is already done.
+      	if list=="door" or list=="home" and not state.come.any(lost): checkpoint.emit()
+      No step is added to a list, so old saves stay valid.
+      Tried without the condition on the lost ones: after Owen, 'Back to the last call' stands at home:0 with come [owen], his name is written, the list ends and the house is next; on the poles it stands at door:0 with the exchange done, and the way home goes on.
+      The condition only leaves the mark out and was not in my run. I advise it because after a loss the way back in front of it should stay open as long as it does today; otherwise coming home would already seal it.
+      The lead's working copy marks only in _write(). My check fails there: between coming home and writing the name the item still leads into the truck, and the four silent seconds that are new there make this gap longer. Both marks can stand together: with the line above a rescue is safe from the door on, and a loss is final once she has written it down.
+      Test: _keeps_the_rescue(), and the existing 'a load at every retry point', which then passes through the new points by itself.
 
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
@@ -1028,6 +1298,32 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** After a small update a saved night can be dead at a silent desk; only 'Back to the last call' gets it moving. The repairs that come out of this hunt are the likely cause.
 - **Proposed:** night.gd:613: '_: return false' becomes '"wait": return false'. The other kinds then fall through to _begin(), and a shifted save goes on by itself after five silent seconds. In the normal run such steps never stay current, so nothing else changes. Also put repairs into existing steps instead of inserting new ones.
 
+- **Second reader:** It is real. game/town/night.gd:492-495: a night knows its place only as state.list plus state.step. After a load _lost() (597-615) is the only net, and it gives up at set, flag, drop, mark, skip and most calls ('_: return false', 613), at ring, ask and offer with an unfitting 'spoken' (607-610), and behind the end of a list (600). Measured: of 113 saves of one night whose step number I moved by one, 61 never come to the end of their list in the delivered night. In the delivered game alone nobody meets this. It is a trap for the update that is being prepared, and it is avoided as long as no list gets longer or shorter. The lead's working copy keeps to that so far: its list lines are changed in place.
+- **Better repair:**
+
+      First, the rule for every update: add or remove no step. As a gate load the 170 step saves with the new version and compare night._step() with the field 'step' in steps.json.
+      Second, the net. game/town/night.gd, _lost():
+      line 600, old: 	if step.is_empty(): return false
+      new:
+      	if step.is_empty():
+      		if state.list=="": return false
+      		_begin()	# Behind the end of a list that has become shorter since.
+      		return true
+      lines 607-613, old: the branches "ring","ask" / "offer" / "call" / _
+      new:
+      		"ring":
+      			if not state.spoken and not _bell(step[1]).is_empty(): return false
+      		"ask":
+      			if not _is_done(step[2]) and state.spoken and (step.size()<7 or not works.offer.is_empty()): return false
+      		"offer":
+      			if state.answer=="" and not works.offer.is_empty(): return false
+      		"call":
+      			if step[1] in ["_rattle","_happens","_dies","_knock","_opened","_run_clock","_comes_up","_in_the_wall"]: return false
+      		"wait": return false
+      _is_done() is the small function given under 'missed'.
+      Tried: 1 of 113 instead of 61. The one left is a fault of the stand-in player, who lifts the booth receiver while standing in the station. The lead's version, which only turns '_: return false' into '"wait": return false', still left 14 of 113, for example the red phone of the school and both calls of Kit.
+      What could break: a sentence said twice in a normal night. test_story.gd with the new night (12078 checks, 0 failures) and 64 nights by clumsy players show that it does not. Test: _shifted().
+
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
 ### saves-6 · A save during the fall of the bridge or during the six sirens skips that moment after Continue.
@@ -1038,6 +1334,28 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** Bridge: 1. The nine seconds in which it goes have begun and she saves or leaves. 2. After Continue the lamps over there burn on without a sound until the twelve seconds of waiting are over, then all eight are dark at once and the driver says 'Just saw the bridge go out in my mirror.' Sirens: 1. She turns the brass key and saves or leaves within the next 38 seconds. 2. After Continue all six lights in the window are on, no siren is heard, and the goal is already 'Go home along the poles.' Measured: run2.txt part I and run1.txt part X.
 - **What it does to the player:** She misses the event the introduction builds up to, or the climax of the exchange. It only happens if she saves or leaves inside those seconds.
 - **Proposed:** exchange/place.gd:390: '"turned":turned' becomes '"turned":turned and sung'; she turns the key once more and hears all six. Bridge: give night.gd a restore(data) that calls super(data) and then, if state.list is 'handover', state.step is above 0 and the step before is ['call','_bridge_goes'], does 'state.step -= 1' and 'works.due.push_front("begin")'. Neither was tried in the game.
+
+- **Second reader:** It is real. Bridge: _bridge_goes() (game/town/night.gd:1036-1038) gives the effect once and goes on to the step ['wait',12], where the save stands. After a load nothing starts the bridge again (finder's run2.txt part I). Sirens: game/town/exchange/place.gd:405-407 calls valley.wake(true) and awake(), so all six lights are on at once without a sound and the goal is already 'Go home along the poles.' (finder's run1.txt part X). In both places she has to save or leave within 12 or 38 seconds, so it is rare, but what is lost is the event the introduction builds up to, or the climax of the exchange.
+- **Better repair:**
+
+      Bridge, game/town/night.gd, new function before 'func on(event' (631):
+      func restore(data: Dictionary) -> void:
+      	super(data)
+      	if state.list!="handover" or has("bus_saved") or state.step<1: return
+      	if _steps(state.list).slice(state.step-1,state.step)!=[["call","_bridge_goes"]]: return
+      	state.step -= 1
+      	works.still = 0.	# Or the twelve seconds would go on from where they were.
+      	if "begin" not in works.due: works.due.push_front("begin")
+      The line with works.still is needed and is missing in the lead's working copy. Without it the driver said 'Just saw the bridge go out in my mirror' 8.1, 4.1 and 1.1 seconds after the load when saved 4, 8 and 11 seconds into it, so into the bell and the crash. With it he always waits the full twelve.
+      Sirens, game/town/exchange/place.gd, restore(), old lines 405-407:
+      	if turned:
+      		valley.wake(true)
+      		if not sung: awake()
+      new:
+      	if turned: valley.wake(sung)	# Saved while they sound: all six once more.
+      This is simpler than the finder's proposal, because the key need not be turned a second time, and dump() stays as it is.
+      Tried: saved 2.5 s into the bridge it goes once more and he speaks after 12 s; saved 4.3 s into the sirens they begin at the first one, are heard to the end, and the night goes on. The helper's commit 5d7033f does the same for the sirens.
+      Test: _the_bridge_again() in test_story.gd (loads at .5, 4, 8 and 11 s) and tools/town/exchange/real.gd.
 
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
@@ -1050,6 +1368,16 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** The roll call, one of the strongest moments of the end, stumbles once: a name answers twice. Nothing is lost.
 - **Proposed:** poles/place.gd:159: '_said = _over', and after it: if _over<names().size() and night.works.saying holds an entry whose scene is names()[_over], then '_said = _over+1'. The line that is finished then counts as the name. Not tried in the game.
 
+- **Second reader:** It is real. game/town/poles/place.gd:159 sets _said = _over in restore(). The sentence that was cut off is given back by the story, and frame() (112-117) sees _said==_over and calls the same name again. Measured by the finder (run1.txt part P). It happens only when she saves within the seconds of a name. It is heard once more, nothing else follows.
+- **Better repair:**
+
+      game/town/poles/place.gd, restore(), after line 159 (_said = _over):
+      	# The name that was being called is called anew by frame(), and only there.
+      	if _over<names().size() and night.has_method("_cut"): night._cut(func(each: Dictionary) -> bool: return each.scene==names()[_over])
+      The lead's variant, _said = _over+1 when works.saying holds the name, is right as well by reading; take one of the two and not both.
+      Tried: saved while 'Owen Marr.' was being said; after Continue it is said once, then 'Here.', and the counter stands at 1.
+      Test: the load case of the poles, and test_story.gd with a load at every event.
+
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
 ### first_ten-1 · Kit's only direction to the truck is wrong: he sends her past the phone booth and round the building, but the truck stands on this side of the booth.
@@ -1060,6 +1388,19 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** At about 8:59 the goal becomes "Go out to the truck." She presses T in the station, or waits 30 s there, or waits 30 s in the yard. Each time she hears "Out in the lot. Past the phone booth, and on around the building." (b.log 538.86, 573.16, 585.36). All three hint steps are this same line until she has driven once. It was true for the old parking place north-east behind the house (7.8, -5.9). The line was written on 23 Dec at 18:51; commit 9cb68ce moved the truck at 21:54 to the west lot (-10.6, 6.6). The booth is at (-8.2, 1.2), so coming from the steps she reaches the truck about 5 m before the booth. Whoever follows the words walks past the booth, north and round to the east side, where only dark water is. From the door she sees neither: truck door 10.2 m away and 108 degrees to the right, booth 11.3 m and 134 degrees. "Under the light", which he says just before, also fits the lamp at the locked gate straight ahead (7.4 m). In fairness: some minutes earlier she passed the truck at 4 to 5 m on her way to the booth, and whoever remembers that needs no hint.
 - **What it does to the player:** The first time she has to find something outside on her own, the only help leads away from it. It costs time and her trust in T.
 - **Proposed:** New sentence for desk_truck_1, for example "Down the steps and to your right. She's in the lot, under the lamp.", recorded anew as t_desk_truck_1_0. Without a new recording: let desk_truck_1 in docs/town/night.txt:396 and game/town/lines.json:369 reuse owen_drive_0 ("The truck's out there, under the light."), which is at least not wrong, and let the goal in night.gd:901 and 956 read "Go out to the truck, to the right of the steps." while _knows_the_way() is false (tools/town/test_story.gd:1370 checks the goal there).
+
+- **Second reader:** It is real. Read and run. The truck stands at (-10.6, 6.6) (game/town/yard/ground.gd:15). She comes out at (0, 9.1) facing south and the booth is at (-8.15, 1.22), so the truck is about 10 m away on her right and comes before the booth. 'Past the phone booth, and on around the building' leads to the empty east side. The sentence (docs/town/night.txt:396, game/town/lines.json:369) is older than commit 9cb68ce, which moved the truck. night.gd:1011 and :1016 return it for all three hints, and it is also said unasked after 30 and 75 s. My run of the delivered night.gd (run1.log, 'old'): before she has driven the hints are desk_truck_1 x3 at the desk and desk_truck_1 x3 in the yard. What speaks against it only softens it: he has just said 'under the light' (which also fits the lamp at the locked gate straight ahead), and she passed the truck with its parking lights at about 5 m on the way to the booth. Found beside it: once she knows the way, T in the yard answers 'Down the hall. She's right outside.' although she is already standing outside.
+- **Better repair:**
+
+      (1) game/town/night.gd:1011, only the condition changes:
+      old: `... return ["desk_truck_2","desk_truck_2","desk_truck_2"] if _knows_the_way() else ["desk_truck_1","desk_truck_1","desk_truck_1"]`
+      new: `... return ["desk_truck_2","desk_truck_2","desk_truck_2"] if state.place=="" else ["desk_truck_1","desk_truck_1","desk_truck_1"]`
+      At the desk he then always says 'Down the hall. She's right outside.' (recorded and true), in the yard always desk_truck_1. Line 1016 stays.
+      (2) New words for desk_truck_1. Best: docs/town/night.txt:396 `Voice: Down the steps and to your right. She's in the lot, under the lamp.`, then `python3 tools/town/lines.py`, and record it again under the same name t_desk_truck_1_0.
+      Without a new recording: replace line 396 by `= owen_drive_0` ('The truck's out there, under the light.') and run lines.py. Tried on a copy: only lines.json:369 changes, 0 faults. Then delete game/sound/town/vo/t_desk_truck_1_0.ogg, its .import and its row in game/sound/town/vo/takes.json, or tools/town/qa/story.py --release counts a recording that belongs to no line.
+      Leave the goal 'Go out to the truck.' as it is, tools/town/test_story.gd:1370 compares it.
+      Ready as patches in : repairs_code.patch (code of findings 1-5, 7 and 8 together) and repairs_truck_words.patch (the version without a recording). git apply --check is clean on 1082395, and the files are the same in 0593503.
+      What could break: only the hints. With all night.gd repairs in place test_story.gd passes whole (12,033 checks, 86 nights, 1,469 loads, 0 failures) and moments.gd direction is ok (154 moments, 0 wrong).
 
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
@@ -1072,6 +1413,15 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** The goal asks for what she is doing, Kit repeats it, and the game does not move. A newcomer takes that for a hang, two and four minutes into the night.
 - **Proposed:** host.gd, in the block `if step!=_step:` (lines 569-573): add one line `_eye_for = 0.`. A look that goes on then counts .6 s after he has begun to ask; state.early already lets him finish his sentence first.
 
+- **Second reader:** It is real. host.gd:586-596 reports a look only in the one tick in which _eye_for passes .6 s. A new step (host.gd:569-573) clears _told but not _eye_for, so a look that is older than .6 s when he begins to ask never counts. The map step (night.gd:126) has no still:N as a way out, T and the hints only repeat the question, and from the chair the map is out of reach for E. The finder's a.log shows 47 s with the eyes on the map and nothing happening. At the window (night.gd:134) still:20 ends it at the latest 20 s after his last word, but the window is straight ahead of the chair, so it is the more likely case. Real game with the one-line repair (run2.log, 118.4 to 121.9): same case, her eyes never leave the map, and it goes on 3.5 s after he has begun to ask, that is at the end of his sentence. The window case with the repair I have only read; it is the same code. Related and milder (read only): with a map open on the screen _watch returns at :574, so nothing happens until she closes it. After that it goes on by itself.
+- **Better repair:**
+
+      game/town/host.gd, _watch(), block `if step!=_step:`. After line 571 `\t\t_told.clear()` add one line: `\t\t_eye_for = 0.`
+      A look then counts .6 s after the new step. While he is still asking, night.gd:695 keeps it in state.early and lets him finish.
+      Put it in together with finding 5: with this line alone, whoever already looks out of the window never sees 'Look out of the window.' at all.
+      What else could change (read): town.looked() is sent once more for a thing she keeps looking at, and its two receivers are guarded (exchange/place.gd:200, cells/place.gd:614). The coat is guarded by state.seen.coat. 'Look at the door.' (night.gd:297) and the sheet (:329) go on after .6 s instead of 20 or 40 s when she is already looking there.
+      Test: I ran tools/town/host/loads.gd in the real game with this line and the ones of finding 3. All its checks on goals, coat, flashlight prompt, dark hall, saves and loads pass. Three checks fail, see the note on the baseline in finding 3.
+
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
 ### first_ten-3 · The flashlight, the radio and the yellow coat offer E from the first second, and for five minutes pressing it does nothing at all.
@@ -1082,6 +1432,21 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** The night begins at the south door. On the way to the ringing phone she passes the yellow coat and the hooks with the flashlight and the radio. The screen says "E Yellow coat" and "E Flashlight and radio". She presses E: no sound, no word, nothing is taken (a.log 5.69 to 13.02). She presses again at the flashlight, and now the key is gone from the prompt and only "Flashlight and radio" is left, because vain presses use up the two times that the key is shown. At 5:00 he says "There's a flashlight and a radio on the wall by the hall", and at that hook the prompt no longer has a key. Other things without a use yet get no word at all by the game's own rule (STILL, and the tape deck with "Nothing on it yet" in word()).
 - **What it does to the player:** The first things a horror player reaches for are dead. In the first ten seconds the game teaches her that E does nothing, and later the key is missing where it is needed.
 - **Proposed:** host.gd:893: `if id in ["flashlight","handset"]: return WORDS[id] if "use:flashlight" in main.shift.waits_for() else ""`. Next to it: `if id=="coat" and not _replies("use:coat"): return ""`. host.gd:762: `if word(id)!="": _learn(id)`.
+
+- **Second reader:** It is real. host.gd:893 names flashlight and radio at any time and :31 the coat. _learn (:762) counts every press, so two vain presses use up the key in the prompt (fresh, :884). The story answers use:flashlight only at night.gd:148 (and in the three seconds before it) and use:coat only at :164. The finder's a.log: E at coat, flashlight, radio and bolt does nothing, and after the second press the key is gone from the flashlight. Correction: the hook board faces the room, so on the way in from the door only the coat meets her. The flashlight comes when she turns round. Real game with my repair (run2.log, 102.7 to 185.0): at the coat stands 'Yellow coat' without a key, at flashlight and radio nothing, and no press is counted. When he has asked, 'E Flashlight and radio' stands at both. In the dark hall 'E Yellow coat' stands there and E brings t_intro_coat_0.
+- **Better repair:**
+
+      Three lines in game/town/host.gd:
+      :893 old `\tif id in ["flashlight","handset"]: return WORDS[id]\t# One hand takes both.`
+           new `\tif id in ["flashlight","handset"]: return WORDS[id] if "use:flashlight" in main.shift.waits_for() else ""\t# One hand takes both.`
+      :884 old `func fresh(id: String) -> bool: return int(main.items.get("known",{}).get(_kind(id),0))<2`
+           new `func fresh(id: String) -> bool: return int(main.items.get("known",{}).get(_kind(id),0))<2 and (id!="coat" or _replies("use:coat"))`
+      :762 old `\t_learn(id)`
+           new `\tif word(id)!="" and (id!="coat" or _replies("use:coat")): _learn(id)`
+      Do not take the proposed empty name for the coat: tools/town/host/loads.gd:271-273 wants the prompt to end with 'Yellow coat' while Bus 7 is still to be called, and there _replies("use:coat") is false (run2.log 127.6). So the coat keeps its name and only loses the key.
+      E itself is not blocked by an empty name (use() goes by player.target), so taking the flashlight just before he asks still works.
+      Tests with these lines: loads.gd:161-165 (names at the hooks), :186-214 (coat has its say once, by walking past and by light) and :271-273 pass.
+      Note on the baseline: loads.gd fails three checks in my run, and they are out of date, not broken by this. Lines 128 and 467 expect 'Sheet under the lamp' and 'SPEAKER', but since the hub was joined game/town/hub/hub.gd:33 says 'Night sheet' and 'Speaker key'; the finder's log of the delivered game (a.log:205) shows the same names. Line 168 looks for a visible body, but hub.gd:150 only switches the hit box off. The third I have from reading, I made no run of loads.gd without my repairs.
 
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
@@ -1094,6 +1459,21 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** He has just said that a wrong one costs a minute, and nothing happens. She takes the pin for right and waits for him, or thinks the map is broken. It hits the quick and attentive players.
 - **Proposed:** night.gd:755: instead of `if busy(): return` write `if busy():`, below it `if not event.begins_with("pin:"): return`, then `_cut(_anyone)`, as story.gd:627 does when she answers while he is still asking. Only in _reply(); the same line in _free() (880) should stay, because there the red phone may be speaking.
 
+- **Second reader:** It is real. night.gd:755 `if busy(): return` drops every wrong pin while anybody speaks. A right pin does not go through _reply and counts at once. My run of the delivered night.gd (run1.log, 'old'): Quarry pinned while he asks for the bridge brings no word, slips stay {}, no minute passes and the goal is unchanged. The same happens with three pins at once, and with a wrong pin while he asks for Owen. The finder's a.log shows it in the real game. What she still has: the goal line stays, T works, and after 30 quiet seconds he gives a hint by himself. So nobody is stuck, but his words 'It's only a wrong one that costs you a minute' are contradicted by what happens.
+- **Better repair:**
+
+      game/town/night.gd:755, in _reply():
+      old: `\t\t\tif busy(): return`
+      new:
+      `\t\t\tif busy():`
+      `\t\t\t\tif state.spoken or not event.begins_with("pin:"): return`
+      `\t\t\t\t_cut(_anyone)`
+      state.spoken is false only until his question has been heard, so a wrong pin cuts the question once, and nothing counts while he answers.
+      Why not the plain cut that was proposed: with it three quick wrong clicks at the first bridge are three slips, he takes the call over at once and the first task is lost. At Owen's pin they use up both spare mistakes (run1.log, 'finder'). With the version above the same clicks are one mistake.
+      Leave the same line in _free() (:880), there the red phone may be speaking. Left open: a second wrong pin during the four to six seconds of his answer still gets none.
+      Real game with it (run2.log 124.9): he says t_intro_bridge_0, she pins Quarry, 1.6 s later comes t_intro_quarry_0, slips intro 1, the clock is about a minute on, and then the goal stands there.
+      What could break: slips and the taking over of the call. test_story.gd whole passes (its _early_pins and _mistakes cover this), and so does tools/town/qa/night.gd with 18 clumsy and 1 careful player (37 nights, 0 stuck).
+
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
 ### first_ten-5 · "Look out of the window." disappears .6 seconds after the first glance, before there is anything to see, and the goal line then stays empty for 46 seconds.
@@ -1104,6 +1484,18 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** b.log: the goal appears at 4:16.6. At 4:19.2 she has looked out for .6 s and it is gone, after 2.6 s on the screen. Nothing is to be seen yet: 3.5 s of clacks and a second of rain, at 4:23.8 the bell across the river, and from 4:28 to 4:32 the row of lamps on the far bank goes out one by one, 9 to 12.5 s after her look. Then Cal, Kit and a phone outside speak; the next goal stands at 5:05.6. In between T brings only "[ Behind him, a pipe knocks. ]" (266.8) and E on the flashlight does nothing. In fairness: the bell and the siren come from the side of the window and may call her back, and while she looks at the wall clock the lamps stay at the edge of the picture.
 - **What it does to the player:** Whoever sees the task vanish takes it for done, turns to look for the next thing and misses the one picture that shows what her first call was for. PLAY.txt promises that what to do next stands in the upper left corner, and there it is empty.
 - **Proposed:** night.gd:137, 138 and 140: `["until",12,"Look out of the window."]`, `["wait",1,"Look out of the window."]`, `["wait",12,"Look out of the window."]`; in goal() one more branch: `"until","wait": return step[2] if step.size()>2 else ""`. The line then stays until Cal speaks, and the timing of the scene does not change.
+
+- **Second reader:** It is real. night.gd:134 ends with the look. The steps after it (:137 until 12, :138 wait 1, :140 wait 12) have no goal, because goal() (:946-962) knows only ring, ask and offer. My run of the delivered night.gd: goal '' from 0.0 s after the look until 'bus_seen' at 16.7 s. The lamps on the far bank go out only 9 to 12.5 s after the look (finder's b.log). I set the severity lower than the finder: he has just told her to look out, no other goal competes, bell, siren and crash come from the window side and call her back, and of the 46 s only about 16 are without speech. She may miss a picture, not the meaning and not the way on. The repair is still worth making, because this is the only picture of what her first call was for, and because the repair of finding 2 would otherwise hide the line completely from whoever already looks out.
+- **Better repair:**
+
+      game/town/night.gd, four places. The number of steps does not change, so old saves stay right:
+      :137 `["until",12],` -> `["until",12,"Look out of the window."],`
+      :138 `["wait",1],` -> `["wait",1,"Look out of the window."],`
+      :140 `["wait",12],` -> `["wait",12,"Look out of the window."],`
+      goal(), new line after :961 (the "offer" line): `\t\t"until","wait": return step[2] if step.size()>2 else ""`
+      hints(), new line after :1015 (`\tif step.is_empty(): return []`): `\tif step[0] in ["until","wait"] and step.size()>2: return [""]`
+      The last line is missing in the finder's repair and is needed: without it T brings neither a word nor the pipe during these steps, and tools/town/qa/moments.gd direction reports 'handover/28 and /30: T brings nothing. Goal "Look out of the window."' (run1.log). With it T brings the pipe as today, and direction is ok (154 moments, 0 wrong).
+      Real game (run2.log 156.2 to 172.5): the line stands for 16.3 s without a gap and goes when he speaks. test_story.gd whole passes.
 
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
@@ -1116,6 +1508,11 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** Here an impatient player gets bored, before the first task has been solved. The call itself carries the story and should stay; the nine seconds about the clock can go elsewhere.
 - **Proposed:** Take the step `["say","intro_clock"]` out (night.gd:119) and put its two lines into the scene intro_cider directly behind "Cider Bridge." (docs/town/night.txt, game/town/lines.json). There the clock has just clacked because of her own pin, and she can already open the green book and dial while he talks. No new recording, 9 s less before the red phone. Whoever lets him take the call over would not hear it then.
 
+- **Second reader:** It is not real. The numbers are right (seconds.txt: 92 s with one action), but the proposed change does not make it better and breaks a rule of the script. (1) A save keeps only the number of the step. Taking `["say","intro_clock"]` out of the handover list (night.gd:117-126) moves every later step by one, so a save from the delivered version would wake up one step too far. (2) 'Hear that? That's the clock.' belongs to the clock that has just run from 23:47 to 00:03 (`until 3`), the first time she hears it. (3) He would say 'It's only a wrong one that costs you a minute' (t_intro_bridge_1), and the clock would jump for a wrong pin, before he has told her what the clock is. (4) Nine seconds of explanation would stand between 'Cider Bridge.' and 'Now tell him.', the one moment with pressure in it. (5) Whoever fails at the bridge and lets him make the call would never hear it. What is won is 9 of 92 s, spent again later. The longest piece is the red call with its silence (40 s), which the finder wants to keep as well. Meanwhile she can look round, get up and walk, and Space skips single lines.
+- **Better repair:**
+
+      None. If it is ever to be shorter, then only in place: shorten or re-record the lines inside intro_lines, intro_clock and intro_notyet, and never take a step out of the list or put one in.
+
 - **Not repaired,** rejected: his words about the clock belong where it is first heard.
 
 ### first_ten-7 · The bolt of the south door says nothing while the door is shut; his answers come only when she hits the leaf beside it.
@@ -1126,6 +1523,14 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** She tries the door she has come in by, or at 8:28 (goal "Put a pin in the school, Bellwether Elementary.") she hurries to the door as she has learned it: "turn the bolt and open the door". Her eyes are on the bolt and the screen says "E Bolt". The press sends use:bolt (host.gd:770-775), and night.gd:646 asks only for use:door, so there is no word and no sound. A hand's width beside it, on the leaf, the same press says "Not yet. You only just got here." or "Pin first. Then take the truck." Everywhere else both names stand together (night.gd:319, 1268, 1285, 1318). The bolt even has its own small light, because it "is what a hand goes for" (game/town/hub/south.gd:149). Tried in run 1 only in the first seconds of the night (a.log 15.56), before he answers at any door; the later moments are read in the code.
 - **What it does to the player:** The door seems broken just when she wants to hurry to Owen, and she does not get the answer that was recorded for this press.
 - **Proposed:** night.gd:646: `if event in ["use:door","use:bolt"] and state.way=="" and state.speaker and state.finale=="":`. The last scenes that wait for the bolt all have a finale set and are not touched.
+
+- **Second reader:** It is real. night.gd:646 asks only for use:door, and host.gd:770-775 sends use:bolt for the bolt. My run of the delivered night.gd (run1.log, 'old'): use:door brings door_early, door_early, intro_stand_2 and intro_light at four moments of the introduction, use:bolt brings nothing at any of them. Correction: the 8:28 case does not exist in the delivered whole game. By then state.way is 'station>yard' (set at night.gd:157, kept for the list 'school' at :480), so bolt and leaf both simply let her out (host.gd:774). The true cases are from SPEAKER (0:34) until the way opens (about 5:24), while a phone rings ('Get the phone first.') and before the sheet is written. In the first 34 s neither the bolt nor the leaf answers, because he is not on the loudspeaker yet.
+- **Better repair:**
+
+      game/town/night.gd:646
+      old: `\tif event=="use:door" and state.way=="" and state.speaker and state.finale=="":`
+      new: `\tif event in ["use:door","use:bolt"] and state.way=="" and state.speaker and state.finale=="":`
+      What could break: steps that wait for use:bolt (:319, :1268, :1285, :1318). All of them have a finale set and never reach this line. With the change use:bolt gives the same four answers as use:door (run1.log, 'new'). test_story.gd whole passes, including the bolt at the end (:799), and the clumsy players of tools/town/qa/night.gd, who try door and bolt at any moment, get through 37 nights with 0 stuck.
 
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
