@@ -417,8 +417,8 @@ void light() {
 		float shade = .5/(facing*mix(nv,1.,a)+nv*mix(facing,1.,a));
 		vec3 fresnel = place_mirror+(1.-place_mirror)*pow(1.-clamp(dot(LIGHT,h),0.,1.),5.);
 		vec3 from = place_world(place_at);
-		vec3 falling = torch ? torch_falling(from)*torch_shade(from,ATTENUATION)*3.14159265 : LIGHT_COLOR*ATTENUATION;
-		// The eye closes a little when the beam lands an arm's length away.
+		vec3 falling = torch ? torch_falling(from)*torch_lids(from)*torch_shade(from,ATTENUATION)*3.14159265 : LIGHT_COLOR*ATTENUATION;
+		// And what is still too much bends.
 		falling /= 1.+(place_sheen>0. ? .050 : .018)*max(falling.r,max(falling.g,falling.b));
 		vec3 sum;
 		if (place_sheen>0.) {
