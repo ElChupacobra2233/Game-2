@@ -199,7 +199,8 @@ const START := {"size":[1280,720],"eye":[.03,1.51,4.35],"look":[-.02,1.42,7.977]
 	"torch_at":[-.200,-.178,-.430],"torch_to":[.04,-.04,-3.2],"torch_elbow":[-.37,-.19,.02],"torch_sag":[-.01,-.03,.03],"torch_over":true,"torch_spin":180.,"torch_roll":-5.,"torch_back":-.018,
 	"bar_at":[.205,-.205,-.46],"bar_head":[-.17,.80,-.57],"bar_elbow":[.36,-.20,.20],"bar_sag":[.01,-.03,.03],"bend":.7,
 	"hook_at":[.215,-.185,-.46],"hook_head":[-.30,.86,-.40],"hook_elbow":[.33,-.16,.28],"hook_sag":[.01,-.03,.03],"hook_roll":10.,
-	"knife_at":[.19,-.19,-.43],"knife_head":[-.2,.5,-.84],"knife_elbow":[.30,-.27,.24],"knife_sag":[.01,-.03,.03],
+	"knife_at":[.222,-.190,-.44],"knife_head":[-.28,.84,-.46],"knife_elbow":[.33,-.17,.26],"knife_sag":[.01,-.03,.03],"knife_roll":15.,
+	"axe_at":[.272,-.193,-.467],"axe_head":[-.14,.90,-.40],"axe_elbow":[.24,-.18,.32],"axe_sag":[.01,-.03,.03],"axe_roll":8.,
 	"haze":.010,"haze_at":.20,"fill":[.045,.040,.034],"from":[-.45,.80,.40],"beam":3.,"lens":-.200,"level":1.,"scale":1.}
 
 func shot(name: String, s: Dictionary) -> void:
@@ -213,6 +214,9 @@ func shot(name: String, s: Dictionary) -> void:
 	for k in s.show:
 		if not hands.has(k): hands[k] = carry(k)
 	for k in hands: hands[k].rig.visible = k in s.show
+	# "bare":["axe"] shows a thing without the hand that holds it.
+	for k in hands: hands[k].grip.visible = not k in s.get("bare",[])
+	for k in hands: hands[k].sleeve.visible = hands[k].grip.visible
 	room.sync({"time":s.time,"water_time":32.691,"power":s.power,"rain":.91,"flood":.79,"lightning":0.,"threshold_age":-1.,"horror":5,
 		"visitor_has_turned":true,"director_memory":{"stencil":false},"campaign":false,"context":{"coat":{"stage":"blank"}},
 		"operator_position":camera.position,"listener_position":camera.position,"reduced_flashes":false,"flicker":false})

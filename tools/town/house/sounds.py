@@ -402,6 +402,16 @@ def knife_take():
     return d.wet(x, .013, .14), -25
 
 
+def knife_lift():
+    """Off a board where nothing else lies: the handle leaves the wood, the edge last."""
+    x = d.zero(.9)
+    thump(x, .02, .35, 150, (361, 702, 1180), .014, .35)
+    t = d.ticks(.13)
+    d.add(x, d.noise(t, 1900, 8200)*np.sin(np.pi*t/.13)**1.3*d.contour(t, 70, .3, 1.), .03, .16)
+    blade(x, .15, .42, .20)
+    return d.wet(x, .013, .14), -28
+
+
 def knife_cut():
     """The tablet gives with a tick, the edge stops in the wood."""
     x = d.zero(.7)
@@ -494,6 +504,7 @@ ALL = {
     "drawer": (drawer, "swollen fir that sticks and slips, 56 pieces of cutlery with five modes each: they slide, arrive after the stop, settle"),
     "creak_up": (creak_up, "stick and slip in a chair and one foot, through a ceiling"),
     "knife_take": (knife_take, "a blade drawn off other steel"),
+    "knife_lift": (knife_lift, "a kitchen knife taken up from wood"),
     "knife_cut": (knife_cut, "a tablet gives, an edge stops in a board"),
     "knife_tap": (knife_tap, "an edge on an empty board"),
     "knife_board": (knife_board, "a kitchen knife laid on a breadboard"),

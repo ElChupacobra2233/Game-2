@@ -32,7 +32,7 @@ func _with_the_knife(place, kitchen: String, up: String) -> Array:
 		if place.knife!="hand": return [up,"use gap","wait quiet"]
 		if stays: return [kitchen,"use board","wait .5"]
 		return [up,"wait .5","wait quiet","use gap","wait 1.8"]
-	if place.knife=="hand": return [kitchen,"use white","use board","wait 1.3"]
+	if place.knife=="hand": return [kitchen,"use white","use board","wait 1.6"]
 	if place.knife=="landing": return [up,"use knife","wait .8"]
 	if place.knife=="board": return [kitchen,"use knife","wait .8"]
 	return [kitchen,"use chart","go .42,%.2f,-6.22" % place.FLOOR]+([] if place.did.get("drawer",false) else ["use drawer","wait 2"])+["use knife","wait .8"]

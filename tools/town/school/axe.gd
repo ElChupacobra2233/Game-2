@@ -114,7 +114,9 @@ func take_axe() -> void:
 	check(g.player.target=="axe","she looks at the case")
 	await press_e()
 	check(place.pane and place.axe==0 and held.holds()=="","one key breaks the pane")
-	await secs(.3)
+	await press_e()
+	check(place.axe==0,"a quick second one does nothing, the glass still falls")
+	await secs(.6)
 	await press_e()
 	check(place.axe==1 and held.holds()=="axe","a second one takes the axe")
 	await secs(.5)
@@ -162,7 +164,9 @@ func _run() -> void:
 		await _one_blow_and_away()
 		await _what_is_struck()
 		await _without_hands()
-		await _old_and_leaving()
+		await _word_and_arms()
+	await _from_where_she_stands()
+	await _old_and_leaving()
 	await g._shut()		# The mixer lets go of what sounded in its own time.
 	print("AXE  %s  %d wrong" % ["NOT OK" if bad else "ok",bad])
 	quit(1 if bad else 0)
@@ -209,6 +213,16 @@ func _with_the_axe() -> void:
 	check(place._made.owen_ears.visible and not place._made.owen.visible,"he holds his ears")
 	check(place.goal()=="Get Owen out.","the goal stays")
 	check(night.slips("school")==slips,"no mistake was counted")
+	# Whoever goes on clicking does not have him in her arms before she has seen him.
+	for title in ["half a second","a second and a half"]:
+		await stand(AT_DOOR,Vector3(-14.9,.2,11.45))
+		check(g.player.target!="owen","%s later there is only something to see" % title)
+		await click(); await secs(.1)
+		check(not place.carried and held._swings<0.,"and a click does nothing")
+		await press_e(); await secs(.5)
+		check(not place.carried,"nor does the key")
+	await secs(1.2)
+	check(g.player.target=="owen","then she can take him")
 	await save_and_load("the door is down")
 	await stand(AT_DOOR,Vector3(-14.9,.2,11.45))
 	check(g.player.target=="owen","she can reach him")
@@ -272,7 +286,9 @@ func _one_blow_and_away() -> void:
 	check(place.goal()=="Get Owen out.","the goal")
 	await stand(Vector3(17.45,.01,2.2),place.LEANS[1].origin)
 	check(g.player.target=="axe","she sees it there: "+str(g.player.target))
-	await press_e(); await secs(.6)
+	await press_e(); await secs(.1)
+	check(_heard("axe_up"),"one hears that she takes it up")
+	await secs(.5)
 	check(held.holds()=="axe","and takes it up again")
 	await stand(AT_DOOR,DOOR); await secs(.3)
 	await blow(); await blow()
@@ -329,13 +345,21 @@ func _without_hands() -> void:
 	await stand(AT_DOOR,DOOR)
 	await press_e(); await secs(.2)
 	check(place.blows==2,"whoever has struck once goes on with the key")
+	await click(); await secs(.4)
+	check(place.blows==2,"but not faster than an arm can")
 	await click(); await secs(.2)
 	check(place.blows==3 and place.opened,"or with a click")
 	await fresh({"axe":1,"pane":true,"told":true})
 	await stand(AT_DOOR,DOOR)
 	await click(); await secs(.2)
 	check(place.blows==0 and place.talk==1,"before that a click is a knock")
+	await fresh()
+	await stand(AT_CASE,CASE)
+	check(g.player.target!="axe","and nobody is given an axe that is of no use to her")
 	g.prefs.hands = true
+	await secs(.1)
+	await stand(AT_CASE,CASE)
+	check(g.player.target=="axe","until the hands are switched on again")
 	await quiet()
 	# Only as long as the owner has not seen it (TO_COME in town/held/held.gd): then the school is as it always was.
 	held.all = false
@@ -350,6 +374,74 @@ func _without_hands() -> void:
 		await fresh()
 		check(place.dump().keys()==["back","card","carried","done","gone","greeted","hummed","last","live","opened","passed","pressed","read","rolled","seen","talk"],"the same words in the file")
 	held.all = true
+
+func _players(id: String) -> Array:
+	return g.sound.there.get_children().filter(func(each) -> bool: return (each is AudioStreamPlayer3D or each is AudioStreamPlayer) and each.playing and each.stream and each.stream.resource_path.ends_with(id+".ogg"))
+
+func _heard(id: String) -> bool: return not _players(id).is_empty()
+
+func _falls() -> bool: return _heard("door_falls")
+
+## What has its name under the cross is struck by a click, from wherever she reads it. And what has just
+## come down makes no sound any more once an older save is loaded.
+func _from_where_she_stands() -> void:
+	print("\nHow far she reaches, and a load while the door comes down")
+	await fresh({"axe":1,"pane":true,"told":true})
+	await secs(.4)
+	await stand(Vector3(-12.4,-.17,11.68),DOOR)
+	check(g.player.target=="","from two metres and a half his door has no name (%s)" % g.player.target)
+	await blow()
+	check(place.blows==0,"and nothing meets it")
+	await stand(Vector3(-13.25,-.17,11.68),DOOR)
+	check(g.player.target=="door_3","from one and a half it has")
+	await secs(1.)
+	# This night has only just begun, and at the desk she has nothing to play yet.
+	var list: String = night.state.list
+	night.state.list = ""
+	check(night.replay(),"the pocket recorder runs")
+	night.state.list = list
+	# In a test the hours go faster than the sounds, so the last blow may still be heard.
+	var old := _players("blow_air")
+	await click()
+	await secs(.15)
+	check(_players("blow_air").all(func(each) -> bool: return each in old),"she raises it without a sound")
+	await secs(.25)
+	check(_players("blow_air").any(func(each) -> bool: return not each in old) and place.blows==0,"one hears it come down")
+	await secs(.65)
+	check(place.blows==1,"and the axe meets it")
+	check(night.replaying=="","from then on nobody is heard, not even he on the recorder")
+	await blow()
+	g._save("axe_test")
+	await blow()
+	check(place.blows==3 and _falls(),"it comes down, and one hears it")
+	g._load_slot("axe_test")
+	night = g.shift
+	for i in 4: await process_frame
+	check(not _falls(),"after the load nobody hears it any more")
+	await settled()
+	check(place.blows==2 and place._made.split_2.visible,"it stands there again")
+	await quiet()
+
+## He says his one word into silence, however long that takes. And with both arms full, or when
+## nobody waits there any more, the case is a thing on the wall.
+func _word_and_arms() -> void:
+	print("\nhis word, and both arms full")
+	await fresh()
+	night.say("school_roll")
+	await secs(.3)
+	await take_axe()
+	await secs(1.5)
+	check(night.busy() and not place.told,"while the names are read he waits")
+	await quiet(60.)
+	await secs(1.3)
+	check(place.told and (night.busy() or "school_axe" in night.works.get("said",["school_axe"])),"then he says it")
+	await quiet()
+	for row: Array in [[{"opened":true,"passed":true,"carried":true,"talk":3},"with him in her arms"],[{"opened":true,"done":true},"when nobody waits any more"]]:
+		await fresh(row[0])
+		await stand(AT_CASE,CASE)
+		check(g.player.target!="axe","%s she has nothing to do with the case (%s)" % [row[1],g.player.target])
+		place._use_axe()
+		check(not place.pane and place.axe==0 and held.holds()=="","and nothing happens to it")
 
 func _old_and_leaving() -> void:
 	print("An old night, and leaving with the axe")

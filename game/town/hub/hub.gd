@@ -323,7 +323,8 @@ func _with_axe(board: Node3D) -> Node3D:
 		for i in part.mesh.get_surface_count():
 			var arrays: Array = part.mesh.surface_get_arrays(i)
 			var at: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
-			for k in at.size(): at[k].x += AXE_BESIDE
+			for k in at.size():
+				if at[k].y<.25: at[k].x += AXE_BESIDE	# Not the tape, it lies elsewhere on the sheet.
 			arrays[Mesh.ARRAY_TEX_UV] = at
 			moved.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
 		part.mesh = moved

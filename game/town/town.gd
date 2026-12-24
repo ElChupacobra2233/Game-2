@@ -25,6 +25,7 @@ const PRINT := {
 	"motel/slipper":"[ Slippers. ]", "motel/slipper_iron":"[ Slippers on the iron stairs. ]",
 	"motel/slipper_deck":"[ Slippers. ]", "motel/third_step":"[ One more step. ]",
 	"house/slipper":"[ Slippers on the stairs. ]", "house/stair":"[ A stair creaks. ]",
+	"house/drawer":"[ Everything in it slides. ]", "house/creak_up":"[ Overhead, a chair. ]",
 	"school/hum_back":"[ The hum is back. ]", "school/child_shift":"[ Something moves in a cupboard. ]",
 	"cells/knock_pipe":"[ A knock on the pipe. ]", "cells/answer_pipe":"[ A knock from further along. ]",
 	"cells/answer_one":"[ Knocks from further along. ]", "cells/answer_more":"[ One more than yours. ]",
@@ -431,6 +432,7 @@ func dump() -> Dictionary:
 ## Called before the player is put down. True when that is done already.
 func restore(data: Dictionary) -> bool:
 	clear()
+	if sound: sound.cut()
 	_kept = data.get("kept",{}).duplicate(true)
 	wants_light = str(data.get("wants_light",data.get("torch",false)))=="true"
 	# What she holds belongs to a house, which gives it back to her itself in what follows. The first

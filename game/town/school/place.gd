@@ -20,6 +20,7 @@ const LEANS := [
 	Transform3D(Basis(Vector3(-0.83616,0.48776,-0.25085),Vector3(0.46719,0.87298,0.14016),Vector3(0.28735,0.00000,-0.95783)),Vector3(-14.363,0.004,10.841)),
 	Transform3D(Basis(Vector3(-0.85254,0.47363,-0.22103),Vector3(0.45847,0.88072,0.11886),Vector3(0.25096,0.00000,-0.96800)),Vector3(17.171,0.179,2.290))]
 const DEAR := .8			# after she has taken the axe
+const STARE := 2.4		# after his door has come down there is only something to see
 const WHO := {"dispatch":"It's dispatch.","somebody":"I've come to get you."}
 var live := true			# the water
 var greeted := false		# "They chain the front."
@@ -51,6 +52,7 @@ var _word := -1.			# until that is said
 var _fallen := 1.			# his door, 0 in the frame, 1 on the water
 var _burst := 9.			# since the pane broke
 var _chips := 9.			# since the last blow at his door
+var _hands := true			# on the screen, as the options have it
 var _pieces: Array[Node3D] = []	# of the pane
 var _slivers: Array[Node3D] = []
 var _wary := false			# after a shock: the water only bites again when she has stepped back
@@ -152,7 +154,7 @@ func _set_out() -> void:
 	_made.night_light.visible = not done or gone
 	_made.blanket.visible = gone or blows>2 and (carried or done)
 	_show_axe()
-	if opened and not carried and not gone and not _reach:
+	if opened and not carried and not gone and not _reach and not _staring():
 		_reach = _hit(self,Plan.BOY+Vector3(.1,.3,0.),Vector3(.5,.62,.5),"owen"); named("owen","Owen")
 	elif _reach and (carried or gone):
 		_reach.queue_free(); _reach = null
@@ -204,7 +206,8 @@ func use(id: String) -> bool:
 		"door_1","door_2":
 			play("knock",Plan.CUPBOARD[id.right(1).to_int()-1]); return true
 		"door_3":
-			if blows>0 and not _can_strike(): _strike_door()	# No hands on the screen: it is a key like any other.
+			if blows>0 and not _can_strike():
+				if _chips>.6: _strike_door()	# No hands on the screen: it is a key like any other.
 			else: _knock()
 			return true
 		"axe": _use_axe(); return true
@@ -396,7 +399,7 @@ func restore(data: Dictionary) -> void:
 	pane = false; axe = 0; blows = 0; told = false
 	for key in dump(): if data.has(key): set(key,data[key])
 	pane = data.get("pane",false); axe = int(data.get("axe",0)); lies = int(data.get("lies",0)); blows = int(data.get("blows",0)); told = data.get("told",false)
-	_fallen = 1.; _burst = 9.; _chips = 9.; _word = -1.
+	_fallen = 1.; _burst = 9.; _chips = 9.; _word = DEAR if axe==1 and not told else -1.
 	read = data.get("read",card)	# Nights saved before 24 December do not know it.
 	# Saved in the water that has let her go once: it does not bite before she has stepped back.
 	_pushes = false
@@ -611,26 +614,40 @@ func _show_axe() -> void:
 	_made.axe.transform = LEANS[lies] if axe==2 else Transform3D(Basis(Vector3(0.,-1.,0.),Vector3(0.,0.,-1.),Vector3(1.,0.,0.)),CASE+Vector3(0.,-.03,.052))
 	if axe==1 and not done: town.held.take("axe")
 	elif town.held.holds()=="axe": town.held.lay()
-	# In the case, or where it lies as long as she could still want it.
-	var wanted := axe==0 or axe==2 and not opened and not done
+	# In the case, or where it lies as long as she could still want it. Not with him in both arms.
+	var wanted := _with_hands() and not carried and not done and (axe==0 or not opened)
 	if _grip: _grip.queue_free(); _grip = null
 	if not wanted: return
 	if axe==0: _grip = _soft(self,CASE+Vector3(0.,-.05,.09),Vector3(.40,1.26,.18),"axe")
 	else: _grip = _soft(self,LEANS[lies].origin,Vector3(.6,.7,.6),"axe")
 
+## With the hands switched off in the options nobody would see it, and a click is no blow. Whoever has
+## not begun leaves it where it hangs.
+func _with_hands() -> bool:
+	_hands = town.held.main.prefs.hands
+	return _hands or pane or axe>0 or blows>0
+
 func _use_axe() -> void:
-	if not knows_axe() or axe==1: return
+	if not knows_axe() or axe==1 or carried or done: return
+	# Two quick keys, and the axe would be out while the glass still falls.
+	if pane and _burst<.6: return
 	if axe==0 and not pane:
 		pane = true; _burst = 0.
 		play("pane",CASE+Vector3(0.,-.1,.15))
 	else:
 		if axe==0: play("axe_out",CASE+Vector3(0.,0.,.1))
+		else: play("axe_up",LEANS[lies].origin)
 		axe = 1
 		if not told: _word = DEAR
 	_set_out()
 
+## Whoever strikes again and again would have him in her arms with the fourth click, half a second
+## after his door has come down, and would never have seen what is behind it.
+func _staring() -> bool: return blows>2 and _chips<STARE
+
 ## A click on these is a blow, E still takes hold of them.
 func strikes(what: String) -> bool:
+	if _staring(): return false
 	if not (what in ["","door_1","door_2","pipe","front"] or what=="switch" and not live or what=="door_3" and not passed and not opened): return false
 	_splash = 1.
 	if _surf: _surf.collision_layer = 1<<19
@@ -698,12 +715,16 @@ func _mind_axe(dt: float) -> void:
 	if _word>0.:
 		_word -= dt
 		if _word<=0.:
-			# He says it once, and only into silence.
-			if not done and not carried and blows==0 and not night.busy(): told = true; night.say("school_axe")
-			_word = -1.
+			# He says it once, and only into silence. The roll call of half a minute may just be running.
+			if done or carried or blows>0: _word = -1.
+			elif night.busy() or night.get("offered"): _word = DEAR
+			else: told = true; _word = -1.; night.say("school_axe")
 	if _fallen<1.: _fallen = minf(1.,_fallen+dt/.74)
 	if blows>2: _tip(_fallen)
+	if knows_axe() and _hands!=town.held.main.prefs.hands: _set_out()
+	var stared := _staring()
 	_chips += dt
+	if stared and not _staring(): _set_out()
 	for i in 6:
 		var piece := _slivers[i]
 		if not piece.visible: continue

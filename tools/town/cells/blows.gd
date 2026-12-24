@@ -60,6 +60,14 @@ func strike(howoften: int) -> void:
 		await click()
 		await secs(.55)
 
+func pad(button: JoyButton) -> void:
+	for down in [true,false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = button
+		e.pressed = down
+		Input.parse_input_event(e)
+		await secs(.03)
+
 ## Until so many answers have come, at most so long.
 func answers(howmany: int, most := 12.) -> void:
 	var end := clock+most
@@ -138,8 +146,23 @@ func _by_clicks() -> void:
 	check(held._swings<0. and place._todo.size()>soon,"without hands on the screen it is a knock as ever")
 	g.prefs.hands = true
 	place._todo.clear()
+	await secs(.6)
+	# On a controller there is a button for each: A does what stands under the cross.
+	await pad(JOY_BUTTON_A)
+	check(held._swings<0. and place._todo.size()>0,"A on a controller is a knock with the hand")
+	place._todo.clear()
+	await secs(.6)
+	await pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(held._swings>=0.,"and RB the blow")
+	await secs(.6)
+	place._todo.clear()
 	place.s.nearer = 9
 	await secs(1.)
+	await stand(Vector3(-1.4,low,-9.),Vector3(-2.1,.2,-9.))
+	for button: JoyButton in [JOY_BUTTON_A,JOY_BUTTON_RIGHT_SHOULDER]:
+		await pad(button)
+		check(held._swings>=0. and g.player.target=="","where there is nothing of use both strike (%d)" % button)
+		await secs(.7)
 	await stand(Vector3(1.45,0.,-1.),Vector3(1.45,1.1,.2))
 	check(g.player.target=="front","she looks at the front door from inside")
 	await click()

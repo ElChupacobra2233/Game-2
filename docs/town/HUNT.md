@@ -2621,6 +2621,42 @@ The helper of this place has worked through these, and it is merged.
       
       Windows 10 and 11 is what the makers of the engine name for this version as far as I know; I could not look it up or try it here.
 
+## The kitchen knife and the fire axe {scenes}
+
+Four readers played both scenes with real keys and clicks before anybody else saw them, each through one lens (words, dead ends, sound, cost); others tried to refute what they had found. This is what they found and what was done about it. All of it is in the commit that brings the two things; the checks are in `tools/town/house/knife.gd` and `tools/town/school/axe.gd`.
+
+### What was wrong
+
+- **At Alice's door a click on the name "Lay the knife down" was a stab, and three of them lost her.** Her door is called that only when a press does it, and until she has taken the knife up again there no click is a blow.
+- **On a controller A could only strike**: with the axe in the hand there was no knocking at Owen's door, and the card never went under it. A takes hold of what stands under the cross, RB strikes.
+- **In the kitchen the goal ordered "Lay the knife down."** while she needed the knife for the tablet. It says so only upstairs.
+- **The drawer opened before the stair and the handle**, so the house was not heard in the order of the red call. It opens after the handle.
+- **"You won't need that." was never said to whoever walked straight to the axe**, because the roll call was still running. He waits for the first silence.
+- **Whoever clicked on after the third blow had Owen in her arms half a second later** and had never seen what was behind the door. For 2.4 seconds no key does anything there.
+- **With him in both arms she could take the axe, and it vanished.** Nobody can take it then.
+- **A mistake made while the pocket recorder ran had no consequence for up to 38 seconds**, and no goal stood there. The recorder stops when somebody is lost and when she dies.
+- **After a load Alice said "Put it down. Where I can hear it." twice.** What she was just saying goes on from the save, once.
+- **"Lay the knife down" stood there for almost six seconds while no key did anything.** The name comes when she has finished; a key pressed before that is remembered.
+- **A save in the black after a load put the knife from her hand on the breadboard.** Only a farewell does that.
+
+### Small things
+
+- Alice asked "What have you got in your other hand?" twice in full. The second time it is "Put it down. Where I can hear it."
+- After the boots have been told the knife could still be taken from the board. Nobody can take it any more.
+- Of the four seconds in which nobody breathes behind her door one heard half a second, because he spoke at once. He waits two and a half.
+- After the third stab the voices behind the door came back for a second although she was lost.
+- The rush of air came before the axe did. It begins with the way down.
+- The first blow at Owen's door silenced everybody except Owen's own voice in the pocket recorder.
+- After a load the little door went on falling into the water while it stood in its frame. Every sound that has begun in a place ends with a load (`out_there.gd`, `cut()`).
+- Taking the axe up again at the kitchen door made no sound (`axe_up`), nor did the little hammer when it swung against the case (`pane`).
+- The knife was taken from the breadboard and from the landing with the sound of a drawer full of others (`knife_lift`).
+- Quick keys piled up sounds: eight in a second at the breadboard, pane and axe on top of each other.
+- Between 1.0 and 1.7 metres the little door had its name, and a blow met only air. What has its name under the cross is struck from as far as that.
+- With the hands switched off in the options the axe could be taken and was of no use. Whoever has not begun with it leaves it where it hangs.
+- The chair that answers the drawer and the drawer itself were not printed for whoever cannot hear them.
+- The pad in Kit's kitchen said "Biscuit." although she had come through the door. It says "Three blows."
+- PLAY.txt said "While you carry something, F puts it down.", which is not true for the iron, the knife and the axe.
+
 ## What the second readers found besides
 
 ### goals_a

@@ -1007,7 +1007,8 @@ const DID := {"owen":"Biscuit.","alice":"Half the white one.","ora":"The nine th
 func pad() -> Dictionary:
 	var done := []
 	for who in state.guests:
-		if DID.has(who): done.append(DID[who])
+		# With the axe she never needed the word.
+		if DID.has(who): done.append("Three blows." if mute(who) else DID[who])
 	var coming := ["The exchange.","Clear the six.","Home.","Down the hall.","Turn the bolt and pull."]
 	if "dell" not in state.guests and not lost("dell"): coming.push_front(DID.dell)
 	return {"done":done,"coming":coming}
@@ -1279,6 +1280,8 @@ func lose(place: String) -> void:
 	state.aboard.erase(WAITING[place])
 	flag(place+"_lost")
 	flag(place+"_done")
+	# Its silences are counted, and nobody counts as long as the pocket recorder runs.
+	if replaying: _stop_recorder()
 	start("ninth")
 
 func board(who: String) -> void:
@@ -1290,6 +1293,8 @@ func over_here() -> bool: return has(state.place+"_lost")
 ## What stands under the goal after a mistake. Two can be waiting, so it says whose it is.
 func warning() -> String:
 	var place := at_stake()
+	# Behind the broken door there is nothing more to be done wrong.
+	if WAITING.has(place) and mute(WAITING[place]): return ""
 	var who: String = PEOPLE[WAITING[place]].call if WAITING.has(place) else ""
 	match slips(place) if place!="" else 0:
 		1: return "%s can spare one more mistake." % (who if who!="" else "You")
@@ -1315,6 +1320,7 @@ func die(how: String) -> void:
 		return
 	state.deaths += 1
 	state.died = how
+	if replaying: _stop_recorder()
 	_cut(_anyone)
 	start("lost" if state.deaths>=THRICE else "dying")
 

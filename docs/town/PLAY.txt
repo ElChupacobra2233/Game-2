@@ -39,7 +39,10 @@ Map click  Set or lift a pin         Wheel       Zoom paper
 F5 / F9    Quick save / restore      Left drag   Pan paper
 F11        Full screen
 
-While you carry something, F puts it down.
+While you carry the oxygen bottle, F puts it down.
+
+With the iron bar or the fire axe in your hand a click swings it. E still
+takes hold of things.
 
 You can look around while you walk. On many laptops Windows stops the
 touchpad as long as a key is held down. The game notices that and tells
@@ -56,6 +59,7 @@ Y          Flashlight                D-pad up    Ask him
 X          Skip current line         D-pad left  Hear the call again
 View       What to do next           D-pad down  Sit or stand at the desk
 Menu       Pause and saves           LB / RB     Erase and call, zoom
+                                     RB          Swing what you carry
 
 Dial four digits and CALL on the beige telephone. All the numbers are in
 the green book. Keys can be changed in Settings.

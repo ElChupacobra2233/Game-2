@@ -234,16 +234,23 @@ def _wave(rng, x, at, s, g):
 
 @sound("The little hammer into the pane: it falls out of the frame, the pieces go into the water", peak=.62)
 def pane(rng):
-	x = np.zeros(int(R*2.3)); put(x, 0, ring(.1, [(2650,.012,1),(4300,.007,.7)])*fall(.1, .03), .8); put(x, 0, band(noise(rng, .08), 1200, 9500)*fall(.08, .010, .0002), 1.)
+	x = np.zeros(int(R*2.7)); put(x, 0, ring(.1, [(2650,.012,1),(4300,.007,.7)])*fall(.1, .03), .8); put(x, 0, band(noise(rng, .08), 1200, 9500)*fall(.08, .010, .0002), 1.)
 	_shatter(rng, x, .002, 110, .07, .75); _shatter(rng, x, .30, 40, .16, .35)
 	for i in range(13): _plop(rng, x, .34+rng.exponential(.16), rng.uniform(.15, .8))
 	_shatter(rng, x, 1.15, 5, .20, .16)
+	# The little hammer comes back against the case on its chain, as place.gd lets it swing.
+	for at, g in ((.77, .20), (1.53, .12), (2.30, .065)): put(x, at, ring(.3, [(1874,.05,1),(3260,.030,.7),(5210,.016,.4)]), g)
 	return room(x, rng, 1.6, .28, 4200)
 
 @sound("The axe lifted out of its clip: a spring, wood along steel, one tooth of glass breaks off", peak=.42)
 def axe_out(rng):
 	x = np.zeros(int(R*1.2)); put(x, .02, ring(.3, [(930,.03,1),(1720,.05,.7),(2900,.02,.4)]), .8); put(x, .10, band(noise(rng, .45), 500, 2600)*np.sin(np.pi*t(.45)/.45)**2, .22); put(x, .42, _iron(rng, .6), .40); _shatter(rng, x, .50, 7, .05, .5); _plop(rng, x, .86, .5)
 	return room(x, rng, 1.2, .25, 3000)
+
+@sound("The axe taken up again where it leans: the handle comes off the crate, the head off the step", peak=.34)
+def axe_up(rng):
+	x = np.zeros(int(R*1.)); put(x, .02, band(noise(rng, .24), 420, 2200)*np.sin(np.pi*t(.24)/.24)**2, .20); put(x, .15, _wood(rng), .30); put(x, .24, _iron(rng, .6), .26)
+	return room(x, rng, 1.1, .22, 2800)
 
 def _blow(rng, what):
 	x = np.zeros(int(R*1.1))

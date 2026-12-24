@@ -46,6 +46,10 @@ LINES=[
     ('Down the hall.',True,36.0,.002,1.26),
     ('Turn the bolt and pull.',True,37.5,-.005,1.36),
 ]
+# Stands in the place of the first for whoever has opened the door with the axe.
+OTHER=[('Three blows.',False,35.6,-.007,1.0)]
+SEED={9:12}         # The twelfth try is the one whose l is read as an l.
+LAST=len(LINES)-1
 EDGE=206.5          # Where the last line stops.
 
 def noise(shape,size,dice):
@@ -63,13 +67,14 @@ def step(a,b,x):
 
 def strokes(text,index):
     """Every pencil stroke of a line, in units, with its share of pressure."""
-    dice=np.random.default_rng([1997,index])
+    seed=SEED.get(index,index)
+    dice=np.random.default_rng([1997,seed])
     x,out=0.,[]
     for place,char in enumerate(text):
         if char==' ':
-            x+=(6.1 if index==len(LINES)-1 else 4.7)+dice.normal(0,.35)
+            x+=(6.1 if index==LAST else 4.7)+dice.normal(0,.35)
             continue
-        form=1000+97*index+place
+        form=1000+97*seed+place
         parts=pencil.another(char,form)
         # An a whose stem comes out tall would be read as a d, one whose
         # foot hangs down as a q, and a short h as an n.
@@ -99,13 +104,13 @@ def strokes(text,index):
 
 def write(index):
     """One line: how much lead lies where, and how deep the paper is pressed."""
-    text,_,start,slope,press=LINES[index]
-    dice=np.random.default_rng([65,index])
+    text,_,start,slope,press=(LINES+OTHER)[index]
+    dice=np.random.default_rng([65,SEED.get(index,index)])
     s=FINE*OVER
     shape=(int(round((ABOVE+BELOW)*FINE))*OVER,int(round((SHEET[0]-LEFT)*FINE))*OVER)
     parts,wide=strokes(text,index)
     unit=UNIT*(1+dice.normal(0,.012))
-    last=index==len(LINES)-1
+    last=index==LAST
     if last:
         # It is written larger, and runs out to the edge.
         unit=min(UNIT*1.26,(EDGE-start)/wide)
@@ -149,21 +154,21 @@ def write(index):
     lead=step(-.14,.46,force-.27-.31*tooth)*np.clip(.68+.34*force,0,1)
     lead*=force>.01
     # The side of the hand has gone over what was written early.
-    age=1.-index/len(LINES)
-    if not LINES[index][1]:
+    age=1.-(index if index<=LAST else 0)/len(LINES)
+    if not (LINES+OTHER)[index][1]:
         drag=gaussian_filter(lead,(.35*s,1.6*s))
         lead=np.maximum(lead*(1-.10*age),0)+.13*(.5+age)*drag*(1-lead)*(.8+.3*noise(shape,1.1*s,dice))
     deep=gaussian_filter(force,.10*s)
     small=lambda a:a.reshape(shape[0]//OVER,OVER,shape[1]//OVER,OVER).mean((1,3))
     lead,deep=small(lead),small(deep)
     if last: print('last line ends at %.1f mm'%(LEFT+np.nonzero((lead>.3).any(0))[0].max()/FINE))
-    ny,nx=np.gradient(-deep*(1.35 if LINES[index][1] else 1.))
+    ny,nx=np.gradient(-deep*(1.35 if (LINES+OTHER)[index][1] else 1.))
     return np.clip(lead,0,1),nx,ny
 
 def writing():
     """Every line in a strip of its own, one below the other: lead, and the slope
     of its groove both ways. Which of them stand on the page the story says."""
-    return np.concatenate([np.dstack(write(index)) for index in range(len(LINES))])
+    return np.concatenate([np.dstack(write(index)) for index in range(len(LINES+OTHER))])
 
 # The sheet. -------------------------------------------------------------------
 
@@ -274,6 +279,6 @@ def build():
         path=OUT/('pad_%s.png'%name)
         Image.fromarray(data).save(path,optimize=True)
         print(path.relative_to(ROOT),data.shape,path.stat().st_size//1024,'KB')
-    (OUT/'pad.json').write_text(json.dumps({'lines':[line[0] for line in LINES]},indent='\t')+'\n')
+    (OUT/'pad.json').write_text(json.dumps({'lines':[line[0] for line in LINES+OTHER]},indent='\t')+'\n')
 
 if __name__=='__main__': build()

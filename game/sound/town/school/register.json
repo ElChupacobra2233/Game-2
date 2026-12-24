@@ -9,6 +9,11 @@
   "loop": false,
   "source": "tools/town/school/sounds.py"
  },
+ "axe_up": {
+  "how": "The axe taken up again where it leans: the handle comes off the crate, the head off the step",
+  "loop": false,
+  "source": "tools/town/school/sounds.py"
+ },
  "blow_glass": {
   "how": "The axe into the wired glass of a classroom door: it cracks from edge to edge, and the wire holds it",
   "loop": false,

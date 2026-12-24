@@ -86,9 +86,9 @@ func _run():
 	g.player.torch.visible = true
 	await stand(Vector3(.50,.38,-4.70),place.BOARD+Vector3(-.035,.02,-.045))
 	place.use("board")
-	await secs(.25)
+	await secs(place.CUT)
 	keep("press")
-	await secs(.4)
+	await secs(.6)
 	keep("cut")
 	await secs(1.)
 	place.use("board")

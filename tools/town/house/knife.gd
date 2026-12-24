@@ -68,6 +68,14 @@ func key() -> void:
 		Input.parse_input_event(e)
 		await secs(.03)
 
+func pad(button: JoyButton) -> void:
+	for down in [true,false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = button
+		e.pressed = down
+		Input.parse_input_event(e)
+		await secs(.03)
+
 ## Look at the middle of what is called so, and say whether it is what she sees.
 func at_thing(id: String) -> bool:
 	for node: CollisionObject3D in place.find_children("*","CollisionObject3D",true,false):
@@ -136,6 +144,7 @@ func _run() -> void:
 	g.prefs.hands = true		# A run that broke off may have left it otherwise.
 	check(held!=null and held.knows("knife"),"there is a knife in this night")
 	if not night.has("house_called"): night.flag("house_called")
+	await _in_order()
 	await _upstairs()
 	await _at_the_table()
 	await _against_the_door()
@@ -143,6 +152,7 @@ func _run() -> void:
 	await _away()
 	await _afterwards()
 	await _without_hands()
+	await _the_third()
 	g.queue_free()
 	await preload("../qa/silent.gd").wait(self)
 	print("KNIFE  %s  %d wrong" % ["NOT OK" if bad else "ok",bad])
@@ -157,6 +167,21 @@ func open_and_take() -> void:
 	await use("knife","Knife")
 	await secs(.6)
 	check(held.holds()=="knife" and not place._knife.visible,"the knife is in her hand and no more in the drawer")
+
+## In the call she was at the handle of the door before she was at the drawer.
+func _in_order() -> void:
+	print("First her door, then the drawer")
+	await begin({"did":{"screen":true,"platter":true,"stair5":true}})
+	await stand(SINK,Vector3(1.1,1.42,-6.23))
+	var there := await at_thing("drawer")
+	check(not there,"nothing under the cross at the drawer")
+	place._pull()
+	check(not place.did.has("drawer"),"and it does not open")
+	await stand(UP,Vector3(-1.86,4.1,-1.1))
+	await use("knob","Alice's door")
+	check(place.did.get("knob",false) and "house_knob" in said,"she has tried the handle")
+	await quiet()
+	await open_and_take()
 
 func _upstairs() -> void:
 	print("Upstairs with it")
@@ -175,8 +200,15 @@ func _upstairs() -> void:
 	await again("the knife in her hand")
 	await stand(LOW,place.BOARD)
 	await use("board","Cut the white tablet in half")
-	await secs(1.3)
-	check(place.pill=="half","one cut")
+	check(is_equal_approx(place.CUT,held.PRESS.lasts*held.PRESS.lands) and place._cut>=0. and place.pill=="whole","the knife is on its way down")
+	for i in 90:
+		if place.pill=="half": break
+		await process_frame
+	var edge: Vector3 = held._blow()*held.Poses.RIGHT.knife*held.PRESS.at
+	var off := (edge/-edge.z).distance_to(held._under(place.to_global(place.TABLET)))
+	check(place.pill=="half" and off<.015,"one cut, and the edge is on the tablet when it parts (%.4f beside it)" % off)
+	await secs(1.)
+	check(held._swings<0. and place._cut<0.,"her hand is back, and she has the halves")
 	check(place.hints()[2]=="house_prove_3" and place.goal()=="Show Alice you're no burglar.","nothing else is asked of her downstairs")
 	await stand(UP,Vector3(-1.86,4.1,-1.1))
 	await secs(.4)
@@ -186,10 +218,11 @@ func _upstairs() -> void:
 	await secs(1.)
 	check(said.count("house_knife")==1 and not "house_knife_again" in said,"she says it once")
 	await again("asked to lay it down")
-	check("house_knife_again" in said or place._came_up or night.busy() or place.did.asked,"she has not forgotten")
+	check(place.did.asked and not "house_knife_again" in said,"she has not forgotten, and does not say it a second time")
 	await quiet()
 	await stand(UP+Vector3(0,-1.6,-2.4),Vector3(-2.4,2.6,-6.))
 	await secs(.3)
+	check(place.goal()=="Show Alice you're no burglar." and place.hints()[0]=="house_prove_1","on the way down it is a knife to cut with again")
 	said.clear()
 	await stand(UP,Vector3(-1.86,4.1,-1.1))
 	await secs(.4)
@@ -223,7 +256,9 @@ func _at_the_table() -> void:
 	await again("the knife on the board")
 	await stand(LOW,place.BOARD)
 	await use("knife","Knife")
-	await secs(1.)
+	await secs(.1)
+	check(heard("knife_lift") and not heard("knife_take"),"off the wood it does not sound like a drawer full of others")
+	await secs(.9)
 	check(held.holds()=="knife","and is taken up again")
 	await use("white")
 	await use("board")
@@ -246,16 +281,46 @@ func _against_the_door() -> void:
 	await stand(UP,Vector3(-1.86,4.1,-1.1))
 	await secs(.2)
 	await click()
-	check(held._swings<0.,"while she speaks a click is no blow")
+	check(held._swings<0. and place.knife=="hand" and night.busy(),"while she speaks a click is no blow, and lays nothing down")
+	check(g.town.word("knob")=="Alice's door" and g.town.word("gap")=="Under the door","nor does it say so there")
+	await quiet()
+	await secs(.3)
+	check(place.knife=="landing" and held.holds()=="","but it is not lost: there it lies as soon as she has said the last word")
+	await begin()
+	await open_and_take()
+	await stand(UP,Vector3(-1.86,4.1,-1.1))
+	await secs(.2)
 	await quiet()
 	await secs(.5)
 	var minutes: int = night.slips("house")
+	# From now on a click does what stands under the cross. The button that only strikes does nothing.
+	check(g.town.word("knob")=="Lay the knife down","now her door is called \"Lay the knife down\" (%s)" % g.town.word("knob"))
+	await pad(JOY_BUTTON_RIGHT_SHOULDER)
+	check(held._swings<0. and place.knife=="hand","nobody is lured into a blow")
 	await click()
-	check(held._swings>=0. and place.knife=="hand","then it is one")
-	await secs(.4)
-	check(place._hush>3. and night.slips("house")==minutes+1,"a mistake, and silence behind the door (%d)" % night.slips("house"))
-	await click()
+	await secs(.3)
+	check(held._swings<0. and place.knife=="landing" and night.slips("house")==minutes,"a click lays it down before her door")
+	await secs(1.8)
+	# Whoever takes it up again there may raise it against the door.
+	await stand(UP,place.ON_LANDING)
+	await use("knife","Knife")
 	await secs(.6)
+	await stand(UP,Vector3(-1.86,4.1,-1.1))
+	await secs(.4)
+	check(held.holds()=="knife" and not night.busy(),"taken up again, and nobody asks a third time")
+	check(g.town.word("knob")=="Alice's door","it is only her door now (%s)" % g.town.word("knob"))
+	await again("taken up again before her door")
+	check(place._errand and not "house_knife_again" in said,"and nobody asks after a load either")
+	await stand(UP,Vector3(-1.86,4.1,-1.1))
+	await secs(.2)
+	await click()
+	check(held._swings>=0. and place.knife=="hand","a click is a blow")
+	await secs(.4)
+	check(place._hush>3. and night.slips("house")==minutes and not night.busy(),"silence behind the door, and he says nothing either")
+	await click()
+	await secs(2.6)
+	check(night.slips("house")==minutes+1 and night.busy(),"then he says what it has cost (%d)" % night.slips("house"))
+	await secs(.3)
 	check(night.slips("house")==minutes+1,"a second one into the silence costs nothing more")
 	await quiet()
 	await secs(4.2)
@@ -290,6 +355,81 @@ func _against_the_door() -> void:
 	await use("board")
 	await secs(1.3)
 	check(place.pill=="half","no dead end")
+
+	# What she may say to her door is offered in the kitchen, too.
+	await begin({"did":{"screen":true,"platter":true,"stair5":true,"knob":true,"prove":true,"half":true,"curtain":true}})
+	await stand(UP,Vector3(-1.86,4.1,-1.1))
+	await use("knob","Alice's door")
+	await secs(.3)
+	check(night.offered.has("boots"),"she may tell her of the boots")
+	await open_and_take()
+	said.clear()
+	await use_answer("boots")
+	check("house_knife" in said and place.did.get("asked",false),"said with the knife in her hand it is Alice who asks")
+	await quiet()
+	await stand(UP,Vector3(-1.86,4.1,-1.1))
+	await secs(.3)
+	check(place.goal()=="Lay the knife down." and not said.count("house_knife")>1,"and she does not ask it twice in the same words")
+	await quiet()
+	# A save in the black after a load is no farewell.
+	g.town.travelling = true
+	check(place.dump().get("knife","")=="hand","saved while it is black it is in her hand")
+	g.town.travelling = false
+	await stand(LOW,place.BOARD)
+	await use("board","Lay the knife down")
+	await secs(1.)
+	check(not place._parts.knife.get_child(0).disabled,"on the board it can be taken")
+	await stand(UP,Vector3(-1.86,4.1,-1.1))
+	await use("knob","Alice's door")
+	await secs(.3)
+	await use_answer("boots")
+	await quiet()
+	check(place.did.get("told",false) and place._parts.knife.get_child(0).disabled,"after she has told of the boots nobody takes it any more")
+
+## Everything is over with the third one: it goes black at once, even while the pocket recorder runs, and
+## until then nobody behind that door begins to murmur again.
+func _the_third() -> void:
+	print("The third one")
+	await begin()
+	await open_and_take()
+	await stand(UP,Vector3(-1.86,4.1,-1.1))
+	await secs(.2)
+	await quiet()
+	await secs(.5)
+	await use("knob","Lay the knife down")
+	await secs(1.8)
+	await stand(UP,place.ON_LANDING)
+	await use("knife","Knife")
+	await secs(.6)
+	night.state.slips = {"house":2}
+	await stand(UP,Vector3(-1.86,4.1,-1.1))
+	await secs(.4)
+	await click()
+	await secs(.4)
+	check(place._hush>3. and night.replay(),"she has struck, and the recorder runs")
+	var past := 0.
+	while not night.lost("alice") and past<8.: await process_frame; past += root.get_process_delta_time()
+	check(night.lost("alice") and night.replaying=="","she is lost (%.1f s), and the recorder is silent" % past)
+	past = 0.
+	var murmurs := false
+	while g.town.shade<1. and past<40.:
+		await process_frame
+		past += root.get_process_delta_time()
+		var loops: Dictionary = g.sound.there._loops
+		if loops.has(place._talk) and not loops[place._talk].ends and loops[place._talk].goal>.01: murmurs = true
+	check(past<8.,"black after %.1f s" % past)
+	check(not murmurs,"and nobody murmurs until then")
+	for i in 900:
+		if not g.town.travelling and g.town.shade<=0.: break
+		await process_frame
+	await quiet()
+
+func heard(id: String) -> bool:
+	return g.sound.there.get_children().any(func(each) -> bool: return (each is AudioStreamPlayer3D or each is AudioStreamPlayer) and each.playing and each.stream and each.stream.resource_path.ends_with(id+".ogg"))
+
+func use_answer(id: String) -> void:
+	check(g.host._choose(g.host.answers().keys().find(id)),"she says: "+id)
+	await secs(.3)
 
 func _old() -> void:
 	print("Nights saved without it")

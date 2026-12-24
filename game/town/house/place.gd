@@ -24,6 +24,8 @@ const PACE := .95			# seconds that she takes for a stair
 # For whoever can hold a knife (_knows). tools/town/house/knife.py has the same measures.
 const BOARD := Vector3(1.150,1.10,-4.662)
 const BOARD_TOP := .019
+const TABLET := BOARD+Vector3(-.035,BOARD_TOP+.0004,-.045)	# while she cuts it
+const CUT := .46			# so long the knife is on its way down (PRESS in town/held/held.gd)
 const FACE := 1.116			# where the front of the drawer stands
 const OPEN := .285			# how far it comes out
 const BODY := .31			# whoever stands before it takes a step back
@@ -110,9 +112,14 @@ var _halves: Array[Node3D] = []
 var _slide := -1.			# seconds since the drawer was pulled
 var _cut := -1.				# since the knife went down on the tablet
 var _hush := 0.				# seconds in which nobody behind the door makes a sound
+const HE_TOO := 1.5			# and the last of them in which he does
+var _breath := 0.			# how long nobody has said anything
 var _heard := 0.			# and until she has understood that the knife lies there
 var _errand := false		# taken up again to cut something
 var _came_up := false		# with it, after she has asked
+var _lays := false			# she has the key down already while Alice still speaks
+const REST := .4			# So long the hand is on its way
+var _rest := 0.				# from the board or to it.
 
 
 func build() -> void:
@@ -374,7 +381,12 @@ func enter(_way: String) -> Dictionary:
 
 func leave() -> void:
 	_let_go()
-	# It never comes out of this house.
+	# It never comes out of this house: whoever drives away with it finds it on the board again. And
+	# Alice sits in the truck. dump() cannot tell, it is black for a while after a load as well.
+	var kept: Variant = town._kept.get(id)
+	if kept is Dictionary:
+		if kept.get("knife","")=="hand": kept.knife = "board"; kept.erase("errand")
+		if night.has("house_done"): kept.did["left"] = true
 	if town.held and town.held.holds()=="knife": town.held.restore({})
 	light.close()
 
@@ -521,7 +533,7 @@ func use(what: String) -> bool:
 			night.say("house_knob_b")
 		"say:boots":
 			# Not with that in the hand.
-			if _in_her_hand(): night.say("house_knife_again" if did.get("asked",false) else "house_knife")
+			if _in_her_hand(): _ask()
 			else: night.say("house_boots")
 		_:
 			return false
@@ -540,6 +552,8 @@ func _part_curtain(how: float) -> void:
 
 func _at_her_door(what: String) -> void:
 	if did.get("open",false) or not _can() or night.busy() or _hush>0. or _heard>0.:
+		# She has understood, and lays it down as soon as Alice has said the last word.
+		if _must_lay(): _lays = true
 		return
 	if did.get("prove",false) and _in_her_hand():
 		if did.get("asked",false): _lay_down()
@@ -548,6 +562,7 @@ func _at_her_door(what: String) -> void:
 		_turn = 1.
 		play("handle",_door.position+Vector3(0,.95,.7))
 		_true("knob")
+		_lay_out()
 		night.say("house_knob")
 	elif not did.get("prove",false):
 		_answer()
@@ -646,7 +661,7 @@ func _in_her_hand() -> bool: return knife=="hand" and _knows()
 
 ## She has asked for it, and it is not on the way down to be used once more.
 func _must_lay() -> bool:
-	return _in_her_hand() and did.get("asked",false) and not _errand and not did.get("told",false)
+	return _in_her_hand() and here().y>UPPER-1. and did.get("asked",false) and not _errand and not did.get("told",false)
 
 
 func _knife_and_board() -> void:
@@ -729,7 +744,7 @@ func _lay_out() -> void:
 	_extra.get_node("case_in").visible = out
 	_free(_parts.tray,not out)
 	_free(_parts.front,not out)
-	_free(_parts.drawer,out or not _can())
+	_free(_parts.drawer,out or not _can() or not did.get("knob",false))
 	_free(_parts.board,not _can())
 	var parent: Node3D = _drawer if knife=="" else _extra if knife=="board" else _set.get_node("stair")
 	if _knife.get_parent()!=parent:
@@ -758,7 +773,7 @@ func _lay_out() -> void:
 
 ## It jerks open, and everything in it slides forward and settles.
 func _pull() -> void:
-	if did.get("drawer",false) or not _can() or not did.get("platter",false): return
+	if did.get("drawer",false) or not _can() or not did.get("knob",false): return
 	did.drawer = true
 	_slide = 0.
 	_lay_out()
@@ -770,24 +785,26 @@ func _pull() -> void:
 func _take_knife() -> void:
 	if not knife in ["","board","landing"] or not _can() or not town.held.take("knife"): return
 	_errand = knife=="landing"
-	play("knife_take",_knife.global_position-global_position)
+	play("knife_lift" if knife!="" else "knife_take",_knife.global_position-global_position)
 	knife = "hand"
+	_rest = REST
 	night.tell("knife")
 	_lay_out()
 
 
 ## Her tablet, the knife, one cut. Without a tablet the knife stays there.
 func _at_the_board() -> void:
-	if _cut>=0.: return
+	if _cut>=0. or _rest>0.: return
 	if knife=="board": _take_knife()
 	elif not _in_her_hand():
 		play("knife_tap",BOARD+Vector3.UP*BOARD_TOP)
 	elif pill=="whole":
 		# Without hands on the screen there is nothing to be seen of it, and it is cut all the same.
-		if not town.held.press() and town.held.on and town.held.main.prefs.hands: return
+		if not town.held.press(to_global(TABLET)) and town.held.on and town.held.main.prefs.hands: return
 		_cut = 0.
 	else:
 		knife = "board"
+		_rest = REST
 		play("knife_board",BOARD+Vector3.UP*BOARD_TOP)
 		_lay_out()
 
@@ -825,28 +842,36 @@ func _mind_knife(at: Vector3, dt: float) -> void:
 	if _cut>=0.:
 		var before := _cut
 		_cut += dt
-		if before<.26 and _cut>=.26:
+		if before<CUT and _cut>=CUT:
 			play("knife_cut",BOARD+Vector3.UP*BOARD_TOP)
 			pill = "half"
 			night.tell("cut")
-		if _cut>1.1: _cut = -1.
+		if _cut>CUT+.9: _cut = -1.
 	for i in 2:
 		_halves[i].visible = _cut>=0.
-		_halves[i].position = BOARD+Vector3(-.035,BOARD_TOP+.0004,-.045+(-1. if i==0 else 1.)*(.0022 if _cut>=.26 else 0.))
+		_halves[i].position = TABLET+Vector3(0.,0.,(-1. if i==0 else 1.)*(.0022 if _cut>=CUT else 0.))
 	_heard = maxf(0.,_heard-dt)
+	_rest = maxf(0.,_rest-dt)
+	_breath = 0. if night.busy() else _breath+dt
 	if _hush>0.:
+		if _hush>HE_TOO and _hush-dt<=HE_TOO: _slip()
 		_hush -= dt
 		# Nor does anybody go on as long as he speaks.
 		if _hush<=0. and night.busy(): _hush = .01
-		elif _hush<=0. and not did.get("over",false):
+		elif _hush<=0. and not did.get("over",false) and not _lost():
 			level(_talk,0.)
 			level(_mutter,6. if did.get("lifted",false) else 0.)
-	if not _in_her_hand(): return
+	if not _in_her_hand():
+		_lays = false
+		return
 	if at.y<UPPER-1.:
 		_came_up = false
 		_errand = false
 	var there := at.y>UPPER-.3 and Vector2(at.x+1.9,at.z+1.1).length()<1.05
-	if there and not _came_up and not _errand and did.get("prove",false) and not did.get("told",false) and _can() and not night.busy() and _hush<=0.: _ask()
+	if there and not _came_up and not _errand and did.get("prove",false) and not did.get("told",false) and _can() and _breath>.7 and _hush<=0.: _ask()
+	if _lays and not night.busy():
+		_lays = false
+		if there: _at_her_door("knob")
 
 
 ## _open_to() takes the door for seen as long as she stands close before it with her back to it.
@@ -885,10 +910,10 @@ func _lay_out_done() -> void:
 	_slide = slid
 
 
-## With the knife in her hand a click on this is a blow. Before Alice has said a word, and while
-## she does, it is the hand on the door as ever.
+## With the knife in her hand a click on this is a blow, but only if she has taken it up again after
+## Alice has asked for it. Until then her door says "Lay the knife down", and a click does that.
 func strikes(what: String) -> bool:
-	return what=="" or what=="knob" and _in_her_hand() and did.get("asked",false) and not night.busy()
+	return what=="" or what=="knob" and _in_her_hand() and _errand and not night.busy()
 
 
 ## Small sounds, except at one door.
@@ -901,7 +926,6 @@ func struck(what: String, at: Vector3, body: Object) -> bool:
 		_hush = 4.
 		level(_talk,-60.)
 		level(_mutter,-60.)
-		_slip()
 	return true
 
 
@@ -949,6 +973,7 @@ func heard(scene: String) -> void:
 			if not did.get("over",false): level(_mutter,6. if did.get("lifted",false) else 0.)
 		"house_boots":
 			did.told = true
+			if _extra: _lay_out()		# nobody takes it any more
 			night.say("house_open")
 		"house_open":
 			# "He says I can come out now." From here on there is nobody on the line.
@@ -1090,10 +1115,14 @@ func _seen(point: Vector3, narrow := .45) -> bool:
 func _in_hand() -> void:
 	var gives: String = {"yellow":"Push the yellow tablet under","whole":"Push the whole tablet under","half":"Push the half tablet under"}.get(pill,"")
 	if not did.get("prove",false) or did.get("half",false): gives = ""
+	var door := gives
 	if _knows() and not _lost():
-		if did.get("asked",false) and _in_her_hand(): gives = "Lay the knife down"
+		if _in_her_hand():
+			# While she speaks no press does anything, and it says so.
+			gives = "Lay the knife down" if did.get("asked",false) and not night.busy() else ""
+			door = "" if _errand else gives		# there a click is a blow
 		named("board","Cut the white tablet in half" if _in_her_hand() and pill=="whole" else "Lay the knife down" if _in_her_hand() else "Breadboard")
-	named("knob",gives if gives!="" else "Alice's door")
+	named("knob",door if door!="" else "Alice's door")
 	named("gap",gives if gives!="" else "Under the door")
 
 
@@ -1288,14 +1317,13 @@ func hints() -> Array:
 func dump() -> Dictionary:
 	# In the order in which a file gives it back.
 	var kept := {}
-	if town.travelling and night.has("house_done"): did.left = true	# with her in the truck
 	var keys := did.keys().map(func(key) -> String: return str(key))
 	keys.sort()
 	for key in keys:
 		if key!="lifted": kept[key] = did[key]		# the receiver is laid down
 	var out := {"did":kept,"pill":pill,"stair":stair}
-	# Whoever drives away with it finds it on the board again.
-	if knife!="": out.knife = "board" if knife=="hand" and town.travelling else knife
+	if knife!="": out.knife = knife
+	if knife=="hand" and _errand: out.errand = true
 	return out
 
 
@@ -1306,6 +1334,9 @@ func restore(data: Dictionary) -> void:
 	stair = int(data.get("stair",12))
 	knife = str(data.get("knife",""))
 	if knife not in ["hand","board","landing"]: knife = ""
+	_errand = knife=="hand" and data.has("errand")
+	# What she was just saying goes on from the save, and nobody says it a second time.
+	_came_up = did.get("asked",false)
 	did.erase("spoke")
 	_settle()
 	# Saved between her words and the door: she goes on from there.

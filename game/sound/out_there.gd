@@ -194,6 +194,7 @@ func shot(path: String, at: Vector3, gain: float, reach := 34.) -> Node:
 	if player is AudioStreamPlayer3D:
 		player.unit_size = 3.
 		player.max_db = gain	# Nearer than that it is as loud as the place has said, not more.
+	player.set_meta("once",true)
 	player.stream = stream
 	player.volume_db = gain
 	player.finished.connect(player.queue_free)
@@ -207,6 +208,7 @@ func strike(stream: AudioStream, at: Vector3, gain: float, reach := 3., pitch :=
 	if player is AudioStreamPlayer3D:
 		player.unit_size = reach
 		player.max_db = minf(0.,linear_to_db(gain*1.6))	# With her nose on it, 4 dB more.
+	player.set_meta("once",true)
 	player.stream = stream
 	player.volume_linear = gain
 	player.pitch_scale = pitch
@@ -318,6 +320,12 @@ func hush() -> void:
 	_due.clear()
 	for each in _asides: _free(each.player)
 	_asides.clear()
+
+## A save is loaded, maybe of the same place: the door that has just come down stands there again, and
+## nobody hears it fall any more. What is at her ear rings out.
+func cut() -> void:
+	for player in get_children():
+		if player is AudioStreamPlayer3D and player.has_meta("once"): _free(player)
 
 ## Where the voice of a line is, or INF for one that is at her ear.
 func spot(channel: String) -> Vector3:

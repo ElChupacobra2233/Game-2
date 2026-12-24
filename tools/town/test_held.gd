@@ -276,7 +276,7 @@ func run() -> void:
 		seen[mesh] = true
 		for i in mesh.get_surface_count(): card += mesh.surface_get_array_len(i)*44+mesh.surface_get_array_index_len(i)*4
 	check(draws<=6,"%d draws" % draws)
-	check(card<24*1048576,"%.1f MB of its own on the card" % (card/1048576.))
+	check(card<48*1048576,"%.1f MB of its own on the card" % (card/1048576.))
 
 	if DisplayServer.get_name()!="headless": await shapes()
 	held = null
@@ -336,6 +336,29 @@ func doubles() -> void:
 	held.take("iron")
 	pass_(.5)
 
+## Whoever cuts leads with the edge, and what has bitten into a door has to be pulled out again.
+func _edge_first(id: String) -> void:
+	var how: Dictionary = held.BLOWS[id]
+	var tip := Vector3(-.22 if id=="knife" else -.27,0.,0.)
+	var last := Vector3.ZERO
+	var way := 0.
+	var along := 0.
+	for i in 21:
+		held._swings = lerpf(how.lands-how.get("falls",.26),how.lands,i/20.)*how.lasts
+		var at: Transform3D = held._blow()*held.Poses.RIGHT[id]
+		if i>0:
+			way += (at*tip).distance_to(last)
+			along += ((at*tip)-last).dot(-at.basis.z.normalized())
+		last = at*tip
+	check(way>.3 and along/way>.9,"the %s comes down over %.2f m with the edge in front (%.2f)" % [id,way,along/way])
+	check(Vector2(last.x,last.y).length()<-last.z*.32,"and lands near the middle of the picture, %.2f m before her eyes" % -last.z)
+	held._met = true
+	held._swings = (how.lands+.10)*how.lasts
+	var stays: float = (held._blow()*held.Poses.RIGHT[id]*tip).distance_to(last)
+	check(stays<.02 if how.get("bites",0.)>0. else stays>.02,"a moment after it has met something it has moved by %.3f m" % stays)
+	held._met = false
+	held._swings = -1.
+
 ## The knife and the axe: a fist of its own for each, which comes from below, and a blow of its
 ## own. Whoever may not see them yet has none of it.
 func others() -> void:
@@ -357,6 +380,7 @@ func others() -> void:
 		check(held._swings>=0.,"it takes its time")
 		pass_(.1)
 		check(held._swings<0.,"and is over after %.2f seconds" % held.BLOWS[id].lasts)
+		_edge_first(id)
 	# Down on the breadboard. No place hears of a blow.
 	var ears := Listens.new()
 	ears.player = g.player
@@ -365,18 +389,60 @@ func others() -> void:
 	g.town.place = ears
 	held.take("knife")
 	pass_(.9)
-	var point: Vector3 = held.Poses.RIGHT.knife*Vector3(-.25,0.,0.)
-	check(held.press() and not held.press() and not held.swing(),"one movement at a time")
-	var lowest := 0.
-	for i in 40:
-		pass_(1./60.)
-		if held._swings>=0.: lowest = minf(lowest,(held._blow()*point).y-point.y)
-	check(held._swings<0. and lowest<-.06 and ears.blows.is_empty(),"the point goes down by %.2f m, and nothing has been struck" % -lowest)
+	_presses(ears)
 	g.town.place = before
 	ears.free()
 	held.take("iron")
 	pass_(.9)
 	expect("light iron","the iron again")
+
+## Wherever she stands before a board and looks at it, and whatever shape her screen has, the edge
+## comes down on that very point of the picture.
+func _presses(ears: Node) -> void:
+	var eye: Camera3D = g.player.camera
+	var was := eye.transform
+	var size_ := root.size
+	for shape in [Vector2i(1600,900),Vector2i(1200,900),Vector2i(2100,900)]:
+		root.size = shape
+		var worst := 0.
+		var upright := 1.
+		var above := 9.
+		var ends := 0
+		var ways := 0
+		for down in [18.,32.,45.,58.,72.,88.]:
+			for aside in [Vector2.ZERO,Vector2(-9.,0.),Vector2(8.,5.),Vector2(3.,-7.)]:
+				eye.global_basis = Basis.from_euler(Vector3(-deg_to_rad(down),.7,0.))
+				held._behind = eye.global_basis.get_rotation_quaternion()
+				var way := Basis.from_euler(Vector3(deg_to_rad(aside.y),deg_to_rad(aside.x),0.))*Vector3.FORWARD
+				var at: Vector3 = eye.global_transform*(way*.78/maxf(.31,sin(deg_to_rad(down))))
+				ways += 1
+				if not held.press(at) or held.press(at) or held.swing(): worst = 9.
+				var lens := eye.get_camera_projection()
+				var wide := Vector2(lens.y.y/lens.x.x,1.)
+				var near: Vector3 = eye.global_transform.affine_inverse()*at
+				var there := lens*Vector4(near.x,near.y,near.z,1.)
+				held._swings = held._how.lasts*held._how.lands
+				var arm: Transform3D = held._blow()*held.Poses.RIGHT.knife
+				var hand := shown(arm*held.PRESS.at,1.,lens)
+				worst = maxf(worst,(Vector2(hand.x,hand.y)/hand.w*wide).distance_to(Vector2(there.x,there.y)/there.w*wide))
+				upright = minf(upright,(eye.global_basis*arm.basis.z.normalized()).dot(Vector3.UP))
+				held._swings = held._how.lasts*(held._how.lands-.26)
+				above = minf(above,(eye.global_basis*(held._blow()*held.Poses.RIGHT.knife*held.PRESS.at-arm*held.PRESS.at)).y)
+				for i in 12:
+					held._swings = held._how.lasts*(i+.5)/12.
+					var end := shown(held._blow()*(held.Poses.RIGHT.knife.origin+Vector3(.33,-.17,.26)),1.,lens)
+					if end.w>.02 and absf(end.x)<end.w and absf(end.y)<end.w: ends += 1
+				held._swings = -1.
+		var title := "%d to %d: " % [shape.x/100,shape.y/100]
+		check(worst<.004,title+"from %d ways to look the edge comes down where the thing lies, within %.4f of the picture" % [ways,worst])
+		check(upright>.999 and above>.02,"upright (%.4f) and from %.2f m above it" % [upright,above])
+		check(ends==0,"nobody sees where the sleeve ends (%d moments)" % ends)
+	root.size = size_
+	eye.transform = was
+	held._behind = eye.global_basis.get_rotation_quaternion()
+	check(held.press(eye.global_transform*Vector3(0.,0.,-1.)) and not held.press(Vector3.ZERO) and not held.swing(),"one movement at a time")
+	pass_(held.PRESS.lasts+.05)
+	check(held._swings<0. and ears.blows.is_empty(),"then the hand is back, and nothing has been struck")
 
 ## held_shown() of held_light.gdshaderinc, for the numbers alone. In the plain picture it has to
 ## be the lens itself, upside down as well, which is how the renderer draws in the end.

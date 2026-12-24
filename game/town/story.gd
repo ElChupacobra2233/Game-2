@@ -334,8 +334,9 @@ func say(scene: String) -> void:
 func busy() -> bool:
 	return works.hold or not works.saying.is_empty() or replaying=="" and host!=null and host.speaking()
 
-## Whoever speaks breaks off.
+## Whoever speaks breaks off, and so does the pocket recorder.
 func quiet() -> void:
+	if replaying: _stop_recorder()
 	_cut(_anyone)
 	_run()
 

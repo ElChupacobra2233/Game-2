@@ -1,7 +1,7 @@
 """The things in the hands: a torch for three D cells and a pry bar of hexagonal steel.
 Millimetres, the axis is x with the head at -x, 0 is the middle of the grip.
 
-    python tools/things/model.py torch bar hook    writes build/things/name.npz and its three sheets
+    python tools/things/model.py torch bar hook knife axe    writes build/things/name.npz and its three sheets
 
 surface: colour as displayed, and roughness. relief: slope along u and v, the mean square of
 both, and how open the groove is. stuff: metal, how open the place is, 0, 0.
@@ -336,7 +336,9 @@ def hook():
 	return [(how, p@r.T, uv, f, kind) for how, p, uv, f, kind in bar()]
 
 
-MAKE = dict(torch=torch, bar=bar, hook=hook)
+from knife import knife
+from axe import axe	# It takes what it needs from here when it is made.
+MAKE = dict(torch=torch, bar=bar, hook=hook, knife=knife, axe=axe)
 
 if __name__ == "__main__":
 	for name in sys.argv[1:] or list(MAKE):

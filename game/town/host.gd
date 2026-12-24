@@ -1099,15 +1099,19 @@ func input(action: Variant, key: Key, number: Key, pad: int, mouse: int) -> bool
 		if player.seated: player.get_up()
 		else: _sit()
 		return true
-	if action=="use" or pad==JOY_BUTTON_A or mouse==MOUSE_BUTTON_LEFT:
+	var blow: bool = pad==JOY_BUTTON_RIGHT_SHOULDER and town.away()
+	if action=="use" or pad==JOY_BUTTON_A or mouse==MOUSE_BUTTON_LEFT or blow:
 		if town.away():
 			# A click on nothing that is of use is a blow with what she holds. What else iron
 			# strikes instead of using it, the place knows. Without hands on the screen
-			# nothing strikes, and a click is a use as ever.
-			if action!="use" and town.held and town.held.holds()!="" and main.prefs.hands and town.place.strikes(player.target):
+			# nothing strikes, and a click is a use as ever. On a controller A does what stands
+			# under the cross, as E does, and RB strikes: with one button for both nobody could
+			# knock at Owen's door with the axe in her hand.
+			var knocks: bool = action=="use" or pad==JOY_BUTTON_A and _under_eyes()!=""
+			if not knocks and town.held and town.held.holds()!="" and main.prefs.hands and town.place.strikes(player.target):
 				town.held.swing()
 				if town.held.swings(): _count("swing")
-			else: main.use(player.target)
+			elif not blow: main.use(player.target)
 			return true
 		if main.items.receiver!="":
 			# This key never hangs up by accident, there is another one for that.

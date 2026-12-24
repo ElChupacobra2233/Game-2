@@ -8,7 +8,7 @@ extends Node3D
 ##	held.holds()			# "iron", "knife", "axe" or ""
 ##	held.knows("knife")		# false for what nobody is to see yet: ask before the story turns on it
 ##	held.swing()			# false if there was nothing to swing, or somebody stands there
-##	held.press()			# down on something and back: half a tablet, a pane. Nothing is struck
+##	held.press(at)			# down on this point of the world and back: half a tablet. Nothing is struck
 ##
 ## What the right hand holds stands in state.held of the story, {"right":"iron"}, so it is
 ## saved and loaded with everything else. The left hand has no word of its own: whoever has
@@ -29,28 +29,33 @@ const FOLDER := "res://town/held/"
 const LAYER := 2048		# Seen by her own eyes only: no mirror, monitor or window asks for it.
 const THINGS: Array[String] = ["iron","knife","axe"]
 ## The owner has not seen these in a picture yet. Only the editor's engine with HWH_HELD=1 has them.
-const TO_COME: Array[String] = ["knife","axe"]
+const TO_COME: Array[String] = []
 const UP := .35			# Seconds from below into the picture,
 const DOWN := .40		# and out of it.
 const QUICK := .12		# The desk takes its beige receiver with a left hand of its own.
 const LAG := .075		# The arms come round a moment after the eyes,
 const TRAIL := .075		# but never further behind than this.
 const AIR := "res://sound/town/common/blow_air.ogg"
+const RUSH := .207			# From its beginning to the blow for which it was made, the iron's.
 const REACHES := 1.35		# Somebody this near stops a blow half way.
 ## How each of them strikes. lasts: seconds. lands: this part of the blow is over when it arrives,
-## reach: so far before her eyes. raised, struck: how the arm is turned about the fist, axis times
+## reach: so far before her eyes, and what is named: as far as its name stands under the cross. raised, struck: how the arm is turned about the fist, axis times
 ## angle, and how far the fist has gone, first over the shoulder, then where it lands in the middle
-## of the picture. air: how loud it goes through it.
+## of the picture. air: how loud it goes through it. falls: this part of the blow is the way down.
+## bites: so long it stays in what it has met, and jolt: so far (radians) her head is thrown by it.
 const BLOWS := {
-	"iron":{"lasts":.45,"lands":.46,"reach":1.25,"air":.5,"raised":[Vector3(.505,.162,-.464),Vector3(.055,.075,.040)],
+	"iron":{"lasts":.45,"lands":.46,"reach":1.25,"named":true,"air":.5,"jolt":.004,"raised":[Vector3(.505,.162,-.464),Vector3(.055,.075,.040)],
 		"struck":[Vector3(-1.020,.408,-.240),Vector3(-.055,.045,-.110)]},
-	"knife":{"lasts":.45,"lands":.46,"reach":1.0,"air":.25,"raised":[Vector3(.505,.162,-.464),Vector3(.055,.075,.040)],
-		"struck":[Vector3(-1.020,.408,-.240),Vector3(-.055,.045,-.110)]},
-	"axe":{"lasts":.90,"lands":.50,"reach":1.3,"air":.6,"raised":[Vector3(.505,.162,-.464),Vector3(.055,.075,.040)],
-		"struck":[Vector3(-1.020,.408,-.240),Vector3(-.055,.045,-.110)]},
+	"knife":{"lasts":.45,"lands":.46,"reach":1.0,"air":.25,"raised":[Vector3(.697,.261,-.284),Vector3(.010,.084,.031)],
+		"struck":[Vector3(.051,0.,.639),Vector3(-.160,-.013,-.118)]},
+	"axe":{"lasts":1.05,"lands":.54,"falls":.23,"bites":.13,"reach":1.3,"named":true,"air":.6,"jolt":.009,"raised":[Vector3(.761,-.153,-.367),Vector3(-.020,.164,.058)],
+		"struck":[Vector3(-.242,-.238,.141),Vector3(-.164,.049,-.187)]},
 }
 ## Down on something that lies before her, and back. No blow: nothing goes through the air, nobody hears of it.
-const PRESS := {"lasts":.60,"lands":.44,"raised":[Vector3(.14,0.,0.),Vector3(-.01,.030,.010)],"struck":[Vector3(-.42,.10,.06),Vector3(-.045,-.050,-.075)]}
+## deep: so far before her eyes the edge comes down. at: this point of the blade meets what is cut.
+## across: the blade points so far to the left of where she looks. over: so high above it the edge waits.
+const PRESS := {"lasts":1.,"lands":.46,"falls":.20,"deep":.56,"at":Vector3(-.195,0.,-.0225),"across":.30,"over":.08}
+const FOCUS := 1.6318517	# HELD_FOCUS there.
 const LOW := Vector3(.05,-.44,.07)
 const HAZE := .010
 const AHEAD := .20
@@ -80,7 +85,8 @@ var _up := Vector2.ZERO		# How far each arm is in the picture.
 var _behind := Quaternion.IDENTITY
 var _clock := 0.
 var _swings := -1.		# How long the iron has been on its way.
-var _how: Dictionary = BLOWS.iron	# this blow.
+var _how: Dictionary = BLOWS.iron	# this blow,
+var _far := 0.			# and how far before her eyes it still meets something.
 var _stops := false
 var _landed := true		# The claw has been where it was going,
 var _met := false		# and there was something.
@@ -168,19 +174,59 @@ func swing() -> bool:
 	_stops = _somebody()
 	_landed = _stops
 	_met = false
-	main.sound.there.strike(load(AIR),Vector3.INF,BLOWS[_shows].air*(.56 if _stops else 1.))
+	_far = main.player.REACH if main.player.target!="" and BLOWS[_shows].get("named",false) else BLOWS[_shows].reach
+	# It is loudest a fifth of a second after it begins, and by then the edge has to be down there.
+	var air: float = BLOWS[_shows].air*(.56 if _stops else 1.)
+	var wait: float = _how.lasts*_how.lands-RUSH
+	var rush := func() -> void: main.sound.there.strike(load(AIR),Vector3.INF,air)
+	if wait<.05: rush.call()
+	else: main.sound.there.later(wait,rush)
 	return not _stops
 
 ## While a blow is on its way, there and back.
 func swings() -> bool: return _swings>=0.
 
-## True when it begins. The place plays the sound .26 seconds later, when it is down.
-func press() -> bool:
+## True when it begins. at: what the edge comes down on, a point of the world, wherever she looks from.
+## It is down after lasts*lands seconds. Until then the place has nothing to say about it.
+func press(at: Vector3) -> bool:
 	if not _ready_to(PRESS): return false
+	_how = _down_on(at)
 	_stops = false
 	_landed = true
 	_met = false
 	return true
+
+## The blade upright over that point, its edge down, its point away from her and a little to the left.
+func _down_on(at: Vector3) -> Dictionary:
+	var eye: Camera3D = main.player.camera
+	var up := (eye.global_basis.inverse()*Vector3.UP).normalized()
+	var away := up.cross(Vector3.RIGHT).normalized()		# Level, for somebody whose head is straight.
+	var head := away*cos(PRESS.across)-away.cross(up)*sin(PRESS.across)
+	var stands := Basis(-head,up.cross(-head),up)
+	var rests: Transform3D = Poses.RIGHT[_shows]
+	var turn := (stands*rests.basis.orthonormalized().inverse()).get_rotation_quaternion()
+	if turn.w<0.: turn = -turn
+	var by := turn.get_axis()*turn.get_angle()
+	var to := _under(at)*PRESS.deep
+	# First over it, a little on this side, and half turned.
+	var edge := rests.basis*PRESS.at
+	var over := to.lerp(rests.origin+edge,.35)
+	over += up*(PRESS.over-(over-to).dot(up))
+	var half := Basis(turn.get_axis(),turn.get_angle()*.55) if turn.get_angle()>.001 else Basis.IDENTITY
+	return {"lasts":PRESS.lasts,"lands":PRESS.lands,"falls":PRESS.falls,
+		"raised":[by*.55,over-half*edge-rests.origin],"struck":[by,to-stands*PRESS.at-rests.origin]}
+
+## Where a point of the world lies for the lens of the hands, one metre before her eyes: held_shown() of
+## held_light.gdshaderinc the other way round, for the right arm. Never further out than the arm is long.
+func _under(at: Vector3) -> Vector3:
+	var eye: Camera3D = main.player.camera
+	var p := eye.global_transform.affine_inverse()*at
+	if p.z>-.05: return Vector3.FORWARD
+	var lens := eye.get_camera_projection()
+	var shape := lens.y.y/lens.x.x
+	var seen := Vector2(lens.x.x*p.x,lens.y.y*p.y)/-p.z
+	var small := minf(1.,shape/(16./9.))
+	return Vector3(clampf(((seen.x-1.)*shape/small+16./9.)/FOCUS,-.6,.6),clampf(((seen.y+1.)/small-1.)/FOCUS,-.6,.6),-1.)
 
 func _ready_to(how: Dictionary) -> bool:
 	if not on or holds()!=_shows or _swings>=0. or _up.y<.9: return false
@@ -194,11 +240,13 @@ func _land() -> void:
 	var place = main.town.place
 	if not place: return
 	var eye: Camera3D = main.player.camera
-	var ask := PhysicsRayQueryParameters3D.create(eye.global_position,eye.global_position-eye.global_basis.z*BLOWS[_shows].reach)
+	var ask := PhysicsRayQueryParameters3D.create(eye.global_position,eye.global_position-eye.global_basis.z*_far)
 	ask.exclude = [main.player.get_rid()]
 	var there := eye.get_world_3d().direct_space_state.intersect_ray(ask)
 	if not there: return
 	_met = place.struck(holds(),there.position,there.collider)
+	# Zero camera movement in the options takes this away as well.
+	if _met: eye.rotation.z -= BLOWS[_shows].get("jolt",0.)*main.player.sway
 
 func save() -> Dictionary: return {"right":holds()} if holds()!="" else {}
 
@@ -365,11 +413,13 @@ func _place(dt: float) -> void:
 func _blow() -> Transform3D:
 	var t: float = _swings/_how.lasts
 	var lands: float = _how.lands
-	var hit := smoothstep(0.,1.,pow(clampf((t-lands+.26)/.26,0.,1.),1.6))	# Fastest shortly before it lands.
-	var back := smoothstep(0.,lands-.26,t)*(1.-hit)
-	# Iron that has met something springs back, and the fist feels it.
-	var out := hit*(1.-smoothstep(lands,.84,t) if _met else 1.-smoothstep(lands+.08,1.,t))
-	if _met and t>lands: out += .10*exp(-(t-lands)*13.)*sin((t-lands)*62.)
+	var falls: float = _how.get("falls",.26)
+	var bites: float = _how.get("bites",0.)
+	var hit := smoothstep(0.,1.,pow(clampf((t-lands+falls)/falls,0.,1.),1.6))	# Fastest shortly before it lands.
+	var back := smoothstep(0.,lands-falls,t)*(1.-hit)
+	# Iron that has met something springs back, and the fist feels it. A blade has to be pulled out.
+	var out := hit*(1.-smoothstep(lands+bites,.84+bites,t) if _met else 1.-smoothstep(lands+.08,1.,t))
+	if _met and t>lands: out += (.03 if bites>0. else .10)*exp(-(t-lands)*13.)*sin((t-lands)*62.)
 	if _stops: out = minf(out,.42)*(1.-smoothstep(lands-.06,.95,t))
 	var turn: Vector3 = _how.raised[0]*back+_how.struck[0]*out
 	var basis_ := Basis(turn.normalized(),turn.length()) if turn.length()>.0001 else Basis.IDENTITY

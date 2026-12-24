@@ -244,7 +244,7 @@ func _put_in(name_: String) -> void:
 ## after a gap what is still to come.
 func _write_pad(page: ShaderMaterial) -> void:
 	var known: Array = JSON.parse_string(FileAccess.get_file_as_string(HERE+"pad.json")).lines
-	var says: Dictionary = night.pad() if night.has_method("pad") else {"done":known.slice(0,4),"coming":known.slice(4)}
+	var says: Dictionary = night.pad() if night.has_method("pad") else {"done":known.slice(0,4),"coming":known.slice(4,9)}
 	var rows := PackedInt32Array()
 	for text: String in says.done+["",""]+says.coming:
 		rows.append(known.find(text))
