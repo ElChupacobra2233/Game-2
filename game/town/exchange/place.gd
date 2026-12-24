@@ -198,6 +198,9 @@ func _hold(what: String) -> void:
 	if held=="sheet": aside = true
 	_show()
 
+## The flashlight would stand over the lower corner of whatever she holds up.
+func arms_full() -> bool: return held!=""
+
 ## The photograph only has to be seen. It lies open once the sheet is gone.
 func looked(what: String) -> void:
 	if what=="photo65" and aside and not night.has("exchange_photo"):

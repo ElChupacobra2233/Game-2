@@ -14,6 +14,7 @@ const Atmosphere := preload("res://world/atmosphere.gd")
 const StandIn := preload("res://town/blank/stand_in.gd")
 const Warm := preload("res://town/warm.gd")
 const PLAIN := "res://town/blank/plain.gd"
+const ARMS := 2048	# LAYER in held/held.gd.
 ## What a place lets be heard and nobody says, for whoever cannot hear it. Only what is
 ## there, never what it means.
 const PRINT := {
@@ -254,6 +255,9 @@ func _move(new_way: String, data: Variant = null) -> bool:
 	get_parent().add_child(place)
 	place.position = Vector3.ZERO if place.grounds() else Place.ORIGIN
 	place._open()
+	# held/held.gd works out for itself how light her arms are. A real lamp that reached them
+	# would change nothing in the picture and still ask the graphics card for a program more.
+	for lamp in place.find_children("*","Light3D",true,false): lamp.light_cull_mask &= ~ARMS
 	# Physics hears of a new position at the next frame only. Until then every
 	# box would stand in the middle of the place and push the player aside.
 	for body in place.find_children("*","CollisionObject3D",true,false): body.force_update_transform()

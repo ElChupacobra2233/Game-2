@@ -547,6 +547,9 @@ func _near_the_car() -> void:
 	if not night.has("kit_called") or not _step("car"): return
 	night.tell("car")
 
+## The flashlight would stand over the first words of the pad's last lines.
+func arms_full() -> bool: return _holds
+
 func _lay_down() -> void:
 	_holds = false
 	if _step("rings"): _rings = 1.1

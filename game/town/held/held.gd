@@ -28,6 +28,7 @@ const LAYER := 2048		# Seen by her own eyes only: no mirror, monitor or window a
 const THINGS: Array[String] = ["iron"]
 const UP := .35			# Seconds from below into the picture,
 const DOWN := .40		# and out of it.
+const QUICK := .12		# The desk takes its beige receiver with a left hand of its own.
 const LAG := .075		# The arms come round a moment after the eyes,
 const TRAIL := .075		# but never further behind than this.
 const STRIKE := .45
@@ -101,12 +102,12 @@ func follow(dt: float) -> void:
 		elif body.is_visible_in_tree(): _light_up(body,dt)
 	if not on or not _arms: return
 	var free := _free()
-	var left := 1. if free and _torch_burns() else 0.
+	var left := 1. if free and _torch_burns() and not _at_the_desk() else 0.
 	var right := 1. if free and holds()!="" else 0.
 	if _black():
 		# Behind a black picture nothing has to be seen to move.
 		_up = Vector2(left,right)*(0. if main.town.shade>=1. else 1.)
-	_up.x = move_toward(_up.x,left,dt/(UP if left>_up.x else DOWN))
+	_up.x = move_toward(_up.x,left,dt/(UP if left>_up.x else QUICK if main.items.receiver=="beige" else DOWN))
 	_up.y = move_toward(_up.y,right,dt/(UP if right>_up.y else DOWN))
 	if _swings>=0.:
 		_swings += dt
@@ -189,10 +190,12 @@ func thing(id: String) -> MeshInstance3D:
 # ------------------------------------------------------------------------------
 
 func _process(_dt: float) -> void:
-	# main says nothing more while the game is paused.
-	visible = on and main and main.mode=="play" and (_up.x>0. or _up.y>0.) and not _black()
+	# main says nothing more while the game is paused. They stay as they are then: the pause page
+	# leaves the right of the picture clear.
+	visible = on and main and main.mode in ["play","pause"] and (_up.x>0. or _up.y>0.) and not _black()
 
-func _black() -> bool: return main.town.shade>=1. or main.town.travelling and main.town.shade>.98
+## On the way, and for the first picture of a moment that is loaded at the station.
+func _black() -> bool: return main.curtain>=1. or main.town.shade>=1. or main.town.travelling and main.town.shade>.98
 
 ## Both hands are hers, and she stands on her feet.
 func _free() -> bool:
@@ -203,9 +206,13 @@ func _free() -> bool:
 	var place = main.town.place
 	return not place or not place.drives() and not place.arms_full()
 
-## In her own hand, that is. Now and then somebody else holds it for her.
-func _torch_burns() -> bool:
-	return main.player.torch.visible and not main.player.torch.elsewhere is Transform3D and main.shift.state.get("torch",true)
+## In her own hand. Now and then it lies somewhere, or somebody else holds it for her.
+func _torch_hers() -> bool: return not main.player.torch.elsewhere is Transform3D and main.shift.state.get("torch",true)
+
+func _torch_burns() -> bool: return main.player.torch.visible and _torch_hers()
+
+## As long as the desk's left hand is to be seen she has no second one.
+func _at_the_desk() -> bool: return not main.town.away() and main.desk._phones.beige.reach>0.
 
 func _build() -> void:
 	_arms = MeshInstance3D.new()
@@ -299,9 +306,10 @@ func _place(dt: float) -> void:
 		if arm==1 and _swings>=0.: pose = pose*_blow()
 		if up<=0.: pose = Transform3D(Basis.from_scale(Vector3.ZERO),Vector3(0.,0.,1.))
 		for row in 3: _rows[arm*3+row] = Vector4(pose.basis.x[row],pose.basis.y[row],pose.basis.z[row],pose.origin[row])
-	_torch.visible = _up.x>0.
-	_iron.visible = _up.y>0.
-	_beam.visible = _up.x>0. and main.player.torch.visible
+	# What she has just laid down lies there already, and the fist goes down without it.
+	_torch.visible = _up.x>0. and _torch_hers()
+	_iron.visible = _up.y>0. and holds()!=""
+	_beam.visible = _torch.visible and main.player.torch.visible
 
 ## Back over the shoulder, forward into the picture, and home. Before somebody it stops.
 func _blow() -> Transform3D:

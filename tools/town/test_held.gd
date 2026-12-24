@@ -127,7 +127,7 @@ func run() -> void:
 	expect("light iron","and back")
 	g.mode = "pause"
 	held._process(0.)
-	expect("","pause, at once")
+	expect("light iron","behind the pause page they stay where they are")
 	g.mode = "play"
 	held._process(0.)
 	expect("light iron","and back at once")
@@ -207,6 +207,8 @@ func run() -> void:
 	check(turned()<.0001,"not with reduced motion")
 	player.bob = 0.
 
+	doubles()
+
 	# The save.
 	g.process_mode = Node.PROCESS_MODE_ALWAYS
 	check(g._save("manual"),"saved")
@@ -270,6 +272,56 @@ func run() -> void:
 	for i in 12: await process_frame
 	print("HELD  %s  %d failures" % ["NOT OK" if fails else "ok",fails])
 	quit(1 if fails else 0)
+
+## There is one left hand, one flashlight and one iron, whoever else shows them.
+func doubles() -> void:
+	var player = g.player
+	player.torch.visible = true
+	held.take("iron")
+	pass_(.5)
+	expect("light iron","both are up")
+	held.lay()
+	pass_(1./60.)
+	check(held.visible and held._up.y>0. and not held._iron.visible,"the iron is where she has put it, and the fist goes down without it")
+	pass_(.5)
+	player.torch.elsewhere = Transform3D()
+	pass_(1./60.)
+	check(held.visible and held._up.x>0. and not held._torch.visible and not held._beam.visible,"so does the other one when the flashlight lies somewhere")
+	player.torch.elsewhere = null
+	pass_(.5)
+	expect("light","it is in her hand again")
+	var phone: Dictionary = g.desk._phones.beige
+	g.items.receiver = "beige"
+	pass_(.13)
+	expect("","an eighth of a second after she has taken the beige receiver")
+	g.items.receiver = ""
+	phone.reach = .5
+	pass_(.5)
+	expect("","while the hand of the desk still lays it down")
+	phone.reach = 0.
+	pass_(.4)
+	expect("light","afterwards")
+	for page: Array in [["title",false],["play",true]]:
+		g.mode = page[0]
+		held._process(0.)
+		check(held.visible==page[1],"%s: %s" % [page[0],"to be seen" if page[1] else "gone"])
+	player.torch.visible = false
+	g.curtain = 1.
+	held.follow(1./60.)
+	check(held._up==Vector2.ZERO,"the arm of the moment before does not come along into the one that is loaded")
+	player.torch.visible = true
+	held.follow(1./60.)
+	check(held._up.x==1.,"and one that belongs into it is there at once")
+	g.curtain = 0.
+	for row: Array in [["exchange","held","sheet"],["kit","_holds",true]]:
+		var place = load("res://town/%s/place.gd" % row[0]).new()
+		var before: bool = place.arms_full()
+		place.set(row[1],row[2])
+		check(not before and place.arms_full(),"%s: both are down while she reads what she has taken up" % row[0])
+		if place.get("air") is Node: place.air.free()	# It has never been hung anywhere.
+		place.free()
+	held.take("iron")
+	pass_(.5)
 
 ## held_shown() of held_light.gdshaderinc, for the numbers alone. In the plain picture it has to
 ## be the lens itself, upside down as well, which is how the renderer draws in the end.

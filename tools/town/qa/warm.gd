@@ -85,6 +85,8 @@ func _enter(id: String) -> void:
 		if lit: print("%-9s %4d things of %3d kinds, %d ms" % [id,things.size(),drawn,Time.get_ticks_msec()-began])
 		if things.size()<FEW or drawn<1: wrong(id,"there is nothing to draw")
 		_told_the_truth(id,things+[arm])
+		for lamp: Light3D in town.place.find_children("*","Light3D",true,false):
+			if lamp.light_cull_mask&town.ARMS and not lamp.shadow_enabled: wrong(id,"%s asks for a program more for her arms" % lamp.name)
 		if lit: _in_the_picture(id,things)
 	_look_at_finishes(town.place)
 	var leaves: Node3D = warm._leaves(town.place)
