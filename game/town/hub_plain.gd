@@ -6,9 +6,10 @@ extends "res://world/fixtures.gd"
 ## already and can only be used now.
 const THINGS := {
 	"speaker":[Vector3(-.612,.806,.052),Vector3(.034,.012,.018),"iron"],
-	"sheet":[Vector3(.60,.7625,.13),Vector3(.216,.003,.279),"ivory"],
-	"flashlight":[Vector3(-.85,1.45,4.32),Vector3(.07,.21,.07),"red"],
-	"handset":[Vector3(-.85,1.45,4.6),Vector3(.05,.19,.07),"iron"],
+	"sheet":[Vector3(.765,.7625,.14),Vector3(.216,.003,.279),"ivory"],
+	# Side by side on the strip of wall between the door frame and the shelf.
+	"flashlight":[Vector3(-.8355,1.5,4.375),Vector3(.07,.21,.07),"red"],
+	"handset":[Vector3(-.8355,1.5,4.19),Vector3(.05,.19,.07),"iron"],
 	# Out of the gap of the door to the line room, to be pulled from the hall.
 	"cord":[Vector3(.85,1.12,5.2),Vector3(.04,.56,.05),"ivory"],
 	"bolt":[Vector3(.386,1.206,7.86),Vector3(.2,.12,.1),""],
@@ -32,10 +33,11 @@ const LAMP := Vector3(.027,.009,0.)	# From the middle of the SPEAKER key.
 
 var _things := {}
 var _shapes := {}
+var _shown := {}
 var _lamp: MeshInstance3D
 var _key: Node3D	# The SPEAKER key, whoever has brought it.
 var _made		# first.gd
-var _sheet: Node3D
+var _real := {}	# What first.gd has made, by its id.
 
 ## Hub is the real one, or null. In the first part nobody comes home, and no cord.
 func build(hub: Node, first_part := false) -> void:
@@ -54,8 +56,9 @@ func build(hub: Node, first_part := false) -> void:
 		spot.position = row[0]
 		var real: Node3D = _made.thing(id) if _made and id in REAL else null
 		if real:
+			if _made.SPOT.has(id): spot.transform = _made.SPOT[id]
 			spot.add_child(real)
-			if id=="sheet": _sheet = real
+			_real[id] = real
 		elif row[2]!="": _b(spot,Vector3.ZERO,row[1],row[2])
 		var area := Area3D.new()
 		spot.add_child(area)
@@ -99,12 +102,22 @@ func _red_lamp() -> void:
 	add_child(_lamp)
 
 func lamp(burns: float) -> void:
-	_lamp.global_position = _key.global_position+_key.global_basis.orthonormalized()*LAMP
+	if not is_instance_valid(_key): return	# The real room with its key has just been taken away.
+	var at: Vector3 = _key.global_position+_key.global_basis.orthonormalized()*(_made.LAMP if _real.has("speaker") else LAMP)
+	if _real.has("speaker"):
+		_made.burn(_real.speaker,burns)
+		# In front of its glass, wherever she looks from, or the telephone would cut it in half.
+		var eye := get_viewport().get_camera_3d()
+		if eye: at += (eye.global_position-at).normalized()*.012
+	_lamp.global_position = at
 	_lamp.mesh.material.albedo_color = Color(burns,burns,burns)
 
 func _there(id: String, on: bool) -> void:
-	if not _things.has(id) or _things[id].visible==on: return
-	_things[id].visible = on
+	if not _things.has(id) or _shown.get(id,true)==on: return
+	_shown[id] = on
+	# The board and the charger stay on the wall when she has taken what they held.
+	if id in ["flashlight","handset"] and _real.has(id): _made.taken(_real[id],not on)
+	else: _things[id].visible = on
 	_shapes[id].set_deferred("disabled",not on)
 
 func sync(state: Dictionary) -> void:
@@ -112,7 +125,7 @@ func sync(state: Dictionary) -> void:
 	_there("flashlight",not state.get("torch",false))
 	_there("handset",not state.get("radio",false))
 	_there("cord",state.get("finale","") in ["shut","still"])
-	if _sheet: _made.dated(_sheet,state.get("sheet_date",false))
+	if _real.has("sheet"): _made.dated(_real.sheet,state.get("sheet_date",false))
 	for who: String in GUESTS: _there(who,who in state.get("guests",[]))
 
 ## Nobody aims at a chair she sits on.
