@@ -386,7 +386,7 @@ func _work() -> void:
 	if dice.randf()<mistakes:
 		if dice.randf()<deadly:
 			note("> dies in "+place)
-			night.die({"motel":"fall","cells":"water","kit":"kit","exchange":"valley"}.get(place,"shock"))
+			night.die({"motel":"fall","cells":"water","kit":"river","exchange":"valley"}.get(place,"shock"))
 		else:
 			note("> does something wrong")
 			night.slip()

@@ -354,11 +354,10 @@ A picture of every step of the night is made by the host builder's `tools/town/h
 from a run of his `bot.gd` with `KEEPS=1`; its head says how.
 
 **Losing.** The players of `night.gd` make mistakes, die and lose people by themselves: of
-206 nights on the evening of 23 December 67 ended with nobody picking up, with 283 deaths, and nobody got
-stuck. `test_story.gd` has three tests of its own for it (`_mistakes`, `_too_late`, `_dies`).
-What it looks like is photographed by `tools/town/host/wrong.gd`, also out of the saves of
+206 nights on the evening of 23 December 67 were lost, with 283 deaths, and nobody got stuck. `test_story.gd` has three tests of its own for it (`_mistakes`, `_too_late`, `_dies`).
+What it looks like is photographed by `tools/town/host/wrong.gd` (`ONLY=death`, `ninth` or `night` for one part of it), also out of the saves of
 `bot.gd`; its head says how. In the gray rooms two iron boxes stand for it, "A mistake" and
-"Something deadly". The random player (`monkey.gd`) uses them as well.
+"Something deadly". The random player (`monkey.gd`) uses them as well; with `MORE=mistake:14,death:4` he does little else.
 
 ## 5. What is still open
 

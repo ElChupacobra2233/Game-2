@@ -94,6 +94,11 @@
   "loop": false,
   "seconds": 2.692
  },
+ "died_river": {
+  "made": "gravel goes from under her, the current has her by the legs, and the river closes over her",
+  "loop": false,
+  "seconds": 4.4
+ },
  "died_shock": {
   "made": "the hum closes round her and breaks off, a high tone in the ears, the heart beats twice and stops",
   "loop": false,
@@ -209,6 +214,11 @@
   "loop": false,
   "seconds": 4.4
  },
+ "line/current": {
+  "made": "red line: gravel goes from under a foot, the current takes her, and then the river from below",
+  "loop": false,
+  "seconds": 6.0
+ },
  "line/drown": {
   "made": "beige line: water comes into the cable, two gulps, and the line is dead",
   "loop": false,
@@ -303,6 +313,11 @@
   "made": "red line: everybody who has called tonight speaks at once; the water comes, and one after another stops in the middle of a word",
   "loop": false,
   "seconds": 8.2
+ },
+ "line/wading": {
+  "made": "red line: a river in the rain, close by; five slow steps into it, each one deeper",
+  "loop": false,
+  "seconds": 5.4
  },
  "lock_turn": {
   "made": "a key goes in tooth by tooth and turns once",

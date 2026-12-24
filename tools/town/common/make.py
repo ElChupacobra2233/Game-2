@@ -1319,6 +1319,43 @@ def died_valley():
     return x
 
 
+@sound("line/wading", "red line: a river in the rain, close by; five slow steps into it, each one deeper", None, -9.5)
+def line_wading():
+    t = d.ticks(5.6)
+    x = shower(t, .15) + .30*running(t, 160, 900, 2.)
+    for at, deep, strength in ((.50, 0., .70), (1.55, 0., .80), (2.65, 1., .90), (3.80, 1., 1.), (4.70, 1., .95)):
+        d.add(x, d.norm(wade(deep)), at, strength)
+    return wire_(x, .013, 5.4)
+
+
+@sound("line/current", "red line: gravel goes from under a foot, the current takes her, and then the river from below", None, -7.5)
+def line_current():
+    t = d.ticks(6.2)
+    above = d.shape(t, [0., 1.05, 1.30, 6.2], [1., 1., 0., 0.])
+    x = (shower(t, .15) + .30*running(t, 160, 900, 2.))*above
+    slide(x, .12, .60, .55, 180, 1900, 30.)
+    k = d.ticks(1.4)
+    d.add(x, d.noise(k, 220, 3200, 1)*d.shape(k, [0., .15, .60, 1.4], [0., 1., .55, 0.])*d.contour(k, 18., .45, 1.), .45, 1.8)
+    under = d.ticks(4.9)
+    d.add(x, d.noise(under, 240, 620, 2)*d.contour(under, 3.2, .35, 1.)*d.shape(under, [0., .35, 2.6, 4.9], [0., 1., .8, .25]), 1.15, .62)
+    bubbles(x, 1.25, 3.5, 1.1, 90, 250, 760)
+    return wire_(x, .010, 6.)
+
+
+@sound("died_river", "gravel goes from under her, the current has her by the legs, and the river closes over her", None, -5.)
+def died_river():
+    x = d.zero(4.4)
+    slide(x, .01, .50, .60, 120, 2400, 30.)
+    t = d.ticks(1.25)
+    d.add(x, d.noise(t, 120, 3400, 1)*d.shape(t, [0., .5, 1.1, 1.25], [.15, .7, 1.4, 0.])*d.contour(t, 10., .3, 1.), .10, 1.)
+    struck(x, 1.24, 1.5, [58, 92, 140], .13, 55, 800, 18., 1.1)
+    under = d.ticks(3.)
+    d.add(x, d.noise(under, 50, 300, 2)*d.contour(under, 2.6, .4, 1.)*d.shape(under, [0., .25, 1.6, 3.], [0., 1., .7, 0.]), 1.38, 1.0)
+    bubbles(x, 1.40, 2.2, .55, 80, 170, 620)
+    heart(x, 2.9, .5)
+    return x
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("names", nargs="*", help="Beginnings of names")

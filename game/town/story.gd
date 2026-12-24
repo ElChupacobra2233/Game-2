@@ -202,6 +202,8 @@ const THRICE := 3
 func warning() -> String: return ""
 ## The cue of the sound that is heard while it is black in the ninth minute.
 func last_heard() -> String: return ""
+## The area in which somebody else has put her last pin. The host moves it with "pin".
+var taken := ""
 ## What stands in brackets for the sound of a cue.
 func words_of(cue: String) -> String:
 	for row in _rows.values():

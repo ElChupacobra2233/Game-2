@@ -16,7 +16,7 @@ const PLACES := {
 	"house":{"ways":{"house>ride":"To the truck"},"steps":6,"who":["alice"]},
 	"motel":{"ways":{"motel>ride":"To the truck"},"steps":6,"who":["ora"],"dies":"fall"},
 	"cells":{"ways":{"cells>ride":"To the truck"},"steps":6,"who":["dell"],"dies":"water"},
-	"kit":{"ways":{"kit>ride":"To the truck"},"steps":6,"who":["lyle"],"dies":"water"},
+	"kit":{"ways":{"kit>ride":"To the truck"},"steps":6,"who":["lyle"],"dies":"river"},
 	"exchange":{"ways":{"exchange>poles":"Along the poles"},"steps":6,"who":[]},
 }
 

@@ -17,8 +17,8 @@ const SAID := [{"at":"23:47:00","who":"Kit","words":"Evening. I see you found th
 	{"at":"00:03:00","who":"Kit","words":"Don't tell me what he said. Tell me what was behind him. You can play it again."}]
 const GOAL := "Call Bus 7 on the beige phone. The number is in the green book."
 const LONG := "Put a pin for each: Alice Dunn, Ora Bell and Dell Haskins. Then drive to West Bench."
-const WARNS := "\nYou can still make one mistake."	# The second line, see warning() in town/night.gd.
-const LAST := "\nThe next mistake is the last."
+const WARNS := "\nAlice can spare one more mistake."	# The second line, see warning() in town/night.gd.
+const LAST := "\nThe next mistake is Alice's last."
 const SPOKEN := "That's your bridge, then. It was there this morning. Tell him to stay where he is and to keep all of them in their seats."
 
 var tonight := true

@@ -74,7 +74,7 @@ const WAITING := {"school":"owen","house":"alice","motel":"ora","cells":"dell"}
 const HERSELF := {"kit":"kit","exchange":"valley"}
 ## What is said when something was wrong. A place can say so without a word with slip(), and
 ## with die() when she does not come out of it.
-const WRONG: Array[String] = ["pin_wrong","shed_empty","house_whole","house_yellow","exchange_cord",
+const WRONG: Array[String] = ["pin_wrong","shed_empty","house_whole","house_yellow",
 	"line_hold_1","line_hold_2","line_hold_3","line_hold_4","line_hold_5","line_hold_6"]
 ## The last thing that was heard on the red phone. In the ninth minute it is heard there.
 const LAST_HEARD := {"school":"spark","house":"handle","motel":"chain","cells":"cells"}
@@ -201,7 +201,7 @@ func _whole(list: String) -> Array:
 			["ask","owen_pin","pin:School|there:ride",PLACES.school.pin,PLACES.school.pins,{"pin:*":"pin_wrong"}],
 			["clack",1],
 			["flag","school_pinned"],
-			["say","owen_drive"],
+			["say",["owen_drive","owen_drive_one","owen_drive_none"][mini(slips("school"),SPARE)]],
 			["mark"],
 			["go",""],
 		]
@@ -460,11 +460,21 @@ func opening() -> void:
 		"slips":{},"spent":{},"late":"","lost":[],"deaths":0,"died":"","let_me":false,"cal_knows":false})
 	start("handover")
 
+## Begun in the first part and gone on in the whole game. Only the introduction is another one
+## there, and until it is over its steps have to be counted as they were.
+func _whole_game() -> void:
+	if host!=null and "first_part" in host and not host.first_part: first_part = false
+
+func _wake() -> void:
+	if state.list!="handover": _whole_game()
+	super()
+
 func start(list: String) -> void:
 	# The lights are out for one errand. Whatever comes next finds them burning.
 	lights(true)
 	# While somebody wants something of her the bolt stays shut. The lists that lead out open it themselves.
 	if list not in ["handover","school","door","opened","shut","open","out"]: state.way = ""
+	if list!="handover": _whole_game()
 	if list=="home":
 		state.before = state.sheet.size()
 		state.come = _unwritten()+state.aboard
@@ -646,6 +656,7 @@ func on(event: String) -> void:
 		if state.place=="yard" and _step()[0]!="wait" and not state.spoken: _begin()
 		return
 	if event in ["heard:yard_lift","heard:yard_looks"]: state.looked = true
+	if event=="heard:pin_let_me": _he_pins()
 	if event=="still:5" and _lost():
 		return
 	if event=="still:10" and state.list=="out" and waits_for()=="place:box_lift": state.overheard = true
@@ -744,7 +755,8 @@ func _reply(words: Dictionary, event: String) -> void:
 					state.let_me = true
 					_next()
 					return
-			say(words[each])
+				if event!="pin:other": clack()
+			say("pin_let_me" if words[each]=="pin_wrong" and _takes_it() else words[each])
 			return
 
 ## The bolt is shut. He says why, and only when it is true.
@@ -862,7 +874,7 @@ func _free(event: String) -> void:
 				return
 		if busy(): return
 		if "kit" in _open_calls() and area=="Exchange": say("kit_pin_2")
-		elif _open_calls(): say("pin_wrong")
+		elif _open_calls(): say("pin_let_me" if _takes_it() else "pin_wrong")
 
 func _unpinned() -> Array: return _open_calls().filter(func(place): return not has(place+"_pinned"))
 
@@ -1125,6 +1137,9 @@ func clack(minutes := 1, place := "") -> void:
 		state.spent[place] = gone+minutes
 	super(minutes)
 
+## What the clocks make up for behind her back belongs to no rescue.
+func until(minute: int) -> void: super.clack(minute+EVENING-int(time/60.)-works.jumps)
+
 var _because := ""	# What the story has heard last.
 
 ## Whoever says that something was wrong has counted it. A pin beside every place that has a
@@ -1136,23 +1151,36 @@ func say(scene: String) -> void:
 	if scene in WRONG:
 		if _because!="pin:other": slip()
 	elif scene=="school_shock":
-		# The first one throws her back. She does not get up from the second.
+		# The first one throws her back and costs nothing. She does not get up from the second.
 		if has("shocked"): die("shock")
-		else:
-			flag("shocked")
-			slip()
+		else: flag("shocked")
 
 ## Something was done wrong. It costs a minute, and the third time the last one. Looking,
-## asking, walking and standing about cost nothing.
+## asking, walking and standing about cost nothing. Nobody is lost before she has set out:
+## at the desk and at the shed the third one does not count.
 func slip() -> void:
 	var place := at_stake()
-	if place=="": return
+	if place=="" or state.place in ["","yard"] and slips(place)>=SPARE: return
+	var gone: int = state.spent.get(place,0)
 	state.slips[place] = slips(place)+1
 	if slips(place)<=SPARE:
 		clack(1,place)
-		say(("dam_%d" if place=="exchange" else "slip_%d") % slips(place))
+		# With eight of them gone already it cannot cost another, and he does not say so.
+		if place!="exchange" and slips(place)==1 and state.spent[place]==gone: say("slip_late")
+		else: say(("dam_%d" if place=="exchange" else "slip_%d") % slips(place))
 	elif HERSELF.has(place): die(HERSELF[place])
 	else: lose(place)
+
+## Two wrong pins, and now a third. He does not let her lose anybody over a map.
+func _takes_it() -> bool:
+	return state.place=="" and at_stake()!="" and slips(at_stake())>=SPARE and _because!="pin:other"
+
+func _he_pins() -> void:
+	var place := at_stake()
+	if state.place!="" or place=="" or slips(place)<SPARE: return
+	taken = PLACES[place].area.get_slice("|",0)
+	effect.emit("pin")
+	_stick(taken)
 
 ## Whoever waits there is gone. The place knows it at once, he says it when it has happened.
 func lose(place: String) -> void:
@@ -1170,11 +1198,13 @@ func board(who: String) -> void:
 ## The place she is in has nothing more to ask of her.
 func over_here() -> bool: return has(state.place+"_lost")
 
-## What stands under the goal after a mistake.
+## What stands under the goal after a mistake. Two can be waiting, so it says whose it is.
 func warning() -> String:
-	match slips(at_stake()) if at_stake()!="" else 0:
-		1: return "You can still make one mistake."
-		2: return "The next mistake is the last."
+	var place := at_stake()
+	var who: String = PEOPLE[WAITING[place]].call if WAITING.has(place) else ""
+	match slips(place) if place!="" else 0:
+		1: return "%s can spare one more mistake." % (who if who!="" else "You")
+		2: return "The next mistake is %s last." % (who+"'s" if who!="" else "your")
 	return ""
 
 ## The sound that ended the call, for the moment in which it happens.
@@ -1187,7 +1217,7 @@ func _rattle() -> void:
 
 func _happens() -> void: effect.emit("ninth")
 
-## She dies out there: "shock", "fall", "water", "kit" or "valley", as the scene is called in
+## She dies out there: "shock", "fall", "water", "river", "kit" or "valley", as the scene is called in
 ## which she hears it. Twice he can ring her nine minutes before.
 func die(how: String) -> void:
 	if state.finale!="" or state.list in ["dying","dead","lost"]: return
@@ -1207,7 +1237,7 @@ func _dies() -> void: effect.emit("died")
 func back_from(saved: Dictionary) -> Dictionary:
 	var data := saved.duplicate(true)
 	data.state.merge({"list":"dead","step":0,"spoken":false,"early":"","answer":"","cut":"","queue":data.state.get("queue",[]),
-		"place":"","seated":true,"contact":"","deaths":state.deaths,"died":state.died},true)
+		"place":"","way":"","seated":true,"contact":"","deaths":state.deaths,"died":state.died},true)
 	data.works = WORKS.duplicate(true)
 	data.works.stuck = saved.get("works",{}).get("stuck",0)
 	data.works.rung = saved.get("works",{}).get("rung",0)
@@ -1236,7 +1266,7 @@ func _during(what: String, event: String) -> void:
 		"_rattle":
 			if event=="clacked": _next()
 		"_happens":
-			if event in ["did:ninth","still:5"]: _next()
+			if event in ["did:ninth","still:10"]: _next()
 		"_dies":
 			if event=="did:died": _next()
 			elif event=="still:5": effect.emit("died")

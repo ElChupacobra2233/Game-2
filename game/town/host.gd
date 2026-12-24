@@ -61,7 +61,7 @@ const GONE := 3.6
 const WAKES := 2.4
 const NINTH := 3.2
 ## For whoever reads what is to be heard.
-const DIES := {"shock":"[It hums, and then it cracks.]","fall":"[A board gives way. The river.]","water":"[Water, up to the ceiling.]",
+const DIES := {"shock":"[It hums, and then it cracks.]","fall":"[A board gives way. The river.]","water":"[Water, up to the ceiling.]","river":"[The river.]",
 	"kit":"[A chair is pushed back, right behind you.]","valley":"[The dam.]"}
 
 var main
@@ -378,7 +378,8 @@ func frame(dt: float) -> void:
 	if _ninth>0.:
 		_ninth -= dt
 		if _ninth<=0.:
-			main.hud.caption("","",21)
+			# Whoever is speaking by then has words of his own there.
+			if not main.dialogue.busy(): main.hud.caption("","",21)
 			tell("did:ninth")
 	if night.ringing!="" and night.ringing==main.items.receiver and not town.away(): _through()
 	main.dialogue.tick(dt)
@@ -864,6 +865,15 @@ func pins() -> Array:
 		out.append(area)
 	return out
 
+## The wrong one goes out and stands where it belongs. Nobody is at the map.
+func _his_pin(area: String) -> void:
+	var spot: Vector2 = main.documents.TOWN_SPOTS[area]
+	if not main.items.markers.is_empty(): main.items.markers.pop_back()
+	main.items.markers.append([spot.x,spot.y])
+	main.documents.draw_marks()
+	main.sound.fx("click")
+	main.hud.message("[ A pin goes into the map. ]")
+
 ## The key stands beside the name for the first two times.
 func _learn(id: String) -> void:
 	_count(_kind(id))
@@ -925,6 +935,7 @@ func effect(id: String) -> bool:
 			main.sound.bridge_goes(9.)
 		"ninth": _ninth_minute()
 		"died": _dies(str(main.shift.state.died))
+		"pin": _his_pin(main.shift.taken)
 		_: main.sound.fx(id)
 	return true
 

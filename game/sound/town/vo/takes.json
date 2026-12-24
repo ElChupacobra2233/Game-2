@@ -3263,6 +3263,40 @@
     "speaker": "Voice",
     "text": "Mind how you go. Every mistake costs him a minute. He can spare two."
   },
+  "t_owen_drive_none_1": {
+    "frames": 138999,
+    "made": "9d75862722c66a6ff0df5cf58fb73907aee7217c7d7a11591ab1c81c35cdbcf2",
+    "rests": [
+      [
+        1.121,
+        1.864
+      ],
+      [
+        3.571,
+        4.311
+      ]
+    ],
+    "said": 5.536,
+    "speaker": "Voice",
+    "text": "Mind how you go. Every mistake costs him a minute. He can't spare another."
+  },
+  "t_owen_drive_one_1": {
+    "frames": 139592,
+    "made": "fbc506db3d2239ba1f45579797c16a0b1c0d7921960e1ef8d9de7463c3b85711",
+    "rests": [
+      [
+        1.122,
+        1.865
+      ],
+      [
+        3.572,
+        4.321
+      ]
+    ],
+    "said": 5.569,
+    "speaker": "Voice",
+    "text": "Mind how you go. Every mistake costs him a minute. He can spare one more."
+  },
   "t_owen_go_0": {
     "frames": 165042,
     "made": "f74f312907aca14389305da7d11b577b0e9448cc8d127cb1e62f3a751da832df",
@@ -4049,6 +4083,14 @@
     "speaker": "You",
     "text": "Who's there?"
   },
+  "t_self_river_1": {
+    "frames": 51080,
+    "made": "6880acc9ba315b8b94c82e938ff41b8678dcdad01c0b038d9408ebb3c7311a6e",
+    "rests": [],
+    "said": 1.871,
+    "speaker": "You",
+    "text": "It's only up to my knees."
+  },
   "t_self_shock_1": {
     "frames": 58021,
     "made": "64586d890bf3192c84f7ddbce7a7d9a0c0df6b5574db347fd41246c031e1f9e0",
@@ -4402,6 +4444,19 @@
     "said": 2.697,
     "speaker": "Voice",
     "text": "That's two. There isn't a third."
+  },
+  "t_slip_late_0": {
+    "frames": 73632,
+    "made": "50c4bda35ff3372db801382dbefafbd51bcab38995a1b5dd05bffc371e730ea8",
+    "rests": [
+      [
+        0.799,
+        1.484
+      ]
+    ],
+    "said": 2.819,
+    "speaker": "Voice",
+    "text": "Careful. There's one more to spare."
   },
   "t_sol_lamp_0": {
     "frames": 69181,

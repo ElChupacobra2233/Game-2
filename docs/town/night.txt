@@ -264,6 +264,15 @@ Voice: Nobody's waiting there. Play it again.
 Voice: The truck's out there, under the light.
 Voice: Mind how you go. Every mistake costs him a minute. He can spare two.
 
+# After one wrong pin, and after two.
+== owen_drive_one | speaker
+= owen_drive_0
+Voice: Mind how you go. Every mistake costs him a minute. He can spare one more.
+
+== owen_drive_none | speaker
+= owen_drive_0
+Voice: Mind how you go. Every mistake costs him a minute. He can't spare another.
+
 == ride_first | radio
 Voice: Foot down, she goes. Foot off, she stops. Look where you want to turn.
 
@@ -1099,8 +1108,16 @@ Kit: I never got to train anyone.
 == slip_1 | radio
 Voice: That cost a minute. There's one more to spare.
 
+# Eight are gone already. Then it cannot cost another, and he does not say so.
+== slip_late | radio
+Voice: Careful. There's one more to spare.
+
 == slip_2 | radio
 Voice: That's two. There isn't a third.
+
+# The third wrong pin. He moves it himself, as on the first evening.
+== pin_let_me | speaker
+= intro_let_me_0
 
 # In the old exchange the minutes are those of the dam.
 == dam_1 | radio
@@ -1207,6 +1224,12 @@ You (whisper): Where's the next one?
 [Water, up to a ceiling.] | under
 You (urgent): Which way is the door?
 [Only water.] | hall_water
+
+# Where Kit's lane ends.
+== self_river | red
+[Rain on a river. Slow steps, going in.] | wading
+You: It's only up to my knees.
+[A step that finds nothing. Then the river.] | current
 
 == self_kit | red
 [A second chair is pushed back from a table.] | chair
