@@ -171,6 +171,7 @@ func story() -> RefCounted:
 	main.dialogue.made = made
 	if "host" in night: night.host = self
 	if "first_part" in night: night.first_part = first_part
+	if "carries" in night and town.held: night.carries = town.held.THINGS.filter(town.held.knows)
 	town.night = night
 	if hub and "night" in hub: hub.night = night
 	if night.has_signal("dropped"): night.dropped.connect(_dropped)
@@ -546,7 +547,7 @@ func _ask(who: String) -> void:
 	if night.state.get("finale","")!="" or not who in night.state.get("guests",[]): return
 	var at := _head(who)
 	var scene := "room_"+who
-	if not night.has(scene) and night.knows(scene) and not night.busy():
+	if not night.has(scene) and night.knows(scene) and not night.mute(who) and not night.busy():
 		mouth("local",at)
 		night.flag(scene)
 		night.say(scene)

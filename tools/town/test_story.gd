@@ -240,6 +240,8 @@ func _initialize() -> void:
 	_other_tapes()
 	_the_knock()
 	_same_steps()
+	_with_the_knife()
+	_with_the_axe()
 	_old_saves()
 	_too_quick()
 	_from_the_first_part()
@@ -1124,6 +1126,41 @@ func _same_steps() -> void:
 		if name.ends_with(" lost"): night.state.lost = ["owen","alice"]
 		var kinds := " ".join(night._steps(name.get_slice(" ",0)).map(func(step: Array) -> String: return str(step[0])))
 		_same(kinds,table[name],"the steps of '%s', which stand in saved nights" % name)
+
+## With a knife to be taken out of her drawer Alice's call is another one, everywhere. The steps are not.
+func _with_the_knife() -> void:
+	var plain := Real.new()
+	var night := Real.new()
+	night.carries = ["iron","knife","axe"]
+	var kinds := func(which) -> Array: return which._steps("house").map(func(step: Array) -> Array: return [step[0],step.size()])
+	_same(kinds.call(night),kinds.call(plain),"the steps of her call")
+	_same([plain._steps("house")[0][2],night._steps("house")[0][2]],["alice_red","alice_red_knife"],"the call")
+	var rows: Array = night.takes("alice_red_knife")
+	_same(rows.slice(0,plain.takes("alice_red").size()),plain.takes("alice_red"),"it begins with the recordings of the first")
+	_same([night.cue_of(rows[-2]),night.cue_of(rows[-4])],["drawer","stair_down"],"down the stair, to the drawer")
+	for each in [plain,night]:
+		each.state.list = ""
+		each.state.place = "house"
+		each.flag("house_called")
+		each.state.late = "house"
+	_same([plain.tape(),night.tape(),plain.last_heard(),night.last_heard()],["alice_red","alice_red_knife","handle","drawer"],"the recorder and the ninth minute")
+	_check(night.words_of("drawer")!="","and it can be read")
+	night.state.place = ""
+	night.state.sheet = [{"id":"alice"}]
+	night.flag("house_lost")
+	_same(night.tape(),"alice_red_knife","lost, the call stays what it was")
+
+## Whoever broke Owen's door with the axe does not hear another word from him tonight.
+func _with_the_axe() -> void:
+	var night := Real.new()
+	night.state.sheet = [{"id":"owen"},{"id":"alice"}]
+	_same([night.mute("owen"),night.roll(),night._speakers().has("door_owen")],[false,["walk_owen","walk_alice","walk_you"],true],"without it he speaks")
+	night.flag("owen_axe")
+	_same([night.mute("owen"),night.mute("alice"),night.roll(),night._speakers().has("door_owen")],[true,false,["walk_owen_axe","walk_alice","walk_you"],false],"after it he does not")
+	_same(night.takes("walk_owen_axe").size(),1,"his name is read, and nobody answers")
+	_check(night.takes("school_everybody_axe").all(func(id): return night._rows[id].speaker!="Owen"),"nor on the bench")
+	night.state.lost = ["owen"]
+	_same(night.roll()[0],"walk_lost_owen","whoever is lost answers all the same")
 
 ## A saved night keeps only the number of its step. When a list has become another one since, it
 ## can stand on a step that nobody ever stands on. It goes on all the same.

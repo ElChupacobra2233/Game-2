@@ -172,7 +172,7 @@ func _of_what() -> void:
 
 func _meets() -> Dictionary:
 	var eye: Camera3D = g.player.camera
-	var ask := PhysicsRayQueryParameters3D.create(eye.global_position,eye.global_position-eye.global_basis.z*held.REACH)
+	var ask := PhysicsRayQueryParameters3D.create(eye.global_position,eye.global_position-eye.global_basis.z*held.BLOWS.iron.reach)
 	ask.exclude = [g.player.get_rid()]
 	return eye.get_world_3d().direct_space_state.intersect_ray(ask)
 

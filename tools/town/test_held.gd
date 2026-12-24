@@ -31,7 +31,7 @@ func pass_(seconds: float) -> void:
 
 func arms() -> String:
 	return "%s%s" % ["light " if held.visible and held._up.x>=1. else "" if held._up.x<=0. or not held.visible else "light? ",
-		"iron" if held.visible and held._up.y>=1. else "" if held._up.y<=0. or not held.visible else "iron?"]
+		held._shows if held.visible and held._up.y>=1. else "" if held._up.y<=0. or not held.visible else held._shows+"?"]
 
 func expect(want: String, when: String) -> void:
 	check(arms().strip_edges()==want,"%s: %s" % [when,want if want else "nothing"]+("" if arms().strip_edges()==want else ", but \""+arms()+"\""))
@@ -53,6 +53,7 @@ func run() -> void:
 		await process_frame
 	held = load("res://town/held/held.gd").new()
 	held.on = true
+	held.all = true
 	held.setup(g)
 	g.process_mode = Node.PROCESS_MODE_DISABLED	# From here on only the module moves.
 	var player = g.player
@@ -142,7 +143,7 @@ func run() -> void:
 	# A blow, and one before somebody.
 	check(held.swing(),"a blow lands")
 	check(not held.swing(),"not two at once")
-	var claw: Vector3 = load("res://town/held/poses.gd").IRON*Vector3(-.36,-.095,0.)
+	var claw: Vector3 = load("res://town/held/poses.gd").RIGHT.iron*Vector3(-.36,-.095,0.)
 	var furthest := 0.
 	for i in 30:
 		pass_(1./60.)
@@ -184,7 +185,7 @@ func run() -> void:
 		held._people.clear()
 		ears.blows.clear()
 		check(held.swing(),"a blow, "+row[2])
-		pass_(held.STRIKE*held.LANDS-.03)
+		pass_(held.BLOWS.iron.lasts*held.BLOWS.iron.lands-.03)
 		check(ears.blows.is_empty(),"before it lands nobody has heard anything")
 		pass_(.5)
 		check(ears.blows.size()==row[1] and (row[1]==0 or ears.blows[0][0]=="iron" and ears.blows[0][2]==there),"it is heard %d times" % ears.blows.size())
@@ -208,6 +209,7 @@ func run() -> void:
 	player.bob = 0.
 
 	doubles()
+	others()
 
 	# The save.
 	g.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -235,7 +237,8 @@ func run() -> void:
 	check(held.holds()=="","restore() with nonsense")
 
 	corners()
-	sleeves()
+	for id: String in held._fists: sleeves(id)
+	held._close_on("iron")
 	# Whose light it is, by where she stands.
 	for row: Array in [[Vector3(0.,1.6,5.8),Vector4(1.,0.,0.,0.),"the south hall"],[Vector3(.3,1.6,1.2),Vector4(0.,1.,0.,0.),"the line room"],
 			[Vector3(2.4,1.6,6.),Vector4(0.,0.,0.,1.),"next door, where nothing was traced"]]:
@@ -244,7 +247,7 @@ func run() -> void:
 	check(edge.x>.2 and edge.x<.8 and is_equal_approx(edge.x+edge.y,1.),"both in the doorway between them")
 	await dark()
 	# On a wall, whether the hands are switched on or not.
-	for id in ["flashlight","iron"]:
+	for id in ["flashlight","iron","knife","axe"]:
 		var body: MeshInstance3D = held.thing(id)
 		g.world.add_child(body)
 		body.global_position = Vector3(-.83,1.5,4.375)
@@ -259,17 +262,19 @@ func run() -> void:
 
 	var card := 0
 	var draws := 0
-	for part: MeshInstance3D in [held._arms,held._torch,held._iron,held._beam]: draws += part.mesh.get_surface_count()
+	for part: MeshInstance3D in [held._arms,held._torch,held._right.iron,held._beam]: draws += part.mesh.get_surface_count()
 	var seen := {}
-	for mat: ShaderMaterial in held._materials:
+	for mat: ShaderMaterial in held._materials+held._right.values().map(func(part): return part.material_override):
 		for row in mat.shader.get_shader_uniform_list():
 			var it: Variant = mat.get_shader_parameter(row.name)
 			if it is Texture2D and "town/held" in it.resource_path and not seen.has(it): seen[it] = true
 	for sheet: Texture2D in seen:
 		var image := sheet.get_image()
 		card += image.get_data().size()
-	for part: MeshInstance3D in [held._arms,held._torch,held._iron]:
-		for i in part.mesh.get_surface_count(): card += part.mesh.surface_get_array_len(i)*44+part.mesh.surface_get_array_index_len(i)*4
+	for mesh: Mesh in held._fists.values()+[held._torch.mesh]+held._right.values().map(func(part): return part.mesh):
+		if seen.has(mesh): continue
+		seen[mesh] = true
+		for i in mesh.get_surface_count(): card += mesh.surface_get_array_len(i)*44+mesh.surface_get_array_index_len(i)*4
 	check(draws<=6,"%d draws" % draws)
 	check(card<24*1048576,"%.1f MB of its own on the card" % (card/1048576.))
 
@@ -290,7 +295,7 @@ func doubles() -> void:
 	expect("light iron","both are up")
 	held.lay()
 	pass_(1./60.)
-	check(held.visible and held._up.y>0. and not held._iron.visible,"the iron is where she has put it, and the fist goes down without it")
+	check(held.visible and held._up.y>0. and not held._right.iron.visible,"the iron is where she has put it, and the fist goes down without it")
 	pass_(.5)
 	player.torch.elsewhere = Transform3D()
 	pass_(1./60.)
@@ -330,6 +335,31 @@ func doubles() -> void:
 		place.free()
 	held.take("iron")
 	pass_(.5)
+
+## The knife and the axe: a fist of its own for each, which comes from below, and a blow of its
+## own. Whoever may not see them yet has none of it.
+func others() -> void:
+	held.all = false
+	for id: String in held.TO_COME: check(not held.knows(id) and not held.take(id) and held.holds()=="iron","nobody can take the %s before the owner has seen it" % id)
+	held.all = true
+	for id: String in ["knife","axe"]:
+		var before: String = held._shows
+		check(held.take(id) and held.holds()==id and g.shift.state.held=={"right":id},"the %s is taken" % id)
+		pass_(1./60.)
+		check(held._shows==before and held._up.y>0. and not held._right[before].visible and not held.swing(),"the fist of the %s goes down first, and it is empty" % before)
+		pass_(.42)
+		check(held._shows==id and held._arms.mesh==held._fists[id],"then she has another one")
+		pass_(.37)
+		expect("light "+id,"and it comes up")
+		check(held._right[id].visible and held._right.values().filter(func(part): return part.visible).size()==1,"with one thing in it")
+		check(held.swing(),"a blow with the "+id)
+		pass_(held.BLOWS[id].lasts-.05)
+		check(held._swings>=0.,"it takes its time")
+		pass_(.1)
+		check(held._swings<0.,"and is over after %.2f seconds" % held.BLOWS[id].lasts)
+	held.take("iron")
+	pass_(.9)
+	expect("light iron","the iron again")
 
 ## held_shown() of held_light.gdshaderinc, for the numbers alone. In the plain picture it has to
 ## be the lens itself, upside down as well, which is how the renderer draws in the end.
@@ -460,7 +490,8 @@ func reach(points: PackedVector3Array, place: Transform3D) -> AABB:
 ## The sleeves end at the elbow and are open there. However she walks and turns, takes the
 ## things up and strikes, that end has to stay outside the picture. An arm hangs on its own
 ## corner, so this is true for every shape of picture when it is true for one.
-func sleeves() -> void:
+func sleeves(id: String) -> void:
+	held._close_on(id)
 	var a: Array = held._arms.mesh.surface_get_arrays(1)
 	var p: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var what: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
@@ -480,7 +511,7 @@ func sleeves() -> void:
 			var k := Vector2i(mini(same[one],same[two]),maxi(same[one],same[two]))
 			edges[k] = -1 if edges.has(k) else one
 	var poses = load("res://town/held/poses.gd")
-	var fists := [poses.TORCH.origin,poses.IRON.origin]
+	var fists := [poses.TORCH.origin,poses.RIGHT[id].origin]
 	var rims: Array[PackedVector3Array] = [PackedVector3Array(),PackedVector3Array()]
 	for k in edges:
 		if edges[k]<0: continue
@@ -490,7 +521,7 @@ func sleeves() -> void:
 	var least := [9.,9.]
 	for arm in 2:
 		for blow in (42 if arm==1 else 1):	# Through the air, and against a wall.
-			held._swings = (blow%21)/20.*held.STRIKE
+			held._swings = (blow%21)/20.*held.BLOWS[id].lasts
 			held._stops = false
 			held._met = blow>20
 			var struck: Transform3D = held._blow() if arm==1 else Transform3D.IDENTITY
@@ -509,7 +540,7 @@ func sleeves() -> void:
 							var y := 1.6318517*at.y/-at.z
 							least[arm] = minf(least[arm],maxf(absf(x)-16./9.,absf(y)-1.))
 	held._swings = -1.
-	check(least[0]>.02 and least[1]>.02,"no open sleeve in the picture: the left one ends %.0f lines of 1080 outside at least, the right one %.0f" % [least[0]*540.,least[1]*540.])
+	check(least[0]>.02 and least[1]>.02,"no open sleeve in the picture with the "+id+": the left one ends %.0f lines of 1080 outside at least, the right one %.0f" % [least[0]*540.,least[1]*540.])
 
 # With a picture. --------------------------------------------------------------
 
@@ -563,9 +594,9 @@ func shapes() -> void:
 			player.camera.fov = wide
 			pass_(1./60.)
 			var with := await photo()
-			for part in [held._arms,held._torch,held._iron]: part.layers = 0
+			for part in [held._arms,held._torch,held._right.iron]: part.layers = 0
 			var without := await photo()
-			for part in [held._arms,held._torch,held._iron]: part.layers = held.LAYER
+			for part in [held._arms,held._torch,held._right.iron]: part.layers = held.LAYER
 			if folder: with.save_png("%s/held_%s_%d.png" % [folder,name_.replace(":","_"),wide])
 			var at := outline(with,without)
 			if first==Vector4.ZERO: first = at

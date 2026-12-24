@@ -52,7 +52,7 @@ func _start(hands: bool) -> void:
 		await process_frame
 	check(not g.town.travelling and Warm.told.size()>40,"%d things were drawn before she saw it" % Warm.told.size())
 	if held:
-		for part: MeshInstance3D in [held._arms,held._torch,held._iron,held._beam]:
+		for part: MeshInstance3D in [held._arms,held._torch]+held._right.values()+[held._beam]:
 			var item := part.get_instance()
 			check(Warm.told.has(item) and Warm.told[item]==part.is_visible_in_tree(),"%s was among them" % part.mesh.resource_path.get_file() if part.mesh.resource_path else "the beam was among them")
 	g.town.clear()

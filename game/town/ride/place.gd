@@ -349,7 +349,8 @@ func _talk() -> void:
 	if night.busy() or _meeting: return
 	var riding := aboard()
 	for who in riding:
-		var lines: Array = ON_THE_WAY.get(who,[])
+		# After the axe one only hears the engine.
+		var lines: Array = ON_THE_WAY.get(who,[]) if who!="owen" or not night.has("owen_axe") else []
 		for i in lines.size():
 			if not said.has(lines[i]):
 				if _driven>70.+190.*i: _once(lines[i])

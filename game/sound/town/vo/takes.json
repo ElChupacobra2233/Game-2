@@ -135,6 +135,22 @@
     "speaker": "Alice",
     "text": "Yes. Yes, all right. I won't open."
   },
+  "t_alice_red_knife_10": {
+    "frames": 45003,
+    "made": "e4ec536fa762626bc40d8b2963cd84400230c428c69281847cafe443b7dab38c",
+    "rests": [],
+    "said": 1.601,
+    "speaker": "Alice",
+    "text": "They've gone down again."
+  },
+  "t_alice_red_knife_12": {
+    "frames": 44995,
+    "made": "2e76228a7910d9e939c8b9d5e4c2fe805c49b1f9a9964634809d5c1e7487d264",
+    "rests": [],
+    "said": 1.611,
+    "speaker": "Alice",
+    "text": "That's my knife drawer."
+  },
   "t_alice_waited_0": {
     "frames": 53407,
     "made": "31211adc4ad2b6137784efc9b77675b16bc4a0f37117f85fe23c2ee0e7329822",
@@ -1295,6 +1311,43 @@
     "said": 4.562,
     "speaker": "Alice",
     "text": "Now you look behind the curtain in the parlor. He's been standing there since the lights went."
+  },
+  "t_house_knife_0": {
+    "frames": 55372,
+    "made": "9b5d3d02b22c1ce4e1051b97e7334aeac5e613a4ba15dc03055b5ebc92bf11b7",
+    "rests": [],
+    "said": 1.643,
+    "speaker": "Alice",
+    "text": "What have you got in your other hand?"
+  },
+  "t_house_knife_1": {
+    "frames": 76182,
+    "made": "467a1d9b76f19838ef40555a88f12a1a00ee3434356dda467273b5fe07b34163",
+    "rests": [
+      [
+        0.944,
+        1.428
+      ]
+    ],
+    "said": 2.556,
+    "speaker": "Alice",
+    "text": "Put it down. Where I can hear it."
+  },
+  "t_house_knife_1_0": {
+    "frames": 41280,
+    "made": "6d6552d7a926e8412e061dbe2a7c8c9e1428d8b7efbf574169d2544f09103bc2",
+    "rests": [],
+    "said": 1.172,
+    "speaker": "Voice",
+    "text": "She heard the drawer."
+  },
+  "t_house_knife_2_0": {
+    "frames": 47527,
+    "made": "db3192b14121a6a323002207bb9b44e0064c8223527fbeb1d6110fc213890283",
+    "rests": [],
+    "said": 1.671,
+    "speaker": "Voice",
+    "text": "Put it down where she can hear it."
   },
   "t_house_knob_0": {
     "frames": 42391,
@@ -3853,6 +3906,14 @@
     "said": 3.753,
     "speaker": "Sol",
     "text": "He said bring a blanket. Said it might be a while."
+  },
+  "t_school_axe_0": {
+    "frames": 41280,
+    "made": "13560187ba75fefe2e27061a826dd32d8b3ae91686b376e60f06714e01991eda",
+    "rests": [],
+    "said": 1.269,
+    "speaker": "Voice",
+    "text": "You won't need that."
   },
   "t_school_everybody_0": {
     "frames": 84936,

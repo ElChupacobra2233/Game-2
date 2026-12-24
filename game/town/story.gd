@@ -124,6 +124,7 @@ var passes := true
 var listening := false
 var pair_repeats := INF
 var host = null	# town/host.gd: speaking() heard(scene) remember() recall() town
+var carries := []	# What she can have in her right hand in this game, "knife" and "axe". The host says it.
 
 var _clips: Dictionary
 var _rows := {}	# Every line by its name.
@@ -202,6 +203,9 @@ const THRICE := 3
 func warning() -> String: return ""
 ## The cue of the sound that is heard while it is black in the ninth minute.
 func last_heard() -> String: return ""
+
+## Whether this one does not say another word tonight.
+func mute(_who: String) -> bool: return false
 ## The area in which somebody else has put her last pin. The host moves it with "pin".
 var taken := ""
 ## What stands in brackets for the sound of a cue.

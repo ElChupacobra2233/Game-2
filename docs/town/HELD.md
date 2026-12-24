@@ -52,27 +52,27 @@ Not built: laying a thing down where she likes (Q), notches in wood, the iron on
 
 ## Next: the knife and the axe
 
-Both are for the hands that are switched on. While `town.held` is null everything in both places stays exactly as it is. No list of the night gets a step more or a step less: whoever loads a night saved in the delivered game must land where he was. What is new is kept in the `dump()` of the place, a missing word means "not yet".
+Both are for the hands that are switched on, and only after the owner has seen a picture of each. A place asks `town.held and town.held.knows("knife")` (or `"axe"`) every time before the story turns on it; `TO_COME` in `held.gd` names what nobody is to see yet, only `HWH_HELD=1` in the editor's engine knows it all the same. While that is false everything in both places stays exactly as it is. No list of the night gets a step more or a step less: whoever loads a night saved in the delivered game must land where he was. What is new is kept in the `dump()` of the place, a missing word means "not yet".
 
 `town.held.take("knife")`, `take("axe")`, `holds()`, `lay()`, `swing()`; `held.thing("knife")`, `thing("axe")` is the thing alone with the light of the place on it, its long side is x, the blade at -x. `struck(what, at, body)` tells the place what a blow has met. Neither of the two ever leaves its house: `leave()` takes it out of her hand, as the sheriff's office does with the iron. After a load the town empties her hand, and the house gives the thing back to her itself, as the jail does in `_show()`: what the save says of the hand is not to be trusted, the first edition carries that word on for ever.
 
 ### The knife, West Bench
 
-1. **The red call goes on.** After the handle: the stair cries again, one step lower each time. "He's gone down again." A drawer full of knives is pulled open. "That's my knife drawer." Then the line is dead. (`alice_red`: two lines, the sounds `stair_down` and `drawer`. `LAST_HEARD` of the house becomes the drawer.)
+1. **The red call goes on.** After the handle: the stair cries again, one step lower each time. "They've gone down again." A drawer full of knives is pulled open. "That's my knife drawer." Then the line is dead. (Scene `alice_red_knife`, the whole call with the recordings of the first; new sounds `stair_down` and `drawer`. `last_heard()` of the house becomes the drawer. The night does that by itself, `night.carries` tells it what she can have in her hand.)
 2. In the kitchen the plastic tablet cutter is gone from the table. A breadboard lies there. The chart says HALF of the white one. The knives are in the drawer by the sink, and it can only be opened the way one opens such a drawer: everything in it rattles, exactly the sound of the call. Upstairs a chair creaks.
 3. The knife comes up in her right hand. The white tablet on the board, one cut: half a pill.
-4. **Alice has heard the drawer.** With the knife in the hand nothing goes under her door and the handle is no use: "What have you got in your other hand?" A breath. "Put it down. Where I can hear it." Goal: "Lay the knife down." One key at her door or on the boards before it: it lies there, steel on wood, and that is heard through the house. A second and a half later the pill can go under the door, and she says what she has always said: "Well. No burglar ever brought me half a pill."
+4. **Alice has heard the drawer.** With the knife in the hand nothing goes under her door and the handle is no use: "What have you got in your other hand?" A breath. "Put it down. Where I can hear it." (`house_knife`, asked again `house_knife_again`.) Goal: "Lay the knife down." One key at her door or on the boards before it: it lies there, steel on wood, and that is heard through the house. A second and a half later the pill can go under the door, and she says what she has always said: "Well. No burglar ever brought me half a pill."
 5. Whoever leaves the knife on the breadboard hears none of it. That is right as well.
 6. A blow with the knife against her door is a mistake (`night.slip()`), and behind the door nobody breathes for four seconds.
 7. The knife stays on the landing. "You go first. I don't like anybody behind me on the stairs" is said across it, and nobody takes it up again.
-8. If she stands there and does nothing: "She heard the drawer." Then: "Put it down where she can hear it."
+8. If she stands there and does nothing: "She heard the drawer." Then: "Put it down where she can hear it." (`house_knife_1`, `house_knife_2`.)
 
 ### The axe, Bellwether Elementary
 
 1. In the long corridor hangs a red steel case with a pane, FIRE AXE, and under it on a chain the little hammer for the pane. The quiet way through the school stays the first and the shorter one to understand. Nothing asks for the axe: no goal, no hint.
-2. One key: the pane breaks. A second: the axe is in her right hand. He says, kindly: "You won't need that."
+2. One key: the pane breaks. A second: the axe is in her right hand. He says, kindly: "You won't need that." (`school_axe`.)
 3. **Three blows open the third little door.** Wood splinters, more each time. After the first nobody behind it makes a sound any more, and he does not answer to anything.
 4. The door falls out of its frame. Owen sits there with his back to her and both hands over his ears. He does not come to her, he does not say a word, and he does not hold the light. She has both arms full of him, the axe lies where it fell, and her flashlight hangs on her belt: it shows the water round her feet and nothing else, all the long way back.
-5. "Is that everybody?" "Here." And Owen says nothing to it. In the truck he says nothing either: the seconds in which he would speak pass, and one hears the engine.
+5. "Is that everybody?" "Here." And Owen says nothing to it (`school_everybody_axe`). In the truck he says nothing either: the seconds in which he would speak pass, and one hears the engine. He does not say another word tonight. Next door there is only the blanket when she asks him, along the poles his name is read and nobody answers (`walk_owen_axe`), and at the last door his line is missing. Only line seven of the old exchange still asks with his voice: "Is somebody coming?" That is meant. (`night.mute("owen")`, everything outside the school goes by it already.)
 6. **His drawing lies in the cupboard, under the blanket.** The tall yellow man in it holds an axe. He drew it before she came. That one hangs on the corkboard for the rest of the night.
 7. The night keeps a flag, `owen_axe`. It costs no minute and no person, and nobody ever speaks of it.

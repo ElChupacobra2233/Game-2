@@ -207,7 +207,7 @@ func _whole(list: String) -> Array:
 		]
 		"home": return _home()
 		"house": return [
-			["ring","red","alice_red","Pick up the red phone."],
+			["ring","red",_red("house"),"Pick up the red phone."],
 			["drop"],
 			["flag","house_called"],
 			["note",PLACES.house.note],
@@ -956,11 +956,17 @@ func _free_goal() -> String:
 const CALLS := {"school":["owen_red","tape_school"],"house":["alice_red","tape_house"],"motel":["ora_red","tape_motel"],
 	"cells":["dell_red","tape_cells"],"kit":["you_red","you_red"],"exchange":["all_red","all_red"]}
 
+## How somebody calls from there. With a knife to be taken out of it her drawer is heard as well.
+func _red(place: String) -> String: return "alice_red_knife" if place=="house" and "knife" in carries else CALLS[place][0]
+
+## Whoever broke his door with the axe does not hear another word from him tonight.
+func mute(who: String) -> bool: return who=="owen" and has("owen_axe")
+
 ## Key R, the pocket recorder. In a place it is the call from there. While two are waiting
 ## it is one and then the other. When nobody waits it is the last call, as it is now.
 func tape() -> String:
 	if state.list=="handover": return "bus_river" if has("bus_heard") else ""
-	if state.place in CALLS and has(state.place+"_called"): return CALLS[state.place][0]
+	if state.place in CALLS and has(state.place+"_called"): return _red(state.place)
 	# The first time after she has brought somebody home it is that call, as it is now.
 	var other := _changed_tape()
 	if other!="":
@@ -969,12 +975,12 @@ func tape() -> String:
 	var waiting := _open_calls()
 	if waiting:
 		state.tape = (int(state.tape)+1)%waiting.size()
-		return CALLS[waiting[state.tape]][0]
+		return _red(waiting[state.tape])
 	# With nobody saved there the call stays what it was.
 	var written := _written()
 	for i in range(written.size()-1,-1,-1):
 		for place in PLACES:
-			if written[i] in PLACES[place].who: return CALLS[place][0 if has(place+"_lost") else 1]
+			if written[i] in PLACES[place].who: return _red(place) if has(place+"_lost") else CALLS[place][1]
 	return "bus_river"
 
 ## The call of somebody she has just brought home is another one now, and she has not heard it yet.
@@ -992,7 +998,7 @@ func _written() -> Array: return state.sheet.map(func(row): return row.id)
 ## The roll on the way home, in the order of the player's own sheet. Those who were lost
 ## answer as well, and not out of the radio.
 func roll() -> Array:
-	return _written().map(func(who): return ("walk_lost_" if lost(who) else "walk_")+who)+["walk_you"]
+	return _written().map(func(who): return "walk_lost_"+who if lost(who) else "walk_"+who+("_axe" if mute(who) else ""))+["walk_you"]
 
 ## The pad in Kit's kitchen, in the player's own hand: what has been done, in the order
 ## in which it was done, and what is still to come.
@@ -1291,7 +1297,7 @@ func warning() -> String:
 	return ""
 
 ## The sound that ended the call, for the moment in which it happens.
-func last_heard() -> String: return LAST_HEARD.get(state.late,"")
+func last_heard() -> String: return "drawer" if state.late=="house" and "knife" in carries else LAST_HEARD.get(state.late,"")
 
 ## The rest of the nine minutes at once.
 func _rattle() -> void:
@@ -1381,7 +1387,7 @@ func channel_of(id: String) -> String:
 ## Whoever told the next one to leave it shut has heard him say so tonight. Then he does
 ## not ask for the bolt. Those who were lost do not speak in here. They stand outside.
 func _speakers() -> Array:
-	var inside := DOOR.filter(func(scene): return (scene!="intro_hall" or str(recall("last"))!="shut") and not lost(scene.trim_prefix("door_")))
+	var inside := DOOR.filter(func(scene): return (scene!="intro_hall" or str(recall("last"))!="shut") and not lost(scene.trim_prefix("door_")) and not mute(scene.trim_prefix("door_")))
 	return inside+_written().filter(lost).map(func(who): return "door_lost_"+who)
 
 ## Her flashlight is on, or it has been since she came in.

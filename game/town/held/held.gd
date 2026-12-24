@@ -1,11 +1,12 @@
 extends Node3D
 ## What she carries, low in the picture the way Half-Life shows its crowbar: the
-## flashlight on the left, the crooked iron on the right.
+## flashlight on the left, the crooked iron, the knife or the axe on the right.
 ##
 ##	held.setup(main)		# once, when the station stands
 ##	held.follow(dt)			# in every frame, after the place has had its turn
 ##	held.take("iron")		# comes up from below. lay() takes it down again
-##	held.holds()			# "iron" or ""
+##	held.holds()			# "iron", "knife", "axe" or ""
+##	held.knows("knife")		# false for what nobody is to see yet: ask before the story turns on it
 ##	held.swing()			# false if there was nothing to swing, or somebody stands there
 ##
 ## What the right hand holds stands in state.held of the story, {"right":"iron"}, so it is
@@ -25,21 +26,28 @@ const PEOPLE := "res://town/people/figure.gd"	# Not loaded from here: the first 
 const OpenLight := preload("res://town/held/open_light.gd")
 const FOLDER := "res://town/held/"
 const LAYER := 2048		# Seen by her own eyes only: no mirror, monitor or window asks for it.
-const THINGS: Array[String] = ["iron"]
+const THINGS: Array[String] = ["iron","knife","axe"]
+## The owner has not seen these in a picture yet. Only the editor's engine with HWH_HELD=1 has them.
+const TO_COME: Array[String] = ["knife","axe"]
 const UP := .35			# Seconds from below into the picture,
 const DOWN := .40		# and out of it.
 const QUICK := .12		# The desk takes its beige receiver with a left hand of its own.
 const LAG := .075		# The arms come round a moment after the eyes,
 const TRAIL := .075		# but never further behind than this.
-const STRIKE := .45
-const LANDS := .46		# This part of a blow is over when the claw arrives,
-const REACH := 1.25		# so far before her eyes.
 const AIR := "res://sound/town/common/blow_air.ogg"
-const REACHES := 1.35		# Somebody this near stops the iron half way.
-# A blow: how the arm is turned about the fist, axis times angle, and how far the fist has gone,
-# first over the shoulder, then where the claw lands in the middle of the picture.
-const RAISED: Array[Vector3] = [Vector3(.505,.162,-.464),Vector3(.055,.075,.040)]
-const STRUCK: Array[Vector3] = [Vector3(-1.020,.408,-.240),Vector3(-.055,.045,-.110)]
+const REACHES := 1.35		# Somebody this near stops a blow half way.
+## How each of them strikes. lasts: seconds. lands: this part of the blow is over when it arrives,
+## reach: so far before her eyes. raised, struck: how the arm is turned about the fist, axis times
+## angle, and how far the fist has gone, first over the shoulder, then where it lands in the middle
+## of the picture. air: how loud it goes through it.
+const BLOWS := {
+	"iron":{"lasts":.45,"lands":.46,"reach":1.25,"air":.5,"raised":[Vector3(.505,.162,-.464),Vector3(.055,.075,.040)],
+		"struck":[Vector3(-1.020,.408,-.240),Vector3(-.055,.045,-.110)]},
+	"knife":{"lasts":.45,"lands":.46,"reach":1.0,"air":.25,"raised":[Vector3(.505,.162,-.464),Vector3(.055,.075,.040)],
+		"struck":[Vector3(-1.020,.408,-.240),Vector3(-.055,.045,-.110)]},
+	"axe":{"lasts":.90,"lands":.50,"reach":1.3,"air":.6,"raised":[Vector3(.505,.162,-.464),Vector3(.055,.075,.040)],
+		"struck":[Vector3(-1.020,.408,-.240),Vector3(-.055,.045,-.110)]},
+}
 const LOW := Vector3(.05,-.44,.07)
 const HAZE := .010
 const AHEAD := .20
@@ -55,10 +63,13 @@ const EDGE := .3			# Seconds from a light that was traced to one that was not.
 const HALL := Vector4(-1.05,1.05,3.55,8.10)	# x and z of the south hall, with half of the doorway.
 
 var on := wanted()	# Tests switch it on for themselves, before setup() or with HWH_HELD=1.
+var all := _asked()	# With what the owner has not seen yet.
 var main
 var _arms: MeshInstance3D
 var _torch: MeshInstance3D
-var _iron: MeshInstance3D
+var _right := {}			# What the right fist can hold, by name.
+var _fists := {}			# Both arms, the right one closed round the thing of that name.
+var _shows := "iron"		# Whose fist she has at the moment.
 var _beam: MeshInstance3D
 var _materials: Array[ShaderMaterial] = []
 var _rows := PackedVector4Array()
@@ -80,7 +91,12 @@ var _in: Object				# of this place.
 # For the host. ----------------------------------------------------------------
 
 ## world/rehearsal.gd asks as well, before the title.
-static func wanted() -> bool: return SHOWN or OS.is_debug_build() and OS.get_environment("HWH_HELD")=="1"
+static func wanted() -> bool: return SHOWN or _asked()
+
+static func _asked() -> bool: return OS.is_debug_build() and OS.get_environment("HWH_HELD")=="1"
+
+## Whether she can ever have this in her hand. A place leaves everything as it was if not.
+func knows(id: String) -> bool: return id in THINGS and (all or id not in TO_COME)
 
 func setup(main_) -> void:
 	main = main_
@@ -103,7 +119,10 @@ func follow(dt: float) -> void:
 	if not on or not _arms: return
 	var free := _free()
 	var left := 1. if free and _torch_burns() and not _at_the_desk() else 0.
-	var right := 1. if free and holds()!="" else 0.
+	# Another thing asks for another fist, and that one comes from below.
+	var id := holds()
+	if id!="" and id!=_shows and (_up.y<=0. or _black()): _close_on(id)
+	var right := 1. if free and id==_shows else 0.
 	if _black():
 		# Behind a black picture nothing has to be seen to move.
 		_up = Vector2(left,right)*(0. if main.town.shade>=1. else 1.)
@@ -111,8 +130,8 @@ func follow(dt: float) -> void:
 	_up.y = move_toward(_up.y,right,dt/(UP if right>_up.y else DOWN))
 	if _swings>=0.:
 		_swings += dt
-		if not _landed and _swings>=STRIKE*LANDS: _land()
-		if _swings>=STRIKE or right==0.: _swings = -1.
+		if not _landed and _swings>=BLOWS[_shows].lasts*BLOWS[_shows].lands: _land()
+		if _swings>=BLOWS[_shows].lasts or right==0.: _swings = -1.
 	_clock += dt
 	_place(dt)
 	_light(dt)
@@ -120,7 +139,7 @@ func follow(dt: float) -> void:
 ## Into the right hand. The flashlight is seen as soon as it is hers and burns.
 func take(id: String) -> bool:
 	if id=="flashlight": return main!=null and main.shift.state.get("torch",false)
-	if id not in THINGS or not main: return false
+	if not knows(id) or not main: return false
 	if holds()==id: return true
 	if holds()!="": lay()
 	main.shift.state.held = {"right":id}
@@ -137,25 +156,25 @@ func holds() -> String:
 	if not main or not main.open_town: return ""
 	var told: Variant = main.shift.state.get("held")
 	var id := str(told.get("right","")) if told is Dictionary else ""
-	return id if id in THINGS else ""
+	return id if knows(id) else ""
 
 ## True when the blow lands.
 func swing() -> bool:
-	if not on or holds()=="" or _swings>=0. or _up.y<.9: return false
+	if not on or holds()!=_shows or _swings>=0. or _up.y<.9: return false
 	_stops = _somebody()
 	_swings = 0.
 	_landed = _stops
 	_met = false
-	main.sound.there.strike(load(AIR),Vector3.INF,.28 if _stops else .5)
+	main.sound.there.strike(load(AIR),Vector3.INF,BLOWS[_shows].air*(.56 if _stops else 1.))
 	return not _stops
 
-## Whatever the claw has met: the place knows how that sounds, and who hears it.
+## Whatever the blow has met: the place knows how that sounds, and who hears it.
 func _land() -> void:
 	_landed = true
 	var place = main.town.place
 	if not place: return
 	var eye: Camera3D = main.player.camera
-	var ask := PhysicsRayQueryParameters3D.create(eye.global_position,eye.global_position-eye.global_basis.z*REACH)
+	var ask := PhysicsRayQueryParameters3D.create(eye.global_position,eye.global_position-eye.global_basis.z*BLOWS[_shows].reach)
 	ask.exclude = [main.player.get_rid()]
 	var there := eye.get_world_3d().direct_space_state.intersect_ray(ask)
 	if not there: return
@@ -165,15 +184,16 @@ func save() -> Dictionary: return {"right":holds()} if holds()!="" else {}
 
 func restore(data: Dictionary) -> void:
 	if not main: return
-	main.shift.state.held = {"right":data.right} if str(data.get("right","")) in THINGS else {}
+	main.shift.state.held = {"right":data.right} if knows(str(data.get("right",""))) else {}
 	_swings = -1.
 	_up = Vector2.ZERO
 
-## The thing alone, "flashlight" or "iron", for the wall that it hangs on and the floor that
-## it lies on. Its long side is x, the glass and the crook are at -x. follow() lights it by
-## the place where it stands. It is there whether the hands are switched on or not.
+## The thing alone, "flashlight", "iron", "knife" or "axe", for the wall that it hangs on and the
+## floor that it lies on. Its long side is x, the glass, the crook, the point and the blade are at
+## -x. follow() lights it by the place where it stands. It is there whether the hands are switched
+## on or not.
 func thing(id: String) -> MeshInstance3D:
-	var name_ := "torch" if id=="flashlight" else id
+	var name_ := "torch" if id=="flashlight" else _made(id)
 	var body := MeshInstance3D.new()
 	body.name = id.capitalize()
 	body.mesh = load(FOLDER+name_+".res")
@@ -188,6 +208,9 @@ func thing(id: String) -> MeshInstance3D:
 	return body
 
 # ------------------------------------------------------------------------------
+
+## Until the knife and the axe are modelled the iron stands in for them.
+static func _made(id: String) -> String: return id if ResourceLoader.exists(FOLDER+id+".res") else "iron"
 
 func _process(_dt: float) -> void:
 	# main says nothing more while the game is paused. They stay as they are then: the pause page
@@ -215,8 +238,10 @@ func _torch_burns() -> bool: return main.player.torch.visible and _torch_hers()
 func _at_the_desk() -> bool: return not main.town.away() and main.desk._phones.beige.reach>0.
 
 func _build() -> void:
+	for id in THINGS:
+		if knows(id): _fists[id] = load(FOLDER+("arms.res" if _made(id)=="iron" else "arms_%s.res" % id))
 	_arms = MeshInstance3D.new()
-	_arms.mesh = load(FOLDER+"arms.res")
+	_arms.mesh = _fists[_shows]
 	var Flesh = load("res://desk/skin.gd")
 	var skin: ShaderMaterial = Flesh.finish(load(FOLDER+"held_skin.gdshader"),"Palm")
 	var nail: ShaderMaterial = Flesh.finish(load(FOLDER+"held_skin.gdshader"),"Nail")
@@ -230,35 +255,40 @@ func _build() -> void:
 	_arms.set_surface_override_material(0,skin)
 	_arms.set_surface_override_material(1,cloth)
 	_materials = [skin,cloth]
-	_torch = _part("torch",0)
-	_iron = _part("iron",1)
+	_torch = _part("torch",0,Poses.TORCH)
 	_torch.material_override.set_shader_parameter("lip",.05)
+	_materials.append(_torch.material_override)
+	for id: String in _fists: _right[id] = _part(_made(id),1,Poses.RIGHT[id])
 	_beam = MeshInstance3D.new()
 	_beam.mesh = _cone()
 	_beam.material_override = ShaderMaterial.new()
 	_beam.material_override.shader = load(FOLDER+"held_beam.gdshader")
-	for part: MeshInstance3D in [_arms,_torch,_iron,_beam]:
+	for part: MeshInstance3D in [_arms,_torch]+_right.values()+[_beam]:
 		add_child(part)
 		part.layers = LAYER
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# It is always before her eyes, and the shader puts it there.
 		part.custom_aabb = AABB(Vector3(-2.,-2.,-3.),Vector3(4.,4.,4.))
 	_beam.material_override.render_priority = 100
-	for mat in _materials:
+	for mat in _materials+_right.values().map(func(part): return part.material_override):
 		main.station._hall.adopt(mat)
 		# It is told how bright the hall is by _light(), which knows how far away that is.
 		main.station._hall.materials.erase(mat)
 
-func _part(id: String, arm: int) -> MeshInstance3D:
+func _close_on(id: String) -> void:
+	_shows = id
+	_swings = -1.
+	_arms.mesh = _fists[id]
+
+func _part(id: String, arm: int, pose: Transform3D) -> MeshInstance3D:
 	var part := MeshInstance3D.new()
 	part.mesh = load(FOLDER+id+".res")
 	var mat := ShaderMaterial.new()
 	mat.shader = load(FOLDER+"held_thing.gdshader")
 	mat.set_shader_parameter("arm",arm)
-	mat.set_shader_parameter("pose",Poses.TORCH if arm==0 else Poses.IRON)
+	mat.set_shader_parameter("pose",pose)
 	for sheet: String in ["surface","relief","stuff"]: mat.set_shader_parameter(sheet,load(FOLDER+id+"_"+sheet+".res"))
 	part.material_override = mat
-	_materials.append(mat)
 	return part
 
 ## The hull of the beam, one metre long. The shader stretches it to the wall.
@@ -308,22 +338,24 @@ func _place(dt: float) -> void:
 		for row in 3: _rows[arm*3+row] = Vector4(pose.basis.x[row],pose.basis.y[row],pose.basis.z[row],pose.origin[row])
 	# What she has just laid down lies there already, and the fist goes down without it.
 	_torch.visible = _up.x>0. and _torch_hers()
-	_iron.visible = _up.y>0. and holds()!=""
+	for id: String in _right: _right[id].visible = id==_shows and _up.y>0. and holds()==id
 	_beam.visible = _torch.visible and main.player.torch.visible
 
 ## Back over the shoulder, forward into the picture, and home. Before somebody it stops.
 func _blow() -> Transform3D:
-	var t := _swings/STRIKE
-	var hit := smoothstep(0.,1.,pow(clampf((t-.20)/.26,0.,1.),1.6))	# Fastest shortly before it lands.
-	var back := smoothstep(0.,.20,t)*(1.-hit)
+	var how: Dictionary = BLOWS[_shows]
+	var t: float = _swings/how.lasts
+	var lands: float = how.lands
+	var hit := smoothstep(0.,1.,pow(clampf((t-lands+.26)/.26,0.,1.),1.6))	# Fastest shortly before it lands.
+	var back := smoothstep(0.,lands-.26,t)*(1.-hit)
 	# Iron that has met something springs back, and the fist feels it.
-	var out := hit*(1.-smoothstep(LANDS,.84,t) if _met else 1.-smoothstep(.54,1.,t))
-	if _met and t>LANDS: out += .10*exp(-(t-LANDS)*13.)*sin((t-LANDS)*62.)
-	if _stops: out = minf(out,.42)*(1.-smoothstep(.40,.95,t))
-	var turn := RAISED[0]*back+STRUCK[0]*out
+	var out := hit*(1.-smoothstep(lands,.84,t) if _met else 1.-smoothstep(lands+.08,1.,t))
+	if _met and t>lands: out += .10*exp(-(t-lands)*13.)*sin((t-lands)*62.)
+	if _stops: out = minf(out,.42)*(1.-smoothstep(lands-.06,.95,t))
+	var turn: Vector3 = how.raised[0]*back+how.struck[0]*out
 	var basis_ := Basis(turn.normalized(),turn.length()) if turn.length()>.0001 else Basis.IDENTITY
-	var fist: Vector3 = Poses.IRON.origin
-	return Transform3D(basis_,fist+RAISED[1]*back+STRUCK[1]*out-basis_*fist)
+	var fist: Vector3 = Poses.RIGHT[_shows].origin
+	return Transform3D(basis_,fist+how.raised[1]*back+how.struck[1]*out-basis_*fist)
 
 func _somebody() -> bool:
 	var place = main.town.place
@@ -383,6 +415,7 @@ func _light(dt: float) -> void:
 	if where.z+where.w>0.: where = Vector4(0.,0.,_room,1.-_room)
 	_around(_rows,where,_open,here.origin,dt)
 	for mat in _materials: _tell(mat,_rows,where,_lit)
+	_tell(_right[_shows].material_override,_rows,where,_lit)
 	# When she stands so close to a wall that it is nearer than the glass, no beam is left to be seen.
 	var room := smoothstep(.02,.30,(patch-at).dot(to))
 	_beam.material_override.set_shader_parameter("glass",Vector4(glass.x,glass.y,glass.z,torch.POWER*burns*smoothstep(.55,1.,_up.x)*room))

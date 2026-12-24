@@ -346,6 +346,10 @@ Voice: Past the fish. Under the sun.
 == school_find_3 | radio
 Voice: Left at the end. Kindergarten. Third little door.
 
+# Only to whoever takes the axe out of its case.
+== school_axe | radio
+Voice: You won't need that.
+
 == owen_who | door
 Owen (whisper): Who is it?
 
@@ -375,6 +379,11 @@ Owen (whisper): He said to keep my eyes shut till we're outside.
 Voice: Is that everybody?
 [A long way down the dark hall, a child.] “Here.” | here_last
 Owen (whisper) [local]: That's not anybody.
+
+# The same with a boy who does not say another word tonight (docs/town/HELD.md, the axe).
+== school_everybody_axe | loudspeaker
+= school_everybody_0
+= school_everybody_1
 
 == ride_owen | local
 Owen (whisper): He said if I was quiet, I'd be first.
@@ -428,6 +437,22 @@ Alice (whisper): Oh. That was my good platter.
 Alice (whisper): They're on the stairs. The fifth one always cries.
 Alice (whisper): Yes. Yes, all right. I won't open.
 [A door handle turns.] | handle
+
+# The same call while there is a knife to be taken out of her drawer (docs/town/HELD.md).
+== alice_red_knife | red
+= alice_red_0
+= alice_red_1
+= alice_red_2
+= alice_red_3
+= alice_red_4
+= alice_red_5
+= alice_red_6
+= alice_red_7
+= alice_red_8
+[The stair again. Going down.] | stair_down
+Alice (whisper): They've gone down again.
+[A drawer is pulled open. Everything in it slides.] | drawer
+Alice (whisper): That's my knife drawer.
 
 == alice_go | speaker
 Voice: Eighty-one, and all by herself out there. Somebody ought to go.
@@ -496,6 +521,20 @@ Alice: That's a whole one. He'd have told you.
 
 == house_yellow | door
 Alice: That's for mornings. Go away.
+
+# At her door with the knife still in the hand. She has heard the drawer.
+== house_knife | door
+Alice: What have you got in your other hand?
+Alice: Put it down. Where I can hear it.
+
+== house_knife_again | door
+= house_knife_1
+
+== house_knife_1 | radio
+Voice: She heard the drawer.
+
+== house_knife_2 | radio
+Voice: Put it down where she can hear it.
 
 == house_half | door
 Alice: Well. No burglar ever brought me half a pill.
@@ -995,6 +1034,10 @@ Voice: Just us now.
 == walk_owen | radio
 Voice: Owen Marr.
 Owen (whisper): Here.
+
+# After the axe nobody answers to his name.
+== walk_owen_axe | radio
+= walk_owen_0
 
 == walk_alice | radio
 Voice: Alice Dunn.

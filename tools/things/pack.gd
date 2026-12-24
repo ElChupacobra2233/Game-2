@@ -1,8 +1,8 @@
 extends SceneTree
 ## Packs what build/things holds for the running game: both arms with their sleeves,
-## bent for good and laid where the picture that was chosen has them, the two things,
-## and their sheets. Whatever does not move by itself is worked out here once, so that
-## the whole of it is five draws and three short shaders.
+## bent for good and laid where the picture that was chosen has them, once for each thing
+## that the right one can hold, the things, and their sheets. Whatever does not move by
+## itself is worked out here once, so that the whole of it is five draws and three short shaders.
 ##
 ##	godot --headless --path game -s ../tools/things/pack.gd
 ##
@@ -11,15 +11,14 @@ extends SceneTree
 const TO := "res://town/held/"
 ## side -1 is the left hand. Where they lie stands in START of scene/work.gd: the picture that
 ## the owner was shown, in the space of the lens.
-const ARMS := [{"name":"torch","hand":"torch","side":-1.},{"name":"hook","hand":"bar","side":1.}]
+const LEFT := {"id":"torch","name":"torch","hand":"torch","side":-1.}
+const RIGHT := [{"id":"iron","name":"hook","hand":"bar","side":1.},{"id":"knife","name":"knife","hand":"knife","side":1.},{"id":"axe","name":"axe","hand":"axe","side":1.}]
 const LENS := -.1955		# The glass, from the middle of the thing, along it.
 
 var kit := OS.get_environment("HELD_HOME")+"/" if OS.has_environment("HELD_HOME") else ProjectSettings.globalize_path("res://")+"../"	# As in scene.gd.
 var home := kit+"build/things/"
 
 func _initialize() -> void:
-	var skin := _empty()
-	var cloth := _empty()
 	var poses := {}
 	var work := GDScript.new()
 	work.source_code = FileAccess.get_file_as_string(kit+"tools/things/scene/work.gd")
@@ -27,30 +26,38 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var said: Dictionary = work.get_script_constant_map().START
-	for i in ARMS.size():
-		var arm := _arm(ARMS[i],said)
-		var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(home+arm.name+".json"))
-		if work.call("stale",info,said,arm.name):
-			push_error(arm.name+": its shade was baked for another grip, see hold.py")
-			quit(1)
-			return
-		var pose := _pose(arm)
-		var cuff := _cuff(arm,info,pose)
-		_skin(skin,_model(home+arm.hand+"_hand.glb"),i,pose,cuff)
-		_cloth(cloth,i,pose,cuff,work)
-		poses[arm.name] = pose*work.call("lies",said,arm.name)
-		var thing := _model(home+arm.name+".glb")
-		_save(_plain(thing),("torch" if i==0 else "iron")+".res")
-	var arms := ArrayMesh.new()
-	_add(arms,skin,"skin")
-	_add(arms,cloth,"cloth")
-	_save(arms,"arms.res")
-	for arm in ARMS:
-		for sheet: String in ["surface","relief","stuff"]: _sheet(arm.hand,sheet)
+	var right := ""
+	for which: Dictionary in RIGHT:
+		# Until it is modelled the iron stands in for it, as in held.gd.
+		if not FileAccess.file_exists(home+which.name+"_hand.glb") and which.id!="iron":
+			right += "\t\"%s\":%s,\n" % [which.id,_told(poses.iron)]
+			continue
+		var skin := _empty()
+		var cloth := _empty()
+		for i in 2:
+			var arm := _arm([LEFT,which][i],said)
+			var info: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(home+arm.name+".json"))
+			if work.call("stale",info,said,arm.name):
+				push_error(arm.name+": its shade was baked for another grip, see hold.py")
+				quit(1)
+				return
+			var pose := _pose(arm)
+			var cuff := _cuff(arm,info,pose)
+			_skin(skin,_model(home+arm.hand+"_hand.glb"),i,pose,cuff)
+			_cloth(cloth,i,pose,cuff,work)
+			if poses.has(arm.id): continue
+			poses[arm.id] = pose*work.call("lies",said,arm.name)
+			_save(_plain(_model(home+arm.name+".glb")),arm.id+".res")
+			for sheet: String in ["surface","relief","stuff"]: _sheet(arm.hand,arm.id,sheet)
+		right += "\t\"%s\":%s,\n" % [which.id,_told(poses[which.id])]
+		var arms := ArrayMesh.new()
+		_add(arms,skin,"skin")
+		_add(arms,cloth,"cloth")
+		_save(arms,"arms.res" if which.id=="iron" else "arms_%s.res" % which.id)
 	var lens: Vector3 = poses.torch*Vector3(LENS,0.,0.)
 	var file := FileAccess.open(ProjectSettings.globalize_path(TO)+"poses.gd",FileAccess.WRITE)
-	file.store_string("extends RefCounted\n## Written by tools/things/pack.gd: where both things lie in the space of the lens of the eye.\n")
-	file.store_string("const TORCH := %s\nconst IRON := %s\nconst GLASS := %s\n" % [_told(poses.torch),_told(poses.hook),var_to_str(lens)])
+	file.store_string("extends RefCounted\n## Written by tools/things/pack.gd: where the things lie in the space of the lens of the eye.\n")
+	file.store_string("const TORCH := %s\nconst RIGHT := {\n%s}\nconst GLASS := %s\n" % [_told(poses.torch),right,var_to_str(lens)])
 	file.close()
 	print("glass at ",lens)
 	quit()
@@ -80,7 +87,7 @@ func _arm(which: Dictionary, s: Dictionary) -> Dictionary:
 	var k: String = which.name
 	var head: Array = s.get(k+"_head",[])
 	if s.has(k+"_to"): head = [s[k+"_to"][0]-s[k+"_at"][0],s[k+"_to"][1]-s[k+"_at"][1],s[k+"_to"][2]-s[k+"_at"][2]]
-	return {"name":k,"hand":which.hand,"side":which.side,"at":_v(s[k+"_at"]),"head":_v(head),"elbow":_v(s[k+"_elbow"]),"sag":_v(s[k+"_sag"]),
+	return {"id":which.id,"name":k,"hand":which.hand,"side":which.side,"at":_v(s[k+"_at"]),"head":_v(head),"elbow":_v(s[k+"_elbow"]),"sag":_v(s[k+"_sag"]),
 		"roll":s.get(k+"_roll",0.),"over":s.get(k+"_over",false),"slide":s.get(k+"_slide",0.),"back":s.get(k+"_back",0.),"bend":s.bend}
 
 ## The fist, x away from the side of the first finger.
@@ -219,7 +226,7 @@ func _plain(from: Mesh) -> ArrayMesh:
 	print("thing: ",a[Mesh.ARRAY_VERTEX].size()," points, ",a[Mesh.ARRAY_INDEX].size()/3," faces, box ",mesh.get_aabb())
 	return mesh
 
-func _sheet(hand: String, sheet: String) -> void:
+func _sheet(hand: String, id: String, sheet: String) -> void:
 	var image := Image.load_from_file(home+hand+"_"+sheet+".png")
 	image.convert(Image.FORMAT_RGBA8)
 	image.resize(image.get_width()/2,image.get_height()/2,Image.INTERPOLATE_LANCZOS)
@@ -229,7 +236,7 @@ func _sheet(hand: String, sheet: String) -> void:
 	# The slopes of the relief would show the blocks of a packed sheet.
 	made.create_from_image(image,PortableCompressedTexture2D.COMPRESSION_MODE_LOSSLESS if sheet=="relief" else
 			PortableCompressedTexture2D.COMPRESSION_MODE_BPTC if sheet=="surface" else PortableCompressedTexture2D.COMPRESSION_MODE_S3TC)
-	_save(made,("torch" if hand=="torch" else "iron")+"_"+sheet+".res")
+	_save(made,id+"_"+sheet+".res")
 
 func _save(what: Resource, name: String) -> void:
 	var to := ProjectSettings.globalize_path(TO)+name
