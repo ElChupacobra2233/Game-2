@@ -17,6 +17,9 @@ func tasks() -> Array: return []
 ## {"school>ride":"To the truck"}
 func ways_out() -> Dictionary: return {}
 
+## Boxes on the wall to the right that belong to no step: {"wrong":"A mistake"}.
+func others() -> Dictionary: return {}
+
 ## What can be seen of the place before its hour.
 func shut() -> String: return ""
 
@@ -44,6 +47,14 @@ func build() -> void:
 		named(step.id,step.name)
 		_text(step.name,at+Vector3(0.,.85,-.2),0.)
 		_boxes[step.id] = at
+	var more: Dictionary = others()
+	for i in more.size():
+		var what: String = more.keys()[i]
+		var at := Vector3(_wide*.5-.35,.55,i*1.3-.4)
+		_b(self,at,Vector3(.5,1.1,.6),"iron")
+		_hit(self,at,Vector3(.5,1.1,.6),what)
+		named(what,more[what])
+		_text(more[what],at+Vector3(-.1,.85,0.),-90.)
 	var doors: Dictionary = ways_out()
 	for i in doors.size():
 		var way: String = doors.keys()[i]

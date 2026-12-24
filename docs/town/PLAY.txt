@@ -18,6 +18,12 @@ can stay black for some seconds for the same reason.
 Pick up the telephone. What to do next stands in the upper left corner.
 The clock only moves when you have got something done, so take your time.
 
+You can lose. Everybody who calls on the red phone has nine minutes, and
+every mistake costs one of them. Two can be spared. After the third it is
+too late for whoever is waiting. Some things out there can kill you as
+well. Then the red phone rings, and you get a second chance and a third.
+Waiting, reading, looking around and asking him never cost anything.
+
 WASD       Walk                      Mouse       Look, or arrow keys
 E / click  Use, pick up, put down    Right hold  Look closer
 Shift      Hurry, outside            Ctrl        Lower viewpoint

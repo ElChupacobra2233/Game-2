@@ -217,7 +217,7 @@ Each ends with one line, `NAME  ok` or `NAME  NOT OK`, and the exit code follows
 | first look | `tools/town/qa/first_look.sh PLACE [cold]`, needs a display and Mesa, one to three minutes, 1 GB | After `warm.gd` the graphics driver has nothing left to build: not when she turns round, not when the flashlight comes on, not when a mission brings out what was hidden. It counts the programs that the driver writes down, so other programs on the machine do not disturb it | ok for `sample_road`: 80 programs on the way there, none afterwards. Without `warm.gd` the flashlight alone needs 8 new ones |
 | travel | `travel.gd [slow=3000]` | Every way of every place ends in a place that knows it, she stands on something there, some way leads out again, and all nine can be reached. The time each takes to come up | ok: 18 ways, but all nine are gray rooms still, so the times (.1 to .5 s) say nothing yet |
 | places | `python3 tools/town/qa/places.py [PLACE ...] [--release] [--look]`, needs a display, one to five minutes and 1.5 GB for each | A finished place: its own `walk.txt` runs through, with a save, a load and a way out; no hole in the floor, every way out can be walked into; 45 MB of files, 160,000 triangles, 500 draws and 60 MB on the graphics card are kept; import notes and script names are there, and nothing big is in a `preload` | all nine are gray rooms still. Tried on `sample_road`, where it found the open ends of that road: 36,142 triangles, 66 draws, 22 MB on the card |
-| g whole night | `python3 tools/town/qa/whole.py [shut] [open] [out] [--saves] [--pack ZIP]`, four minutes and 1.5 GB for each ending | The real game from the title to each of the three endings, with `tools/town/host/bot.gd` as the player, who has only keys, feet and eyes. All nine places are visited, neither the game nor the player reports a fault, no file is missing. `--pack` plays inside a finished download | ok: all three endings inside the draft of d60fb1d, and "shut" in the tree. No picture is drawn, what is said is skipped, and the places are gray rooms with a box for each task |
+| g whole night | `python3 tools/town/qa/whole.py [shut] [open] [out] [lost] [--saves] [--lose PLACE,...] [--die PLACE,...] [--pack ZIP]`, four to six minutes and 1.5 GB for each ending | The real game from the title to each of the three endings, with `tools/town/host/bot.gd` as the player, who has only keys, feet and eyes. All nine places are visited, neither the game nor the player reports a fault, no file is missing. `--pack` plays inside a finished download | ok: all three endings inside the draft of d60fb1d, and "shut" in the tree. No picture is drawn, what is said is skipped, and the places are gray rooms with a box for each task |
 | pins | `godot --headless --path game -s ../tools/map/town_pins.gd` (by the map's builder) | Pins on the ten places by mouse, keyboard and controller, and the old nights keep their four | ok |
 
 `tell=17` prints everything that happens to player 17, `list=1` every moment with its
@@ -343,6 +343,7 @@ lets only one big program start at a time. On a computer that nobody else is usi
 | 10 | `$R 1300 python3 tools/town/qa/whole.py --pack build/packages/HighWaterHotline-COMMIT-Linux-x64.zip` | 12 min | `WHOLE  ok  3 of 3 endings inside ...`. The pack in the Windows archive was the same, bit for bit |
 | 11 | `env -u DISPLAY $R 1400 tools/town/qa/start_pack.sh build/packages/HighWaterHotline-COMMIT-Linux-x64.zip`, then the same with `-Windows-x64.zip` | .5 to 3.5 min, 1.5 min | `START  ok` twice. The program itself comes to the title, begins the night and answers the first call |
 | 12 | `Xvfb :57 -screen 0 1280x720x24 &`, then `DISPLAY=:57 SIZE=1280x720 PICTURE=$PWD/build/title.png $R 4500 tools/town/qa/start_pack.sh` with the Windows archive | not run yet | `START  ok`, and what it showed last in `build/title.png` |
+| 13 | `$R 1300 python3 tools/town/qa/whole.py lost`, `... open --lose school,house,motel,cells`, `... shut --lose school,motel --die cells`, side by side | 6 min | `WHOLE  ok` three times. The first dies three times, sees the last page, goes back nine minutes and plays on to a morning. The second loses everybody who can be lost |
 
 A good hour if nothing fails, and the places on top. For a trial with gray rooms leave
 `--release` out in 4 and 5 and give `--draft` to 8 and 9. The archives are then called
@@ -351,6 +352,13 @@ A good hour if nothing fails, and the places on top. For a trial with gray rooms
 
 A picture of every step of the night is made by the host builder's `tools/town/host/shots.gd`
 from a run of his `bot.gd` with `KEEPS=1`; its head says how.
+
+**Losing.** The players of `night.gd` make mistakes, die and lose people by themselves: of
+206 nights on the evening of 23 December 67 ended with nobody picking up, with 283 deaths, and nobody got
+stuck. `test_story.gd` has three tests of its own for it (`_mistakes`, `_too_late`, `_dies`).
+What it looks like is photographed by `tools/town/host/wrong.gd`, also out of the saves of
+`bot.gd`; its head says how. In the gray rooms two iron boxes stand for it, "A mistake" and
+"Something deadly". The random player (`monkey.gd`) uses them as well.
 
 ## 5. What is still open
 

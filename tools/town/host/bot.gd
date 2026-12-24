@@ -6,6 +6,10 @@ extends SceneTree
 ##	PAD=1			with a controller, all but the number and the pin
 ##	ENDING=first HWH_FIRST_PART=1	the version that ends at the south door
 ##	ENDING=shut		what she does at the door: shut, open or out
+##	LOSE=school,motel	makes three mistakes there, and whoever waits there is lost
+##	DIE=motel,cells		dies there and has to come back to the desk
+##	ENDING=lost DIE=school,motel,cells	the third time nobody picks up. Then back to the
+##			truck from the last page, and on to the morning
 ##	SAVES=1			saves and loads at every step, and everything has to be the same
 ##	KEEPS=1			keeps a save of every step for shots.gd
 ##	HWH_PLAIN_PLACES=1	gray rooms with a box for each thing the story waits for
@@ -118,10 +122,21 @@ func run():
 	g._command("night")
 	night = g.shift
 	await secs(1.)
+	await _night()
+	if night.ending_id=="lost":
+		await _lost_night()
+		await _night()
+	note("seconds each place took: "+str(g.town.took))
+	if not _saved.is_empty(): note("saved and loaded at %d steps" % _saved.size())
+	g._shut()
+	await create_timer(2.).timeout
+var _nights := 0
+func _night():
 	var stuck := 0
 	var since := Time.get_ticks_msec()
 	var last := ""
 	while g.in_game and night.ending=="":
+		night = g.shift	# After her death it is another one.
 		keep()
 		await quiet()
 		if not g.in_game: break
@@ -154,19 +169,32 @@ func run():
 			continue
 		await act(step)
 		await frames(6)
+	_nights += 1
 	for part in _parts: note(part)
+	_parts.clear()
 	_silences.sort_custom(func(a,b): return a[0]>b[0])
 	for each in _silences.slice(0,8): note("%5.1f s without a word, a bell, a goal or an answer, up to %s" % each)
 	var ended: String = night.ending
 	if g.menu.active=="part": ended = await _first_part()
-	note("end: list %s step %s place %s ending %s stuck %d fails %d" % [night.state.list,night.state.step,night.state.place,ended,stuck,fails])
+	note("%s: list %s step %s place %s ending %s stuck %d fails %d" % ["end" if _nights==1 else "and then",night.state.list,night.state.step,night.state.place,ended,stuck,fails])
+	note("lost: %s, deaths: %d, sheet: %s" % [night.state.lost,night.state.deaths,night.state.sheet.map(func(row): return row.id)])
 	if night.ending!="":
 		await secs(4.5)
 		note("after the end: mode %s menu %s" % [g.mode,str(g.menu.actions.map(func(b): return b.get_meta("command","")))])
-	note("seconds each place took: "+str(g.town.took))
-	if not _saved.is_empty(): note("saved and loaded at %d steps" % _saved.size())
-	g._shut()
-	await create_timer(2.).timeout
+## The page after her last death. From there and from the title she can go back to the truck.
+func _lost_night():
+	if night.state.deaths!=3: fail("the night is lost after %d deaths" % night.state.deaths)
+	if g.menu.active!="part": fail("no page after the lost night, but "+g.menu.active)
+	await press(KEY_ESCAPE)
+	await frames(6)
+	var offers: Array = g.menu.actions.map(func(b): return b.get_meta("command",""))
+	if g.menu.active!="title" or "night_back" not in offers or "night_continue" in offers: fail("the title after a lost night offers %s" % [offers])
+	g._command("night_back")
+	await secs(1.5)
+	night = g.shift
+	if not g.in_game or g.town.where!="ride" or night.state.deaths!=2 or g.host.goal()=="":
+		fail("the way back leads to %s, deaths %d, goal '%s'" % [g.town.where,night.state.deaths,g.host.goal()])
+	note("back nine minutes: %s, %s" % [g.host.goal(),g.clock_text()])
 ## The page at the end of the first part, back to the title, and once more from the save in
 ## front of the door.
 func _first_part() -> String:
@@ -454,8 +482,50 @@ func _may_leave():
 	if not _solvers.get(where) and not g.town.place.has_method("solve") and not g.town.place.has_method("open_steps"):
 		_in_circles = "%s has neither solve() nor tools/town/%s/solve.gd" % [where,where]
 	elif _left[where]>3: _in_circles = "%s is left for the fourth time and is not done, goal '%s'" % [where,g.host.goal()]
+## What goes wrong tonight, from LOSE and DIE.
+var _loses := OS.get_environment("LOSE").split(",",false)
+var _deaths := OS.get_environment("DIE").split(",",false)
+const DEATH := {"school":"shock","motel":"fall","cells":"water","kit":"water","house":"shock","exchange":"valley"}
+func _goes_wrong() -> bool:
+	var there: String = g.town.where
+	if not night.has(there+"_called") or night.has(there+"_done"): return false
+	if there in _deaths:
+		_deaths.remove_at(_deaths.find(there))
+		await _dies(there)
+		return true
+	if there not in _loses: return false
+	var before: int = night.slips(there)
+	note("a mistake in %s, clock %s, '%s'" % [there,g.clock_text(),g.host.goal().replace("\n"," / ")])
+	if find("wrong"): await use("wrong")
+	else: night.slip()
+	if night.slips(there)!=before+1: fail("a mistake in %s does not count" % there)
+	return true
+func _dies(there: String):
+	var old = g.shift
+	var before: Dictionary = night.state.duplicate(true)
+	note("she dies in %s, clock %s" % [there,g.clock_text()])
+	if find("deadly"): await use("deadly")
+	else: night.die(DEATH[there])
+	if old.state.deaths!=before.deaths+1: fail("her death in %s does not count" % there)
+	if g.town.shade<1.: fail("she dies and still sees the room")
+	if old.state.deaths==3: return
+	await _until(func(): return g.shift!=old)
+	night = g.shift
+	await frames(3)
+	if g.shift==old or g.town.where!="" or not g.player.seated or g.items.receiver!="red" or g.town.shade<1.:
+		fail("after her death she is at '%s', seated %s, receiver '%s', shade %.1f" % [g.town.where,g.player.seated,g.items.receiver,g.town.shade])
+	for each in ["sheet","lost","guests"]:
+		if night.state[each]!=before[each]: fail("after her death %s is %s and was %s" % [each,night.state[each],before[each]])
+	if night.has(there+"_done"): fail("%s is done after her death" % there)
+	note("she hears herself, clock %s, %s" % [g.clock_text(),g.hud.caption_text.text if "caption_text" in g.hud else ""])
+	await _until(func(): return g.dialogue.busy())
+	if not g.dialogue.busy(): fail("nobody speaks on the red phone after her death")
+	await quiet()
+	await _until(func(): return g.town.shade<=0.)
+	if g.town.shade>0. or g.player.cinematic: fail("the desk stays dark after her death")
 func town():
 	if g.town.away():
+		if await _goes_wrong(): return
 		var place = g.town.place
 		var lines := solution()
 		if lines:
@@ -466,8 +536,8 @@ func town():
 		var want := "station"
 		if g.town.where=="ride":
 			var waiting: Array = night._open_calls()
-			if waiting and not night.state.aboard: want = waiting[0]
-		elif g.town.where=="yard" and night._open_calls() and not night.state.aboard:
+			if waiting and not night.full(): want = waiting[0]
+		elif g.town.where=="yard" and night._open_calls() and not night.full():
 			want = "ride"
 			if "motel" in night._open_calls() and not night.has("bottle_full"):
 				await use("bottle_full")
