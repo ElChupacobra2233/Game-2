@@ -1,11 +1,11 @@
 extends "shots.gd"
 ## Photographs what is seen when something goes wrong: a mistake, the third mistake, her own
-## death, the way back, and the night in which nobody picks up. Out of the saves that bot.gd has
+## death, the way back, and the night that is lost. Out of the saves that bot.gd has
 ## kept in gray rooms.
 ##
 ##	HWH_PLAIN_PLACES=1 KEEPS=1 UNTIL=home DATA=wrong run.sh bot.gd
 ##	SHOW=1 HWH_PLAIN_PLACES=1 DATA=wrong KEEP=1 PICTURES=/some/folder run.sh wrong.gd 1500
-##	ONLY=death,ninth,night	one or two of the three
+##	ONLY=pin,death,ninth,night	some of the four
 var only := OS.get_environment("ONLY").split(",",false)
 func part(what: String) -> bool: return only.is_empty() or what in only
 func there(goal: String):
@@ -36,11 +36,27 @@ func run():
 	g = load("res://main.tscn").instantiate(); root.add_child(g)
 	while not g.ui_ready: await process_frame
 	await seconds(1.)
+	if part("pin"): await _pins()
 	if part("death"): await _death()
 	if part("ninth"): await _ninth()
 	if part("night"): await _night()
 	g._shut()
 	await create_timer(1.).timeout
+## Three wrong pins. The third one he puts in himself.
+func _pins():
+	await there("Put a pin in the school, Bellwether Elementary.")
+	await use("map")
+	await seconds(1.5)
+	for area in ["Kit","Bench","Quarry"]:
+		var from: int = g.items.markers.size()
+		g._pin(g.documents.TOWN_SPOTS[area])
+		await seconds(1.2)
+		await picture("wrong_pin_"+area)
+		await still()
+		print("        %s: %d pins more, last in %s, '%s', slips %s, clock %s" % [area,g.items.markers.size()-from,g.host.pins().back(),g.host.goal().replace("\n"," / "),night.state.slips,g.clock_text()])
+	await seconds(1.)
+	await picture("he_has_moved_it")
+	if not night.has("school_pinned"): fail("nobody has put the pin in")
 func _death():
 	await there("Use gray box 1.")
 	aim(find(g.town.place.solve()[0].trim_prefix("use ")).global_position)

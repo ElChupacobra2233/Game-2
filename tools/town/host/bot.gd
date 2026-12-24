@@ -485,7 +485,7 @@ func _may_leave():
 ## What goes wrong tonight, from LOSE and DIE.
 var _loses := OS.get_environment("LOSE").split(",",false)
 var _deaths := OS.get_environment("DIE").split(",",false)
-const DEATH := {"school":"shock","motel":"fall","cells":"water","kit":"water","house":"shock","exchange":"valley"}
+const DEATH := {"school":"shock","motel":"fall","cells":"water","kit":"river","house":"shock","exchange":"valley"}
 func _goes_wrong() -> bool:
 	var there: String = g.town.where
 	if not night.has(there+"_called") or night.has(there+"_done"): return false

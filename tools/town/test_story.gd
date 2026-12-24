@@ -86,6 +86,7 @@ class Desk:
 	var effects := {}
 	var dropped := 0
 	var marked := PackedByteArray()
+	var first_part := true	# What the program is. True leaves it to the night.
 	var town: get = _town
 
 	func _init(story) -> void: sit(story)
@@ -104,7 +105,11 @@ class Desk:
 	func remember(key: String, value: Variant) -> void: past[key] = value
 	func recall(key: String) -> Variant: return past.get(key)
 	func _line(id: String, speaker: String, text: String) -> void: queue.append({"id":id,"speaker":speaker,"text":text})
-	func _effect(id: String) -> void: effects[id] = int(effects.get(id,0))+1
+	func _effect(id: String) -> void:
+		effects[id] = int(effects.get(id,0))+1
+		if id!="pin": return
+		stuck.pop_back()
+		stuck.append(night.taken)
 	func _mark() -> void: marked = save()
 	func _hush(scenes: Array) -> void:
 		var gone := []
@@ -1012,10 +1017,10 @@ func _mistakes() -> void:
 	_same([night.at_stake(),night.warning(),night.state.spent],["school","",{"school":3}],"three minutes for the pin and the road")
 	_same(_hears(desk,5.,"slip"),["slip_1"],"the first mistake")
 	night = desk.night
-	_same([night.slips("school"),night.warning(),int(night.time/60.)-minute],[1,"You can still make one mistake.",1],"it costs a minute")
+	_same([night.slips("school"),night.warning(),int(night.time/60.)-minute],[1,"Owen can spare one more mistake.",1],"it costs a minute")
 	_same(_hears(desk,5.,"slip"),["slip_2"],"the second")
 	night = desk.night
-	_same([night.warning(),int(night.time/60.)-minute,night.has("school_done")],["The next mistake is the last.",2,false],"the last but one")
+	_same([night.warning(),int(night.time/60.)-minute,night.has("school_done")],["The next mistake is Owen's last.",2,false],"the last but one")
 	# The rest of the way may not become the ninth minute by itself.
 	for i in 6: night.clack(1)
 	desk.pass_by(4.)
@@ -1024,11 +1029,24 @@ func _mistakes() -> void:
 	desk.pass_by(3.)
 	_same([night.state.lost,night.state.aboard,night.at_stake(),night.warning()],[[],["owen"],"",""],"he is saved all the same")
 	desk.leave()
-	# In the introduction, in the first part and in the last scenes nothing can go wrong.
+	# Eight minutes are gone and nothing was wrong yet. He does not say that it cost one.
+	desk = _called("school")
+	for i in 5: desk.night.clack(1)
+	desk.pass_by(6.)
+	minute = int(desk.night.time/60.)
+	_same([desk.night.state.spent.school,_hears(desk,5.,"slip"),int(desk.night.time/60.)-minute],[8,["slip_late"],0],"the first mistake in the eighth minute")
+	_same(_hears(desk,5.,"slip"),["slip_2"],"and the second")
+	desk.leave()
+	# In the introduction, in the first part and in the last scenes nothing can go wrong. A wrong
+	# pin moves the clock there as well, he has just said so.
 	desk = _reach("the bridge",_waits("pin:Cider"))
 	desk.night.slip()
 	desk.pass_by(3.)
 	_same(desk.night.state.slips,{},"not in the introduction")
+	minute = int(desk.night.time/60.)
+	_same([_hears(desk,3.,"pin:Pine"),int(desk.night.time/60.)-minute],[["intro_nowhere"],1],"a wrong pin costs a minute there, too")
+	_same([_hears(desk,3.,"pin:other"),int(desk.night.time/60.)-minute],[["intro_nowhere"],1],"and one beside everything none")
+	_check("intro_let_me" in _hears(desk,4.,"pin:Bench"),"the third time he does it")
 	desk.leave()
 	desk = _reach("the last door",func(there) -> bool: return there.state.list=="door" and there.state.place=="poles")
 	desk.night.slip()
@@ -1039,6 +1057,59 @@ func _mistakes() -> void:
 	_same(_hears(desk,3.,"pin:other"),["pin_wrong"],"a pin beside everything")
 	_same(_hears(desk,5.,"pin:Pine"),["pin_wrong","slip_1"],"a wrong pin")
 	_same([desk.night.at_stake(),desk.night.channel_of("t_slip_1_0"),desk.night.state.slips],["school","speaker",{"school":1}],"he says it out of the speaker")
+	# Nobody is lost over a map. After two wrong ones he moves the pin himself.
+	_same(_hears(desk,5.,"pin:Bench"),["pin_wrong","slip_2"],"another one")
+	minute = int(desk.night.time/60.)
+	_same(_hears(desk,9.,"pin:Kit"),["pin_let_me","owen_drive_none"],"and the third he takes over")
+	night = desk.night
+	_same([night.state.slips.school,night.has("school_pinned"),desk.stuck.back(),"Kit" in desk.stuck,night.state.lost,int(night.time/60.)-minute],[2,true,"School",false,[],1],"Owen can still be saved")
+	for what in ["there:yard","there:ride","there:school"]: desk.do(what)
+	desk.pass_by(6.)
+	_same(desk.night.warning(),"The next mistake is Owen's last.","but nothing may go wrong any more")
+	desk.leave()
+	# The same in the open town, where two are waiting at once.
+	desk = _reach("two pins",func(there) -> bool: return there.state.list=="" and there.state.place=="" and there._unpinned().size()>1 and there.at_stake()!="")
+	var first: String = desk.night.at_stake()
+	for area in ["Quarry","Ridge"]: _hears(desk,5.,"pin:"+area)
+	_same([_hears(desk,6.,"pin:Exchange"),desk.night.has(first+"_pinned"),desk.night.slips(first),desk.night.state.lost],[["pin_let_me"],true,2,[]],"he takes over there as well")
+	desk.leave()
+	# An empty bottle in the shed: she has not set out yet.
+	desk = _reach("the shed",func(there) -> bool: return there.state.list=="" and there.has("motel_called") and not there.has("bottle_full") and there.state.place=="")
+	desk.do("there:yard")
+	for i in 4:
+		desk.night.say("shed_empty")
+		desk.pass_by(5.)
+	_same([desk.night.slips("motel"),desk.night.state.lost],[2,[]],"nobody is lost at the shed")
+	desk.leave()
+	# The clocks make up for something behind her back. That is nobody's minute.
+	desk = _reach("the sheet",func(there) -> bool: return there.state.list=="home" and there.at_stake()!="")
+	var spent: Dictionary = desk.night.state.spent.duplicate()
+	desk.night.until(int(desk.night.time/60.)-13+7)
+	desk.pass_by(4.)
+	_same(desk.night.state.spent,spent,"a jump at the desk belongs to nobody")
+	desk.leave()
+	# The live water. The first time throws her back and is the warning, the second does not.
+	desk = _called("school")
+	desk.pass_by(3.)
+	desk.night.say("school_shock")
+	desk.pass_by(5.)
+	_same([desk.night.slips("school"),desk.night.warning(),desk.night.state.deaths],[0,"",0],"the first shock costs nothing")
+	desk.do("load")
+	desk.night.say("school_shock")
+	desk.pass_by(1.)
+	_same([desk.night.state.died,desk.night.state.deaths],["shock",1],"the second does")
+	desk.leave()
+	# Begun in the first part, gone on in the whole game: from Owen on it can be lost.
+	desk = _reach("the box",_waits("look:map|use:map"),"shut",true)
+	_same([desk.night.first_part,desk.night.at_stake()],[true,""],"the first part")
+	desk.first_part = false
+	desk.do("load")
+	_same(desk.night.first_part,true,"until the introduction is over")
+	desk.night.start("school")
+	_same(desk.night.first_part,false,"and then no more")
+	desk.night.first_part = true
+	desk.do("load")
+	_same(desk.night.first_part,false,"nor after a load")
 	desk.leave()
 
 ## The third mistake. It happens, and there is an empty seat on the way home.
@@ -1074,14 +1145,6 @@ func _too_late() -> void:
 	_same([night._speakers().has("door_owen"),night._speakers().back()],[false,"door_lost_owen"],"he will stand outside")
 	_check(night._whole("open").any(func(step): return "open_late" in step),"and Cal cannot sleep")
 	desk.leave()
-	# Lost at the desk, before she has gone anywhere.
-	desk = _reach("Owen's pin",_waits("pin:School|there:ride"))
-	for area in ["Pine","Bench","Kit"]:
-		desk.do("pin:"+area)
-		desk.pass_by(6.)
-	said = _hears(desk,8.,"did:ninth")
-	_same([desk.night.state.lost,desk.night.state.list,desk.night.goal(),"lost_him" in said],[["owen"],"home","Write Owen down on the sheet.",true],"lost at the desk")
-	desk.leave()
 	# Without Dell the south door is not barred, and nobody asks her anything there.
 	night = Real.new()
 	night.state.lost = ["dell"]
@@ -1116,6 +1179,7 @@ func _dies() -> void:
 		desk.pass_by(1.)
 		_same([lifts.list,lifts.place,desk.night.ringing,desk.night.goal()],["dead","","red","Pick up the red phone."],"the red phone rings")
 		_check(int(desk.night.time/60.)<=minute,"and it is earlier")
+		_same(desk.night.state.way,"","and nobody goes out before she has heard it")
 		desk.do("red")
 		desk.pass_by(1.)
 		_same(desk.asked.back(),["self_fall","self_water"][time],"she hears herself")
@@ -1126,6 +1190,7 @@ func _dies() -> void:
 		_check("dead_%d_more" % (time+1) in said,"and says what it was: %s" % [said])
 		var night = desk.night
 		_same([night.state.list,night.state.deaths,[night.state.sheet.size(),night.state.lost],night.has("school_done")],["",time+1,then,false],"nothing has happened yet")
+		_check(night.state.way!="","and the door is open again")
 		for what in ["there:yard","there:ride","there:school"]: desk.do(what)
 		desk.pass_by(1.)
 		_same([desk.night.state.place,desk.night.at_stake()],["school","school"],"she goes again")
@@ -1140,6 +1205,24 @@ func _dies() -> void:
 	desk.do("say:me")
 	desk.pass_by(30.)
 	_same([desk.night.ending_id,desk.asked.slice(-3)],["lost",["lost_me","lost_desk","lost_you"]],"and nobody hears her")
+	desk.leave()
+	# Somebody is lost, and then she dies in the same place. He stays lost, and she writes him down.
+	desk = _called("school")
+	desk.pass_by(3.)
+	for i in 3:
+		desk.night.slip()
+		desk.pass_by(3.)
+	desk.do("did:ninth")
+	_hears(desk,8.)
+	desk.night.die("shock")
+	desk.pass_by(1.)
+	_back(desk)
+	desk.pass_by(1.)
+	desk.do("red")
+	desk.pass_by(8.)
+	if desk.receiver!="": desk.do("hangup")
+	_hears(desk,10.)
+	_same([desk.night.state.lost,desk.night.state.place,desk.night.state.list,desk.night.goal()],[["owen"],"","home","Write Owen down on the sheet."],"lost and died on one trip")
 	desk.leave()
 	# Where the minutes are her own.
 	for row in [["kit","kit"],["exchange","valley"]]:

@@ -241,6 +241,14 @@
 		{"id": "t_owen_drive_0", "channel": "speaker", "speaker": "Voice", "text": "The truck's out there, under the light."},
 		{"id": "t_owen_drive_1", "channel": "speaker", "speaker": "Voice", "text": "Mind how you go. Every mistake costs him a minute. He can spare two."}
 	],
+	"owen_drive_one": [
+		{"id": "t_owen_drive_0", "channel": "speaker", "speaker": "Voice", "text": "The truck's out there, under the light."},
+		{"id": "t_owen_drive_one_1", "channel": "speaker", "speaker": "Voice", "text": "Mind how you go. Every mistake costs him a minute. He can spare one more."}
+	],
+	"owen_drive_none": [
+		{"id": "t_owen_drive_0", "channel": "speaker", "speaker": "Voice", "text": "The truck's out there, under the light."},
+		{"id": "t_owen_drive_none_1", "channel": "speaker", "speaker": "Voice", "text": "Mind how you go. Every mistake costs him a minute. He can't spare another."}
+	],
 	"ride_first": [
 		{"id": "t_ride_first_0", "channel": "radio", "speaker": "Voice", "text": "Foot down, she goes. Foot off, she stops. Look where you want to turn."}
 	],
@@ -1034,8 +1042,14 @@
 	"slip_1": [
 		{"id": "t_slip_1_0", "channel": "radio", "speaker": "Voice", "text": "That cost a minute. There's one more to spare."}
 	],
+	"slip_late": [
+		{"id": "t_slip_late_0", "channel": "radio", "speaker": "Voice", "text": "Careful. There's one more to spare."}
+	],
 	"slip_2": [
 		{"id": "t_slip_2_0", "channel": "radio", "speaker": "Voice", "text": "That's two. There isn't a third."}
+	],
+	"pin_let_me": [
+		{"id": "t_intro_let_me_0", "channel": "speaker", "speaker": "Voice", "text": "Never mind. I'll take this one."}
 	],
 	"dam_1": [
 		{"id": "t_dam_1_0", "channel": "radio", "speaker": "June", "delivery": "urgent", "text": "It's over the walkway. I can give you one more minute."}
@@ -1132,6 +1146,11 @@
 		{"id": "t_self_water_0", "channel": "red", "speaker": "", "text": "[Water, up to a ceiling.]", "cue": "under"},
 		{"id": "t_self_water_1", "channel": "red", "speaker": "You", "delivery": "urgent", "text": "Which way is the door?"},
 		{"id": "t_self_water_2", "channel": "red", "speaker": "", "text": "[Only water.]", "cue": "hall_water"}
+	],
+	"self_river": [
+		{"id": "t_self_river_0", "channel": "red", "speaker": "", "text": "[Rain on a river. Slow steps, going in.]", "cue": "wading"},
+		{"id": "t_self_river_1", "channel": "red", "speaker": "You", "text": "It's only up to my knees."},
+		{"id": "t_self_river_2", "channel": "red", "speaker": "", "text": "[A step that finds nothing. Then the river.]", "cue": "current"}
 	],
 	"self_kit": [
 		{"id": "t_self_kit_0", "channel": "red", "speaker": "", "text": "[A second chair is pushed back from a table.]", "cue": "chair"},
