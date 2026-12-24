@@ -8,8 +8,8 @@ const AT := Vector3(-.115,0.,.9)	# Where the dispatcher of world/station.gd sits
 const LEFT := Vector2(-.13,.96)	# The chair as she finds it when she comes back in.
 # Seen from outside the sill hides all but the top of it. So as long as she is out
 # there it stands higher, before the lit map, and its back catches the desk lamp.
-const SHOWN := Vector2(-2.05,.86)
-const LIFT := .49
+const SHOWN := Vector2(-2.75,.90)
+const LIFT := .66
 # While he talks to her she sees it from the back first, and then it comes round to
 # the window: a little, a halt, and the rest. It waits for her eyes.
 const ROUND := 4.2
@@ -137,7 +137,7 @@ func frame(dt: float, looking: bool) -> void:
 		if _glow:
 			# Her vinyl is darker than the shell behind it, and the lamp stands to the north.
 			var on := smoothstep(.35,1.,(_yaw()+PI*.5)/ROUNDED)
-			_glow.light_energy = lerpf(1.,3.,on)
+			_glow.light_energy = lerpf(1.,2.,on)
 			_glow.global_position = Vector3(SHOWN.x-lerpf(.7,.62,on),lerpf(1.2,1.36,on),SHOWN.y-.4)
 	if _mode not in ["sits","rings"] or not figure: return
 	if _mode=="rings":

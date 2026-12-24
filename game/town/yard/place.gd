@@ -21,6 +21,7 @@ const HATCH := Vector3(-3.72,1.69,.24)	# The west window, where her desk is seen
 const ASPHALT := Ground.ASPHALT
 const PULL := 14.		# How the player gathers speed (dispatcher.gd).
 const FULL := 2			# Which bottle does not ring.
+const LISTENS := .7		# Seconds between a knock and the press that takes it.
 
 var ground := Ground.new()
 var shell := Shell.new()
@@ -37,10 +38,12 @@ var _gaze := 0.
 var _seen := false		# Her own window, since the box was lifted.
 var _cab: Area3D
 var _key := preload("res://town/yard/truck_key.gd").new()
+var _prints := preload("res://town/yard/prints.gd").new()
 var _cab_at := Vector3.ZERO
 var _with := ""			# The full bottle: "" in the rack, "arms", "down", "gone" with the truck.
 var _down := Vector3.ZERO	# Where she has set it down.
 var _knocked := 0		# Which bottle was knocked on last.
+var _heard := 0.		# For how long she has been able to listen to it.
 var _travel := 0.
 var _rings: Array[Vector4] = []	# Of her last steps in the water.
 var _stir := 0.
@@ -60,7 +63,7 @@ func build() -> void:
 	shell.build(self)
 	_soft(self,Vector3(-7.91,.985,1.35),Vector3(.14,.25,.20),"receiver")
 	_soft(self,Vector3(-7.96,.675,1.30),Vector3(.14,.13,.16),"coin")
-	_soft(self,shell.CLIP+Vector3(-.02,-.1,.08),Vector3(.34,.9,.3),"downspout")
+	_soft(self,shell.CLIP+Vector3(-.10,-.1,.08),Vector3(.56,1.1,.3),"downspout")
 	for i in 3: _soft(self,shell.bottle_at(i+1)+Vector3(0.,.42,0.),Vector3(.26,.92,.28),"bottle_%d" % (i+1))
 	_standing = _soft(self,Vector3(0.,-40.,0.),Vector3(.30,.92,.30),"bottle_down")
 	named("bottle_down","Oxygen bottle")
@@ -73,6 +76,7 @@ func build() -> void:
 	named("booth_door","Phone booth 0188")
 	named("coin","Coin return")
 	add_child(_key)
+	add_child(_prints)
 	_key.transform = _frame*Transform3D(Basis.IDENTITY,Vector3(-.094,.668,.142))
 	named("downspout","Loose downspout")
 	named("shed_door","Medics' shed")
@@ -93,7 +97,9 @@ func enter(way: String) -> Dictionary:
 		return {"at":truck*Vector3(1.46,.01,1.98),"yaw":wrapf(Ground.TRUCK_YAW+2.12,-PI,PI),"pitch":-.03}
 	if way.begins_with("poles"):
 		return {"at":Vector3(-11.8,ASPHALT+.01,-6.2),"yaw":-2.2,"pitch":0.}
-	return {"at":Vector3(0.,Ground.LANDING+.01,9.1),"yaw":PI,"pitch":-.05}
+	# Out of the door and one step to the right: the lot, its lamp and the truck. South of
+	# here is only the gate, and it is locked.
+	return {"at":Vector3(-.16,Ground.LANDING+.01,9.98),"yaw":1.27,"pitch":-.05}
 
 # What she does. --------------------------------------------------------------
 
@@ -180,8 +186,12 @@ func _pipe() -> void:
 ## A knock first, and whoever uses the same one again takes it.
 func _bottle(which: int) -> void:
 	if _carries(): return
-	if _knocked!=which or not _wanted():
+	# Who presses twice in a hurry has only knocked twice. After that the bottle says
+	# what a second press does, and a wrong one is chosen and not stumbled into.
+	if _knocked!=which or _heard<LISTENS or not _wanted():
 		_knocked = which
+		_heard = 0.
+		_call_bottles()
 		play("bottle_full" if which==FULL else "bottle_ring_%d" % which,shell.bottle_at(which)+Vector3.UP*.5)
 		shell.knock(which)
 		return
@@ -193,6 +203,10 @@ func _bottle(which: int) -> void:
 		night.tell("bottle_full")
 	else: night.say("shed_empty")
 	_show()
+
+## What the key does with a bottle: a knock first, and only then it is taken.
+func _call_bottles() -> void:
+	for i in 3: named("bottle_%d" % (i+1),"Oxygen bottle" if not _wanted() else "Take this bottle" if i+1==_knocked else "Knock on this bottle")
 
 ## Both arms round it. The light goes out by itself.
 func _take() -> void:
@@ -222,7 +236,10 @@ func _set_down() -> void:
 # What goes on by itself. ------------------------------------------------------
 
 func frame(dt: float) -> void:
+	_heard += dt
 	_key.visible = (_seen or _state("box","")=="lifted") and not _state("truck_key",false)
+	# While she stood in the box. By the time she comes home from the school they are dry.
+	_prints.visible = (_seen or _state("box","")=="lifted" or _state("truck_key",false)) and not night.has("school_called")
 	if not weather:
 		weather = get_tree().get_first_node_in_group("storm")
 		if not weather: return
@@ -237,6 +254,7 @@ func frame(dt: float) -> void:
 	if weather.has_method("tonight"): weather.tonight(night.state.get("flags",{}))
 	if _carries() and player.torch.visible: _set_down()
 	shell.sitter.turned = _seen or not _state("box","") in ["ringing","lifted"]
+	shell.door(night.state,dt)
 	shell.frame(dt,_state("pipe_fixed",false),_shed,_sees_desk())
 
 func depth() -> float: return weather.flood_level()-here().y if weather else 0.
@@ -325,7 +343,9 @@ func _truck() -> void:
 func _show() -> void:
 	_truck()
 	_leaves()
+	_call_bottles()
 	shell.show(night.has("bottle_full"),_state("finale",""))
+	shell.door(night.state)
 	shell.put(_with=="down",_down)
 	_standing.position = _down+Vector3.UP*.42 if _with=="down" else Vector3(0.,-40.,0.)
 
