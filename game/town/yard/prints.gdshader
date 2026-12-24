@@ -20,11 +20,11 @@ void fragment() {
 	vec2 q = UV*vec2(.150,.342);	// Metres. The toes point to -y.
 	vec4 stain = texture(weather,at_.xz*2.3);
 	vec4 fine = texture(weather,at_.xz*9.1);
-	float ball = round_(q-vec2(.004,-.062),vec2(.047,.083));
-	float heel = round_(q-vec2(-.003,.098),vec2(.031,.040));
-	float waist = max(abs(q.x+.010)-.022,abs(q.y-.03)-.06);
-	float d = min(min(ball,heel),waist)+(fine.r-.5)*.030+(stain.g-.5)*.022;
-	float wet = 1.-smoothstep(-.016,.010,d);
+	float ball = round_(q-vec2(.006,-.060),vec2(.049,.094));
+	float heel = round_(q-vec2(-.002,.104),vec2(.033,.041));
+	float waist = max(abs(q.x+.012)-.017,abs(q.y-.04)-.04);
+	float d = min(min(ball,heel),waist)+(fine.r-.5)*.016+(stain.g-.5)*.012;
+	float wet = 1.-smoothstep(-.010,.006,d);
 	// The nearer to the door, the less is left on the sole.
 	wet *= mix(1.,smoothstep(.28,.60,fine.b*.5+stain.r*.5+.16),clamp(old*1.5,0.,1.));
 	vec3 came;
