@@ -210,6 +210,32 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** The usual limit for light-sensitive people is three flashes a second. Somebody who relies on this setting gets five within half a second at the motel, again and again.
 - **Proposed:** motel/place.gd after line 1112: `if air.calm(): on = air.blink()`. ride/place.gd:403: `(1. if _drowned<4. or side.air.calm() or fmod(_drowned*3.1,1.)>.22 else .35)`. cells/place.gd:850: `var dip := .45 if _flicker>0. and not air.calm() and fmod(_flicker,.11)>.05 else 1.`. ride/roadside.gd:604: `place.lamp_level(i,_dim[i]*(1. if beat==0. else air.blink(beat,beat*.36,i*.37)))`. All four fit into a small update. I have not run them.
 
+- **Second reader:** It is real. I opened the places alone in the game, headless, and read the lamps 60 times a second with the setting off and on. As delivered both are the same: - motel fir (game/town/motel/place.gd:1109-1115): out for 0.9 of every 2.6 s, and every 13 s it flickers for half a second at 9.7 times a second, up to 5 flashes within one second, from full to dark - lamps of the sinking truck (game/town/ride/place.gd:403): up to 4 a second - flashers on the road (game/town/ride/roadside.gd:604): hard on and off, once a second - cells (game/town/cells/place.gd:850): up to 5 dips a second, to .45 - one that the finding does not have: the school when the hum comes back (game/town/school/place.gd:270), about 15 flashes a second for 0.4 s, down to .21  More than three flashes in one second is the usual limit for people with photosensitive epilepsy (WCAG 2.3.1).  The promise stands in docs/town/PLAY.txt:10-11 and game/ui/options.gd:92 ("Soften lightning and flickering lights."). The switch exists and arrives in the town (game/main.gd:367 sets town.calm; game/town/open_air.gd:584-592 has calm() and blink()). These five lines do not ask for it.
+- **Better repair:**
+
+      Five lines, tabs as in the files:
+      
+      1. game/town/motel/place.gd, _blink(), new line after 1112 and before "if _dread>0.: on = 0.":
+      	if air.calm(): on = air.blink()	# Reduce flashes: it swells and sinks.
+      
+      2. game/town/ride/place.gd:403 becomes:
+      	return clampf((9.-_drowned)/3.,0.,1.)*(1. if _drowned<4. or side.air.calm() or fmod(_drowned*3.1,1.)>.22 else .35)
+      
+      3. game/town/ride/roadside.gd:604 becomes:
+      		place.lamp_level(i,_dim[i]*(1. if beat==0. else air.blink(beat,beat*.36,i*.37)))
+      
+      4. game/town/cells/place.gd:850 becomes:
+      	var dip := .45 if _flicker>0. and not air.calm() and fmod(_flicker,.11)>.05 else 1.
+      
+      5. game/town/school/place.gd:270 becomes:
+      		lamp_level(1,.12+.5*absf(sin(_flare*47.)) if _flare>4.55 and _flare<4.95 and not air.calm() else 1.)
+      
+      Tried in the real places, with the scripts changed in memory only; all five compile.
+      - Setting on: no fall of the light any more, largest step between two pictures .01. The fir swells between .35 and 1, the truck's lamps only fade, cells and school burn steadily.
+      - Setting off: the same numbers as delivered, so pictures and tests do not change. The fir still goes out before door six.
+      
+      The measurement is calm/calm.gd with run1.log. Only the picture tool tools/town/air/look.gd ever switches town.calm on; no test does.
+
 ### sound-4 · Before the door of room six everything is supposed to fall silent, and nothing changes for the ears.
 
 *hurts, sure 0.92*
@@ -218,6 +244,18 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** She takes the key and walks up to door six. The code switches off the hum of the neon fir, then the ice machine after .8 s, then the hiss of the old bottle after 1.8 s: "Nothing is added, everything goes." But the rain on the gallery and the river run on at full level, and the three things that stop were already below them. Recorded at the door in the running game: -27.2 LUFS before, -27.2 LUFS after everything has been switched off. Only the bands at 63 and 79 Hz change, by 2 to 3 dB.
 - **What it does to the player:** One of the few frights that are built up without showing anything works only for the eyes: two lamps go out. The held breath in front of the door is not there.
 - **Proposed:** The shared sound has the means and no place uses it (out_there.gd:595, only()). After line 1128: `if town.sound: town.sound.only(_hiss,1.4)`. Wherever _dread is set to -1 (lines 476 and 1130): `if town.sound: town.sound.back(1.5)`. The first call was tested in the running game: from -27.6 LUFS, after one second only the bottle is left at -37, after two and a half seconds there is nothing.
+
+- **Second reader:** It is real. The comment at motel/place.gd:1118-1122 says that everything goes, but _before_six() (1123-1151) only turns down the fir, the ice machine and the hiss, three loops at a point. The shared rain, the own rain, the river and everything else run on. Recorded: -25.7 LUFS before, -27.1 (between -26.7 and -27.7) during the whole seven seconds. Every player who opens room six passes here with the key in her hand. The means for it exists (only() in out_there.gd) and is not used. With the repair below, run in the real game: -28 LUFS at the start, -37 after 1 s, -52 after 1.8 s, nothing from 2.6 s on, until the key turns; then the storm is back within 1.5 s. The lamps already do their part, so nothing is broken, but the held breath before the strongest room is missing.
+- **Better repair:**
+
+      game/town/motel/place.gd, three insertions.
+      (a) _before_six(), after line 1128 (level(_hum,-60.)), same indentation:
+      		if town.get("sound"): town.sound.only(_hiss,1.4)
+      (b) _before_six(), after line 1130 (_dread = -1.):
+      		if town.get("sound"): town.sound.back(1.5)
+      (c) _empty(), before line 476 (_dread = -1.):
+      	if _dread>0. and town.get("sound"): town.sound.back(1.5)
+      (c) is needed because _empty() ends the approach without passing (b), when Amos is lost in the ninth minute. It happens once per visit. It ends when the door opens, when she goes more than 6 m away, and on leaving, dying or loading (hush()). Her steps, the key, the door and his voice stay audible; his knock pauses for these seconds. Tests: tools/town/motel_out/check.sh, python3 tools/town/qa/whole.py open --saves, and once with --lose motel.
 
 ## Alice's house {house}
 
@@ -287,6 +325,19 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** Already in HUNT.md as goals_a-7; measured here independently. 1. 'You go first. I don't like anybody behind me on the stairs.' She holds W for 3.5 s and stands at (-2.41, -5.38). 2. That spot counts as 'by the stair', so Alice's walk never starts. A minute later Alice is still on stair 12, the goal says 'Wait for Alice downstairs.', and T brings nothing. 3. One second further into the next room, and Alice has come after 17 s. 4. By the code (lines 645-649) going back up to look is a mistake each time, and the third one loses her. run1.txt, part stair.
 - **What it does to the player:** She does what the goal says in the most natural spot, and the house stands still without a sound. The natural reaction, going up to look, costs minutes and in the end Alice.
 - **Proposed:** house/place.gd:898: 'Wait for Alice in the parlor.' instead of 'Wait for Alice downstairs.' And at the end of _nudge(): `elif did.get("boots_gone",false): play("wood",_tread(12))`, so she hears that Alice is still up there. Not tried in the game.
+
+- **Second reader:** It is real. Read: house/place.gd:650 `by_stair := at.x<-1.55 and at.z<-4. or at.y>FLOOR+.5`. While that is true, 652-654 set _waits to 0 and return, so Alice never takes a step. Whoever holds W down the stair stops at about (-2.41, -5.38), inside that area. The goal then says 'Wait for Alice downstairs.' (line 898), and she is downstairs. T has only the pipe for this moment (last line of hints()), and _nudge() (880-885) has nothing for it. It gets worse: whoever goes up again to look for her pays a mistake (646-648). Run of the first reader (hunt/dead_ends/run1.txt, stair): 60 s at the foot and Alice still on stair 12; 17 s after a step into the kitchen she is there. My run (dead_ends_check/run1.txt, stair): after 3.5 s of W she stands at (-2.41, .36, -5.38), 8 s later Alice is still on stair 12, and 12 s after the player went into the parlor she speaks. This is not in wt/fix yet.
+- **Better repair:**
+
+      game/town/house/place.gd, two lines.
+      (1) goal(), line 898. Old: `... else "Wait for Alice downstairs."` New: `... else "Wait for Alice in the parlor."` The word 'parlor' is known from the goal two lines above.
+      (2) _nudge(), a new last branch behind line 885:
+      `\telif did.get("boots_gone",false): play("wood",_tread(stair))`
+      After a minute without a step the wood creaks where she still stands.
+      Do not let her come down past the player instead: 638-651 hide her on purpose when somebody is at the stair.
+      What could break: nothing in the logic, because only a text and a sound change. The old text stands nowhere else in the code, the tools or the papers (searched).
+      Test: tools/town/host/bot.gd, or tools/town/qa/whole.py. With both lines my robot played the house from the front door to the station, 0 fails, and Alice came home (run2.txt, house).
+      Optional: line 646 `elif did.get("below",false) and stair<12 and at.x<-1.9 and ...`, so that looking for her before she has taken a step costs nothing. Then tools/town/house/slips.txt needs 'wait 5' instead of the 'wait 1' before it goes up again. I did not try this one.
 
 ## The yard {yard}
 
@@ -365,6 +416,15 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** On her first steps outside, where he is supposed to lead her, and at the question that decides whether she gets back in, she has to strain or read. Somebody with headphones turns the game down there and then hears too little in the quiet places.
 - **Proposed:** Give both the level the motel has: loop("rain",Vector3.INF,12.,-18.) in yard/place.gd:86 and house/place.gd:119. Tested in the running game: the yard then stands at -25 to -26.7 LUFS like the motel; the favor has 20 and 16 dB, the coin return 15.6 and 11.1, Dell 13.5 and 12.3, the radio at the house 19.7 and 15.4 (before 11.4 and 7.1).
 
+- **Second reader:** It is real. game/town/yard/place.gd:86 and game/town/house/place.gd:119 play loop("rain") at 0 dB everywhere, on top of the shared bed rain_open that out_there.gd already plays under the open sky. The motel had the same case and it was solved there: motel/place.gd:125 plays its own rain at -18 dB with the comment that it rains out there by itself. Measured in recordings of the joined game (300 to 3000 Hz, left/right; the project asks for 12 dB): yard +9.3/+5.1 and +8.9/+4.7, call box +.2/+4.9 and +9.2/+9.1, Dell behind the door +3.3/+4.6, hint at the house +9.6/+5.3. With the own rain at -18 dB: yard +18.8/+14.9, call box +9.2/+13.8 and +17.6/+17.2, Dell +11.2/+12.5, house +17.9/+13.7. The knock behind him gains too: by the measure of tools/town/common/hear.py the ordinary one goes from 1.7 to 4.3 dB out of the rest, and two of the three knocks after "Thank you" from 10.0/9.3 to 14.5/14.4 dB (10 are asked for). Everybody passes the yard in the first minutes.
+- **Better repair:**
+
+      In build() of both files, game/town/yard/place.gd line 86 and game/town/house/place.gd line 119, old:
+      	loop("rain")
+      new (the same line as motel/place.gd:125):
+      	loop("rain",Vector3.INF,12.,-18.)	# Out there rains by itself. This is only what falls on her hood.
+      The handle is not stored in either file and nothing else sets its level. The yard then lies at about -27 LUFS, as the motel does (-25.7). kit (rain_lane) and exchange (rain_window) sound from a point and stay as they are. Tests: tools/town/common/test_sound.gd (rain), tools/town/house/hear.sh, python3 tools/town/qa/whole.py open.
+
 - **Repaired** in yard/place.gd and house/place.gd.
 
 ### sound-7 · Her palm lands on the glass of the bolted door without a sound, although the sound was made for it.
@@ -375,6 +435,13 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** At the end she comes home and tries the south door. It is bolted: only the knob and the leaf rattle (door_bolted), and from that moment the print of her own hand is on the pane. The agreement says that the yard plays common/palm_glass when it reports south_door. The file exists (1.7 s, a wet palm that lands, stays and slips a little), but no script names it.
 - **What it does to the player:** The print that she sees for the rest of the ending appears as if it had been painted there. The touch that should make it hers is missing.
 - **Proposed:** Between lines 136 and 137: play("palm_glass",Vector3(.12,1.38,8.),8.). The shared file is found by itself. Tested in the running game: -27 LUFS, about 14 dB above the present rain in its best band. Once the rain of the yard is lowered (finding 2), 4 dB instead of 8 should be enough.
+
+- **Second reader:** It is real. docs/town/INTERFACE.md:185 says that the yard plays common/palm_glass when it reports south_door. game/sound/town/common/palm_glass.ogg exists (1.70 s, peak -10.2 dBFS), but no script in game/ names it. yard/place.gd:132-137 plays only door_bolted, and night.gd:283 then sets "print", so her hand appears on the pane without a sound. Everybody who reaches the last door passes it. At +8 dB, in front of the door, it has -27.7 LUFS against a bed of -16.9 as delivered and -28.4 with the yard's own rain at -18 dB. Run with the repair: the first use of the door plays door_bolted and palm_glass, the second only door_bolted.
+- **Better repair:**
+
+      game/town/yard/place.gd, use(), case "yard>station", between line 136 (play door_bolted) and line 137 (night.tell("south_door")) insert:
+      			if not _state("print",false): play("palm_glass",Vector3(.12,1.38,8.),4.)	# Once: the way can be touched again
+      It must stand before night.tell("south_door"), because that leads to print=true. 4 dB is right together with the quieter rain of the yard (finding 2); without that repair take 8. town.gd finds the shared file by itself (sound_path falls back to common). Nothing is saved, the condition uses a key that exists. Tests: python3 tools/town/qa/whole.py open, shut and out; python3 tools/town/qa/run.py.
 
 - **Repaired** in yard/place.gd.
 
@@ -451,6 +518,32 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** The usual limit for light-sensitive people is three flashes a second. Somebody who relies on this setting gets five within half a second at the motel, again and again.
 - **Proposed:** motel/place.gd after line 1112: `if air.calm(): on = air.blink()`. ride/place.gd:403: `(1. if _drowned<4. or side.air.calm() or fmod(_drowned*3.1,1.)>.22 else .35)`. cells/place.gd:850: `var dip := .45 if _flicker>0. and not air.calm() and fmod(_flicker,.11)>.05 else 1.`. ride/roadside.gd:604: `place.lamp_level(i,_dim[i]*(1. if beat==0. else air.blink(beat,beat*.36,i*.37)))`. All four fit into a small update. I have not run them.
 
+- **Second reader:** It is real. I opened the places alone in the game, headless, and read the lamps 60 times a second with the setting off and on. As delivered both are the same: - motel fir (game/town/motel/place.gd:1109-1115): out for 0.9 of every 2.6 s, and every 13 s it flickers for half a second at 9.7 times a second, up to 5 flashes within one second, from full to dark - lamps of the sinking truck (game/town/ride/place.gd:403): up to 4 a second - flashers on the road (game/town/ride/roadside.gd:604): hard on and off, once a second - cells (game/town/cells/place.gd:850): up to 5 dips a second, to .45 - one that the finding does not have: the school when the hum comes back (game/town/school/place.gd:270), about 15 flashes a second for 0.4 s, down to .21  More than three flashes in one second is the usual limit for people with photosensitive epilepsy (WCAG 2.3.1).  The promise stands in docs/town/PLAY.txt:10-11 and game/ui/options.gd:92 ("Soften lightning and flickering lights."). The switch exists and arrives in the town (game/main.gd:367 sets town.calm; game/town/open_air.gd:584-592 has calm() and blink()). These five lines do not ask for it.
+- **Better repair:**
+
+      Five lines, tabs as in the files:
+      
+      1. game/town/motel/place.gd, _blink(), new line after 1112 and before "if _dread>0.: on = 0.":
+      	if air.calm(): on = air.blink()	# Reduce flashes: it swells and sinks.
+      
+      2. game/town/ride/place.gd:403 becomes:
+      	return clampf((9.-_drowned)/3.,0.,1.)*(1. if _drowned<4. or side.air.calm() or fmod(_drowned*3.1,1.)>.22 else .35)
+      
+      3. game/town/ride/roadside.gd:604 becomes:
+      		place.lamp_level(i,_dim[i]*(1. if beat==0. else air.blink(beat,beat*.36,i*.37)))
+      
+      4. game/town/cells/place.gd:850 becomes:
+      	var dip := .45 if _flicker>0. and not air.calm() and fmod(_flicker,.11)>.05 else 1.
+      
+      5. game/town/school/place.gd:270 becomes:
+      		lamp_level(1,.12+.5*absf(sin(_flare*47.)) if _flare>4.55 and _flare<4.95 and not air.calm() else 1.)
+      
+      Tried in the real places, with the scripts changed in memory only; all five compile.
+      - Setting on: no fall of the light any more, largest step between two pictures .01. The fir swells between .35 and 1, the truck's lamps only fade, cells and school burn steadily.
+      - Setting off: the same numbers as delivered, so pictures and tests do not change. The fir still goes out before door six.
+      
+      The measurement is calm/calm.gd with run1.log. Only the picture tool tools/town/air/look.gd ever switches town.calm on; no test does.
+
 ### sound-8 · If she tries the radio in the sheriff's office, it falls silent for good a few seconds later.
 
 *small, sure 0.93*
@@ -459,6 +552,21 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** In the office a radio hisses quietly, a loop of 21 seconds. She uses it. The code plays the same file once more as a single sound, at the spot where she stands. shot() switches "loop" off on the shared recording, and with that also for the radio on its shelf. Seen in the running game: loop was true before and false after, and at the end of its current round the radio stopped and did not start again.
 - **What it does to the player:** For up to 21 seconds the hiss hangs in the air where she stood instead of coming from the set, and then the office loses this sound for the rest of the visit. Small, but it feels broken.
 - **Proposed:** out_there.gd:188: `if "loop" in stream and stream.loop: stream = stream.duplicate(); stream.loop = false`, which cures it for every place. And in cells/place.gd:448 play it at the radio, Vector3(-.3,.9,-3.5), instead of here()+Vector3.UP.
+
+- **Second reader:** It is real. cells/place.gd:106 runs radio_idle as a loop, and 448 plays the same recording once when she uses the radio. out_there.gd:188 then sets stream.loop = false on the shared, cached resource, so the running loop ends at its next end. Recorded in the real game: loop true before, false after she has tried it, playing false at its next end (21 s long). A scan of all places: this is the only recording used both ways. It comes back when she leaves and returns. A quiet hiss in the corner (-14 dB, reach 5 m) that stops: hardly anybody will miss it, but it is wrong. With the repair: after she has tried it and past its end, loop true and playing true.
+- **Better repair:**
+
+      game/sound/out_there.gd, shot(), line 188, old:
+      	if "loop" in stream and stream.loop: stream.loop = false
+      new:
+      	if "loop" in stream and stream.loop:
+      		stream = stream.duplicate()	# The same recording may be running as a loop.
+      		stream.loop = false
+      This alone cures it. In addition game/town/cells/place.gd:448, so that the sound comes out of the radio and not from above her head, old:
+      		"box","radio": play("radio_idle" if what=="radio" else "stub_hand",here()+Vector3.UP,-10.)
+      new:
+      		"box","radio": play("radio_idle" if what=="radio" else "stub_hand",Vector3(-.3,.9,-3.5) if what=="radio" else here()+Vector3.UP,-10.)
+      The copy shares the sound data and goes with its player. Test: tools/town/common/test_sound.gd (near, brackets), python3 tools/town/qa/whole.py open.
 
 - **Repaired** in out_there.gd, so the radio goes on. Where the hiss is heard is still to do in cells/place.gd.
 
@@ -611,6 +719,32 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** The usual limit for light-sensitive people is three flashes a second. Somebody who relies on this setting gets five within half a second at the motel, again and again.
 - **Proposed:** motel/place.gd after line 1112: `if air.calm(): on = air.blink()`. ride/place.gd:403: `(1. if _drowned<4. or side.air.calm() or fmod(_drowned*3.1,1.)>.22 else .35)`. cells/place.gd:850: `var dip := .45 if _flicker>0. and not air.calm() and fmod(_flicker,.11)>.05 else 1.`. ride/roadside.gd:604: `place.lamp_level(i,_dim[i]*(1. if beat==0. else air.blink(beat,beat*.36,i*.37)))`. All four fit into a small update. I have not run them.
 
+- **Second reader:** It is real. I opened the places alone in the game, headless, and read the lamps 60 times a second with the setting off and on. As delivered both are the same: - motel fir (game/town/motel/place.gd:1109-1115): out for 0.9 of every 2.6 s, and every 13 s it flickers for half a second at 9.7 times a second, up to 5 flashes within one second, from full to dark - lamps of the sinking truck (game/town/ride/place.gd:403): up to 4 a second - flashers on the road (game/town/ride/roadside.gd:604): hard on and off, once a second - cells (game/town/cells/place.gd:850): up to 5 dips a second, to .45 - one that the finding does not have: the school when the hum comes back (game/town/school/place.gd:270), about 15 flashes a second for 0.4 s, down to .21  More than three flashes in one second is the usual limit for people with photosensitive epilepsy (WCAG 2.3.1).  The promise stands in docs/town/PLAY.txt:10-11 and game/ui/options.gd:92 ("Soften lightning and flickering lights."). The switch exists and arrives in the town (game/main.gd:367 sets town.calm; game/town/open_air.gd:584-592 has calm() and blink()). These five lines do not ask for it.
+- **Better repair:**
+
+      Five lines, tabs as in the files:
+      
+      1. game/town/motel/place.gd, _blink(), new line after 1112 and before "if _dread>0.: on = 0.":
+      	if air.calm(): on = air.blink()	# Reduce flashes: it swells and sinks.
+      
+      2. game/town/ride/place.gd:403 becomes:
+      	return clampf((9.-_drowned)/3.,0.,1.)*(1. if _drowned<4. or side.air.calm() or fmod(_drowned*3.1,1.)>.22 else .35)
+      
+      3. game/town/ride/roadside.gd:604 becomes:
+      		place.lamp_level(i,_dim[i]*(1. if beat==0. else air.blink(beat,beat*.36,i*.37)))
+      
+      4. game/town/cells/place.gd:850 becomes:
+      	var dip := .45 if _flicker>0. and not air.calm() and fmod(_flicker,.11)>.05 else 1.
+      
+      5. game/town/school/place.gd:270 becomes:
+      		lamp_level(1,.12+.5*absf(sin(_flare*47.)) if _flare>4.55 and _flare<4.95 and not air.calm() else 1.)
+      
+      Tried in the real places, with the scripts changed in memory only; all five compile.
+      - Setting on: no fall of the light any more, largest step between two pictures .01. The fir swells between .35 and 1, the truck's lamps only fade, cells and school burn steadily.
+      - Setting off: the same numbers as delivered, so pictures and tests do not change. The fir still goes out before door six.
+      
+      The measurement is calm/calm.gd with run1.log. Only the picture tool tools/town/air/look.gd ever switches town.calm on; no test does.
+
 ### dead_ends-9 · If she turns back soon after leaving a place, the truck drives past its turnout without stopping, in both directions.
 
 *small, sure 0.95*
@@ -619,6 +753,15 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** 1. She drives away from Alice's house, which lies at 832 m, and at 818 m turns round to go back. 2. With W held the truck passes the turnout at about 9 m/s and runs to the end of the road. Kit: 'That was it. Turn around.' 3. It is turned there and passes the house a second time at 9.6 m/s. 4. The stop she came from is skipped until she has been more than 45 m away from it, and turning round does not end that. She can only stop by hand, within 16 to 20 m. run1.txt, part truck; by the code the same holds at every place.
 - **What it does to the player:** All night the truck has stopped at places by itself, so she relies on it. Coming back for something she forgot, she rushes past the house twice and hears that this was it. Nobody is stuck for good.
 - **Proposed:** drive.gd:271: `>45.` becomes `>10.` A stop behind her is not considered anyway (line 242 requires d>-.5), so it only has to be skipped while she is standing at it. Not tried in the game.
+
+- **Second reader:** It is real. Read: the ride begins with drive._skip set to the place she comes from (ride/place.gd:118), and _halt() leaves that stop out (drive.gd:240). _pull_in() clears it only when she is more than 45 m away (drive.gd:271). Whoever turns round sooner has the turnout still switched off and drives past. Run of the first reader (hunt/dead_ends/run1.txt, truck): away from Alice's house for 3 s to 818 m, turned round, past the house (832 m) at 8.7 and 9.6 m/s with skip 'house'. E still lets her out when she stops there by herself, so small. My run with the repair (dead_ends_check/run1.txt, truck): the same drive, _skip is empty at 818 m, and the truck stops by itself at 832 m, halted 'house'. Four more seconds of W and she is at 848 m, so she is not held there. This is not in wt/fix yet.
+- **Better repair:**
+
+      game/town/ride/drive.gd, func _pull_in(), line 271.
+      Old: `\t\t\tif each.id==_skip and (each.road!=road or absf(each.at-where())>45.): _skip = ""`
+      New: the same line with `>10.` instead of `>45.`
+      What could break: the truck could stop again directly after leaving. It does not, because _halt() ignores a stop that lies behind her. In the station lot she starts at 46 m with the stop at 50 m behind her, and the automatic homecoming still needs 70 m driven.
+      Test: tools/town/ride/drive_test.gd; no line of it holds the 45 m. I ran its parts _steer (all stops from both sides, 'turns in at', 'and drives on from') and _obey (all trips) with the repair: 0 failed (run2.txt). The third part, _words, only asks for the way and does not touch this line; I did not run it.
 
 ## The old exchange {exchange}
 
@@ -719,6 +862,16 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** In the quietest moment of the night she looks for a cord that is no longer there, and nothing says that she needs the headset again. Nobody is stuck for good.
 - **Proposed:** exchange/place.gd:327: `if silent() and (board.child_done or told): return "Listen." if board.child_done else "Pull the cord."`. Without a cord in, the lines below then give 'Put on the headset.' and 'Answer the last lamp.' by themselves. Not tried in the game.
 
+- **Second reader:** It is real. Read: exchange/place.gd:327 answers with 'Pull the cord.' as long as silent() (line 123) is true and the child is not done, without asking whether a cord is in. More than 2.4 m from the seat the headset comes off by itself and _unplug() pulls the cord (364-367, 279-286: plugged -1, told false). Then there is nothing left to pull; what she has to do is take the headset and answer the last lamp once more. Run of the first reader (hunt/dead_ends/run2.txt, cord): 'Pull the cord.' with plugged -1, also when the headset is on again and the answer stands on the screen. My run with the repair (dead_ends_check/run1.txt, cord): said it, 'Pull the cord.'; three steps away, 'Put on the headset.'; headset on, 'Answer the last lamp.'; said once more, 'Pull the cord.'; pulled, 'Listen.' This is not in wt/fix yet. She can get on without the repair by trying the board, hence small.
+- **Better repair:**
+
+      game/town/exchange/place.gd, func goal(), line 327.
+      Old: `\tif silent(): return "Listen." if board.child_done else "Pull the cord."`
+      New: `\tif silent() and (board.child_done or told): return "Listen." if board.child_done else "Pull the cord."`
+      The lines below it already have the right texts: 331 'Put on the headset.' and 334 'Answer the last lamp.' They cannot run into MEN[6], because 334 comes before 336.
+      What could break: an empty goal in the silence, for which the comment at 326 warns. Every way through 328-336 returns a text.
+      Test: tools/town/exchange/solve.gd, played by tools/town/host/bot.gd. With the repair my robot played the exchange from the front door to the poles, 0 fails, with the goals in the right order up to 'Pull the cord.', 'Listen.', 'Turn the brass key.' (run2.txt, exchange).
+
 ## Kit's kitchen {kit}
 
 ### goals_b-8 · In Kit's kitchen the thing called "Left burner" punishes her for following "Light the stove.", and nobody says why.
@@ -775,6 +928,15 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** 1. At Kit's the wall phone rings and she lifts it. The single answer 'Third pot. The key's in the cup. Sit down a minute.' stays on the screen wherever she goes in this place. 2. She walks to the truck with it still open (12 s) and presses 1 there. The goal is at once 'Take the key and go.', and she gets in 1 s later, within the 4.4 s of the sentence. 3. _arrive() cuts the sentence and hands heard:kitchen_you to the truck instead of the house, so kit_chair is never set. 4. Back at Kit's the phone is silent, T only says 'You've already told yourself.', she walks out with the key, kit_done does not come and Lyle does not stand in the lane. The house says 'Take the key and go.', the truck says 'Drive to Kit's lane for the key.' 5. Getting into the truck has also overwritten the last call with this state (measured). run2.txt, part kitcall. That the old exchange then never calls follows from the code, which needs all six names; I did not play on to it.
 - **What it does to the player:** It is rare, because she has to carry the open question all the way to the truck. But it is final, and it comes late in the night after all the other rescues.
 - **Proposed:** kit/place.gd, a net before line 598: `if night.has("kit_answered") and not night.has("kit_chair") and not night.busy(): heard("kitchen_you")`. It also heals saved nights, and in the normal course it is harmless because _step("chair") counts only once. Not tried in the game.
+
+- **Second reader:** It is real. Read: the answer sets kit_answered and says kitchen_you (kit/place.gd:506-510). kit_chair is set only in heard("kitchen_you") (529-535). Getting into the truck changes the place, and story.gd:654-660 (_arrive) cuts the sentence; its 'heard' goes to the place where she is now, which is the ride. kit/place.gd:598 needs kit_chair for kit_done, and without it neither Lyle nor the exchange comes. No other line sets kit_chair. Of all places this is the only one without a net for a sentence that is cut by leaving. Run of the first reader (hunt/dead_ends/run2.txt, kitcall): kit_chair never comes, goal 'Take the key and go.', no Lyle, and the retry point has been overwritten by getting into the truck. So only a new night helps. It is rare: the sentence lasts 4.4 s and the truck stands about 30 m away. The likelier way: she lifts the receiver, drives off without answering, comes back, and the only answer stands on the screen beside the truck. I played that way with the repair (dead_ends_check/run2.txt, kitlate); it leads to the same state.
+- **Better repair:**
+
+      game/town/kit/place.gd, func frame(), before the comment at line 597 (`# What she heard first on the tape is what she comes to last.`), one new line:
+      `\tif night.has("kit_answered") and not night.has("kit_chair") and not night.busy(): heard("kitchen_you")`
+      It also heals saved nights. Measured with the repair (run1.txt kitcall, run2.txt kitlate): when she is out of the truck again, chair, kit_done and 'There you are.' follow at once, and because Lyle stands less than 5 m away she sits in the truck with him .2 s later, goal 'Take Lyle to the station.' That is abrupt but right. Do not tie it to her walking to the house, because the goal there tells her to go.
+      What could break: the ordinary call, if the net were faster than the sentence. While the sentence waits or is spoken night.busy() is true, and _step("chair") works only once.
+      Test: tools/town/qa/whole.py shut --fast, whose robot plays Kit's house with the ordinary call. wt/fix has this line already.
 
 - **Repaired** in kit/place.gd.
 
@@ -1186,6 +1348,34 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** Whoever gets it is the first to run the night on a real Windows with a real graphics card (docs/town/QA.md:390). Whatever goes wrong only there cannot be traced. All that can be reported is "it stopped".
 - **Proposed:** 1. Next small update: give update.py --setting "[application] run/flush_stdout_on_print=true" (the setting works from override.cfg, tried), and put the same line under [application] in project.godot. 2. For test versions, ship the engine's windows_debug_x86_64.exe under the name HighWaterHotline.exe (34 MB compressed, the pack stays), or use --export-debug in package.py. I tried this only with the Linux debug engine and my tiny pack. It writes script faults with file and line, has a crash handler, and switches on the check for a missing goal in host.gd:412. 3. PLAY.txt after line 63: "If something goes wrong: before you start the game again, press the Windows key and R, type %APPDATA%\Godot\app_userdata, press Enter and open the folder High Water Hotline. Send the folder logs and the files that end in .hwh."
 
+- **Second reader:** It is real. True for a crash, a freeze and a fault in a script. Not quite true for a night that is stuck.  Crash or freeze: the delivered HighWaterHotline.exe is byte for byte the release template (sha256 d34d36f3...), and game/project.godot:2-9 does not set run/flush_stdout_on_print. I ran a tiny project of my own with the Linux release engine of the same version and killed it after 5 seconds, as the Task Manager does: its log has 0 bytes. The line that names the graphics card is printed the same way, so it would be lost too. With the setting in override.cfg, everything printed until then is in the log.  Faults in scripts: five deliberate ones left no line in the release engine; the function simply goes on with null.  Two corrections: (1) push_error, push_warning and the engine's own errors are written at once even in the delivered program, together with everything printed before them. (2) A stuck night does leave a trace. Closing the window saves it (game/main.gd:1160 and 1167-1174, _save at 989) to town_auto.hwh, with the list, the step and the history with clock times (game/town/story.gd:865 and 926).  But nobody tells him. docs/town/PLAY.txt:61 says only "All saves stay on this computer", and no text in the game or on the page names a folder (searched for appdata, app_userdata, get_user_data_dir, shell_open).
+- **Better repair:**
+
+      1. game/project.godot, new line after line 9 (run/main_scene=...):
+      run/flush_stdout_on_print=true
+      and before [display]:
+      [debug]
+      settings/gdscript/always_track_call_stacks=true
+      The second makes the release engine add script file and line to every engine error and warning (tried; no cost in a loop of 51 ms). Script faults stay silent even so.
+      
+      2. For the small update, the same two as arguments of tools/town/qa/update.py:
+      --setting "[application] run/flush_stdout_on_print=true" --setting "[debug] settings/gdscript/always_track_call_stacks=true"
+      By reading: the tool compares the settings and stops by itself if they are forgotten.
+      
+      3. docs/town/PLAY.txt, new paragraph after line 63:
+      If something goes wrong: close the window first. That saves the night
+      exactly as it stands, also when it is stuck. Then press the Windows key
+      and R, type %APPDATA%\Godot\app_userdata and press Enter. Open the
+      folder High Water Hotline and send the folder logs and all files that end
+      in .hwh. The logs of the last five starts are kept.
+      
+      4. The same paragraph can go into the chat today; it needs no new version. (With the delivered program the log is only complete after a normal end; the saves are always useful.)
+      
+      Not needed: a print for every story step, because the save holds list and step.
+      Not advisable: sending him the debug engine as the normal version. It stops a function at the first fault where the release engine goes on, and it took 63 instead of 51 ms in the same loop. tools/town/qa/whole.py --pack already plays the pack with the debug engine, so faults that do not depend on his PC are seen there.
+      
+      What else could break: nothing in the game reads these settings. package.py:57 looks only at run/main_scene, config/version and [hotline]; package_audit.py compares PLAY.txt with the one of the same revision. tools/town/qa/start_pack.sh GAME.zip UPDATE.zip shows that the program still starts with them and reports no error.
+
 ### sound-5 · No sound that a place in the town makes is ever written on the screen, although the options promise it.
 
 *hurts, sure 0.9*
@@ -1194,6 +1384,26 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** Somebody who is hard of hearing or plays with the sound off relies on the captions. In the station and for the telephones the sounds are printed. In the town nothing that play() or loop() makes is. Motel, "Stay with him.": three knocks overhead, a chain, a door and 38 steps that come down and along the wall, about 27 seconds, and the screen shows only the goal (motel/place.gd:905-925). The bottle that is set down a second time behind her (motel/place.gd:897), the fifth stair with nobody on it (house/place.gd:762) and the hum that comes back although the switch is down (school/place.gd:267) are not printed either. In the shed the full bottle is "the one that doesn't ring": only the ear gets the answer, apart from a tiny rocking of the empty ones, and each wrong one costs a minute.
 - **What it does to the player:** The night can still be finished, because goals and hints say what to do. But for such a player the creepy thing of several places does not exist, and one puzzle is a guess.
 - **Proposed:** A small table in town.gd from sound name to text, and in shot(): `if PRINT.has(sound_id) and sound: sound.ear.sound_caption.emit(PRINT[sound_id])`. The signal exists, out_there.gd:487 uses it for the booth, and main.gd already keeps it quiet while somebody speaks. About ten entries are enough: bottle_ring_1 and bottle_ring_3 "[ It rings. ]", bottle_full "[ It does not ring. ]", knock_soft, chain_slide, door_above, slipper, stair, hum_back.
+
+- **Second reader:** It is real. Place.play() (place.gd:187) goes to town.shot() (town.gd:430-433) and out_there.shot(), and none of them says anything to the screen. Only bracket lines of lines.json and the pipe are printed (main.gd:1353). ui/options.gd:53 promises "Sound clues still appear if you switch off speech captions." It costs something in two places. In the medics' shed only the sound tells the full bottle: the picture rocks .0125 rad for an empty one and .0016 for the full one, and a wrong one costs a minute, so it is a guess of one in three. At "Stay with him." about 27 s pass in which everything is only heard. The title goes a little too far, because the recorded scenes are printed, but it is true for every sound a place plays itself. Nobody gets stuck. In my run of the real game the helper below showed "[ It rings. ]", "[ A dull knock. ]", "[ It rings. ]" at the three bottles.
+- **Better repair:**
+
+      No table by name inside shot(): "slipper" is also every step of Ora on the way back (motel/place.gd:1009) and would fill the screen. Instead a helper in game/town/place.gd after play() (line 188):
+      
+      ## A sound in print, for somebody who cannot hear it. main.gd keeps it back while somebody speaks.
+      func written(text: String) -> void:
+      	if town.get("sound"): town.sound.ear.sound_caption.emit("[ %s ]" % text)
+      
+      Calls, in the words the game already uses:
+      - yard/place.gd, _bottle(), after line 184 (indented like the play line): written("A dull knock. It doesn't ring." if which==FULL else "It rings.")
+      - motel/place.gd, _coming(), after line 912: if _step in [0,3,4]: written({0:"Three knocks overhead. Not hard.",3:"A door chain slides off.",4:"A door opens overhead."}[_step])
+      - after line 918: if k==0: written("Slippers on the gallery.")
+      - after line 922: if k==14: written("Slippers on the iron stairs.")
+      - after line 925: if k==24: written("Slippers along the wall.")
+      - motel/place.gd after line 897: written("The bottle is set down again.")
+      - house/place.gd after line 762: written("A stair cries under a foot.")
+      - school/place.gd line 267, after the play call: written("Water. Under it a deep electric hum.");
+      It is shown to everybody for 2.35 s, as the pipe's line is today. The shed and the motel are the two that matter if it has to be shorter. No place has a name "written" yet. Tests: python3 tools/town/qa/run.py, python3 tools/town/qa/whole.py open.
 
 ## The end of the night in the station (hub/ending, waiting, south, papers, threshold.gdshader) {ends}
 
@@ -1686,6 +1896,19 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** This is the player's own situation tonight if he presses Continue. The first thing he is asked to do outside cannot be done, and nothing tells him that only 'Start over' helps.
 - **Proposed:** night.gd:470: put two statements into the if: `first_part = false` and `state.truck_key = true`. _whole_game() only runs once the introduction is over, when the key is hers anyway, and it runs at every load, so nights that were already continued are healed too.
 
+- **Second reader:** It is real. Read: night.gd:84-102 (_steps/_without_yard) leaves out every step of the booth and the key in the first part, so state.truck_key keeps its false from night.gd:462. _whole_game() (night.gd:469-470) only turns first_part off. After that night.gd:834 refuses yard>ride, yard/place.gd:139 plays the locked door, and the key can neither be seen nor taken, because state.box is '' (yard/place.gd:168 and 224). The only other line that gives the key is the step at night.gd:177 of 'handover', and that list is over. I found no net. Run of the first reader (hunt/dead_ends/run2.txt, parts old and mid): truck locked, T only says that the truck is in the lot, 'Back to the last call' leads to the same place. I did not repeat the unrepaired case. My run with the repair in memory (dead_ends_check/run1.txt): his save, which had already been continued once in 0593503, has the key right after the load and E on the truck leads into the ride. A save from the middle of the first part (handover:40), played on in the whole game, gets into the ride as well.
+- **Better repair:**
+
+      game/town/night.gd, func _whole_game(), line 470.
+      Old: `\tif host!=null and "first_part" in host and not host.first_part: first_part = false`
+      New, three lines:
+      `\tif host==null or not "first_part" in host or host.first_part: return`
+      `\tfirst_part = false`
+      `\tstate.truck_key = true`
+      It also heals nights that were already continued, because _wake() (night.gd:472-474) calls it at every load outside 'handover'. No step and no key of dump() changes.
+      What could break: a normal night, where the function runs too. There the key is hers anyway when 'handover' is over (step at night.gd:177). opening() runs in _init() before a host is known, so a new night still starts without the key. The first-part program returns in the first line.
+      Test: tools/town/test_story.gd, case _first_part, plus one check that refuses("yard>ride") is false after a load in the whole game. The tree wt/fix has this repair and that test (_from_the_first_part). Its log says 12300 checks, 0 failures; I read that log and did not run it.
+
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
 ### dead_ends-2 · Taking the truck key out of the coin return before Kit mentions it locks the night.
@@ -1696,6 +1919,28 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** 1. She lifts the receiver in the booth. From that moment the key lies in the thing labelled 'Coin return', about 24 cm below the hook. There is mostly no goal line. 2. She presses E on it at any time in the next 19 s or so, from 'Only me.' to the end of 'Leave that lamp on.' 3. _coin() sets truck_key first and tells the story afterwards, so the story's own branch for an early key (night.gd:635, which requires 'not state.truck_key') is never true. 4. Then Kit says 'Try the coin return. That's where they leave the truck key.' and the story waits for place:truck_key, but _coin() returns at line 168 because she already has it. 5. Stuck: E on the coin return again, T, the truck ('Not yet. He hasn't called.'), 25 s indoors, out again, save and load. Nothing goes on. Only 'Back to the last call' in the pause menu frees her (measured), and the same early grip locks it again. run1.txt and run2.txt, part key.
 - **What it does to the player:** Anybody curious enough to take a key that lies in front of her is stopped before the first drive. The goal orders her to take a key she already holds, and nothing points to the pause menu.
 - **Proposed:** yard/place.gd: move line 169 (`night.state.truck_key = true`) below line 171, so the story hears of the key first and its own early branch works. For nights already stuck, split line 168: if the key is already hers, `if night.has_method("waits_for") and "truck_key" in night.waits_for(): night.tell("truck_key")` and then return; after that `if not _key.visible: return`. The window does the same at line 308. Not tried in the game.
+
+- **Second reader:** It is real. Read: yard/place.gd:169 sets night.state.truck_key = true, and only line 171 tells the night. So the condition 'not state.truck_key' in night.gd:635, which was meant for exactly this case, can never be true from the real yard. The event then meets a step that does not wait for it and is lost. Later the step at night.gd:176 (ask place:truck_key) waits for something that yard/place.gd:168 no longer allows. _lost() (night.gd:607-608) does not help, because state.spoken is true for an ask. The key is visible and has a name as soon as the receiver is lifted (yard/place.gd:224), long before he speaks of it. Run of the first reader (hunt/dead_ends/run1.txt, part key): taken .7 s after the lifting, the night stands at handover:59. T, doors, save and load do not help, only 'Back to the last call'. My run with the repair (dead_ends_check/run1.txt): the key taken .6 s after the receiver, the night goes on to the pipe and to Cal's call. The genuine stuck save (handover:59) goes on too, 16 s after the load.
+- **Better repair:**
+
+      All in game/town/night.gd, together with the next finding.
+      (a) _begin(), line 520. Old: `if _is_there(step[2]) or _is_pinned(step[2]):` New: `if _is_there(step[2]) or _is_pinned(step[2]) or _is_done(step[2]):`
+      (b) New function after _is_there():
+      `func _is_done(wanted: String) -> bool:`
+      `\treturn wanted=="place:box_lift" and state.box=="lifted" or wanted=="place:truck_key" and state.truck_key`
+      (c) _lost(), line 608. Old: `if state.spoken!=(step[0]=="ring"): return false` New: `if state.spoken!=(step[0]=="ring") and not (step[0]=="ask" and _is_done(step[2])): return false`
+      (d) on(), line 635. Old: `if event=="place:truck_key" and state.box=="lifted" and not state.truck_key:` New: `if event=="place:truck_key" and _key_ahead():` with this function before on():
+      `func _key_ahead() -> bool:`
+      `\treturn state.box=="lifted" and state.list=="handover" and \`
+      `\t\t_steps(state.list).slice(state.step).any(func(step: Array) -> bool: return step[0]=="ask" and step[2]=="place:truck_key")`
+      The one-line minimum is to move yard/place.gd:169 below line 171, but that does not heal saved nights.
+      (e) A HOLE THAT wt/fix STILL HAS: works.still is saved and a load does not reset it. A night saved after more than 5 s of silence never gets still:5 again. If both unasked hints are used up as well, it stands still until she presses T or uses a door. Measured (run1.txt, stucklift): still 100, nudged 2, 12 s after the load nothing, T frees it. Repair in restore(data) of night.gd, in wt/fix directly behind its line `if state.list!="handover" or state.step<1: return`:
+      `\tvar step := _step()`
+      `\tif step and step[0]=="ask" and _is_done(step[2]) and "begin" not in works.due: works.due.push_front("begin")`
+      In the delivered tree restore() has to be added first: `func restore(data: Dictionary) -> void:`, `\tsuper(data)`, then these two lines behind the same condition. With it the same save goes on at once (run2.txt, heal). Do not simply reset works.still at every load: the tests load again and again, and silences would then start over each time.
+      Ready patches, both pass git apply --check: repairs.diff for the delivered tree (all ten repairs) and rest_for_fix.diff in the same folder for wt/fix (only what is missing there: this hole and findings 6, 9 and 10).
+      What could break: the second ringing booth in list 'out'. It sets box to 'ringing' just before its ask, so it is not skipped. No step is added or removed.
+      Test: tools/town/test_story.gd; _too_quick in wt/fix takes the key at 29 moments. Add there a load with works.still = 100. and works.nudged = 2.
 
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
@@ -1708,6 +1953,14 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** The most eager players lose the whole night before the first drive. Only 'Start over' or a save made earlier by hand helps. The robot waits for every goal, so the tests never saw it.
 - **Proposed:** night.gd:520: `if _is_there(step[2]) or _is_pinned(step[2]) or step[2]=="place:box_lift" and state.box=="lifted":` (no step is added). To free nights already stuck, begin _lift() in yard/place.gd with: if the box is 'lifted' and `night.has_method("waits_for") and "box_lift" in night.waits_for()`, then `night.tell("box_lift")` and return. The list 'out' sets the box to 'ringing' right before its own ask, so it is not passed by mistake. Not tried in the game.
 
+- **Second reader:** It is real. Read: between coming out and the step that waits for the receiver lie wait 3, the words yard_ring and a retry point (night.gd:160-167). _lift() in yard/place.gd:152-163 sets box to 'lifted' and tells it once; the second time line 160 returns without a word. If that one event comes while an earlier step is on, it is lost, and _begin() (night.gd:519-525) only knows _is_there and _is_pinned. The 'mark' stands directly before the ask, so the retry point is written with box 'lifted' and is locked too. Runs of the first reader (hunt/dead_ends/run1.txt and run2.txt): receiver lifted 8.2 s after coming out with real keys, the story reaches the step at 10.7 s, the goal stays 'Wade over to the ringing phone booth and pick up.' Retry, Continue and going indoors do not free her. My run with the repair (dead_ends_check/run1.txt, fast): lifted 8.2 s after coming out again, and the night goes on through window, key and pipe. A player who hurries to a ringing phone does exactly what the game asks for, so this is an ordinary way.
+- **Better repair:**
+
+      The same set in game/town/night.gd as for the key: (a) line 520 with `or _is_done(step[2])`, (b) the function _is_done(), (c) line 608, and (e) the two lines in restore() for nights that are already locked. (a) and (b) alone cure new nights.
+      The finder's one-line version works for new nights as well: line 520 `if _is_there(step[2]) or _is_pinned(step[2]) or step[2]=="place:box_lift" and state.box=="lifted":`. It does not heal a save that already stands on the step, because an ask is not begun again there. (c) and (e) do that.
+      What could break: list 'out', where the booth rings a second time. Its box is set to 'ringing' directly before the ask, so the step still waits.
+      Test: tools/town/test_story.gd; _too_quick in wt/fix lifts the receiver at 14 moments after she came out and also covers old saves with and without a load. Then one whole night with tools/town/qa/whole.py out --fast for the second call.
+
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
 ### dead_ends-5 · Three quick presses use up all three mistakes, so somebody is lost, or she dies, before the first warning has been spoken to its end.
@@ -1718,6 +1971,19 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** There is no pause between two mistakes. Measured with E pressed three times a second. 1. The cells gate with the keys that say CELLS: presses at .07, .40 and .73 s are mistakes 1, 2 and 3, and Dell is lost. 'That's two. There isn't a third.' is spoken 3 s after he is gone. 2. The bent lock of cell two after 'Forget the lock.': the same. 3. The new valve in room six while 'Shh. He's only just gone off.' is still on the screen: Ora is lost after .73 s, and the first warning comes 1.4 s after that. 4. The brass key in the old exchange, where the first try is free: four presses in 1.07 s and she is dead, right after 'I can give you one more minute.' run1.txt parts gate, lock and brass; run2.txt part valve.
 - **What it does to the player:** Pressing E again on a thing that does not open is a reflex, not a decision. Somebody dies for it, against the design's own rule that two mistakes can be spared 'and he says so' (DESIGN.md:52), and the warning that follows is plainly wrong.
 - **Proposed:** night.gd, first line of slip(): `if works.saying.any(func(entry: Dictionary) -> bool: return entry.scene.begins_with("slip_") or entry.scene.begins_with("dam_")): return`. A mistake made while he is still warning her then costs nothing. Tests that lose somebody on purpose will have to wait for the sentence between two mistakes. Not tried in the game.
+
+- **Second reader:** It is real. Read: slip() (night.gd:1166-1177) has no pause at all, and the places call it at every press: cells/place.gd:514, exchange/place.gd:258 and 300, motel/place.gd:439, house/place.gd:505 and 648. The warnings last 3.0 to 3.5 s (t_slip_1_0 3.46 s, t_slip_2_0 2.95 s, t_dam_1_0 3.14 s, t_dam_2_0 2.97 s). Runs of the first reader (hunt/dead_ends/run1.txt and run2.txt): three presses in .73 s lose Dell at the gate and at the lock, the same loses Ora, and four presses in 1.07 s kill her in the exchange, each time before the first warning was over. That is against docs/town/DESIGN.md ('Two of them can be spared, and he says so in his kind voice', 'Whatever can kill has warned you once'). Pressing E again on a door that does not open is what people do. My run with the repair (dead_ends_check/run1.txt): five presses in 1.7 s on the cell lock, on the valley key and on the new valve count as one mistake each. Five more after the warning are the second, and the third is still the last (Dell lost, or her death).
+- **Better repair:**
+
+      game/town/night.gd, func slip(), line 1168.
+      Old: `\tif place=="" or state.place in ["","yard"] and slips(place)>=SPARE: return`
+      New: `\tif place=="" or state.place in ["","yard"] and slips(place)>=SPARE or _warns(): return`
+      and behind slip():
+      `func _warns() -> bool:`
+      `\treturn works.saying.any(func(entry: Dictionary) -> bool: return entry.scene.begins_with("slip_") or entry.scene.begins_with("dam_"))`
+      Only the five warnings slip_1, slip_late, slip_2, dam_1 and dam_2 have such names.
+      What could break: tests that lose somebody on purpose without a pause. In tools/town/host/bot.gd, _goes_wrong(), put `await _until(func(): return not night._warns())` before `var before: int = night.slips(there)`.
+      Test: tools/town/test_story.gd (_mistakes; its mistakes lie 3 to 5 s apart and a line takes .15 s) and tools/town/qa/whole.py out --lose school,house,cells --die kit,exchange --fast. With the repair and that pause my robot lost Dell in the cells after exactly three mistakes and brought the night on to the next list, 0 fails (run2.txt, cells). wt/fix has both changes.
 
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
@@ -1730,6 +1996,15 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** In the first minutes of her first night she does exactly what the goal says and nothing happens. Unlike the look out of the window (still:20), this step has no safety net.
 - **Proposed:** host.gd, one more line in the block `if step!=_step:` (569-573): `if "look:"+_eye_on in night.waits_for(): _eye_for = 0.` A look that goes on then counts .6 s after he has begun to ask. It is tied to the thing he asks for, so that the look at the door glass in the last scene is not told a second time. Not tried in the game.
 
+- **Second reader:** It is real. Read: _watch() (host.gd:565-595) tells look:<thing> only at the moment when _eye_for passes .6 s (592). At a new step (569-573) _told, _walked and _yaw are cleared, but not _eye_for. If her eyes are on the map already, the look was told during an earlier step, and nothing is told any more until she looks away and back. The step at night.gd:126 (`look:map|use:map`) has no way out by silence, unlike the window (134) and the last door (297), which have still:20. Run of the first reader (hunt/dead_ends/run2.txt, map): 25 s with her eyes on the map and nothing happens; away and back works at once. This is in the first minutes, and a curious player looks at the only big thing on that wall while he talks. My run with the repair (dead_ends_check/run1.txt, map): eyes never moved, the look counts 3.3 s after the question begins, directly after his sentence.
+- **Better repair:**
+
+      game/town/host.gd, func _watch(), in the block `if step!=_step:` behind line 573 (`_yaw = player.rotation.y`), one new line:
+      `\t\t_eye_for = 0.`
+      A look that goes on is then told once more .6 s after the step has begun. He is not cut off, because night.gd:695 keeps a look that comes before his last word in state.early.
+      What could break: steps that also wait for a look, the window (134), the last door (297) and the sheet (329). There the same look now counts at once instead of after 20 or 40 s, which is what they want. At the last door look:door only does something when her light is on (night.gd:1311-1315).
+      Test: tools/town/test_look.gd and tools/town/qa/whole.py shut open out --fast for the last door. I did not play the last door myself. wt/fix has the line (_anew()), and its logs of the endings shut and out, which I only read, show 0 fails.
+
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
 ### dead_ends-8 · If Kit's question is asked while she is in the yard and she goes indoors again, the goal says 'Answer Kit.' and there is nothing to answer.
@@ -1741,6 +2016,15 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** She stands at the desk with an order she cannot carry out, and the trainer is silent. It looks like a hang until she happens to go out or set the pin.
 - **Proposed:** night.gd:725: `if what in ["there","home"]: return works.offer!={} and works.offer.place!=state.place`. Not tried in the game.
 
+- **Second reader:** It is real. Read: answers belong to the place where she was asked (works.offer.place), and night.offered is empty anywhere else. _ahead() (night.gd:723-726) goes on when she drives to another place with the question open, but only for events that begin with 'there'. Coming indoors is the event 'home' (story.gd:660), so the offer step stays, and the goal 'Answer Kit.' with it. Run of the first reader (hunt/dead_ends/run1.txt, kit): indoors the goal is 'Answer Kit.', the answers are [], T brings nothing, and outside the answers are back. So she can still get on, hence small. My run with the repair (dead_ends_check/run1.txt, kit): indoors the night goes on at once to 'Put a pin in the school, Bellwether Elementary.' and Kit says 'Pin first. Then take the truck.'
+- **Better repair:**
+
+      game/town/night.gd, func _ahead(), line 725.
+      Old: `\tif what=="there": return works.offer!={} and works.offer.place!=state.place`
+      New: `\tif what in ["there","home"]: return works.offer!={} and works.offer.place!=state.place`
+      What could break: a question that was asked indoors, when she comes in again. Its place is the station, so the condition is false and the answers stay. The step that follows (the pin) does not know 'home' and simply begins.
+      Test: tools/town/test_story.gd; _too_quick in wt/fix has the case, and wt/fix has this line already.
+
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
 ### sound-1 · On the last walk the people she lost never answer: their voices are played about 700 metres away and cannot be heard.
@@ -1751,6 +2035,23 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** The player has lost somebody and walks home along the poles. The name comes over the radio, the lamp on the pole goes out, and the script lets the lost one answer out of the water beside the road ("Here, hon. Both of us."). _from_the_water() works out that point in the place's own coordinates, for example (97.9, 0.1, -6.5), and hands it to town.mouth(), which wants world coordinates. The place stands at (-700, 0, -100) (place.gd:9, town.gd:226), so the voice stands about 708 m from her. Every other place uses its own mouth() (place.gd:213), which converts the point; this is the only call that does not. Recorded in the running game at saved step 155: "Ora Bell." is in the mix at full level, her answer is there about 47 dB down, some 35 dB below rain and water. The caption is printed, nothing is heard.
 - **What it does to the player:** The payoff for losing people, the most frightening moment of the walk home, is mute. With captions she reads a line that nobody speaks; without captions there is only a gap after the name.
 - **Proposed:** Line 139: mouth("local",best) instead of town.mouth("local",best). Tested in the running game: the answer is then heard, but only 0.4 to 5 dB above rain and water. So also let everything fall silent for it with the means that exist: at the end of _from_the_water() add `if town.sound: town.sound.only("",1.2)`, and at line 144, when _gone(scene), also `if town.sound: town.sound.back(2.)`. Tested too: Owen and Dell then stand more than 24 dB above what is left.
+
+- **Second reader:** It is real. game/town/poles/place.gd:131-139: road.beside() gives coordinates of the place (air/road.gd:68-71), but line 139 hands them to town.mouth(), which takes world coordinates (town.gd:453-455). Only Place.mouth() converts them (place.gd:213), and every place but the grounds stands at Place.ORIGIN (-700,0,-100). Nothing later puts it right. In the first reader's recording of the joined game she stands at (-604.07,-.37,-101.15) and the voice at (97.87,.12,-6.46), 708 m away. My own measurement, 300 to 3000 Hz against rain and water: Ora -38.6/-39.2 dB, Owen -41.2/-41.8 dB (left/right). Any player who loses one person and still finishes the walk gets there: the lamp goes out, the caption shows, nobody is heard. I ran the repair below in the real game (patched in memory, tree unchanged): voice 7.23 m away, Owen +36.1/+27.9 dB and Ora +30.7/+31.1 dB over the rest, 11 to 13 dB quieter than the trainer who reads the name. The silence is over about 2 s after the answer.
+- **Better repair:**
+
+      game/town/poles/place.gd.
+      (a) _from_the_water(), line 139, old:
+      	town.mouth("local",best)
+      new:
+      	mouth("local",best)
+      	if town.get("sound"): town.sound.only("",1.2)
+      (b) heard(), line 144, old:
+      	if _gone(scene): town.mouth("local",Vector3.INF)
+      new:
+      	if _gone(scene):
+      		town.mouth("local",Vector3.INF)
+      		if town.get("sound"): town.sound.back(2.)
+      The first line alone gives only -.5 to +4 dB over rain and water, so the held breath of the storm is needed. The names, her steps and the pole sound are not touched by only(). heard() also runs when the scene is skipped, and leaving or loading ends the silence by itself (hush(), out_there.gd:308). Nothing new is saved. Tests: tools/town/poles/lost.gd (its log line "the local speaks from" must show a point about 7 m from her instead of (798,.1,94)), then python3 tools/town/qa/whole.py out --lose school,motel.
 
 - **Repaired** in game/town/night.gd, story.gd, host.gd, poles/place.gd.
 
@@ -1765,6 +2066,23 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** Every drive through the flood feels like sitting in a silent box with a ticking wiper: no engine that pulls, no patter on the tin, no hiss of the radio. The drives join all the missions, and they lose their weight and their unease.
 - **Proposed:** Line 650: `1. if away and echo>=0. and place!="ride" else 0.` (place is used the same way in line 333). The voice keeps its room echo. From the same recording his voice still stands 13.5 dB above the unfiltered cab in one ear and 17.3 in the other. The only other thing in the truck that depends on it is the knock behind his voice, which then gets the 3.5 dB more it has under the open sky.
 
+- **Second reader:** It is real. host.gd:451 gives the truck echo .12, so out_there.gd:650 treats it as a room behind a roof. All seven loops of ride/place.gd:101-107 are without a place, run through the bus "sky" and get the 900 Hz low pass and the fader .34 (lines 651-652). Recorded in the real game: cab -34.0 LUFS, loudest wiper stroke -25.4, everything above 900 Hz about 20 dB down. The repair of the first reader (cab simply open) must not go in as written. I ran it in the real game: the words in the truck fall to +9.1/+12.8 dB over the cab (12 are asked for), and the knock behind his voice, the central clue, falls from +13 to -1 dB against the cab. The variant below, same run: cab -30.8 LUFS and bright, words +15.9/+19.6 dB, knock +5.3 dB over the cab. Against cab and wipers together the knock stands at -1.2 dB (delivered -4.3, first reader -5.2), so it is heard better than today.
+- **Better repair:**
+
+      game/sound/out_there.gd, three places.
+      (a) after line 70 (var _shelter := 0.) add:
+      var _cab := 0.	# The cab of the truck is no roof between her and its noises.
+      (b) frame(), line 650, old:
+      	_shelter = lerpf(_shelter,1. if away and echo>=0. else 0.,1.-exp(-dt*5.))
+      new:
+      	_shelter = lerpf(_shelter,1. if away and echo>=0. and place!="ride" else 0.,1.-exp(-dt*5.))
+      	_cab = lerpf(_cab,1. if place=="ride" else 0.,1.-exp(-dt*5.))
+      (c) line 652, old:
+      	ear._level("sky",lerpf(1.,.34,_shelter))
+      new:
+      	ear._level("sky",lerpf(lerpf(1.,.45,_cab),.34,_shelter))
+      Do not leave out .45: it keeps the words above 12 dB and the knock audible. With _shelter at 0, pipe.gd:316 makes the knock in the truck 1.5 times as loud by itself, which is wanted. _shelter has no other effect in the truck, because the shared rain is "" there. The fader moves in the black. No existing test reads the sky bus. Tests: tools/town/common/test_sound.gd (in_the_truck, rain, on_the_way), then tools/town/ride/hear.gd with python3 tools/town/common/hear.py FOLDER ride for lines and knock. Put the repair named under "missed" in at the same time.
+
 - **Repaired** in out_there.gd.
 
 ### sound-6 · Whoever turns the storm down to nothing also silences a telephone that has to be answered.
@@ -1776,6 +2094,16 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** Nobody is stuck, because the goal says what to do. But the ring that should startle her is missing, and nothing draws her to the receiver in the kitchen.
 - **Proposed:** Line 162: `var player := _source(at,reach,"sky" if at==Vector3.INF else "room" if path.get_file().get_basename() in ["phone_ring","mutter","murmur"] else "weather")`.
 
+- **Second reader:** It is real. out_there.gd:162 puts every loop with a place on the weather bus, whose fader is the ambience slider. motel/place.gd:835 is the only telephone that rings as a loop; the call box and the desk use strike() on the room bus. In room six, 1.92 m from it: -21.1 LUFS at the loudest with the usual settings, and with ambience 0 digital silence (-120.7), nothing in print, while the goal "Answer the telephone." stands. The options say that telephones belong to the other slider. It needs a player who has pulled ambience to 0 or close to it, and the goal line still leads her to the phone, so she is not stuck. With the repair, run at ambience 0: -20.1 LUFS.
+- **Better repair:**
+
+      game/sound/out_there.gd, loop(), line 162, old:
+      	var player := _source(at,reach,"sky" if at==Vector3.INF else "weather")
+      new:
+      	# A telephone is no weather: it hangs on the slider for telephones and things she touches.
+      	var player := _source(at,reach,"sky" if at==Vector3.INF else "room" if path.get_file()=="phone_ring.ogg" else "weather")
+      With the usual settings it is 1.7 dB louder and no longer ducked; nobody speaks while it rings. Do not move mutter and murmur in the house the same way: they would lose the ducking and stand almost 7 dB louder against Alice at her door. only() still works on it, because that goes by the handle. Tests: tools/town/common/test_sound.gd (near, silence), python3 tools/town/qa/whole.py open.
+
 - **Repaired** in out_there.gd.
 
 ### sound-8 · If she tries the radio in the sheriff's office, it falls silent for good a few seconds later.
@@ -1786,6 +2114,21 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** In the office a radio hisses quietly, a loop of 21 seconds. She uses it. The code plays the same file once more as a single sound, at the spot where she stands. shot() switches "loop" off on the shared recording, and with that also for the radio on its shelf. Seen in the running game: loop was true before and false after, and at the end of its current round the radio stopped and did not start again.
 - **What it does to the player:** For up to 21 seconds the hiss hangs in the air where she stood instead of coming from the set, and then the office loses this sound for the rest of the visit. Small, but it feels broken.
 - **Proposed:** out_there.gd:188: `if "loop" in stream and stream.loop: stream = stream.duplicate(); stream.loop = false`, which cures it for every place. And in cells/place.gd:448 play it at the radio, Vector3(-.3,.9,-3.5), instead of here()+Vector3.UP.
+
+- **Second reader:** It is real. cells/place.gd:106 runs radio_idle as a loop, and 448 plays the same recording once when she uses the radio. out_there.gd:188 then sets stream.loop = false on the shared, cached resource, so the running loop ends at its next end. Recorded in the real game: loop true before, false after she has tried it, playing false at its next end (21 s long). A scan of all places: this is the only recording used both ways. It comes back when she leaves and returns. A quiet hiss in the corner (-14 dB, reach 5 m) that stops: hardly anybody will miss it, but it is wrong. With the repair: after she has tried it and past its end, loop true and playing true.
+- **Better repair:**
+
+      game/sound/out_there.gd, shot(), line 188, old:
+      	if "loop" in stream and stream.loop: stream.loop = false
+      new:
+      	if "loop" in stream and stream.loop:
+      		stream = stream.duplicate()	# The same recording may be running as a loop.
+      		stream.loop = false
+      This alone cures it. In addition game/town/cells/place.gd:448, so that the sound comes out of the radio and not from above her head, old:
+      		"box","radio": play("radio_idle" if what=="radio" else "stub_hand",here()+Vector3.UP,-10.)
+      new:
+      		"box","radio": play("radio_idle" if what=="radio" else "stub_hand",Vector3(-.3,.9,-3.5) if what=="radio" else here()+Vector3.UP,-10.)
+      The copy shares the sound data and goes with its player. Test: tools/town/common/test_sound.gd (near, brackets), python3 tools/town/qa/whole.py open.
 
 - **Repaired** in out_there.gd, so the radio goes on. Where the hiss is heard is still to do in cells/place.gd.
 
@@ -1800,6 +2143,34 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** Whoever gets it is the first to run the night on a real Windows with a real graphics card (docs/town/QA.md:390). Whatever goes wrong only there cannot be traced. All that can be reported is "it stopped".
 - **Proposed:** 1. Next small update: give update.py --setting "[application] run/flush_stdout_on_print=true" (the setting works from override.cfg, tried), and put the same line under [application] in project.godot. 2. For test versions, ship the engine's windows_debug_x86_64.exe under the name HighWaterHotline.exe (34 MB compressed, the pack stays), or use --export-debug in package.py. I tried this only with the Linux debug engine and my tiny pack. It writes script faults with file and line, has a crash handler, and switches on the check for a missing goal in host.gd:412. 3. PLAY.txt after line 63: "If something goes wrong: before you start the game again, press the Windows key and R, type %APPDATA%\Godot\app_userdata, press Enter and open the folder High Water Hotline. Send the folder logs and the files that end in .hwh."
 
+- **Second reader:** It is real. True for a crash, a freeze and a fault in a script. Not quite true for a night that is stuck.  Crash or freeze: the delivered HighWaterHotline.exe is byte for byte the release template (sha256 d34d36f3...), and game/project.godot:2-9 does not set run/flush_stdout_on_print. I ran a tiny project of my own with the Linux release engine of the same version and killed it after 5 seconds, as the Task Manager does: its log has 0 bytes. The line that names the graphics card is printed the same way, so it would be lost too. With the setting in override.cfg, everything printed until then is in the log.  Faults in scripts: five deliberate ones left no line in the release engine; the function simply goes on with null.  Two corrections: (1) push_error, push_warning and the engine's own errors are written at once even in the delivered program, together with everything printed before them. (2) A stuck night does leave a trace. Closing the window saves it (game/main.gd:1160 and 1167-1174, _save at 989) to town_auto.hwh, with the list, the step and the history with clock times (game/town/story.gd:865 and 926).  But nobody tells him. docs/town/PLAY.txt:61 says only "All saves stay on this computer", and no text in the game or on the page names a folder (searched for appdata, app_userdata, get_user_data_dir, shell_open).
+- **Better repair:**
+
+      1. game/project.godot, new line after line 9 (run/main_scene=...):
+      run/flush_stdout_on_print=true
+      and before [display]:
+      [debug]
+      settings/gdscript/always_track_call_stacks=true
+      The second makes the release engine add script file and line to every engine error and warning (tried; no cost in a loop of 51 ms). Script faults stay silent even so.
+      
+      2. For the small update, the same two as arguments of tools/town/qa/update.py:
+      --setting "[application] run/flush_stdout_on_print=true" --setting "[debug] settings/gdscript/always_track_call_stacks=true"
+      By reading: the tool compares the settings and stops by itself if they are forgotten.
+      
+      3. docs/town/PLAY.txt, new paragraph after line 63:
+      If something goes wrong: close the window first. That saves the night
+      exactly as it stands, also when it is stuck. Then press the Windows key
+      and R, type %APPDATA%\Godot\app_userdata and press Enter. Open the
+      folder High Water Hotline and send the folder logs and all files that end
+      in .hwh. The logs of the last five starts are kept.
+      
+      4. The same paragraph can go into the chat today; it needs no new version. (With the delivered program the log is only complete after a normal end; the saves are always useful.)
+      
+      Not needed: a print for every story step, because the save holds list and step.
+      Not advisable: sending him the debug engine as the normal version. It stops a function at the first fault where the release engine goes on, and it took 63 instead of 51 ms in the same loop. tools/town/qa/whole.py --pack already plays the pack with the debug engine, so faults that do not depend on his PC are seen there.
+      
+      What else could break: nothing in the game reads these settings. package.py:57 looks only at run/main_scene, config/version and [hotline]; package_audit.py compares PLAY.txt with the one of the same revision. tools/town/qa/start_pack.sh GAME.zip UPDATE.zip shows that the program still starts with them and reports no error.
+
 ### windows-2 · JOIN.bat does not find the second part in five natural layouts, among them the one that comes from unzipping both "into the same folder", and its message names neither the file nor the place.
 
 *hurts, sure 0.9*
@@ -1808,6 +2179,57 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** 1. He unpacks part 1 and opens the folder HighWaterHotline with JOIN.bat in it. 2. The chat said "Unzip both into the same folder", so he unpacks part 2 there or drags its folder there. That makes HighWaterHotline\HighWaterHotline\HighWaterHotline.pck.part2. 3. JOIN.bat says: "Download 2 of 2 was not found. Unzip all two next to each other, then start JOIN.bat again." The part is there, one folder deeper. I measured this with the delivered script under Wine (only the size number made small; log hunt/windows/wine/try2_delivered.log). It ends with exit 1 in five layouts: part 2 unpacked where JOIN.bat lies; the same with "Extract all"; part 1 by "Extract all" and the folder of part 2 dragged out; the reverse; the file of part 2 alone beside the folder of part 1. Part 2 is found only if both parts lie in one folder, or both were unpacked side by side with "Extract all".
 - **What it does to the player:** The message tells him to do what he has just done, and it says "next to each other" where the chat said "same folder". He cannot play until he guesses that one file has to move, or unpacks everything again another way.
 - **Proposed:** split6.py:34-35, search more places: `for %%D in (. HighWaterHotline .. ..\.. ..\..\HighWaterHotline) do if exist "%%D\HighWaterHotline.pck.part2" set "PART2=%%D\HighWaterHotline.pck.part2"` and `for /d %%D in (* ..\* ..\..\*) do if exist "%%D\HighWaterHotline\HighWaterHotline.pck.part2" set "PART2=%%D\HighWaterHotline\HighWaterHotline.pck.part2"`. split6.py:24, new text: "The file HighWaterHotline.pck.part2 is missing. It is in HighWaterHotline-Windows-part-2.zip. Unzip that download and move the file into this folder:" and below it "%~dp0". The whole repaired script joins in all five layouts under Wine: JOIN_repaired.txt
+
+- **Second reader:** It is real. I ran the JOIN.bat of the delivered download under Wine, with small files, in 18 layouts. The two most natural ones work: "Extract all" for both (each gets its own new folder), and both into one common folder.  Five end with exit 1 and no data file: - part 2 unzipped into the folder in which JOIN.bat lies, without a folder of its own - the same with "Extract all" - the folder of part 2 dragged out of the one that Windows made - the folder of part 1 dragged out - the file of part 2 alone beside the folder of part 1 Reason: split6.py:34-35 looks only beside JOIN.bat and in ..\..\*\HighWaterHotline.  The title is too hard in one point: "into the same folder" fails only if he takes the folder in which JOIN.bat lies. But the chat message with the download says exactly "Unzip both into the same folder", so this is near. The message of JOIN.bat (split6.py:24, "Unzip all two next to each other") does lead to a layout that works, but names neither the file nor the place. The chat shows that he has played older versions that also came with a JOIN.bat, so it is a stumbling block and not a wall.  The first reader's repair (JOIN_repaired.txt) would bring a new fault. It takes the last second part that it finds and does not look at its length. The older Extended download uses the same folder and file names (its part 2 has 323,049,363 bytes). With such a leftover in Downloads and the new game on the Desktop, the delivered JOIN.bat works and the repaired one ends with "fetch both again" (tried).
+- **Better repair:**
+
+      The delivered download cannot be changed any more. One sentence in the chat covers all five cases: "If JOIN.bat does not find the second part, move the file HighWaterHotline.pck.part2 into the folder in which JOIN.bat lies."
+      
+      For the next full download: wine/split7.py takes the place of town/lead/halves/split6.py, same arguments. diff -u of the two is the whole change; it also holds the repairs of findings 3, 6 and 7. It changes the .bat text at lines 12, 24 and 28-29, adds the part :look after line 22, replaces lines 33-37 (find) and fills the new places in lines 50-52. For the delivered pack it would write:
+      
+      @echo off
+      rem Puts the parts of the game data together. Run it once, then start HighWaterHotline.exe.
+      setlocal
+      cd /d "%~dp0"
+      for %%F in ("HighWaterHotline.pck") do if "%%~zF"=="936363868" goto ready
+      if not exist "HighWaterHotline.pck.part1" for %%F in ("HighWaterHotline.pck") do if "%%~zF"=="444108273" ren "HighWaterHotline.pck" "HighWaterHotline.pck.part1"
+      set "MISSING=1"
+      for %%F in ("HighWaterHotline.pck.part1") do if not "%%~zF"=="444108273" goto missing
+      set "PART2="
+      for %%D in (. HighWaterHotline .. ..\.. ..\..\HighWaterHotline) do call :look "%%D"
+      for /d %%D in (* ..\* ..\..\*) do call :look "%%D\HighWaterHotline"
+      set "MISSING=2"
+      if not defined PART2 goto missing
+      echo Joining the game data. This takes a moment.
+      copy /b /y "HighWaterHotline.pck.part1"+"%PART2%" "HighWaterHotline.pck" >nul
+      for %%F in ("HighWaterHotline.pck") do if not "%%~zF"=="936363868" goto broken
+      del "HighWaterHotline.pck.part1"
+      del "%PART2%"
+      :ready
+      echo Done. Now start HighWaterHotline.exe in this folder.
+      if not "%~1"=="quiet" pause
+      exit /b 0
+      :look
+      for %%F in ("%~1\HighWaterHotline.pck.part2") do if "%%~zF"=="492255595" set "PART2=%~1\HighWaterHotline.pck.part2"
+      goto :eof
+      :missing
+      echo Download %MISSING% of 2 is not here, or it is not complete.
+      echo Unzip both downloads first ("Extract all"), then start JOIN.bat again in the unzipped folder.
+      echo If they are unzipped, move the file HighWaterHotline.pck.part%MISSING% into the folder in which JOIN.bat lies.
+      if not "%~1"=="quiet" pause
+      exit /b 1
+      :broken
+      if exist "HighWaterHotline.pck" del "HighWaterHotline.pck"
+      echo The parts could not be put together. They are still here, nothing has to be unzipped again.
+      echo Make 1000 MB of room on this drive, or move this folder to another drive, and start JOIN.bat again.
+      if not "%~1"=="quiet" pause
+      exit /b 2
+      
+      The three numbers are size, cuts[0] and cuts[1] of split6.py:41-45.
+      
+      Tried under Wine in the same 18 layouts: the data file is right in 12, among them all five from above; in 5 a part is really missing, incomplete or old, and the message names it; with a full drive both parts stay. The test is wine/all.sh in the same folder (KINDS=mine); test_join6.sh covers three of the layouts with the real files.
+      
+      What else could break: Wine is not Windows. The search stays inside the program's own folder and its neighbours, as before. For three parts I have only read the script that it writes, not run it.
 
 - **Repaired** in tools/town/qa/update.py and parts.py.
 
@@ -1820,6 +2242,17 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** Whoever overlooks one step of the instructions is sent the wrong way by the program itself. After the renaming the game cannot be started and JOIN.bat claims that all is well. Only undoing the renaming or unpacking part 1 again helps, and no text says so.
 - **Proposed:** split6.py:12 becomes `for %%F in ("HighWaterHotline.pck") do if "%%~zF"=="@SIZE@" goto ready`, with a clear text for a missing part 1. split6.py:63: write the program into the zip as HighWaterHotline.exe.part. After `:ready` add `if exist "HighWaterHotline.exe.part" move /y "HighWaterHotline.exe.part" "HighWaterHotline.exe" >nul`. Then nothing can be started too early. Both are in JOIN_repaired.txt and tried under Wine.
 
+- **Second reader:** It is real. Both halves are true.  The message is in the delivered program: "Couldn't load project data at path ... Is the .pck file missing? If you've renamed the executable, the associated .pck file should also be renamed to match the executable's name". Nothing in it points to JOIN.bat.  If he then renames HighWaterHotline.pck.part1 to HighWaterHotline.pck, the delivered JOIN.bat says "Done. Now start HighWaterHotline.exe in this folder." over 47,665 of 100,000 bytes (tried under Wine with small files, exit 0). Reason: split6.py:12 takes any HighWaterHotline.pck without a part1 beside it for the finished one.  Small, because it takes two wrong steps, and the chat, PLAY.txt line 4 and the name JOIN.bat all say the right one. The first step alone costs one message box.
+- **Better repair:**
+
+      Covered by the JOIN.bat of finding 2. These lines take the place of line 12 of split6.py (shown with the numbers of the delivered pack; the script has @SIZE@ and @FIRST@):
+      for %%F in ("HighWaterHotline.pck") do if "%%~zF"=="936363868" goto ready
+      if not exist "HighWaterHotline.pck.part1" for %%F in ("HighWaterHotline.pck") do if "%%~zF"=="444108273" ren "HighWaterHotline.pck" "HighWaterHotline.pck.part1"
+      
+      Tried under Wine: the renamed half gets its name back, both parts are joined and the data file is right. A second start after a finished joining still says Done. A complete data file of an older game in the same folder is replaced by the new one.
+      
+      The engine's message cannot be changed without building the engine. I advise against the first reader's idea of sending the program as .exe.part and letting the .bat rename it: a batch file that produces an .exe is something virus scanners look for, that cannot be tried here, and it would save one message box.
+
 - **Repaired** in tools/town/qa/update.py and parts.py.
 
 ### windows-5 · The small update that is to bring the repairs does nothing, and says nothing, if Windows unpacks it the usual way (it has not been sent yet).
@@ -1830,6 +2263,67 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** This is not in the two delivered files, but it is the way their repairs are to reach him. 1. He takes "Extract all", as with every zip. Windows makes a new folder HighWaterHotline-Update-e51ba32 and in it HighWaterHotline with update.pck, update.gd, override.cfg and UPDATE.txt. 2. He starts the game from its old place. The program reads override.cfg only beside itself, so the old version runs. 3. Nothing says so. The delivered 0593503 shows no version anywhere (its game/ui/menu.gd has no such line; that came with e51ba32). The instruction to unpack "into the same place" is inside the zip, so he reads it only afterwards, if at all.
 - **What it does to the player:** He plays the old version, meets the repaired faults again and reports them once more. The whole round of repairs seems to have failed.
 - **Proposed:** Put an UPDATE.bat into the zip beside the four files. It looks nearby for the HighWaterHotline.pck of 936363868 bytes and copies the four files beside it. If it finds none, it says which files to move where. A finished script is in UPDATE_proposed.txt. I tried it under Wine in five layouts, also with older games beside it. In UPDATE.txt and in the chat: "Unzip, then start UPDATE.bat once. Credits then shows the version."
+
+- **Second reader:** It is real. The files lie in a folder HighWaterHotline inside the zip (tools/town/qa/update.py:203-205). "Extract all" turns that into Downloads\HighWaterHotline-Update-e51ba32\HighWaterHotline\. The engine reads override.cfg only beside its own exe, so the game starts as before. Nothing says so: the delivered version shows no version number (git show 0593503:game/ui/menu.gd), so nobody would notice that the repairs are not there.  UPDATE.txt does say "into the same place where you unpacked the game" (update.py:52). Whoever chooses that folder by hand gets it right, and tools/town/qa/start_pack.sh:18 tries only this case.  The first reader's UPDATE.bat (UPDATE_proposed.txt), tried under Wine in 8 layouts, says Done in two although something is left out. Unzipped over the folder of an older game, the right game beside it gets nothing. Of two copies of the right game only one gets the update. By reading: it also says Done when the copying fails because the game is running and an earlier update already lies there.
+- **Better repair:**
+
+      tools/town/qa/update.py; ready as wine/update7.py, and diff -u of the two is the whole change.
+      
+      (a) New constant BAT = r'''...''' before line 68, with this text:
+      @echo off
+      rem Lays this update beside the game. Start it once, from wherever it has been unzipped.
+      setlocal
+      cd /d "%~dp0"
+      if not exist "update.pck" goto unzip
+      set "GAME="
+      set "WRONG="
+      for %%D in (. .. ..\.. ..\HighWaterHotline ..\..\HighWaterHotline) do call :lay "%%D"
+      for /d %%D in (* ..\* ..\..\*) do call :lay "%%D\HighWaterHotline"
+      if not defined GAME goto missing
+      if defined WRONG goto broken
+      echo Done. Start HighWaterHotline.exe as always. "Credits" on the title now shows version @VERSION@.
+      if not "%~1"=="quiet" pause
+      exit /b 0
+      :lay
+      @CHECKS@
+      goto :eof
+      :found
+      set "GAME=%~1"
+      for %%F in (update.pck update.gd override.cfg UPDATE.txt) do copy /y "%%F" "%~1\%%F" >nul 2>nul
+      for %%F in ("%~1\update.pck") do if not "%%~zF"=="@LENGTH@" set "WRONG=1"
+      goto :eof
+      :unzip
+      echo Unzip the whole download first ("Extract all"), then start UPDATE.bat again in the unzipped folder.
+      if not "%~1"=="quiet" pause
+      exit /b 1
+      :missing
+      echo The game that this update belongs to was not found near it. Copy update.pck, update.gd,
+      echo override.cfg and UPDATE.txt into the folder in which HighWaterHotline.exe lies.
+      if not "%~1"=="quiet" pause
+      exit /b 1
+      :broken
+      echo The update could not be written beside the game. Close the game, then start UPDATE.bat again.
+      if not "%~1"=="quiet" pause
+      exit /b 2
+      
+      (b) Two new lines after line 201:
+              checks = "\n".join(f'for %%F in ("%~1\\{FOLDER}.pck") do if "%%~zF"=="{n}" goto found' for n in delivered["sizes"])
+              (folder / "UPDATE.bat").write_text(BAT.replace("@CHECKS@", checks).replace("@LENGTH@", str((folder / "update.pck").stat().st_size)).replace("@VERSION@", version), newline="\r\n")
+      
+      (c) Line 204: add "UPDATE.bat" to the tuple.
+      
+      (d) TEXT, lines 52-58 become:
+      1. Unzip this download near the game, for example in Downloads as well.
+      2. Start UPDATE.bat once. It finds the game and lays these files beside
+         HighWaterHotline.exe:
+      
+             update.pck   update.gd   override.cfg   UPDATE.txt
+      
+      3. Start HighWaterHotline.exe as always.
+      
+      It knows the game by the length of its data file, so older games are left alone, and every copy of the right one gets the update. Tried under Wine in the same 8 layouts with small files (wine/upd.sh, upd2.log): the right copies get all four files, an older game gets nothing, and without a game near or started inside the zip it says what to do. I have not run the changed tool itself on the real packs, only compared the .bat that its text gives with the one I tried.
+      
+      What else could break: start_pack.sh unzips the update over the game as before; UPDATE.bat then only lies beside it (tried as a layout). The length check in update.gd stays as a second lock. If the game has been moved far away, for example to another drive, he has to copy the four files himself, and the message says so.
 
 - **Repaired** in tools/town/qa/update.py and parts.py.
 
@@ -1842,6 +2336,18 @@ The second reader's word stands under a finding where it is in already.
 - **What it does to the player:** He unzips 1 GB again, or downloads 779 MB again if he has deleted the zips, although only room was missing. If a part is missing, he looks for room that he already has.
 - **Proposed:** split6.py:29, new text: "The two parts could not be put together. They are still here, nothing has to be unzipped again. Make 1000 MB of room on this drive, or move this folder to another one, and start JOIN.bat again. If that does not help, one of the downloads is damaged: fetch both again." Before `copy` add: `if not exist "HighWaterHotline.pck.part1" goto missing` with the name of that file and its zip. Both are in JOIN_repaired.txt and tried under Wine.
 
+- **Second reader:** It is real. Tried under Wine on a tiny drive of my own without room: the copy fails, exit 2, both parts are still there, and the delivered JOIN.bat says "The game data is incomplete. Check for 1000 MB of free space, then unzip all two downloads again." (split6.py:28-29). The same words come when part 1 is gone, when part 2 is not complete and when an older part 2 lies there.  Small: the free space is named first, so whoever follows the sentence in its order gets there. Only the second half is wrong, and it costs him the time to unzip 1 GB again.
+- **Better repair:**
+
+      Covered by the JOIN.bat of finding 2. Lines 28-29 of split6.py become:
+      if exist "HighWaterHotline.pck" del "HighWaterHotline.pck"
+      echo The parts could not be put together. They are still here, nothing has to be unzipped again.
+      echo Make @ROOM@ MB of room on this drive, or move this folder to another drive, and start JOIN.bat again.
+      
+      The lengths of both parts are compared before the copying. A missing, incomplete or old part therefore gets its own message with its file name, and this one is left for a copy that has failed.
+      
+      Tried under Wine: part 1 gone, part 2 gone, part 2 cut short and an older part 2 end with exit 1 and the name of the part. The full drive ends with exit 2, with both parts still there.
+
 - **Repaired** in tools/town/qa/update.py and parts.py.
 
 ### windows-7 · PLAY.txt, the only instruction that stays with the game, leaves out what a Windows user meets first: the blue warning, the room it needs and which Windows it needs.
@@ -1852,4 +2358,29 @@ The second reader's word stands under a finding where it is in already.
 - **Seen:** 1. The exe is not signed (security directory 0,0 in the delivered file), and a .bat like this carries no signature either. Windows marks files from the web, and "Extract all" passes the mark on. So JOIN.bat, and perhaps the program too, can first meet "Windows protected your PC", where only "Don't run" is in plain sight. That is known Windows behaviour; I could not measure it here. 2. PLAY.txt does not mention it. The advice "More info", then "Run anyway" stood only in the chat. 3. It does not say how much room is needed: 779 MB of zips, 1046 MB unpacked and another 936 MB while joining, together about 2.8 GB. It names no Windows version, but it does talk about Linux in the Windows download. 4. The second zip holds one bare file and not a word of text.
 - **What it does to the player:** Whoever gets the two files without the chat, or unpacks them again in a month, stops at the blue window or runs out of room without having been told.
 - **Proposed:** Text at split6.py:48-49 for the Windows download: "For 64 bit Windows 10 or 11. You need 3 GB of free space while you unpack, 1 GB afterwards. If Windows shows a blue window, choose More info, then Run anyway: the game is not signed." Leave out the sentence about Linux there. Put a READ ME.txt with the same three steps into the zip of part 2.
+
+- **Second reader:** It is real. The PLAY.txt in the delivered zip has no word about the blue window, about free space or about which Windows. The word Windows stands there only in the part about the touchpad (searched for windows, MB, GB, free space).  The program is not signed, so Windows can be expected to show the blue window at the first start of a downloaded copy; that cannot be tried here. The need for space is 779 MB for the two zips, 1,046 MB unpacked and 936 MB more while joining, about 2.8 GB together. JOIN.bat names its 1000 MB only after it has failed.  Small: the chat message of 04:34Z names the blue window and both buttons, and he has started older unsigned versions before. The page matters when the chat is not at hand.
+- **Better repair:**
+
+      Covered by split7.py (see finding 2). In split6.py, old (lines 38-39) goes on to the end of its paragraph:
+      Extract the entire archive and keep the executable and
+      HighWaterHotline.pck in the same directory. Run HighWaterHotline.exe. Linux may
+      need execute permission. No engine, account, network connection or
+      microphone is required.
+      
+      and new (lines 48-49) becomes, with both='both' if parts==2 else 'all of them' in the line before:
+      This download comes in {word} parts. Unzip {both}, then start JOIN.bat in
+      this folder once. It puts the game data together, for which it needs another
+      {math.ceil(size/1e8)/10:.1f} GB of free space for a moment. Then run HighWaterHotline.exe.
+      
+      If Windows shows a blue window ("Windows protected your PC"), choose More
+      info, then Run anyway: this private build is not signed. The game is made
+      for Windows 10 and 11, 64 bit. No engine, account, network connection or
+      microphone is required.
+      
+      Tried with the present docs/town/PLAY.txt: the page comes out right. The number will be 1.0 GB for the real pack. The assertion in line 61 stops the script if the page has changed meanwhile.
+      
+      He reads PLAY.txt only after unzipping, so the whole need belongs in the chat message: "You need 3 GB of free space until the two zips are deleted."
+      
+      Windows 10 and 11 is what the makers of the engine name for this version as far as I know; I could not look it up or try it here.
 

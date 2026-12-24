@@ -426,6 +426,7 @@ func _apply() -> void:
 	town.expose(environment.tonemap_exposure)
 	town.calm = prefs.flash_reduce
 	town.mirrors = prefs.reflections
+	town.casts = prefs.shadows
 	sound.levels(prefs.master,prefs.ambience,prefs.speech,prefs.effects)
 	vignette.set_shader_parameter("amount",0.021 if prefs.grain else 0.0)
 	vignette.set_shader_parameter("soft",0. if prefs.contrast else 1.)
