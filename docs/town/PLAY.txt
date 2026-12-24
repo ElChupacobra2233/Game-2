@@ -6,6 +6,10 @@ HighWaterHotline.pck in the same directory. Run {executable}. Linux may
 need execute permission. No engine, account, network connection or
 microphone is required.
 
+On Windows it needs 64 bit Windows 10 or 11, 3 GB of free space while you
+unpack and 1 GB afterwards. A blue window may say "Windows protected your
+PC", because the game is not signed. Click More info, then Run anyway.
+
 Headphones recommended. The story involves flooding, a child in danger,
 implied deaths and medical distress. Reduce flashes, in Settings under
 Accessibility, softens lightning and flickering lamps.
@@ -65,6 +69,12 @@ Look & movement.
 All saves stay on this computer. If an autosave is damaged, Continue
 checks the others. A sentence cut off by a save starts again, and a call
 that was open rings once more.
+
+If something goes wrong, do this before you start the game again. Press
+the Windows key and R, type %APPDATA%\Godot\app_userdata, press Enter and
+open the folder High Water Hotline. On Linux it is in
+~/.local/share/godot/app_userdata. Send the folder logs, the files that
+end in .hwh, and a line on where you were and what you had just done.
 
 This is a work of fiction. The voice performances are temporary synthetic
 reads. The fictional photographs include AI-generated images.
