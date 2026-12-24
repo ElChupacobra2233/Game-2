@@ -4,7 +4,8 @@ extends Node3D
 const Room := preload("res://world/room.gd")
 const HALL := "res://town/hub/hall.gdshader"
 const HALL_LAYER := 64
-const MORNING := ["dawn","kit","open","out","black"]
+## In the other two endings it is still night, and it rains.
+const MORNING := ["dawn","kit"]
 ## Where the gap is: the edge of the door next door, as seen from the hall.
 const GAP := Vector3(.930,1.50,5.270)
 const FOG := preload("res://town/hub/fog.gdshader")
@@ -87,8 +88,10 @@ func stuff(printed := false, breath := 0.) -> ShaderMaterial:
 
 func sync(state: Dictionary) -> void:
 	_finale = str(state.get("finale",""))
-	_cord.visible = _finale in hub.Waiting.GAP
+	_cord.visible = hub.waiting.closed
 	hub.offer("cord",_finale=="still")
+	# The papers on the board are for her eyes. There is nothing there to press a key for.
+	hub.offer("cork",false)
 
 func use(id: String) -> bool:
 	if id=="cord": _pull = 1.

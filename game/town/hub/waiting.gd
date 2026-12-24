@@ -25,7 +25,7 @@ const PLACES := {
 const OWEN_UP := [Vector3(2.42,TOP,6.56),-8.]
 ## After the exchange nobody can be seen: the door is open a hand's width, and
 ## the gap is gray wool.
-const GAP := ["names","outside","inside","knock","opened","shut","still"]
+const GAP := ["names","outside","inside","knock","opened","shut","still","dawn"]
 const MORNING := ["dawn","kit"]
 const SPENT := {"alice":-15.,"dell":17.,"sol":11.,"lyle":-13.}
 const EMPTY := ["open","out","black"]
@@ -53,6 +53,7 @@ var _time := 0.
 var _shown := ""
 var _lean := 0.
 var _cold := false	# The heater is off.
+var closed := false	# A hand's width of door, wool and the cord.
 var _cot: Node3D
 var _free: Node3D
 var _blankets: Node3D
@@ -332,16 +333,21 @@ func _gap() -> void:
 	_wool.material_override = hub.ending.stuff(false,.013)
 	add_child(_wool)
 
+## The host opens the door in the morning, and only while she looks away. Until then
+## wool and cord hang there as before.
+func _parted() -> bool: return hub.host==null or hub.host._lean<45.
+
 func sync(state: Dictionary) -> void:
 	var guests: Array = state.get("guests",[])
 	var finale := str(state.get("finale",""))
 	var lost: Array = state.get("lost",[])
-	var told := var_to_str([guests,finale,lost])
+	closed = finale in GAP or finale=="kit" and not _parted()
+	var told := var_to_str([guests,finale,lost,closed])
 	if told==_shown: return
 	_shown = told
 	var count := guests.size()
-	var gap := finale in GAP
-	var morning := finale in MORNING
+	var gap := closed
+	var morning := finale in MORNING and not gap
 	var empty := finale in EMPTY
 	for id in PLACES: _folk[id].visible = id in guests and not empty and not gap
 	# Hours later nobody sits quite as they did.
@@ -393,6 +399,9 @@ func _look(bed: Node3D, how: String) -> void:
 
 func frame(dt: float) -> void:
 	_time += dt
+	if closed and str(hub._state.get("finale",""))=="kit" and _parted():
+		sync(hub._state)
+		hub.ending.sync(hub._state)
 	_shift(dt)
 	# The bar of an old heater is never quite the same.
 	_bar.set_shader_parameter("lit",Vector3.ZERO if _cold else Vector3(2.4,.50,.075)*(.94+.06*sin(_time*1.7)*sin(_time*.61)))

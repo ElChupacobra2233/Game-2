@@ -96,7 +96,10 @@ void fragment() {
 	if (layer<.5) {
 		// Fog: the farther, the more there is of it, and nothing in it.
 		float thick = day*(g.y>.5 ? smoothstep(8.2,11.,p.z) : 1.);
-		colour = mix(colour+(p.z<9.02 && g.y>.5 ? vec3(.012,.0135,.0145)*day : vec3(0.)),vec3(.028,.033,.036)*mix(1.,.55,smoothstep(.2,3.6,p.y)),thick);
+		// The same gray as behind the panes (fog.gdshader), by the height of her gaze.
+		float up = -view.y/max(length(view.xz),.1);
+		vec3 fog = pow((mix(vec3(.215,.232,.240),vec3(.120,.136,.150),smoothstep(-.10,.55,up))+.055)/1.055,vec3(2.4));
+		colour = mix(colour+(p.z<9.02 && g.y>.5 ? vec3(.012,.0135,.0145)*day : vec3(0.)),fog,thick);
 	}
 	float noise = fract(52.9829189*fract(dot(FRAGCOORD.xy,vec2(.06711056,.00583715))));
 	ALBEDO = max(display(colour)+(noise-.5)*.0045,vec3(0.));

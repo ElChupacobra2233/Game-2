@@ -14,9 +14,15 @@ var open := false
 ## on the same place: both are the same plate of threshold.gd.
 const MARKED := ["inside","knock","shut","still"]
 const PRINT := .80
+## While he stands there her light finds a wet yellow coat, and no face over it.
+const COAT := ["knock","shut"]
 var _marks: MeshInstance3D
 var _strokes: ShaderMaterial
 var _marked := false
+var _wanted := false	# To stand open, as soon as it is dark enough.
+var _stop: StaticBody3D
+var _yellow := false
+var _eye: Camera3D	# From which the yard is kept.
 var _pilot: StandardMaterial3D
 var _amber := Color.BLACK
 var _told := Vector4(-1.,0.,0.,0.)
@@ -33,6 +39,7 @@ var _cut := {}
 func build(owner_) -> void:
 	hub = owner_
 	name = "South"
+	process_priority = 906
 	var s = hub.station
 	_shut = s.threshold.front
 	var turn: Node3D = s._bolt
@@ -55,6 +62,8 @@ func build(owner_) -> void:
 	_outer(s,hung)
 	hub._hit(_leaf,Vector3(-.505,1.07,0.),Vector3(1.01,2.14,.1))
 	_step()
+	# She leaves by the host, which sees her walk up to it (host.gd _door). Nobody gets any further.
+	_stop = hub._hit(_frame,Vector3(0.,1.07,.03),Vector3(1.10,2.14,.06))
 	# The leaf that answered to the key is gone while it stands open.
 	hub.touch(_frame,"door",Vector3(0,1.10,.04),Vector3(.92,2.05,.05))
 	hub.offer("door",false)
@@ -67,6 +76,7 @@ func build(owner_) -> void:
 	_pilot = s.entry_contact.pilot
 	if _pilot: _amber = _pilot.emission
 	show_open(false)
+	visibility_changed.connect(_dress)
 
 ## The side that has stood in the rain. It is turned to the hall now, so it takes
 ## the light of the hall like everything else that hangs there.
@@ -195,16 +205,47 @@ func show_open(on: bool) -> void:
 	for body in _solid: body.collision_layer = 0 if on else _solid[body]
 	# Whoever goes for the open door means the way out.
 	for body in _leaf.find_children("*","StaticBody3D",true,false): body.collision_layer = 1 if on else 0
+	_stop.collision_layer = 1 if on else 0
 
 func sync(state: Dictionary) -> void:
 	_count(state.get("sheet",[]))
 	_marked = str(state.get("finale","")) in MARKED
-	var on: bool = str(state.get("finale","")) in OPEN or bool(state.get("door_open",false))
-	if on!=open: show_open(on)
+	_wanted = str(state.get("finale","")) in OPEN or bool(state.get("door_open",false))
+	_swing()
+	_yellow = str(state.get("finale","")) in COAT
+	_dress()
 	hub.offer("door",str(state.get("finale",""))=="opened")
+
+## The title and the other nights have the same pane, and a black coat behind it.
+func _dress() -> void:
+	hub.station.threshold.pane.set_shader_parameter("oilskin",1. if _yellow and hub.is_visible_in_tree() else 0.)
+
+## The bolt makes it black for a moment, and the leaf waits for that.
+func _swing() -> void:
+	if _wanted==open or not hub.is_visible_in_tree(): return
+	var town = hub.host.town if hub.host else null
+	if _wanted and town and town.travelling and town.shade<.98: return
+	show_open(_wanted)
+
+## The yard of the other nights stands out there too, with its lamp, its shed and its
+## tank, and her own eyes see it as soon as no window is in the picture. Behind this door
+## there is only the step. storm/focus.gd has had its turn by now (priority 905).
+func _process(_dt: float) -> void:
+	var storm = hub.host.main.storm if hub.host else null
+	var focus = storm.focus if storm else null
+	if not focus: return
+	var hide: bool = open and is_visible_in_tree() and not focus._in_frame.call()
+	var eye := get_viewport().get_camera_3d()
+	if _eye and (not hide or eye!=_eye):
+		if is_instance_valid(_eye) and not (focus.active and focus._held==_eye): _eye.cull_mask |= focus.YARD
+		_eye = null
+	if hide and eye:
+		_eye = eye
+		_eye.cull_mask &= ~focus.YARD
 
 func frame(dt: float) -> void:
 	_print()
+	_swing()
 	if not open: return
 	_time = fmod(_time+dt,3600.)
 	var storm: Vector4 = hub.station.threshold.storm
