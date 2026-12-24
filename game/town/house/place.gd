@@ -82,6 +82,7 @@ var _truck: Node3D
 var _skin: Array[Node3D] = []		# Its clapboard
 var _front: Array[Node3D] = []	# The front porch
 var _sofa: Node3D
+var _slippers: Node3D	# without her
 var _flood: Array[Node3D] = []	# The river, when she has gone
 var _far: Array[Node3D] = []		# What of the outside no window shows
 var _set: Node3D
@@ -105,13 +106,7 @@ func build() -> void:
 	# A hem and two slippers. There is no more of her.
 	_alice = People.hem(self,Vector3(-2.16,FLOOR+HEM*RISE,FOOT+(HEM-.5)*TREAD-.02),PI,{"solid":false})
 	# Washed thin and yellow, slept in, and slippers that were red once.
-	for stuff: ShaderMaterial in _alice.materials:
-		if stuff.resource_name=="cotton":
-			stuff.set_shader_parameter("folds",load("res://town/people/crease_relief.webp"))
-			stuff.set_shader_parameter("steep",.95)
-			stuff.set_shader_parameter("lay",Vector4(4.2,1.3,.2,.4))
-			stuff.set_shader_parameter("dye",Vector3(.92,.88,.74))
-		else: stuff.set_shader_parameter("dye",Vector3(.42,.62,.66))
+	_dye(_alice)
 	_names()
 	room(Vector3(-.5,1.6,-3.9),Vector3(4.8,2.6,7.8),.3)
 	room(Vector3(-2.4,3.6,-1.6),Vector3(1.1,2.6,3.4),.35)
@@ -126,6 +121,16 @@ func build() -> void:
 	_hum = loop("hum",PHONE+Vector3.DOWN*(DANGLE+.09),1.6,-60.)
 	_talk = loop("murmur",Vector3(-1.2,UPPER+.9,-1.1),3.6)		# he is still on her telephone
 	_mutter = loop("mutter",PHONE+Vector3.DOWN*(DANGLE+.09),4.2)
+
+
+func _dye(who: Node3D) -> void:
+	for stuff: ShaderMaterial in who.materials:
+		if stuff.resource_name=="cotton":
+			stuff.set_shader_parameter("folds",load("res://town/people/crease_relief.webp"))
+			stuff.set_shader_parameter("steep",.95)
+			stuff.set_shader_parameter("lay",Vector4(4.2,1.3,.2,.4))
+			stuff.set_shader_parameter("dye",Vector3(.92,.88,.74))
+		else: stuff.set_shader_parameter("dye",Vector3(.42,.62,.66))
 
 
 ## Only the obstacle. What is seen there is modelled in tools/town/house/set.py.
@@ -369,12 +374,16 @@ func _settle() -> void:
 	_alice.visible = false
 	if did.get("told",false) and did.get("over",false): _line_over()
 	if did.get("open",false): _dark_upstairs()
+	_set.get_node("hung").visible = _lost()
+	_set.get_node("dark").visible = not _lost()
+	_set.get_node("room").visible = _lost()
+	if _lost(): _empty()
 	_was_y = INF
 	mouth("door",Vector3(-1.75,UPPER+1.15,-1.1))
 	mouth("local",Vector3(-1.75,UPPER+1.15,-1.1) if stair>HEM else _tread(HEM)+Vector3(0,1.3,0))
 
 
-func _free(body: StaticBody3D, yes: bool) -> void:
+func _free(body: CollisionObject3D, yes: bool) -> void:
 	for child in body.get_children():
 		if child is CollisionShape3D:
 			child.set_deferred("disabled",yes)
@@ -416,7 +425,7 @@ func use(what: String) -> bool:
 		"front":
 			play("rattle",Vector3(-2.4,1.3,.2))
 		"screen":
-			if not _can() and here().z<-7.9:
+			if not _can() and not _lost() and here().z<-7.9:
 				play("latch",_screen.position+Vector3(-.8,1.,0))
 			elif _ajar<.1:
 				_swing = 1.
@@ -489,7 +498,11 @@ func _at_her_door(what: String) -> void:
 		if what=="knob" and pill=="":
 			_turn = 1.
 			play("handle",_door.position+Vector3(0,.95,.7))
-			night.say("house_prove")
+			# Once she says again what she wants to know. After that somebody is at her door.
+			if not did.get("again",false):
+				did.again = true
+				night.say("house_prove")
+			else: _slip()
 		elif pill!="":
 			_push()
 	elif did.get("curtain",false):
@@ -547,7 +560,7 @@ func _let_go() -> void:
 
 func _hang() -> void:
 	var up: bool = did.get("lifted",false)
-	_hanging.visible = not up
+	_hanging.visible = not up and not _lost()
 
 
 ## She has laid her end down.
@@ -628,6 +641,12 @@ func _dark_upstairs() -> void:
 ## She comes when the player is down, and is only heard. When somebody steps back
 ## to the stair she waits, and there is nobody to be seen on it.
 func _descend(at: Vector3, dt: float) -> void:
+	# "I don't like anybody behind me on the stairs." Back up past the fifth is a mistake.
+	if at.y<FLOOR+.3: did.below = true
+	elif did.get("below",false) and at.x<-1.9 and at.y>_tread(6).y-.05:
+		did.below = false
+		_slip()
+		if _lost(): return
 	var by_stair := at.x<-1.55 and at.z<-4. or at.y>FLOOR+.5
 	_alice.visible = stair<=HEM and not by_stair and not did.get("left",false)
 	if by_stair or night.busy():
@@ -652,6 +671,48 @@ func _descend(at: Vector3, dt: float) -> void:
 		if sees and _waits>3.4 or _waits>9.:
 			did.spoke = true
 			night.say("house_parlor")
+
+
+## The stand-in night of walk.gd does not count.
+func _slip() -> void:
+	if night.has_method("slip"): night.slip()
+
+
+func _lost() -> bool: return night.has("house_lost")
+
+
+## It is black, and she is gone. What is left is tidy.
+func ninth() -> void:
+	_let_go()
+	_opening = -1.
+	_due = -1.
+	pill = ""
+	_settle()
+
+
+## Her door stands open on a made bed. The slippers point at whoever looks in, and down
+## in the kitchen somebody has hung up.
+func _empty() -> void:
+	_line_over()
+	stop(_hum)
+	_hanging.visible = false
+	_given.visible = false
+	_boots.visible = false
+	_dark_upstairs()
+	_door.rotation.y = 1.42
+	light.loose(_door,1.)
+	_set.get_node("dark").visible = false
+	for id in ["knob","gap"]:
+		for node: Node in find_children("*","CollisionObject3D",true,false):
+			if str(node.get_meta("action",""))==id: _free(node,true)
+	if _slippers: return
+	_slippers = People.hem(self,Vector3(-.95,UPPER,-1.16),-PI/2,{"solid":false})
+	_slippers.get_node("Gown").visible = false
+	_dye(_slippers)
+	# She can go in and look.
+	for wall in [[-1.86,UPPER-.10,-2.80,.62,UPPER,-.06],[.56,UPPER,-2.80,.68,5.3,-.06],[-1.80,UPPER,-2.86,.62,5.3,-2.74],[-1.80,UPPER,-.12,.62,5.3,0.],
+			[-.46,UPPER,-2.18,.52,UPPER+.62,-.16],[-1.80,UPPER,-1.68,-1.05,UPPER+2.,-1.56]]:
+		_bar(Vector3(wall[0],wall[1],wall[2]),Vector3(wall[3],wall[4],wall[5]))
 
 
 ## Black, two doors, and she sits in the truck.
@@ -702,7 +763,7 @@ func frame(dt: float) -> void:
 			did.second_step = true
 			play("stair",_tread(5))			# and nobody is on it
 	if _opening>=0.: _come_out(dt)
-	if did.get("open",false): _down(at,dt)
+	if did.get("open",false) and not _lost(): _down(at,dt)
 	if at.distance_to(_still_at)>.4:
 		_still_at = at
 		_still = 0.
@@ -734,19 +795,25 @@ func _sort(at: Vector3) -> void:
 	var drawn: bool = did.get("curtain",false)
 	for each in _front: each.visible = yard and at.z>-7.9
 	_boots.visible = (drawn or at.z>-5.5 or did.get("boots_gone",false)) and not did.get("left",false)
-	_door.visible = _set.get_node("stair").visible and at.x<-1.
+	_door.visible = _set.get_node("stair").visible and (at.x<-1. or _lost())
+	var up_there: bool = _set.get_node("stair").visible and at.y>FLOOR+1.2
+	_set.get_node("dark").visible = _set.get_node("stair").visible and not _lost()
+	_set.get_node("room").visible = up_there and _lost()
+	_set.get_node("hung").visible = _set.get_node("kitchen").visible and _lost()
+	if _slippers: _slippers.visible = up_there
+	if _lost(): _boots.visible = false
 	if _far.size() and _far[0].visible!=yard:
 		for each in _far: each.visible = yard
 	# From the back porch one looks in at the screen door, past its jamb into the parlor or not.
 	var near := at.z<=-7.95 and at.x<4.2 and _open_to(DOOR)
 	var deep := near and 1.36+minf(0.,1.36-at.x)*3.9/maxf(.05,-7.9-at.z)>-1.2
 	var up := at.y>UPPER-.6
-	for pair in [["kitchen",(indoors or near) and not (at.z>-3.8 and at.x>-1.8 and at.y<1.5 and not _open_to(OPENING))],["parlor",(indoors or deep) and not up],["stair",indoors and (at.x<.9 or at.z>-4.2)]]:
+	for pair in [["kitchen",(indoors or near) and not (at.z>-3.8 and at.x>-1.8 and at.y<1.5 and not _open_to(OPENING))],["parlor",(indoors or deep) and not up],["stair",indoors and (at.x<.9 or at.z>-4.2 or up)]]:
 		if _set.get_node(pair[0]).visible!=pair[1]:
 			_set.get_node(pair[0]).visible = pair[1]
 			_set.get_node(pair[0]+"_trim").visible = pair[1]
 			if pair[0]=="parlor": _sofa.visible = pair[1]
-			if pair[0]=="kitchen": _set.get_node("receiver").visible = pair[1]
+			if pair[0]=="kitchen": _set.get_node("receiver").visible = pair[1] and not _lost()
 
 
 func _screen_door(at: Vector3, dt: float) -> void:
@@ -824,6 +891,7 @@ func _nudge() -> void:
 # ---------------------------------------------------------------- what the player is told
 
 func goal() -> String:
+	if _lost(): return ""		# the night knows where to now
 	if not _can(): return "" if not night.has("house_done") else "Take Alice to the truck."
 	if not did.get("screen",false): return "Find a way into the house."
 	if not did.get("knob",false): return "Go up to Alice."

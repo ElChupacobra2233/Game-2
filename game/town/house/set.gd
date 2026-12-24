@@ -19,7 +19,9 @@ const FINISH := {
 	"boards": {"kind":"laid","sheet":"res://town/house/boards","size":Vector2(0.83,2.49),"tint":Vector3(1,1,1),"rough":1,"relief":1,"by":"place","thin":0,"sheen":0,"worn":"8a7355","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"drape": {"kind":"laid","sheet":"curtain","size":Vector2(0.6,0.6),"tint":Vector3(1.11,1.31,1.71),"rough":1,"relief":1,"by":"uv","thin":0.05,"sheen":0.2,"worn":"5a4c3a","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"gap": {"kind":"glow","colour":Vector3(1,0.6902,0.37647),"group":1,"power":1.3,"cast":false},
+	"spread": {"kind":"laid","sheet":"chenille","size":Vector2(0.64,0.64),"tint":Vector3(0.94,0.95,0.92),"rough":1,"relief":1,"by":"uv","thin":0,"sheen":0.25,"worn":"base","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"brocade": {"kind":"laid","sheet":"upholstery","size":Vector2(0.4,0.4),"tint":Vector3(1.5,1.6,1.5),"rough":1,"relief":1,"by":"uv","thin":0,"sheen":0.3,"worn":"6b5a40","wear":1,"wet":0,"spin":0,"cast":true,"grit":0.5},
 	"plastic": {"kind":"glass","tint":Vector3(0.93,0.95,0.92),"rough":0.17,"haze":0.085,"cast":false},
 	"net": {"kind":"glass","tint":Vector3(0.3,0.31,0.3),"rough":0.6,"haze":0.3,"cast":false},
 }
+const MODEL := "ef8334c443"

@@ -34,6 +34,7 @@ for name, what in {
     # A trace of nap: without it the paper mirrors the lamps like varnish.
     "paper_kitchen": laid("wallpaper", (1.06, 1.06), worn="b7ab92", sheen=.002),
     "paper_parlor": laid("wallpaper", (1.06, 1.06), tint=(.70, .80, .74), worn="b7ab92", sheen=.002),
+    "spread": laid("chenille", (.64, .64), tint=(.94, .95, .92), by="uv", sheen=.25),
     "chrome": part("b9bcbb", .24, 1.),
     "paint": laid("woodpaint", (.60, 2.40), tint=(.98, .98, .94), by="uv", worn="9a7a52"),
     # The sheets of the kit are red. Here only the line and the exit may be: faded olive and gray-brown.
@@ -427,9 +428,35 @@ def stair():
     casing(n, "w", UPSTAIRS, w, .07, sill=True); lining(n, "x", UPSTAIRS, w-.12, w, True); sash(n, UPSTAIRS, "w", w-.06)
     k.add("night", quad((w-.115, UPSTAIRS[1], UPSTAIRS[2]), (0, 0, UPSTAIRS[0]-UPSTAIRS[2]), (0, UPSTAIRS[3]-UPSTAIRS[1], 0), (1, 0, 0)))
     # Behind her door there is nothing that gives light back, but a strip of it on the floor.
+    # It is taken away in the ninth minute, and then her room is there.
+    k = shop.fixture("dark", moves=True, corner=.5)
     k.add("seal", quad((-1.72, UPPER-.1, -1.75), (0, 0, 1.3), (0, 2.3, 0), (-1, 0, 0)), quad((-1.92, UPPER+2.04, -1.75), (.2, 0, 0), (0, 0, 1.3), (0, -1, 0)))
     for z, way in ((-1.53, 1), (-.67, -1)): k.add("seal", quad((-1.80, UPPER-.1, z), (.08, 0, 0), (0, 2.2, 0), (0, 0, way)))
     k.add("gap", quad((-1.735, UPPER+.001, -1.50), (0, 0, .80), (0, .030, 0), (-1, 0, 0)))
+
+
+def her_room():
+    """A made bed, seen from the landing. Nobody has slept in it tonight."""
+    k = shop.fixture("room", moves=True, corner=.30)
+    x0, x1, z0, z1, y, top = -1.80, .62, -2.80, -.06, UPPER, UPPER+2.36
+    k.add("boards", quad((x0, y, z1), (x1-x0, 0, 0), (0, 0, z0-z1), (0, 1, 0)))
+    k.add("paint", lay(quad((x0, top, z1), (x1-x0, 0, 0), (0, 0, z0-z1), (0, -1, 0))))
+    k.add("paper_parlor", quad((x1, y, z0), (0, 0, z1-z0), (0, top-y, 0), (-1, 0, 0)), quad((x0, y, z0), (x1-x0, 0, 0), (0, top-y, 0), (0, 0, 1)),
+          quad((x0, y, z1), (x1-x0, 0, 0), (0, top-y, 0), (0, 0, -1)))
+    k.add("paint", lay(block((x1-.018, y, z0), (x1, y+.15, z1), .003)), lay(block((x0, y, z0), (x1, y+.15, z0+.018), .003)), lay(block((x0, y, z1-.018), (x1, y+.15, z1), .003)))
+    # An iron bed with its side to the door. The spread is pulled tight over the pillow.
+    a, b, foot, head = -.44, .50, -2.14, -.20
+    for z, high in ((foot, .82), (head, 1.12)):
+        bow = curve([(a, y, z), (a, y+high-.12, z), (a+.10, y+high, z), (b-.10, y+high, z), (b, y+high-.12, z), (b, y, z)], 7)
+        k.add("rail", tube(bow, .015, n=10))
+        for i in range(1, 6): k.add("rail", things.rod((a+(b-a)*i/6, y+.34, z), (a+(b-a)*i/6, y+high-.01, z), .006, 8))
+        k.add("rail", things.rod((a, y+.34, z), (b, y+.34, z), .010, 8))
+    def smooth(p):
+        up = np.clip((p[:, 1]+.10)/.20, 0, 1)
+        pillow = np.exp(-((p[:, 2]-.72)/.20)**4)*(1-(np.abs(p[:, 0])/.47)**4).clip(0, 1)
+        return p+np.stack([0*up, up*(.105*pillow-.012*np.exp(-((p[:, 2]+.1)/.5)**2)), 0*up], 1)
+    k.add("spread", lay(box(.94, .24, 1.86, .035, 4, cut=(18, 3, 40)).warp(smooth).move((a+b)/2, y+.47, (foot+head)/2)))
+    for x, way in ((a+.004, -1), (b-.004, 1)): k.add("spread", lay(quad((x, y+.16, foot+.05), (0, 0, head-foot-.10), (0, .25, 0), (way, 0, 0))))
 
 
 # --- What things.py makes ------------------------------------------------------------
@@ -488,6 +515,9 @@ def furniture():
     hang = shop.fixture("receiver", (-1.745, 1.505, -6.15), moves=True)
     bring("cord_down", hang)
     bring("receiver", hang, lambda m: m.turn("x", 180).turn("y", 40).move(-.022, -.725, 0))
+    hung = shop.fixture("hung", (-1.695, 1.625, -6.15), moves=True, casts=False)		# after the ninth minute
+    bring("receiver", hung)
+    bring("cord_up", hung, lambda m: m.move(1.695, -1.625, 6.15))
     shop.fixture("given", (-2.02, UPPER+.0005, -1.1), moves=True, casts=False).add("pill_white", plate([(.0045*cos(a), .0045*sin(a)) for a in np.linspace(0, pi, 12)], .0036, .0006).turn("x", -90))
 
 
@@ -503,5 +533,5 @@ def screen():
 
 
 if __name__ == "__main__":
-    kitchen(); parlor(); stair(); furniture(); screen()
+    kitchen(); parlor(); stair(); her_room(); furniture(); screen()
     shop.export()

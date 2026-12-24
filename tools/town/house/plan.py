@@ -18,6 +18,7 @@ LAMPS = [
     sky((.010, .0112, .0122), (.019, .0212, .0230), group=3),
     pane((-2.935, 3.46, -2.92), (0, 0, -.36), (.40, .55, 0), (6.5, 7.6, 8.6), group=3, samples=32),	# the small window on the stair, down onto the steps
     pane((-1.50, 1.05, -.30), (0, 1.35, 0), (.17, 0, 0), (6., 6.8, 7.4), group=3, samples=24),	# past the edge of the right curtain, along the sofa
+    pane((.59, 4.05, -1.75), (0, 0, .62), (0, .80, 0), (1.5, 1.75, 1.95), group=3, samples=24),	# her window, seen only when she is gone
 ]
 
 

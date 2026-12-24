@@ -22,3 +22,15 @@ func solve(place, night) -> Array:
 	if not did.get("told",false): return [up,"use knob","wait .5"]
 	if not did.get("open",false): return ["wait 1"]
 	return ["go -.2,%.2f,-2.4" % place.FLOOR,"wait 2"]
+
+## One mistake: the yellow pill, though the chart says that it is for mornings.
+func wrong(place, night) -> Array:
+	if night.busy(): return ["wait quiet"]+wrong_(place)
+	return wrong_(place)
+
+func wrong_(place) -> Array:
+	var up := "go -2.41,%.2f,-1.4" % place.UPPER
+	var out := []
+	if not place.did.get("screen",false): out += ["go 1.2,-8.8","use screen","wait .8","go .92,%.2f,-6.9" % place.FLOOR,"wait 4"]
+	if not place.did.get("prove",false): out += [up,"use knob","wait quiet","say county","wait quiet"]
+	return out+["go .3,%.2f,-4.9" % place.FLOOR,"use yellow",up,"use gap","wait quiet"]
