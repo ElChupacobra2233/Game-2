@@ -96,8 +96,8 @@ func _run() -> void:
 	await _by_clicks()
 	await _of_what()
 	await _who_answers()
-	g._shut()
-	for i in 12: await process_frame
+	g.queue_free()
+	await preload("../qa/silent.gd").wait(self)
 	print("BLOWS  %s  %d wrong" % ["NOT OK" if bad else "ok",bad])
 	quit(1 if bad else 0)
 
