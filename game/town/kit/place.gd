@@ -224,8 +224,6 @@ func _put_in(name_: String) -> void:
 		# Rain and the lamps of the lane fall on whatever stands out there.
 		mesh.material_override = wet if name_=="yard" and title!="Door" else finish
 		mesh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		# In her hand it moves in every picture, and every shadow in the kitchen would be drawn anew.
-		if title.begins_with("Pad"): mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		match title:
 			"PadFace":
 				mesh.material_override = _dye("pad",false)
@@ -261,7 +259,7 @@ func _dye(name_: String, outside: bool) -> ShaderMaterial:
 	m.shader = load(HERE+name_+".gdshader")
 	m.set_shader_parameter("outside",outside)
 	m.set_shader_parameter("flame_at",to_global(FLAME))
-	m.set_shader_parameter("ring",float(RING if town.get("casts")!=false else 1))
+	m.set_shader_parameter("casts",town.get("casts")!=false)
 	m.set_shader_parameter("sky_at",to_global(SKY_AT))
 	m.set_shader_parameter("sky_is",SKY*13.)		# Dark green paint gives little of it back.
 	m.set_shader_parameter("pane_east",to_global(Vector3(-8.40,1.91,-.55)))
@@ -674,6 +672,10 @@ func _hold(dt: float) -> void:
 	if _holds and here().distance_to(_held_at)>.45: _lay_down()
 	_held = move_toward(_held,1. if _holds else 0.,dt/.45)
 	var node: Node3D = _parts.sheet
+	# In her hand it moves in every picture, and every shadow in the kitchen would be drawn anew.
+	var throws := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _held<=0. else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for title: String in ["Pad","PadFace"]:
+		if title in _parts and _parts[title].cast_shadow!=throws: _parts[title].cast_shadow = throws
 	if _held<=0.:
 		node.transform = Transform3D(Basis.IDENTITY,PAD)
 		return
@@ -710,10 +712,12 @@ func _pose() -> void:
 	_parts.flame.visible = _flame>.02
 	_parts.flame.scale = Vector3(1.,.35+.65*_flame,1.)
 	_parts.pilot.visible = not night.has("kit_home")
-	for each: OmniLight3D in _parts.burner:
-		# From the lane nobody can tell a ring from a point, and each of them draws the kitchen once more.
-		each.visible = each==_parts.burner[0] or _flame>.02 or here().z<12.
-		each.light_energy = (1.45*_flame*flicker if _flame>.02 else .11*float(_parts.pilot.visible))/_parts.burner.size()
+	# From the lane nobody can tell a ring from a point, and each of them draws the kitchen once more.
+	# The one that stays has all of the light, so nobody sees the others go.
+	var ring: int = _parts.burner.size() if _flame>.02 or here().z<12. else 1
+	for i: int in _parts.burner.size():
+		_parts.burner[i].visible = i<ring and (_flame>.02 or _parts.pilot.visible)
+		_parts.burner[i].light_energy = (1.45*_flame*flicker if _flame>.02 else .11)/ring
 	_parts.steam.visible = _pour<.3
 	if "Tea" in _parts: _parts.Tea.visible = _pour<.45
 	if "Spill" in _parts:
@@ -727,6 +731,7 @@ func _pose() -> void:
 		m.set_shader_parameter("pilot",5. if _parts.pilot.visible else 0.)
 		m.set_shader_parameter("clock",_clock)
 		m.set_shader_parameter("gray",_eyes)
+		m.set_shader_parameter("ring",float(ring))
 
 ## What the flags look like. Called after each step and after a load.
 func _show(now := false) -> void:

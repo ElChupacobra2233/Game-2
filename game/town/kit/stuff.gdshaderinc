@@ -22,6 +22,7 @@ varying vec3 seen;
 
 const vec3 GAS = vec3(.46,.68,1.);
 uniform float ring = 1.;		// So many lamps stand for the one ring of flames (place.gd).
+uniform bool casts = true;		// A lamp without a shadow is added before the picture is encoded.
 const vec3 WALLS = vec3(.95,1.,.92);
 const vec3 HEAD = vec3(1.,.84,.58);
 
@@ -128,7 +129,7 @@ void light() {
 		// The renderer encodes a lamp with a curve that swallows the darkest steps.
 		// This is that curve turned round, to the letter.
 		// A flame without a shadow is added before that, like any other light.
-		SPECULAR_LIGHT += !torch && ring<1.5 ? sum : torch ? night_linear(adds) : pow((adds+.055)/1.055,vec3(2.4))*step(vec3(1e-6),adds);
+		SPECULAR_LIGHT += !torch && !casts ? sum : torch ? night_linear(adds) : pow((adds+.055)/1.055,vec3(2.4))*step(vec3(1e-6),adds);
 	}
 }
 #endif
