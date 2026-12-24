@@ -113,16 +113,35 @@ func frame(dt: float) -> void:
 	if _said<roll.size() and _said==_over and not night.busy():
 		if road.near(here()).x>_along(MOST-roll.size()+_said)-3.:
 			_said += 1
+			if _gone(roll[_said-1]): _from_the_water()
 			night.say(roll[_said-1])
 	for i in MOST:
-		var out: bool = i<MOST-roll.size()+_over
+		# The lamp of one who is lost goes out at the name, and the answer comes in the dark.
+		var out: bool = i<MOST-roll.size()+_over or _said>_over and i==MOST-roll.size()+_over and _gone(roll[_over])
 		_dim[i] = move_toward(_dim[i],0. if out else 1.,dt*(1.6 if out else 1.))
 		lamp_level(i,_dim[i])
 	level(_wires,-60. if _told else lerpf(0.,-16.,float(_over)/roll.size()))
 
+func _gone(scene: String) -> bool: return scene.begins_with("walk_lost_")
+
+## They do not walk with her. One who is lost answers from the water beside the road, a few
+## steps off and a little behind her, on the side her face is turned away from.
+func _from_the_water() -> void:
+	var d: float = road.near(here()).x
+	var ahead: Vector3 = -player.global_basis.z
+	var best := Vector3.ZERO
+	var least := INF
+	for side: float in [-6.8,6.8]:
+		var at: Vector3 = road.beside(d-2.2,side)
+		at.y = .12
+		var front: float = (at-here()).normalized().dot(ahead)
+		if front<least: least = front; best = at
+	town.mouth("local",best)
+
 func heard(scene: String) -> void:
 	if _said==0 or _over==_said or scene!=names()[_said-1]: return
 	_over += 1
+	if _gone(scene): town.mouth("local",Vector3.INF)
 	play("pole",(poles[MOST-names().size()+_over-1] as Node3D).position+Vector3.UP*4.)
 	if scene=="walk_you": night.offer({"here":"Here."})
 

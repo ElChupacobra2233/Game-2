@@ -13,6 +13,7 @@ uniform float dome = 0.;		// The lamp in the roof
 uniform float road = 1.;		// What the road throws back of the one headlight
 uniform vec4 passing = vec4(0.);	// Something bright outside: place in the truck, strength
 uniform vec3 passing_colour = vec3(1.,.72,.42);
+uniform float soaked = 0.;		// Somebody wet sat beside her, and does not any more
 uniform mat4 body;			// From the axes of the truck to the world
 varying vec4 seen;
 varying vec3 at;
@@ -65,6 +66,29 @@ void fragment() {
 		n = normalize(n+vec3(o.x,0.,o.y)*bead*1.5*far);
 		rough = mix(rough*.55,.07,.6);
 		base *= .62;
+	}
+	if (soaked>0. && wet<=.5) {
+		// Where he sat, up the back of the seat and over its edge, in water that still stands.
+		float here = smoothstep(.13,.19,at.x)*smoothstep(.74,.68,at.x)*step(-.26,at.z)*step(at.z,.53)*step(.62,at.y)*step(at.y,1.36);
+		float ragged = .05*sin(at.x*31.+at.y*17.)+.035*sin(at.x*67.-at.z*41.);
+		float sat = smoothstep(.36,.28,length(vec2((at.x-.43)*1.25,at.y<1. ? at.z-.10 : (at.y-1.)*.95))+ragged);
+		float ran = smoothstep(.35,.65,sin(at.x*58.)+.4*sin(at.x*23.))*smoothstep(-.17,-.20,at.z)*smoothstep(.60,.75,at.y);
+		float water = max(sat,ran)*here*soaked;
+		base *= mix(1.,.42,water);
+		rough = mix(rough,.22,water);
+		n = normalize(mix(n,normalize(out_),water*.7));
+		// It stands in beads on the vinyl, thick where he sat, a few all over the seat.
+		for (int k=0; k<2; k++) {
+			vec2 g = vec2(at.x,at.z+at.y*.9)*(k==0 ? 62. : 115.);
+			vec2 c = floor(g);
+			vec2 o = fract(g)-.5-(vec2(hash(c),hash(c+7.))-.5)*.45;
+			float r = .20+.24*hash(c+3.);
+			float bead = smoothstep(r,r*.45,length(o))*step(hash(c+11.),.05+.42*water)*here*soaked;
+			n = normalize(n+vec3(o.x,0.,o.y)*bead*1.7);
+			rough = mix(rough,.20,bead);
+			base *= 1.-.45*bead;
+			base += .30*bead*smoothstep(.13,.04,length(o-vec2(-.10,-.10)*r*3.));
+		}
 	}
 	vec3 f0 = mix(vec3(.04),base,metal);
 	vec3 diffuse = base*(1.-metal)/3.14159;

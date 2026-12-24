@@ -197,7 +197,9 @@ func frame(dt: float) -> void:
 	cab.frame(dt,drive.speed,turn,drive.sign_ if _drowned<0. else 0.,.75)
 	cab.hour(_minutes())
 	_since += dt
-	cab.dome = clampf(2.8-_since,0.,1.)*(.92+.08*sin(_since*61.))
+	# Over an empty seat the lamp in the roof never quite goes out.
+	var rest_ := .50 if cab.alone else 0.
+	cab.dome = maxf(rest_,clampf(2.8-_since,0.,1.))*(.92+.08*sin(_since*61.))
 	var v := clampf(absf(drive.speed)/16.,0.,1.)
 	_noises(dt,v)
 	side.frame(dt)
@@ -274,7 +276,7 @@ func use(what: String) -> bool:
 			return true
 		var to := near
 		# One rescue at a time in the truck.
-		if aboard() and to!="yard":
+		if full() and to!="yard":
 			_once("ride_home_first")
 			return true
 		if to=="exchange" and _early():
@@ -292,8 +294,12 @@ func use(what: String) -> bool:
 
 func aboard() -> Array: return night.state.get("aboard",[])
 
+## Somebody sits beside her, or somebody does not. Both have to go on the sheet first.
+func full() -> bool: return night.full() if night.has_method("full") else not aboard().is_empty()
+
 func _seats() -> void:
-	drive.shut = ["school","fire","lane","bench","cider"] if aboard() else []
+	cab.nobody(full() and aboard().is_empty())
+	drive.shut = ["school","fire","lane","bench","cider"] if full() else []
 	var i := 0
 	for who in aboard():
 		cab.seat(self,who,i)
@@ -345,7 +351,7 @@ func _talk() -> void:
 			if not said.has(lines[i]):
 				if _driven>70.+190.*i: _once(lines[i])
 				return
-	if riding:
+	if full():
 		if drive.refused: _once("ride_home_first")
 		drive.refused = false
 		return
@@ -362,7 +368,7 @@ func _calls(id: String) -> bool: return night.has(id+"_called") and not night.ha
 
 ## The places she is wanted at now. Home, if somebody sits beside her or nobody waits.
 func waiting() -> Array:
-	var out := ["school","house","motel","cells","kit","exchange"].filter(_calls) if aboard().is_empty() else []
+	var out := ["school","house","motel","cells","kit","exchange"].filter(_calls) if not full() else []
 	return out if out else ["yard"]
 
 func goal() -> String:

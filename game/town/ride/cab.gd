@@ -26,6 +26,8 @@ var behind := 0.		# A pair of lamps in the mirror
 var passing := Vector4.ZERO
 var passing_colour := Vector3.ONE
 var _parts := {}
+var alone := false		# The seat beside her is empty, and should not be
+var _belt: MeshInstance3D
 var _finish: ShaderMaterial
 var _cloths: Array[ShaderMaterial] = []
 var _panes: Array[ShaderMaterial] = []
@@ -144,6 +146,58 @@ func seat(_place, who: String, index: int) -> void:
 		for key in kept: if kept[key]!=null: m.set_shader_parameter(key,kept[key])
 		_cloths.append(m)
 	riders[who] = shape
+
+## Nobody, and the seat is wet and its belt done up.
+func nobody(yes: bool) -> void:
+	alone = yes
+	_finish.set_shader_parameter("soaked",1. if yes else 0.)
+	if yes and not _belt: _belt = _buckled()
+	if _belt: _belt.visible = yes
+
+func _buckled() -> MeshInstance3D:
+	var tool := SurfaceTool.new(); tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_custom_format(0,SurfaceTool.CUSTOM_RGBA_FLOAT)
+	var lock := Vector3(.255,.992,.215)
+	var ring := Vector3(.768,1.55,.405)
+	var foot := Vector3(.715,.965,.300)
+	# Over the shoulder and across the lap, as tight as if it held somebody.
+	_strap(tool,[ring,ring.lerp(lock,.5)+Vector3(0.,-.006,-.012),lock],Vector3(-.25,.35,-.9),.046,CLOTH)
+	_strap(tool,[lock,Vector3(.33,.995,.150),Vector3(.55,.993,.155),foot],Vector3(0.,.75,-.66),.046,CLOTH)
+	_strap(tool,[lock+Vector3(-.045,-.035,.012),lock+Vector3(.030,.018,-.008)],Vector3(-.3,.5,-.8),.058,Color(.10,.10,.10))
+	_strap(tool,[lock+Vector3(-.038,-.026,.004),lock+Vector3(-.022,-.014,.001)],Vector3(-.3,.5,-.8),.030,Color(.75,.05,.03))
+	tool.generate_tangents()
+	var it := MeshInstance3D.new(); it.mesh = tool.commit(); it.name = "Belt"
+	it.layers = (_parts.Cab as MeshInstance3D).layers
+	it.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	it.material_override = _finish
+	add_child(it)
+	return it
+
+const CLOTH := Color(.55,.54,.50)
+func _strap(tool: SurfaceTool, points: Array, face: Vector3, wide: float, tint: Color) -> void:
+	var weave := _uv_near(Vector3(.25,.946,.24))
+	var n := face.normalized()
+	for i in points.size()-1:
+		var a: Vector3 = points[i]; var b: Vector3 = points[i+1]
+		var side := (b-a).cross(n).normalized()*wide*.5
+		var up := side.cross(b-a).normalized()
+		if up.dot(n)<0.: up = -up
+		var four := [a-side,b-side,b+side,a+side]
+		# Seen from both sides.
+		for order: Array in [[0,1,2,0,2,3],[0,2,1,0,3,2]]:
+			for k: int in order:
+				tool.set_normal(up); tool.set_color(Color(tint.r,tint.g,tint.b,.5)); tool.set_uv2(Vector2.ZERO)
+				tool.set_uv(weave+Vector2(.0015*float(k in [1,2]),.0015*float(k>1)))
+				tool.set_custom(0,Color(.8,.8,.3,.9)); tool.add_vertex(four[k])
+
+## Where on the sheet the thing lies that is nearest to a point of the cab.
+func _uv_near(p: Vector3) -> Vector2:
+	var arrays: Array = (_parts.Cab as MeshInstance3D).mesh.surface_get_arrays(0)
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var best := 0
+	for i in points.size():
+		if points[i].distance_squared_to(p)<points[best].distance_squared_to(p): best = i
+	return arrays[Mesh.ARRAY_TEX_UV][best]
 
 # Every frame. ----------------------------------------------------------------
 

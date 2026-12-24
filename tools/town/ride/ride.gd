@@ -65,6 +65,7 @@ func _d(): return town.place.drive
 func _story() -> RefCounted: return Night.new()
 
 class Night extends Stub:
+	func full() -> bool: return not state.get("aboard",[]).is_empty() or has("lost")
 	func board(who: String) -> void:
 		if not state.has("aboard"): state.aboard = []
 		state.aboard.append(who)
