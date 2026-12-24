@@ -1,0 +1,93 @@
+# The careful way. walk.sh "ride>motel" --flags=motel_called,bottle_full --script=tools/town/motel_out/walk.txt
+expect goal oxygen
+wait quiet
+go 0,18.5
+go 0,6.5
+go 0,4.2
+# One step sounded wrong. Down with the bottle, light on.
+torch on
+look 0,0,5.5
+use bottle
+torch on
+wait .5
+go -.1,4.7
+use plank
+expect goal Lay the plank
+save
+load
+expect goal Lay the plank
+go 0,-2.05
+look 0,-.1,-2.8
+use gap
+expect no flag motel_done
+wait 1
+expect goal Go back
+goal
+look south
+wait 1
+use bottle
+save
+load
+go 0,-6
+go 0,-18
+go 0,-22
+go 0,-33.1
+go 1.86,-33.1
+use key3
+use key9
+use key9
+# Both hands were needed. The bottle stands beside the feet.
+use bottle
+expect goal room six
+go 6.6,-33.2
+use door6
+# The bottle was set down to have a hand free.
+use bottle
+wait .6
+go 6.6,-35.5
+wait quiet
+go 7.2,-36.3
+use set6
+use old_valve
+save
+load
+use collar
+use new_valve
+wait 4
+expect goal telephone
+go 6.1,-36.6
+use phone6
+wait quiet
+say six_a
+wait quiet
+expect goal Stay
+look 6.6,.6,-38.85
+wait 32
+expect no flag motel_done
+look south
+wait 1.2
+wait quiet
+look 6.6,.6,-38.85
+wait 3
+expect goal Take Ora
+save
+load
+go 6.6,-35
+go 6.6,-31.5
+go 3,-26
+go 0,-20.5
+go 0,-17.5
+wait quiet
+expect goal in front
+go 0,-8
+look north
+wait quiet
+save
+load
+go 0,-1
+go 0,10
+go 0,20.5
+expect flag motel_done
+expect goal truck
+go 0,29.2
+expect place ride

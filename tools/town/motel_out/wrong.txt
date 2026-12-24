@@ -1,0 +1,96 @@
+# In the dark, in every wrong order, after Alice instead of before her.
+go 0,18.5
+go 0,-1.8
+wall 0,-6
+wait quiet
+torch on
+wait .3
+look south
+go 0,2
+use bottle!
+use plank!
+use bottle!
+go 0,-2.05
+use gap
+wait 1
+go 0,-18
+go 0,-24
+go 6.6,-31.5
+go 6.6,-33.2
+use door6
+go 1.86,-33.1
+use key9
+use key8
+use key9
+go 6.6,-33.2
+use door6
+go 6.9,-36.2
+use old_valve
+use set6
+use collar
+# Without the new bottle nothing moves. Back for it.
+expect goal bottle
+go 6.6,-32.8
+go 3,-26
+go 0,-20.5
+go 0,-3.2
+use bottle!
+go 0,-20.5
+go 6.6,-31.5
+go 6.6,-33.
+go 6.6,-35.
+torch on
+wait .5
+# It stands under the window. Take it again and put the light on beside the old one.
+go 7.2,-35.4
+use bottle
+go 7.2,-36.3
+torch on
+wait .3
+use collar
+use new_valve
+use old_valve
+use old_valve
+use new_valve
+use collar
+use new_valve
+use phone6
+wait 5
+use phone6
+wait quiet
+save
+load
+wait 1
+use phone6
+wait quiet
+say six_b
+wait quiet
+# Out to look for her. She stops.
+go 6.5,-35.2
+use door6
+go 6.6,-31
+wait 6
+expect goal Stay
+go 6.6,-35.9
+look 6.6,1,-34
+# Stare at the door. She comes in the end.
+wait 60
+wait quiet
+wait 4
+look 6.6,.6,-38.85
+wait 3
+expect goal Take Ora
+go 6.6,-35
+go 6.6,-32.8
+go 0,-24
+look north
+wait 1
+go 0,-20.5
+go 0,-16
+look north
+wait 2
+wait quiet
+go 0,21
+expect flag motel_done
+go 0,29.2
+expect place ride
