@@ -16,7 +16,7 @@ before the main scene is read. tools/town/qa/bats.sh tries UPDATE.bat in many pl
 
 What an update cannot bring is read before that: project.godot, the sheets that it names (shader
 globals) and new names of classes. When a setting has changed, the tool asks for it with
---setting "[section] key=value", otherwise nothing is written.
+--setting "[section] key=value", otherwise nothing is written. A new start picture it puts up itself.
 """
 import gzip
 import hashlib
@@ -47,7 +47,12 @@ func _init() -> void:
 		push_warning("This update belongs to another version of the game.")
 	elif ProjectSettings.load_resource_pack(folder.path_join("update.pck"),true):
 		ProjectSettings.set_setting("application/config/version","{version}")
-	else: push_error("update.pck cannot be read")
+{picture}	else: push_error("update.pck cannot be read")
+'''
+# The engine has put up its start picture before it knows of the update. A new one takes its place
+# now and stays while the main scene is read.
+PICTURE = '''		var image := Image.load_from_file("{path}")
+		if image: RenderingServer.set_boot_image_with_stretch(image,{color},{stretch})
 '''
 TEXT = """HIGH WATER HOTLINE, small update
 Version {version}
@@ -209,6 +214,16 @@ def too_early(changed):
     return sorted(found) + [".godot/global_script_class_cache.cfg"] * (".godot/global_script_class_cache.cfg" in changed)
 
 
+def start_picture(changed):
+    """The lines that put up the start picture that project.godot names, if it is a new one."""
+    text = (ROOT / "game/project.godot").read_text()
+    value = lambda name, other: (re.search(rf"^boot_splash/{name}=(.*)$", text, re.M) or [0, other])[1]
+    path = value("image", '""').strip('"')
+    if path.removeprefix("res://") not in changed:
+        return ""
+    return PICTURE.format(path=path, color=value("bg_color", "Color(.14,.14,.14)"), stretch=value("stretch_mode", "1"))
+
+
 def main():
     args, settings = sys.argv[1:], []
     while "--setting" in args:
@@ -234,6 +249,8 @@ def main():
         before, now = delivered["settings"], settings_of(pack, new["project.binary"][0])
         for key in sorted(k for k in before.keys() | now.keys() if before.get(k) != now.get(k) and k != "application/config/version"):
             section, _, rest = key.partition("/")
+            if rest.startswith("boot_splash/") and start_picture(changed):
+                continue
             if not any(s.startswith((f"[{section}] {rest}=", f"-{key}")) for s in settings):
                 trouble.append(f"the setting {key} has changed: --setting '[{section}] {rest}=...' or, if it does not matter, --setting -{key}")
         for line in trouble:
@@ -265,7 +282,7 @@ def main():
         if run.returncode or wrong:
             print("UPDATE  NOT OK ", len(wrong), "files are wrong in the pack", run.stdout[-300:], run.stderr[-600:])
             return 1
-        (folder / "update.gd").write_text(LOADER.format(sizes=delivered["sizes"], game=FOLDER, version=version))
+        (folder / "update.gd").write_text(LOADER.format(sizes=delivered["sizes"], game=FOLDER, version=version, picture=start_picture(changed)))
         config = {"[autoload]": ['Update="*res://update.gd"']}
         for line in (s for s in settings if s.startswith("[")):
             section, _, rest = line.partition(" ")

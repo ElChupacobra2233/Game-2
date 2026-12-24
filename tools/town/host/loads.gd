@@ -125,7 +125,7 @@ func _his_orders():
 	if not g.hud.shown_task.begins_with("Write the date"): fail("he has said it, and there stands '%s'" % g.hud.shown_task)
 	await use("sheet")
 	await frames(4)
-	if g.host.word("sheet")!="Sheet under the lamp": fail("at the sheet with a date stands '%s'" % g.host.word("sheet"))
+	if g.host.word("sheet")!="Night sheet": fail("at the sheet with a date stands '%s'" % g.host.word("sheet"))
 	while not _waits("look:map|use:map") and Time.get_ticks_msec()-from<60000:
 		if g.dialogue.busy(): g.dialogue.skip()
 		elif not night.jumping(): await act(night._step())
@@ -165,7 +165,7 @@ func _in_the_dark():
 	await use("handset")
 	await frames(6)
 	if not night.state.torch or not night.state.radio: fail("one hand does not take both")
-	if find("flashlight") or find("handset"): fail("one of the two still hangs on the wall")
+	if _hangs("flashlight") or _hangs("handset"): fail("one of the two still hangs on the wall")
 	await _dark("after she has taken both")
 	if not g._save("dark"): fail("no save in the dark")
 	g._load_slot("dark","town")
@@ -463,7 +463,7 @@ func _receiver():
 		await frames(4)
 	if await reach("speaker"):
 		await frames(4)
-		if "Hang up" in g.hud.hook.text or not "SPEAKER" in g.hud.prompt.text:
+		if "Hang up" in g.hud.hook.text or not "Speaker key" in g.hud.prompt.text:
 			fail("at the SPEAKER key stand '%s' and '%s'" % [g.hud.prompt.text,g.hud.hook.text])
 	else: fail("cannot reach the SPEAKER key")
 	if g.host._first(): fail("after the first call there still stand %s" % [g.host._first()])
@@ -516,3 +516,7 @@ func _same(here: String, how: String):
 	if not g.open_town or not g.in_game: fail(how+" does not load the night")
 	elif _here()!=here: fail("%s brings %s and not %s" % [how,_here(),here])
 	else: note(how+": "+_here())
+## Its body stays where it is. What her hand can still find there is what counts.
+func _hangs(id: String) -> bool:
+	var body := find(id)
+	return body!=null and body.collision_layer!=0 and body.find_children("*","CollisionShape3D",true,false).any(func(shape): return not shape.disabled)
