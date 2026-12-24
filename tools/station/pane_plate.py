@@ -120,6 +120,9 @@ class Run:
         self.load = np.exp(.34 * wander(FINE, 24 * MM, seed) + .14 * wander(FINE, 7 * MM, seed + 1)) * (1.62 - .92 * fade(.02, .60, np.arange(FINE) / FINE))
 
 
+STANDING = (2, 9, 13, 21, 28)
+
+
 def lanes():
     """Water comes off the head of the frame at uneven distances. Some of it
     starts half way down, some dries up, some steps aside round a drop, and a
@@ -130,9 +133,9 @@ def lanes():
     for k, u in enumerate(np.cumsum(gaps)[:-1] / gaps.sum()):
         path = u * FINE + (wander(FINE, 80 * MM, 300 + k) * rng.uniform(.6, 4.6) + wander(FINE, 21 * MM, 100 + k) * rng.uniform(.25, 1.2)
             + wander(FINE, 6 * MM, 200 + k) * .20) * MM
-        for _ in range(rng.poisson(2.6)):
+        for _ in range(rng.poisson(3.8)):
             at = rng.uniform(.03, .96) * FINE
-            path += rng.choice([-1, 1]) * rng.uniform(1., 5.6) * MM * fade(at, at + rng.uniform(4, 17) * MM, y)
+            path += rng.choice([-1, 1]) * rng.uniform(1., 6.8) * MM * fade(at, at + rng.uniform(4, 17) * MM, y)
         top = 0. if rng.random() < .76 else rng.uniform(.05, .58) * FINE
         foot = FINE * 1.01 if rng.random() < .40 else min(FINE * .97, top + rng.uniform(.13, .66) * FINE)
         out.append(Run(path, float(np.clip(rng.lognormal(.10, .34), .56, 1.8)), top, foot, 500 + 2 * k))
@@ -236,8 +239,11 @@ def fill(s, run):
 
 def rain_on_glass():
     s, ways = Sheet(), lanes()
-    for run in ways:
-        fill(s, run)
+    # Most of the pane is only covered with still drops. A few runs stand in it,
+    # far apart and none like the next: more of them read as a curtain of beads.
+    for k in STANDING:
+        ways[k].load = ways[k].load * np.clip(.75 + .75 * wander(FINE, 38 * MM, 900 + k), .12, 1.7)
+        fill(s, ways[k])
     # Beads that hang in the gasket all the way round.
     lip = (PANE[0] / 2 - OPEN) * 1000 * MM
     far = FINE - lip
@@ -268,7 +274,7 @@ def rain_on_glass():
     # and there are fewer of them where water keeps sweeping the glass. A flat
     # one hardly bends the light, so no two are equally bright.
     stays = patches()
-    for n, lo, hi, clear, sag, flat, even in ((70, 2.2, 3.5, 1.5, 1., 40, .50), (600, 1.25, 2.3, 1.7, .85, 25, .40), (1900, .75, 1.25, 1.35, .6, 22, .2), (4600, .34, .75, 1.16, .3, 18, 0.)):
+    for n, lo, hi, clear, sag, flat, even in ((70, 2.2, 3.5, 1.5, 1., 40, .50), (600, 1.25, 2.3, 1.7, .85, 25, .40), (2600, .75, 1.25, 1.35, .6, 22, .3), (8200, .34, .75, 1.16, .3, 18, .1)):
         done = tries = 0
         while done < n and tries < n * 24:
             tries += 1

@@ -100,19 +100,26 @@ void fragment() {
 	if (abs(track.b*LANES-lane)<.1) way = track.rgb;
 	float dx = (way.r-.5)*.024;
 	vec3 luck = fract(vec3(lane*.7391,lane*.4177,lane*.8713)+.137);
+	// No two tracks bend alike.
+	dx += (textureLod(rain,vec2(lane*.317,m.y*.62+luck.x),3.).a-.5)*.024*smoothstep(.40,.30,abs(m.x));
 	float cycle = t*(.034+.050*luck.x)+luck.y;
 	float turn = floor(cycle);
 	vec2 start = fract(vec2(turn*.618+luck.z,turn*.381+luck.x*3.1));
 	float go = clamp((cycle-turn-.40)/.60,0.,1.);
-	float fall = go*go*(1.6-.6*go)+.035*sin(go*21.+lane)*go*(1.-go);
+	// Two or three run at a time, the rest of the pane stands still. Each of them
+	// stops where it hangs on, waits for a neighbour and goes on heavier.
+	float runs_now = step(.83,fract(sin(lane*12.9898+turn*78.233)*43758.547));
+	float hold = .30+.34*start.x;
+	float waits = smoothstep(0.,hold,go)*.42+smoothstep(hold+.20,1.,go)*.58;
+	float fall = mix(waits*waits*(1.6-.6*waits),waits,.35);
 	float tip = -.40+.34*start.x*start.x+fall*1.03;
-	float w = .0025+.0013*start.y;
+	float w = (.0022+.0012*start.y)*(1.+.35*smoothstep(hold+.10,hold+.24,go));
 	float behind = tip+(way.g-.5)*.030-m.y;
 	vec2 q = vec2(dx,-behind)/w;	// down is positive
 	float egg = q.y>0. ? 1.08 : 1.75;
 	float r = length(vec2(q.x,q.y/egg));
 	float aa = clamp(px*.75/w,.05,4.);
-	float ready = smoothstep(0.,.03,go)*(1.-smoothstep(.985,1.,go));
+	float ready = runs_now*smoothstep(0.,.03,go)*(1.-smoothstep(.985,1.,go));
 	float head = (1.-smoothstep(1.-aa,1.+aa,r))/max(1.,aa*.8);
 	float thin = .44-.20*smoothstep(0.,.05,behind);
 	float tail = (1.-smoothstep(thin-aa,thin+aa,abs(q.x)))*smoothstep(0.,w,behind)*(1.-smoothstep(.004,.042+.024*start.y,behind))/max(1.,aa*1.6);
@@ -144,9 +151,9 @@ void fragment() {
 		// Most of them are used up before they reach the sill.
 		float broken = textureLod(rain,vec2(lane*.137,m.y*1.7+luck.x),2.).a;
 		float ends = -.12+.50*luck.y+.10*broken;
-		float trail = across*step(.24,luck.z)*smoothstep(ends,ends-.16,m.y)*(1.-cleared)*(1.-ready*max(head,tail));
+		float trail = across*step(.88,luck.z)*smoothstep(ends,ends-.16,m.y)*(1.-cleared)*(1.-ready*max(head,tail));
 		// Water hangs on in it as a string of drops, dark above and bright below.
-		float pearl = fract(m.y/max(.0065,px*3.4)+luck.x*7.+3.*broken);
+		float pearl = fract(m.y/max(.0090,px*4.)+luck.x*7.+9.*broken+2.3*sin(m.y*31.+lane));
 		vec2 side = vec2(dx+px*.30,dx-px*.20)/max(.0010,px*.50);
 		straight *= 1.-trail*exp(-side.x*side.x)*mix(.30,.80,smoothstep(.55,.95,pearl)+smoothstep(.35,.05,pearl));
 		open += .95*trail*exp(-side.y*side.y)*smoothstep(.18,.42,pearl)*smoothstep(.86,.56,pearl)*(.35+.9*broken);
