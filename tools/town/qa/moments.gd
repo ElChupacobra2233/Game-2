@@ -3,7 +3,7 @@ extends SceneTree
 ## questions to each of them.
 ##
 ##   direction   Does the player know what to do? There is a goal line, or an answer
-##               on the screen, or it is one of the four places where silence is
+##               on the screen, or it is one of the five places where silence is
 ##               meant. Key T brings a sentence, or at least the knock of the pipe,
 ##               and a sentence wherever the key stands under the goal line.
 ##               And what the goal asks for is possible: a phone that has to be
@@ -117,7 +117,7 @@ func _stand(data: Dictionary) -> Desk:
 
 # Direction. -------------------------------------------------------------------
 
-## Four places where silence is meant, and the breath that a step takes by itself.
+## Five places where silence is meant, and the breath that a step takes by itself.
 func _meant(desk: Desk) -> bool:
 	var state: Dictionary = desk.night.state
 	if state.list!="" and desk.night._step()[0]=="wait": return true
@@ -125,6 +125,7 @@ func _meant(desk: Desk) -> bool:
 		"door": return desk.night._step()[1]=="_knock" if desk.night._step()[0]=="call" else false
 		"shut","open","opened": return true
 		"out": return desk.night._step()[0]=="ask"
+		"home": return desk.night._looks_round()	# Four seconds for the room, then he speaks.
 	return false
 
 func directs(desk: Desk, name: String, data: Dictionary) -> void:
@@ -223,4 +224,5 @@ func waits(desk: Desk, name: String, data: Dictionary) -> void:
 func _by_itself(step: Array, data: Dictionary) -> bool:
 	if step.is_empty(): return not data.shift.state.queue.is_empty()
 	if step[0]=="wait": return true
+	if data.shift.state.list=="home" and data.shift.state.step==0 and not data.shift.state.spoken: return true
 	return step[0]=="ask" and "still:" in str(step[2])

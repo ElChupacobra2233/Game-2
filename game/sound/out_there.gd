@@ -37,6 +37,7 @@ const BOTH := ["house_both"]
 const AHEAD := .34
 const AHEAD_GAIN := .09
 const DESK := Vector3(-.66,.80,.02)	# Where the telephone has its loudspeaker.
+const ASKS := ["phone_ring","mutter","murmur"]	# Loops that somebody has to hear, whatever the storm is set to.
 ## Every clock hangs on the wire of the old exchange and jumps when the others do:
 ## the one at the desk, the one that stamps the cards, and one next door.
 const CLOCKS := [Vector3(1.528,1.703,-1.60),Vector3(.786,1.46,6.88),Vector3(4.3,2.1,7.4)]
@@ -159,7 +160,7 @@ func loop(handle: int, path: String, at: Vector3, reach: float, gain: float) -> 
 	var stream: AudioStream = load(path)
 	if not stream: return
 	if "loop" in stream: stream.loop = true
-	var player := _source(at,reach,"sky" if at==Vector3.INF else "weather")
+	var player := _source(at,reach,"sky" if at==Vector3.INF else "room" if path.get_file().get_basename() in ASKS else "weather")
 	player.stream = stream
 	player.volume_db = -60.
 	if player is AudioStreamPlayer3D: player.max_db = gain
@@ -185,7 +186,9 @@ func shot(path: String, at: Vector3, gain: float, reach := 34.) -> Node:
 	var stream: AudioStream = load(path)
 	if not stream: return null
 	if path.get_file().begins_with("wiper"): beat()
-	if "loop" in stream and stream.loop: stream.loop = false
+	if "loop" in stream and stream.loop:
+		stream = stream.duplicate()	# The same recording may go round somewhere else.
+		stream.loop = false
 	var player := _source(at,reach,"room")
 	if player is AudioStreamPlayer3D:
 		player.unit_size = 3.
@@ -647,7 +650,8 @@ func frame(dt: float) -> void:
 	if _hold>0.: return
 	_weather(dt)
 	# A roof shuts the rain out. What is left of it is low.
-	_shelter = lerpf(_shelter,1. if away and echo>=0. else 0.,1.-exp(-dt*5.))
+	# In the truck the loops without a point are the truck itself.
+	_shelter = lerpf(_shelter,1. if away and echo>=0. and place!="ride" else 0.,1.-exp(-dt*5.))
 	_roof.cutoff_hz = lerpf(20000.,900.,pow(_shelter,.35))
 	ear._level("sky",lerpf(1.,.34,_shelter))
 	_wet = lerpf(_wet,reverb(),1.-exp(-dt*5.))

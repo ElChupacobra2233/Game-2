@@ -13,7 +13,7 @@ extends "res://town/story.gd"
 ##   ask    scene, event, goal, hints, replies     spoken, then waits until the player has done it
 ##   offer  answers, replies, last, goal           answers on the screen and what comes back
 ##   clack  minutes                                the clocks jump
-##   until  minute of the night                    the clocks jump until then
+##   until  minute of the night, goal              the clocks jump until then
 ##   set    key, value     flag  name     note  text     cross  text
 ##   pad    text                                   stands on the pad, and nobody has heard a pencil
 ##   drop                                          the other end hangs up
@@ -21,7 +21,7 @@ extends "res://town/story.gd"
 ##   mark                                          a retry point
 ##   call   method                                 anything else, see below
 ##   skip   key, how many                          leaves out so many steps when the key is set
-##   wait   1, 2, 3, 4, 5, 10, 12 or 20 seconds    nobody says a word
+##   wait   1, 2, 3, 4, 5, 10, 12 or 20, goal      seconds in which nobody says a word
 ##   go     name of a list, "" is the open town
 ## An event may name several, "pin:School|there:ride". What a reply does not know
 ## goes to its "*".
@@ -134,10 +134,10 @@ func _whole(list: String) -> Array:
 			["ask","intro_let_me_done" if state.let_me else "intro_job","look:window|use:window|still:20","Look out of the window."],
 			# First the clocks, then a second of rain. Bell, siren, crash and the lamps over there
 			# take nine seconds, and for three more nobody says a word.
-			["until",12],
-			["wait",1],
+			["until",12,"Look out of the window."],
+			["wait",1,"Look out of the window."],
 			["call","_bridge_goes"],
-			["wait",12],
+			["wait",12,"Look out of the window."],
 			["flag","bus_saved"],
 			["say","bus_seen"],
 			["say","intro_nobody"],
@@ -461,17 +461,30 @@ func opening() -> void:
 	state.merge({"list":"","step":0,"spoken":false,"early":"","queue":[],"way":"","box":"","speaker":false,
 		"torch":false,"radio":false,"open_line":false,"truck_key":false,"turned":false,"looked":false,"helped":false,"overheard":false,"speaker_gone":false,"cable":false,"barred":false,
 		"pipe_fixed":false,"print":false,"finale":"","sheet":[],"sheet_date":false,"handed":false,"aboard":[],"guests":[],"before":0,"come":[],"answer":"","knock":0,"cut":"","tape":-1,
-		"slips":{},"spent":{},"late":"","lost":[],"deaths":0,"died":"","let_me":false,"cal_knows":false})
+		"slips":{},"spent":{},"late":"","lost":[],"deaths":0,"died":"","let_me":false,"cal_knows":false,"door_open":false})
 	start("handover")
 
 ## Begun in the first part and gone on in the whole game. Only the introduction is another one
-## there, and until it is over its steps have to be counted as they were.
+## there, and until it is over its steps have to be counted as they were. It never sent her out
+## for the key of the truck, so she has it from here on.
 func _whole_game() -> void:
-	if host!=null and "first_part" in host and not host.first_part: first_part = false
+	if host==null or not "first_part" in host or host.first_part: return
+	first_part = false
+	state.truck_key = true
 
 func _wake() -> void:
 	if state.list!="handover": _whole_game()
 	super()
+
+## Saved while the bridge goes: she hears and sees it go from the beginning.
+func restore(data: Dictionary) -> void:
+	super(data)
+	if state.list!="handover" or state.step<1: return
+	var before: Array = _steps(state.list).slice(state.step-1,state.step)
+	if before.is_empty() or before[0]!=["call","_bridge_goes"]: return
+	state.step -= 1
+	works.still = 0.	# Or the twelve seconds would go on from where they were.
+	if "begin" not in works.due: works.due.push_front("begin")
 
 func start(list: String) -> void:
 	# The lights are out for one errand. Whatever comes next finds them burning.
@@ -487,6 +500,9 @@ func start(list: String) -> void:
 			if who not in state.guests and not lost(who): state.guests.append(who)
 	state.list = list
 	state.step = 0
+	# 'Back to the last call' leads here, and not behind a rescue that is already done. After a
+	# loss the way back stays open until she has written it down.
+	if list=="door" or list=="home" and not state.come.any(lost): checkpoint.emit()
 	_begin()
 
 func _step() -> Array:
@@ -497,6 +513,11 @@ func _step() -> Array:
 func _next() -> void:
 	state.step += 1
 	_begin()
+
+## She has come home. For four seconds there is only the rain, and time to see what has changed
+## in the room meanwhile. Whoever goes to the sheet at once need not wait for his words.
+func _looks_round() -> bool:
+	return state.list=="home" and state.step==0 and not state.spoken and works.saying.is_empty()
 
 ## Begins the current step. A save that is loaded comes through here as well.
 func _begin() -> void:
@@ -517,11 +538,11 @@ func _begin() -> void:
 			if step.size()>4 and step[4]!="": say(step[4])
 			ring(step[1],step[2])
 		"ask":
-			if _is_there(step[2]) or _is_pinned(step[2]):
+			if _is_there(step[2]) or _is_pinned(step[2]) or _is_done(step[2]):
 				_next()
 				return
-			if step[1]!="": say(step[1])
-			else: state.spoken = true
+			if step[1]=="": state.spoken = true
+			elif not _looks_round(): say(step[1])
 			if step.size()>6: offer(step[6])
 		"offer":
 			state.answer = ""
@@ -568,6 +589,11 @@ func _begin() -> void:
 ## The step waits for her in a place where she already is: she was quicker than the clocks.
 func _is_there(wanted: String) -> bool: return _is("there:"+state.place if state.place else "home",wanted)
 
+## The step waits for something in the yard that she has done already, while he was still talking.
+## A second time she cannot.
+func _is_done(wanted: String) -> bool:
+	return wanted=="place:box_lift" and state.box=="lifted" or wanted=="place:truck_key" and state.truck_key
+
 ## The step waits for a pin that she has set already, while he was still talking.
 func _is_pinned(wanted: String) -> bool:
 	for each in wanted.split("|"):
@@ -597,20 +623,28 @@ func _line() -> String:
 func _lost() -> bool:
 	if busy(): return false
 	var step := _step()
-	if step.is_empty(): return false
+	if step.is_empty():
+		if state.list=="": return false
+		_begin()	# Behind the end of a list that has become shorter since.
+		return true
 	match step[0]:
 		"clack","until":
 			if jumping(): return false
 			_next()
 			return true
 		"say": pass
-		"ring","ask":
-			if state.spoken!=(step[0]=="ring"): return false
+		"ring":
+			if not state.spoken and not _bell(step[1]).is_empty(): return false
+		"ask":
+			if not _is_done(step[2]) and state.spoken and (step.size()<7 or not works.offer.is_empty()): return false
 		"offer":
-			if state.answer=="" or not step[2].has(state.answer): return false
+			if state.answer=="" and not works.offer.is_empty(): return false
+		# These wait for her, or for something that takes its time.
 		"call":
-			if step[1] not in ["_again","_helped","_who","_password"]: return false
-		_: return false
+			if step[1] in ["_rattle","_happens","_dies","_knock","_opened","_run_clock","_comes_up","_in_the_wall"]: return false
+		"wait": return false
+		# Nobody ever stands on one of the others. A saved night of an older version can, when the
+		# list has become another one since. Then it goes on from there.
 	_begin()
 	return true
 
@@ -628,11 +662,17 @@ func _cut_off() -> void:
 		state.cut = line
 		ring(line,"again")
 
+## The step that asks for the key of the truck is still to come, or is the one she stands on.
+## The yard writes down that she has it before it says so.
+func _key_ahead() -> bool:
+	return state.box=="lifted" and state.list=="handover" and \
+		_steps(state.list).slice(state.step).any(func(step: Array) -> bool: return step[0]=="ask" and step[2]=="place:truck_key")
+
 func on(event: String) -> void:
 	_because = event
 	# He asks for it later on. It can be done before.
 	if event=="place:pipe": state.pipe_fixed = true
-	if event=="place:truck_key" and state.box=="lifted" and not state.truck_key:
+	if event=="place:truck_key" and _key_ahead():
 		while _step()[0]!="ask" or _step()[2]!=event: state.step += 1
 		_next()
 		return
@@ -643,7 +683,7 @@ func on(event: String) -> void:
 	if event=="hangup":
 		_cut_off()
 		return
-	if event=="use:door" and state.way=="" and state.speaker and state.finale=="":
+	if event in ["use:door","use:bolt"] and state.way=="" and state.speaker and state.finale=="":
 		var word := _not_yet()
 		if busy() or word=="": return
 		# He was about to say just that.
@@ -687,7 +727,8 @@ func on(event: String) -> void:
 				say(step[2])
 			elif event=="heard:"+step[2]: _next()
 		"ask":
-			if step[1]!="" and event=="heard:"+step[1]:
+			if event=="still:4" and _looks_round(): say(step[1])
+			elif step[1]!="" and event=="heard:"+step[1]:
 				state.spoken = true
 				if state.early!="": _next()
 			elif _is(event,step[2]):
@@ -722,7 +763,7 @@ func on(event: String) -> void:
 ## answers stay where she was asked: whoever has gone does not see them any more.
 func _ahead(event: String) -> bool:
 	var what := event.get_slice(":",0)
-	if what=="there": return works.offer!={} and works.offer.place!=state.place
+	if what in ["there","home"]: return works.offer!={} and works.offer.place!=state.place
 	return what in ["pin","dial"] and _asked_next(event)
 
 ## Is this what the next step will ask for?
@@ -752,14 +793,23 @@ func jotted(_scene: String) -> String:
 func _reply(words: Dictionary, event: String) -> void:
 	for each in words:
 		if _is(event,each):
-			if busy(): return
+			var free := false
+			if busy():
+				# A pin counts at once, whoever is still speaking. She would take a wrong one for right.
+				if not event.begins_with("pin:"): return
+				# But when he is still answering the last one, this one only gets its word and costs
+				# nothing. Three quick clicks are not three mistakes.
+				free = state.spoken
+				if free and _warns(): return
+				_cut(_anyone)
+				if free: _because = "pin:other"
 			if state.list=="handover" and event.begins_with("pin:"):
-				state.slips.intro = slips("intro")+1
+				if not free: state.slips.intro = slips("intro")+1
 				if slips("intro")>SPARE:
 					state.let_me = true
 					_next()
 					return
-				if event!="pin:other": clack()
+				if event!="pin:other" and not free: clack()
 			say("pin_let_me" if words[each]=="pin_wrong" and _takes_it() else words[each])
 			return
 
@@ -863,7 +913,9 @@ func _free(event: String) -> void:
 		"there:exchange":
 			if has("exchange_called"): flag("truck_lost")
 		"there:poles":
-			if has("exchange_done"): start("door")
+			if has("exchange_done"):
+				start("door")
+				checkpoint.emit()
 	if event.begins_with("there:"):
 		var place := event.trim_prefix("there:")
 		if place in _open_calls() and not has(place+"_there"):
@@ -910,6 +962,11 @@ const CALLS := {"school":["owen_red","tape_school"],"house":["alice_red","tape_h
 func tape() -> String:
 	if state.list=="handover": return "bus_river" if has("bus_heard") else ""
 	if state.place in CALLS and has(state.place+"_called"): return CALLS[state.place][0]
+	# The first time after she has brought somebody home it is that call, as it is now.
+	var other := _changed_tape()
+	if other!="":
+		flag("heard_"+other)
+		return other
 	var waiting := _open_calls()
 	if waiting:
 		state.tape = (int(state.tape)+1)%waiting.size()
@@ -920,6 +977,15 @@ func tape() -> String:
 		for place in PLACES:
 			if written[i] in PLACES[place].who: return CALLS[place][0 if has(place+"_lost") else 1]
 	return "bus_river"
+
+## The call of somebody she has just brought home is another one now, and she has not heard it yet.
+func _changed_tape() -> String:
+	if state.place!="" or state.list!="": return ""
+	for who in state.come:
+		for place in CALLS:
+			var now: String = CALLS[place][1]
+			if who in PLACES[place].who and now.begins_with("tape_") and not has(place+"_lost") and not has("heard_"+now): return now
+	return ""
 
 ## Everybody who stands on the sheet, from top to bottom.
 func _written() -> Array: return state.sheet.map(func(row): return row.id)
@@ -952,6 +1018,7 @@ func goal() -> String:
 	match step[0]:
 		"ring": return "Listen." if state.spoken else _indoors(step[3])
 		"ask":
+			if _looks_round(): return ""
 			# The map hangs indoors. Whoever is out already may just as well drive.
 			if state.list=="school" and state.place!="": return "Go out to the truck."
 			if step.size()>6: return "Answer him."
@@ -959,6 +1026,7 @@ func goal() -> String:
 			if state.list=="out" and state.overheard: return "Wade over to the ringing phone booth and pick up."
 			return step[3]
 		"offer": return step[4] if step.size()>4 else "Answer him."
+		"until","wait": return step[2] if step.size()>2 else ""
 	return ""
 
 ## Both phones stand in the station, and it can be that she does not.
@@ -978,6 +1046,7 @@ func waits_for() -> String:
 ## The keys that stand small under the goal line: "help" (ask him), "replay" (the red
 ## call again). Later in the night she knows them.
 func keys() -> Array:
+	if _changed_tape()!="" and goal()!="" and not offered: return ["replay"]
 	if state.speaker_gone or goal()=="" or offered: return []
 	if state.list=="handover":
 		if has("bus_saved"): return ["help"] if state.radio else []
@@ -1008,7 +1077,7 @@ func hints() -> Array:
 		if state.place=="" and _open_calls().size()>1: return ["two_waiting_1","two_waiting_2","two_waiting_2"]
 		# In the first part she has never been outside.
 		if state.place=="" and _open_calls() and first_part and not has("school_done"): return ["intro_hall","intro_hall_1","intro_hall_3"]
-		if state.place in ["","yard"] and _open_calls(): return ["desk_truck_2","desk_truck_2","desk_truck_2"] if _knows_the_way() else ["desk_truck_1","desk_truck_1","desk_truck_1"]
+		if state.place in ["","yard"] and _open_calls(): return ["desk_truck_2","desk_truck_2","desk_truck_2"] if _knows_the_way() and state.place=="" else ["desk_truck_1","desk_truck_1","desk_truck_1"]
 		if state.place=="" and state.queue: return ["desk_sit","desk_sit","desk_sit"]
 		return []
 	var step := _step()
@@ -1017,6 +1086,8 @@ func hints() -> Array:
 	if _back_out(): return ["intro_hall_1","intro_hall_2","intro_hall_3"]
 	if step[0]=="ask" and step.size()>4 and step[4]: return step[4]
 	if step[0]=="ring": return step[5] if step.size()>5 else _at_the_phone(step[1])
+	# She has been told where to look, and he is silent while it happens. Only the pipe answers.
+	if step[0] in ["until","wait"] and step.size()>2: return [""]
 	if step[0]=="ask" and step[2].begins_with("use:sheet") and state.list=="home": return ["desk_sheet_1","desk_sheet_1","desk_sheet_1"]
 	# He says once more what he wants, and whoever has asked something asks again.
 	if step[0]=="ask" and step[1]!="" and (state.list=="handover" or step.size()>6): return [step[1],step[1],step[1]]
@@ -1044,7 +1115,10 @@ func _write() -> void:
 			if who not in PLACES[place].who or has(place+"_home"): continue
 			flag(place+"_home")
 			cross(PLACES[place].note)
-	_next()
+	# From now on "Back to the last call" leads here, and not out there once more.
+	state.step += 1
+	checkpoint.emit()
+	_begin()
 
 func _helped() -> void: say("desk_owen_a" if state.answer=="voice" else "desk_owen_b")
 
@@ -1066,10 +1140,9 @@ func _told_cal() -> void:
 ## She has told him that she came too late for Owen.
 func _cal_knows() -> bool: return lost("owen") and state.cal_knows
 
-## Three knocks. Nothing on the screen says what to do now.
-func _knock() -> void:
-	state.knock = 0
-	effect.emit("knock")
+## Kit has hung up. For four seconds there is only the rain, then three knocks. Nothing on the
+## screen says what to do now.
+func _knock() -> void: state.knock = 0
 
 func _opened() -> void: effect.emit("bolt")
 
@@ -1089,7 +1162,9 @@ func _knocks() -> void:
 	state.knock += 1
 	effect.emit("knock")
 
+## It stands open on the morning, and nobody is there.
 func _draw_the_bolt() -> void:
+	state.door_open = true
 	effect.emit("bolt")
 	_next()
 
@@ -1163,9 +1238,10 @@ func say(scene: String) -> void:
 ## Something was done wrong. It costs a minute, and the third time the last one. Looking,
 ## asking, walking and standing about cost nothing. Nobody is lost before she has set out:
 ## at the desk and at the shed the third one does not count.
+## And as long as he is still saying what the last one has cost, the next one costs nothing.
 func slip() -> void:
 	var place := at_stake()
-	if place=="" or state.place in ["","yard"] and slips(place)>=SPARE: return
+	if place=="" or state.place in ["","yard"] and slips(place)>=SPARE or _warns(): return
 	var gone: int = state.spent.get(place,0)
 	state.slips[place] = slips(place)+1
 	if slips(place)<=SPARE:
@@ -1175,6 +1251,9 @@ func slip() -> void:
 		else: say(("dam_%d" if place=="exchange" else "slip_%d") % slips(place))
 	elif HERSELF.has(place): die(HERSELF[place])
 	else: lose(place)
+
+func _warns() -> bool:
+	return works.saying.any(func(entry: Dictionary) -> bool: return entry.scene.begins_with("slip_") or entry.scene.begins_with("dam_"))
 
 ## Two wrong pins, and now a third. He does not let her lose anybody over a map.
 func _takes_it() -> bool:
@@ -1306,7 +1385,16 @@ func _speakers() -> Array:
 	var inside := DOOR.filter(func(scene): return (scene!="intro_hall" or str(recall("last"))!="shut") and not lost(scene.trim_prefix("door_")))
 	return inside+_written().filter(lost).map(func(who): return "door_lost_"+who)
 
+## Her flashlight is on, or it has been since she came in.
+func _lit() -> bool: return has("door_light") or host!=null and host.has_method("light") and host.light()
+
 func _at_the_door(event: String) -> void:
+	if not has("knocked"):
+		if event.begins_with("still:") and int(event.trim_prefix("still:"))>=4:
+			flag("knocked")
+			effect.emit("knock")
+		# Before that she only goes to the hook, or sits down again.
+		elif event not in ["use:door","use:bolt"]: return
 	match event:
 		"look:door","look:glass","look:palm":
 			# Her light falls on the glass.
@@ -1318,7 +1406,10 @@ func _at_the_door(event: String) -> void:
 		"use:door","use:bolt": start("opened")
 		"did:turn_away","did:sit": start("shut")
 		"still:10":
-			if busy() or state.knock>=_speakers().size(): return
+			if busy(): return
+			# He does not ask for a light that is burning already.
+			if state.knock==0 and _lit(): state.knock = 1
+			if state.knock>=_speakers().size(): return
 			say(_speakers()[state.knock])
 			state.knock += 1
 		"still:40":

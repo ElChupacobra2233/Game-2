@@ -83,7 +83,7 @@ func build() -> void:
 	mouth("door",Vector3(.12,1.38,7.86))	# Dell, close behind it.
 	mouth("pipe",shell.CLIP)
 	mouth("booth",_frame*Vector3(0.,1.2,.4))	# The common bell rings there (sound/out_there.gd).
-	loop("rain")
+	loop("rain",Vector3.INF,12.,-18.)	# Out there rains by itself. This is only what falls on her hood.
 	loop("eaves",Vector3(-3.9,2.8,3.),9.)
 	loop("shed_roof",Vector3(-3.8,2.4,13.),4.)
 
@@ -134,6 +134,7 @@ func use(what: String) -> bool:
 				play("door_out",Vector3(0.,1.,8.2))
 				return false
 			play("door_bolted",Vector3(0.,1.,8.2))
+			play("palm_glass",Vector3(.12,1.38,8.),4.)
 			night.tell("south_door")
 		"yard>ride":
 			var locked: bool = not _state("truck_key",false) or _state("finale","")!=""

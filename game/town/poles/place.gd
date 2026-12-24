@@ -136,12 +136,15 @@ func _from_the_water() -> void:
 		at.y = .12
 		var front: float = (at-here()).normalized().dot(ahead)
 		if front<least: least = front; best = at
-	town.mouth("local",best)
+	mouth("local",best)
+	if town.get("sound"): town.sound.only("",1.2)	# Rain and water hold their breath for it.
 
 func heard(scene: String) -> void:
 	if _said==0 or _over==_said or scene!=names()[_said-1]: return
 	_over += 1
-	if _gone(scene): town.mouth("local",Vector3.INF)
+	if _gone(scene):
+		mouth("local",Vector3.INF)
+		if town.get("sound"): town.sound.back(2.)
 	play("pole",(poles[MOST-names().size()+_over-1] as Node3D).position+Vector3.UP*4.)
 	if scene=="walk_you": night.offer({"here":"Here."})
 
@@ -158,6 +161,8 @@ func restore(data: Dictionary) -> void:
 	_over = int(data.get("over",0))
 	_said = _over
 	_told = bool(data.get("told",false))
+	# Saved in the middle of a name: it is being finished now, and not called once more.
+	if _over<names().size() and night.works.saying.any(func(entry: Dictionary) -> bool: return entry.scene==names()[_over]): _said = _over+1
 	var gone := MOST-names().size()+_over
 	for i in MOST: _dim[i] = 0. if i<gone else 1.
 	if _over==names().size() and not _told: night.offer({"here":"Here."})

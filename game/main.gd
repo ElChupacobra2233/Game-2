@@ -1393,7 +1393,6 @@ func _speech_started(id:String,who:String,words:String) -> void:
 	# Avoid printing the measured delay in the log before it is played.
 	if id in dialogue.PENCIL: return
 	_append_transcript(id,who,words)
-	if open_town: host.begins(id)
 
 func _append_transcript(id:String,who:String,words:String) -> void:
 	if not in_game: return
@@ -1551,8 +1550,7 @@ func _input(event:InputEvent) -> void:
 			use("notes",false)
 	elif typing: return
 	elif action=="skip" or pad==JOY_BUTTON_X:
-		if open_town and host.keeps_on(): pass
-		elif dialogue.busy(): dialogue.skip()
+		if dialogue.busy(): dialogue.skip()
 		# Space is also Godot's ui_accept. A second tap between lines
 		# must not sign a readback or send the desk into standby.
 		elif not event.is_action("ui_accept"): return
