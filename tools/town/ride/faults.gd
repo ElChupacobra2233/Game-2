@@ -137,7 +137,8 @@ func run():
 			least = minf(least,here()._lamps_left()/clampf((9.-here()._drowned)/3.,0.,1.))
 		note("lamps in the water, Reduce flashes %s: down to %.2f" % [calm,least])
 		if calm and least<.99: fail("they flicker all the same")
-	g._shut()
-	await create_timer(1.).timeout
+	# Not g._shut(): that waits for the sound and then ends the program itself, and quit() would come before it.
+	g.queue_free()
+	await preload("../qa/silent.gd").wait(self)
 	print("FAULTS  "+("ok" if fails==0 else "NOT OK")+"  %d" % fails)
 	quit(fails)

@@ -321,6 +321,7 @@ func _ask_them():
 	for who: String in night.state.guests:
 		if _asked.has(who): continue
 		_asked[who] = true
+		var mute: bool = night.mute(who)	# Owen, when somebody has come through his door with the axe.
 		if g.player.seated:
 			g.player.get_up()
 			await secs(1.3)
@@ -329,7 +330,9 @@ func _ask_them():
 		for i in 30:
 			if g.hud.caption_bg.visible: break
 			await process_frame
-		if not night.has("room_"+who): fail("%s is asked next door and says nothing" % who)
+		if mute:
+			if night.has("room_"+who) or g.hud.caption_bg.visible: fail("%s speaks tonight" % who)
+		elif not night.has("room_"+who): fail("%s is asked next door and says nothing" % who)
 		elif not g.hud.caption_bg.visible: fail("nobody can read what %s says" % who)
 		await quiet()
 func act(step: Array):
