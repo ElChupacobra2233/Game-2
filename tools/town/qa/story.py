@@ -45,7 +45,8 @@ def said(scenes):
     for path in scripts():
         text = "\n".join(line for line in path.read_text(encoding="utf-8").splitlines() if not line.lstrip().startswith("#"))
         words |= set(re.findall(r"\"([a-z0-9_]+)\"", text))
-        begun |= set(re.findall(r"\"([a-z0-9]+_(?:[a-z0-9]+_)*)\"\s*(?:\+|%)", text))
+        # Also the first half of ("walk_lost_" if lost(who) else "walk_")+who.
+        begun |= set(re.findall(r"\"([a-z0-9]+_(?:[a-z0-9]+_)*)\"\s*(?:\+|%|if\b)", text))
     heard = set(json.loads(HEARD.read_text(encoding="utf-8"))) if HEARD.exists() else set()
     return {name for name in scenes if name in words or name in heard or any(name.startswith(start) for start in begun)}
 

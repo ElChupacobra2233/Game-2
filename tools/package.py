@@ -72,6 +72,11 @@ def main():
     # can otherwise hide a missing sidecar, even in a clean staged build.
     if town:
         subprocess.run([sys.executable,root/"tools/town/qa/notes.py",rev],cwd=root,check=True)
+        heard = root/"build/qa/town/heard.json"
+        if args.tested and heard.is_file():
+            # What the clumsy players have heard. They do not play again here.
+            (stage/"build/qa/town").mkdir(parents=True,exist_ok=True)
+            shutil.copy(heard,stage/"build/qa/town")
         subprocess.run([sys.executable,"tools/town/qa/story.py",*([] if args.draft else ["--release"])],cwd=stage,check=True)
     checker = stage/"tools/audio/inventory.py"
     if not checker.is_file():  # Snapshots from before the pre-import check.

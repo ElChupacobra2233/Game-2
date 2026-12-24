@@ -438,6 +438,10 @@ func _home() -> Array:
 			steps.append(["drop"])
 			steps.append(["say","desk_sit"])
 			steps.append(["queue",["house"]])
+		2 when "motel" in _open_calls():
+			# Alice first. Ora has been on hold all that time.
+			steps.append(["ring","beige","ora_waited","Answer the phone."])
+			steps.append(["drop"])
 		4: steps.append(["queue",["kit_first"]])
 		6:
 			steps.append(["say","sheet_full"])
