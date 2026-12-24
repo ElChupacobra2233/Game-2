@@ -1,0 +1,31 @@
+go 18,8
+go 18,0
+go 15.2,-.4
+go 15.25,-1.9
+use switch
+wait quiet
+torch on
+at -9.9,-.17,10.16
+wait 1
+wait quiet
+use card
+at -13.6,-.17,11.6
+look -14.8,.2,11.7
+shot 1_shut
+use door_3
+wait quiet
+say somebody
+wait quiet
+use door_3
+wait quiet
+wait 1.6
+look -15,.25,11.62
+shot 2_open
+at -13.9,-.17,11.2
+look -15,.2,11.65
+shot 3_near 40
+torch off
+shot 4_dark 40
+at -10.5,-.17,8.6
+look -15,.25,11.6
+shot 5_across

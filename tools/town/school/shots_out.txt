@@ -1,0 +1,27 @@
+torch on
+look 0,1.6,5
+wait 1
+shot 1_arrive
+cost
+at -.5,0,11
+look -.5,1.6,5
+wait 1
+shot 2_doors
+at 14,0,14
+look 17,1.2,0
+wait 1
+shot 3_corner
+at 19.5,0,2.8
+look 16.4,1,0
+wait 1
+shot 4_kitchen
+torch off
+at 2,0,24
+look 10,1.4,8
+wait 1
+shot 5_dark
+torch on
+at 6,0,9
+look 9,1.3,23
+wait 1
+shot 6_truck
