@@ -47,7 +47,7 @@ end there with Dell aboard and the pin on the board.
 20,200 of them are the rain of the open-air kit, about 34,000 the truck. `_hide` in `place.gd` takes away what stands round two corners.
 
 ## What goes wrong here
-- A minute each: a key that does not fit in the gate (an empty hand at the gate costs nothing), and Dell's lock tried again after he has said that they bent it. The third loses Dell.
+- A minute each: a key that does not fit in the gate (each key only the first time; an empty hand costs nothing), and Dell's lock tried again after he has said that they bent it. The third loses Dell.
 - Death: once the cells are open and she is up at the landing, the river follows to just below it. Down the steps again: the first time the water takes the light and carries her back up, the second time `night.die("water")`. Going out of doors takes the warning back.
 - `ninth()` leaves three open doors, a folded blanket and boots on his bunk, the iron in the wall and the water below the bunks.
 - `wrong.txt` and `lock.txt` play it with `real.gd`; `solve.gd` has `wrong` and `deadly` for the bot of the whole night.
@@ -59,3 +59,5 @@ end there with Dell aboard and the pin on the board.
 - The dead lamp at the far end burns in the river, and only there: fixture `untrue`, drawn for the camera of the mirror alone. Nobody mentions it.
 
 `real.gd` with `ONLY=_06_,_07_` takes only those pictures; its command `weigh` lists the heaviest things in the picture.
+
+With `mirrors` or `casts` false in `town.gd` (Window reflections, Dynamic shadows) the river shows nothing and neither lamp throws a shadow; with `calm` no lamp dips. `real.gd` has `setting casts off` and the like for it, once `town.gd` knows the names.
