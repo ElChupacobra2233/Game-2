@@ -1,0 +1,312 @@
+{
+ "gate": {
+  "seconds": 1.66,
+  "peak": -7.8,
+  "loop": false,
+  "how": "Stick and slip of a pin in two iron straps, struck picket frame, two pushes, wet grass at the end",
+  "frames": 39840,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "fb44b74df63d0dc0f92ad753dde5c37b19870fec27bbde7fbe1a1722882fdb34"
+ },
+ "gate_shut": {
+  "seconds": 0.56,
+  "peak": -4.3,
+  "loop": false,
+  "how": "Five blows of a picket frame, loose chain links drawn one by one",
+  "frames": 13440,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "d178f76268b491b4e636d6cf4eb137213853dac935e5f6eecac570ad8e882467"
+ },
+ "pot_up": {
+  "seconds": 0.62,
+  "peak": -7.6,
+  "loop": false,
+  "how": "Fired clay dragged over grit on boards, then tilted",
+  "frames": 14880,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "a1722097f413c1a45b45a2d11314dceb34630cc17b8c889217d8dfeb979a6f93"
+ },
+ "pot_down": {
+  "seconds": 0.6,
+  "peak": -3.6,
+  "loop": false,
+  "how": "Clay rim and foot rocking to rest on boards in shortening steps",
+  "frames": 14400,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "34e429cce9549625f953ae6f55f85bef86fb9748103eaa27cec73c72ae1e4bbe"
+ },
+ "key_up": {
+  "seconds": 0.42,
+  "peak": -12.3,
+  "loop": false,
+  "how": "Small brass modes over a table top, three contacts and a scrape",
+  "frames": 10080,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "e3118a1e7477df255cf70ab61b8297fd339661d8aa1115b11f7d66cbf71830b4"
+ },
+ "door_locked": {
+  "seconds": 0.82,
+  "peak": -4.9,
+  "loop": false,
+  "how": "Knob against its stop, door leaning twice on a shut bolt",
+  "frames": 19680,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "121e74e6f5d48c0674632d619dd73055d74e1846c541ea4391b492d68f081f14"
+ },
+ "door_open": {
+  "seconds": 1.72,
+  "peak": -4.1,
+  "loop": false,
+  "how": "Key and bolt, paint letting go in small cracks, door body, dry hinge by stick and slip",
+  "frames": 41280,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "7961a7cbe9f3a64758e1a661b74389fc97b096d33c89b481084f0d1a7a72c151"
+ },
+ "switch_dead": {
+  "seconds": 0.24,
+  "peak": -5.1,
+  "loop": false,
+  "how": "Toggle over its spring, plate and wall, nothing after it",
+  "frames": 5760,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "fe955937278c27505d3d8d055dbf076a21bc794dbaa6e3b8f9bfc8d22981f684"
+ },
+ "gas": {
+  "seconds": 1.47,
+  "peak": -3.2,
+  "loop": false,
+  "how": "Knob, jet hiss from filtered noise, four igniter ticks at .41 .67 .93 1.19 s; hiss lasts to 1.47 s",
+  "frames": 35280,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "28af15ed2e09fc5468b269aeceac64b5fe47f3dbcae66a2c900bcdc652a85e2f"
+ },
+ "gas_catches": {
+  "seconds": 2.1,
+  "peak": -3.8,
+  "loop": false,
+  "how": "Same hiss, soft pressure pulse falling from 137 to 62 Hz, flutter of forty flames fading out",
+  "frames": 50400,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "a61ccd6f9fe4cc812f60c22cd493b6875e37ec48c13b785793a07568f5f4bf2f"
+ },
+ "pencil": {
+  "seconds": 1.58,
+  "peak": -7.5,
+  "loop": false,
+  "how": "Graphite over paper grain (field.graphite), six-edged pencil losing speed over paper, then wood",
+  "frames": 37920,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "eb20632c0756377b1acf8c692da4a26cbc68932b99710ebe59a3259041284fdd"
+ },
+ "pour": {
+  "seconds": 2.78,
+  "peak": -5.6,
+  "loop": false,
+  "how": "Patter that turns into bubbles as the puddle grows, key along china, key on wood at 1.30 s, last drops, cup down",
+  "frames": 66720,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "4a456b5e731b12a7e1be8ad46a808f32e2b58a2c5c146525c17a3b7e6516ffdd"
+ },
+ "chair": {
+  "seconds": 1.16,
+  "peak": -2.8,
+  "loop": false,
+  "how": "Two hind legs in stick and slip over lino, each release striking one wooden frame and the floor, front legs set down",
+  "frames": 27840,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "ac05d7f746c61c68791e98cfa3ed3161d61f259a632e3c9e18f8f0c280e23e2c"
+ },
+ "ring": {
+  "seconds": 2.36,
+  "peak": -7.1,
+  "loop": false,
+  "how": "Bells of equipment.telephone, a third lower, in a small bare room",
+  "frames": 56628,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "d6af9ac38ce6df3d7825e002ddee1214ab86575453fa48539bb30d259df599db"
+ },
+ "truck_doors": {
+  "seconds": 1.9,
+  "peak": -2.8,
+  "loop": false,
+  "how": "Two struck doors of sheet metal, latch and loose things, all modes and noise",
+  "frames": 45600,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "5720488bff191cb7782867354321c001d7d5d6ae8ea43c85b9e36e4f2146fc12"
+ },
+ "wall_phone": {
+  "seconds": 1.75,
+  "peak": -3.4,
+  "loop": false,
+  "how": "Receiver off and on its hook (equipment.handset), silence of the line between",
+  "frames": 42000,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "bfea60f2d181b2acc2916bfb4f0bce44731b4de1f1e57e4c3b5f1b3a5ec425b9"
+ },
+ "shirt": {
+  "seconds": 1.05,
+  "peak": -10.8,
+  "loop": false,
+  "how": "Speed-driven weave noise, hanger wire and one badge against a door",
+  "frames": 25200,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "088103cdc331271753fdc1d83688567de295d1624f232d53f5bcfb12b7324470"
+ },
+ "river": {
+  "seconds": 12.0,
+  "peak": -7.5,
+  "loop": true,
+  "how": "Broad moving noise bands, eddies, trapped air near by, rain drops as single bubbles",
+  "frames": 288000,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "dabdf54b64e204a572c94f281588557deeb5e7dd22b5ad9c262aa8126d551f15",
+  "gain": -9
+ },
+ "rain_lane": {
+  "seconds": 12.0,
+  "peak": -7.0,
+  "loop": true,
+  "how": "Drop trains on gravel, leaf and grass with a kernel of their own, over distant rain",
+  "frames": 288000,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "f474cb6d76bc5a9d691a7121887e0455f658b042dee71a93b698a9afed02ab8d",
+  "gain": -10
+ },
+ "rain_roof": {
+  "seconds": 10.0,
+  "peak": -5.9,
+  "loop": true,
+  "how": "Drop trains on five and six tin sheets with their own modes (line_county.panels)",
+  "frames": 240000,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "8d0c1f952fc2181c38afb69a1d782a59c10563c965d2c35f0517de4447bace7d",
+  "gain": -8
+ },
+ "kitchen": {
+  "seconds": 12.0,
+  "peak": -16.9,
+  "loop": true,
+  "how": "Rain through a ceiling and a faint draught, no hum",
+  "frames": 288000,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "bcbecb310fc6c555876b973b54ae9a7892106bf93480d4065e4aa3e91f9b9ec6",
+  "gain": -6
+ },
+ "gas_open": {
+  "seconds": 4.5,
+  "peak": -6.3,
+  "loop": true,
+  "how": "The jet hiss of the stove alone, seamless",
+  "frames": 108000,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "d1a88aa79de1369cff3be95bdacd51d84a56e9770c7ed382d4a5a94e3cca4c86",
+  "gain": -8
+ },
+ "pulled": {
+  "seconds": 3.0,
+  "peak": -3.7,
+  "loop": false,
+  "how": "Two bands of noise in one swell and 26 rising bubbles",
+  "frames": 72000,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "0c4fa8a704c1fca6348f7ca179210b9592882477734a54b2b5fea2777bf54aea"
+ },
+ "burner": {
+  "seconds": 6.0,
+  "peak": -11.2,
+  "loop": true,
+  "how": "Six noise bands fluttering out of step, with the jet",
+  "frames": 144000,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "a0b4e360f978d9c5cd3c0105b7c7a3450c4725a9f8bec588d7a6d17d9d38e404",
+  "gain": -8
+ },
+ "wipers": {
+  "seconds": 10.8,
+  "peak": -5.0,
+  "loop": true,
+  "how": "Two arms, stops and rubber drag every 1.35 s, eight times, below 520 Hz",
+  "frames": 259200,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "dbe70a48217c2ccec724877322724298b449b8696fca8f2f43228e6d9c9a82b0",
+  "gain": -5
+ },
+ "car_hum": {
+  "seconds": 8.0,
+  "peak": -13.3,
+  "loop": true,
+  "how": "Fan harmonics of 41.5 Hz closing after 8 s, 985 Hz carrier at least 31 dB below them",
+  "frames": 192000,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "aa2a498c053625335358b2f76d6b9f4a627d2691e3d70e11a67885b59f81a46e",
+  "gain": -8
+ },
+ "pilot": {
+  "seconds": 4.0,
+  "peak": -16.7,
+  "loop": true,
+  "how": "Three thin noise bands and a slow flutter",
+  "frames": 96000,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "8f3d65f154615f9f966fa6907abb3d5a0a94d33926b59dc601379ec9be54e034",
+  "gain": -10
+ },
+ "drip": {
+  "seconds": 9.0,
+  "peak": -6.3,
+  "loop": true,
+  "how": "Irregular drops, each a contact and a rising bubble",
+  "frames": 216000,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "e75f5b52977d6acb2f2f154d033a55491719f9adfeb18e6fdb3b45fe70a1fe39",
+  "gain": -4
+ },
+ "call_kitchen": {
+  "seconds": 7.35,
+  "peak": -2.8,
+  "loop": false,
+  "how": "The same takes of gate, gas, gas_catches and pencil through the red line's filter (mix.channel)",
+  "frames": 176400,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "653c145d4b90bda8422d45bc64bfd23a65e4af3c605c58916e0fcf118232e948"
+ },
+ "call_chair": {
+  "seconds": 2.35,
+  "peak": -4.6,
+  "loop": false,
+  "how": "The same take of chair through the red line's filter (mix.channel)",
+  "frames": 56400,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "9b862ef5362977be2c792eb35f51b2e2274f57467f916a89c9c3fc0008a58aef"
+ }
+}
