@@ -8,10 +8,11 @@ OLD and NEW are packs (HighWaterHotline.pck) or the archives with one in it, OLD
 list. With --list the first pack is the Windows one, the others only add their length: an update
 lays itself over no other version than the delivered one.
 
-OUT.zip holds the folder HighWaterHotline with update.pck, update.gd, override.cfg and UPDATE.txt
-and is unpacked over the game. The engine reads override.cfg beside the program, that names
-update.gd, and a path that is not in the pack is read from the folder. update.gd lays update.pck
-over the old files before the main scene is read.
+OUT.zip holds the folder HighWaterHotline with update.pck, update.gd, override.cfg, UPDATE.txt and
+UPDATE.bat. Windows unpacks it into a folder of its own, so UPDATE.bat looks for the game and lays
+the others beside it. The engine reads override.cfg beside the program, that names update.gd, and a
+path that is not in the pack is read from the folder. update.gd lays update.pck over the old files
+before the main scene is read. tools/town/qa/bats.sh tries UPDATE.bat in many places.
 
 What an update cannot bring is read before that: project.godot, the sheets that it names (shader
 globals) and new names of classes. When a setting has changed, the tool asks for it with
@@ -32,6 +33,7 @@ import zipfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 FOLDER = "HighWaterHotline"
+FILES = ("update.pck", "update.gd", "override.cfg", "UPDATE.txt")
 LOADER = '''extends Node
 ## Lays update.pck over the files of the game before anything else of it is read.
 
@@ -49,21 +51,81 @@ func _init() -> void:
 TEXT = """HIGH WATER HOTLINE, small update
 Version {version}
 
-1. Unpack this archive into the same place where you unpacked the game.
-   These files then lie beside HighWaterHotline.exe:
-
-       update.pck   update.gd   override.cfg   UPDATE.txt
-
-   If Windows asks, let it replace the files of an earlier update.
-2. Start HighWaterHotline.exe as always.
+1. Unzip this download, no matter where.
+2. Start UPDATE.bat in the new folder once. It looks for the game and puts
+   the update beside it.
+3. Start HighWaterHotline.exe as always.
 
 The game itself has to be there and joined (JOIN.bat) before. Your saved
 nights stay. "Credits" on the title shows this version: {version}
+
+If UPDATE.bat does not find the game, move these four files yourself into
+the folder in which HighWaterHotline.exe lies, and replace older ones:
+
+    update.pck   update.gd   override.cfg   UPDATE.txt
 
 What is new:
 {news}
 
 To take the update away again, delete override.cfg and update.pck.
+"""
+# Explorer unpacks every download into a folder of its own, so the update seldom lies where it belongs.
+BAT = r"""@echo off
+rem Puts this update beside the game. Start it once, from wherever Windows has unpacked it.
+setlocal
+pushd "%~dp0"
+set "HERE=%~dp0"
+set "LAID="
+set "BROKEN="
+if not exist "update.pck" goto packed
+for %%D in (. .. ..\.. ..\..\..) do call :look "%%D"
+for /d %%D in (* ..\* ..\..\* ..\..\..\*) do call :both "%%~D"
+for %%U in (Downloads Desktop Documents OneDrive\Desktop OneDrive\Documents) do call :all "%USERPROFILE%\%%U"
+if defined BROKEN goto broken
+if not defined LAID goto missing
+echo Done. The update is beside the game now, in
+echo   "%LAID%"
+echo Start HighWaterHotline.exe there as always. "Credits" on the title shows version {version}.
+if not "%~1"=="quiet" pause
+exit /b 0
+:all
+if not exist "%~1" goto :eof
+pushd "%~1"
+for /d %%D in (*) do call :both "%%~fD"
+popd
+goto :eof
+:both
+call :look "%~1"
+call :look "%~1\{game}"
+goto :eof
+:look
+for %%F in ("%~1\{game}.pck") do for %%S in ({sizes}) do if "%%~zF"=="%%S" call :lay "%%~dpF"
+goto :eof
+:lay
+if /i not "%~1"=="%HERE%" for %%U in ({files}) do call :one "%%U" "%~1"
+set "LAID=%~1"
+goto :eof
+:one
+copy /y "%HERE%%~1" "%~2%~1" >nul 2>nul
+if errorlevel 1 set "BROKEN=%~2"
+for %%A in ("%HERE%%~1") do for %%B in ("%~2%~1") do if not "%%~zA"=="%%~zB" set "BROKEN=%~2"
+goto :eof
+:packed
+echo Unzip the whole download first: right click on it, then "Extract All".
+echo Then start UPDATE.bat in the new folder.
+if not "%~1"=="quiet" pause
+exit /b 1
+:missing
+echo The game was not found near this folder. If you have not started its JOIN.bat yet, do that first.
+echo Otherwise move the files update.pck, update.gd, override.cfg and UPDATE.txt from here into the
+echo folder in which HighWaterHotline.exe lies. Then start the game as always.
+if not "%~1"=="quiet" pause
+exit /b 1
+:broken
+echo The update could not be written into "%BROKEN%"
+echo Close the game if it is running, and start UPDATE.bat again.
+if not "%~1"=="quiet" pause
+exit /b 2
 """
 # Lays the files of LIST ("path in the game<TAB>file") into the pack OUT, and takes away those of GONE.
 PACKER = '''extends SceneTree
@@ -126,6 +188,11 @@ def listing(path, home):
     files = directory(pack)
     return {"sizes": [pack.stat().st_size], "files": {k: v[1:] for k, v in files.items()},
             "settings": settings_of(pack, files["project.binary"][0])}
+
+
+def bat(sizes, version):
+    """UPDATE.bat for packs of these lengths."""
+    return BAT.format(game=FOLDER, version=version, files=" ".join(FILES), sizes=" ".join(map(str, sizes)))
 
 
 def too_early(changed):
@@ -199,9 +266,10 @@ def main():
             config.setdefault(section, []).append(rest)
         (folder / "override.cfg").write_text("\n".join(f"{k}\n" + "\n".join(v) + "\n" for k, v in config.items()), newline="\r\n")
         (folder / "UPDATE.txt").write_text(TEXT.format(version=version, news="\n".join(f"- {n}" for n in news) or "- repairs"), newline="\r\n")
+        (folder / "UPDATE.bat").write_text(bat(delivered["sizes"], version), newline="\r\n")
         out.parent.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as z:
-            for name in ("update.pck", "update.gd", "override.cfg", "UPDATE.txt"):
+            for name in ("UPDATE.bat", *FILES):
                 z.write(folder / name, f"{FOLDER}/{name}")
         print(f"UPDATE  ok  {len(changed)} files changed, {len(gone)} gone, {sum(new[k][1] for k in changed) / 2**20:.1f} MB, "
               f"{out.name} {out.stat().st_size / 2**20:.1f} MB")

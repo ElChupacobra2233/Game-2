@@ -393,7 +393,7 @@ Voice: That one's for you.
 Voice: It isn't so until it's written down.
 
 == desk_truck_1 | speaker
-Voice: Out in the lot. Past the phone booth, and on around the building.
+Voice: Out front, down the steps, and to your right. She's under the lamp.
 
 == desk_truck_2 | speaker
 Voice: Down the hall. She's right outside.

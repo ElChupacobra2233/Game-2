@@ -278,6 +278,8 @@ func save_and_load(here: String):
 	if g.town.travelling or _saved.has(moment) or night.ending!="": return	# Nobody can save once it ends.
 	_saved[moment] = true
 	var calling: bool = night._line()!="" or night.state.cut!="" or not night.works.talk.is_empty()
+	# A silence of two seconds can be over before anybody has looked.
+	var passing: bool = night.state.list!="" and night._step() and night._step()[0]=="wait"
 	var before := [night.state.duplicate(true),g.town.where,g.player.position,night.goal(),night.ringing]
 	if not g._save("manual"):
 		fail("could not save at "+here)
@@ -287,12 +289,12 @@ func save_and_load(here: String):
 	night = g.shift
 	await frames(8)
 	for key_ in before[0]:
-		if calling and key_ in CALL: continue
+		if calling and key_ in CALL or passing and key_ in ["step","spoken","voice"]: continue
 		if night.state.get(key_)!=before[0][key_] and key_ not in ["stood","water","seated","door_reply"]:
 			fail("after a load at %s %s is %s and was %s" % [here,key_,str(night.state.get(key_)).left(80),str(before[0][key_]).left(80)])
 	if g.town.where!=before[1]: fail("after a load at %s she is at %s and was at %s" % [here,g.town.where,before[1]])
 	if g.player.position.distance_to(before[2])>.05: fail("after a load at %s she stands %.2f m away" % [here,g.player.position.distance_to(before[2])])
-	if not calling and night.goal()!=before[3]: fail("after a load at %s the goal is '%s' and was '%s'" % [here,night.goal(),before[3]])
+	if not calling and not passing and night.goal()!=before[3]: fail("after a load at %s the goal is '%s' and was '%s'" % [here,night.goal(),before[3]])
 ## What a step is known by, however many stand before it: "use:speaker", "ring:cal_ten",
 ## "offer:which", "call:_knock".
 func event_of(step: Array) -> String:
@@ -338,6 +340,7 @@ func at_the_door(what: String):
 	var ending := OS.get_environment("ENDING") if OS.get_environment("ENDING")!="" else "shut"
 	match what:
 		"_knock":
+			await _shines_on_the_pane()
 			if ending=="shut": await turn_away()
 			else: await use("bolt")
 		"_opened":
@@ -346,6 +349,20 @@ func at_the_door(what: String):
 			await secs(1.6)
 		"_in_the_wall": await use("cord")
 		_: await secs(.4)
+## Somebody who plays goes up to the glass with a light in her hand and stands there. He has a
+## word for it, and nothing is decided yet.
+func _shines_on_the_pane():
+	if g.player.seated:
+		g.player.get_up()
+		await secs(1.3)
+	g.player.position = Vector3(.1,.005,5.6)
+	g.player.face(PI,0.)
+	if not g.player.torch.visible: await key(KEY_F)
+	await _until(func(): return night.has("door_seen") or night.state.list!="door")
+	if night.state.list!="door": fail("the last door has decided by itself")
+	elif not night.has("door_seen"): fail("her light rests on the pane and nobody says a word")
+	else: note("her light on the pane, and he says so")
+	await quiet()
 func turn_away():
 	if g.player.seated:
 		g.player.get_up()
@@ -500,6 +517,8 @@ func _goes_wrong() -> bool:
 		await _dies(there)
 		return true
 	if there not in _loses: return false
+	# As long as he is still saying what the last one has cost, the next one costs nothing.
+	await _until(func(): return not night._warns())
 	var before: int = night.slips(there)
 	note("a mistake in %s, clock %s, '%s'" % [there,g.clock_text(),g.host.goal().replace("\n"," / ")])
 	var lines := _other_way("wrong")

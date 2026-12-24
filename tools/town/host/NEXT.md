@@ -47,7 +47,7 @@ words, looked at one by one.
 ## Not done, not seen
 
 - `ENDING=out`, `SAVES=1` and `monkey.gd` have not been run from here since the last changes of the opening.
-- `hub.sitter()` is called and has never been seen here, the hub is not in this tree.
+- `hub.sitter()` is no longer called: the yard shows who sits in her window.
 - Gray stand-ins: yard, ride, poles, school, house, motel, cells, kit, exchange, and the plain things in
   `hub_plain.gd` until `town/hub/hub.gd` brings its own.
 - `place.light_at`, `town.blink`, `state.barred` and `warm.gd` have never been used by a real place here.

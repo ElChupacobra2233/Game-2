@@ -21,9 +21,9 @@ const SPEAKS := Vector2(3.3,6.8)	# and while he does, or is still on the line.
 const SOON := Vector2(.6,3.)	# At the desk the next one follows his last word, when it can be heard.
 const STAYS := 6.		# So long he is still there after his last word, or after he was cut short.
 const FADES: Array[float] = [.5,.22]	# The last two.
-## He thanks her for the silence. Nobody speaks, nothing else knocks, and it is 6 dB
-## louder than behind his voice.
-const THANKS := {"yard_pipe":[.5,2.3,4.1]}
+## He thanks her for the silence. A second of it, and then it goes on knocking behind him: nobody
+## speaks, nothing else knocks, and it is 6 dB louder than behind his voice.
+const THANKS := {"yard_pipe":[1.,2.8,4.6]}
 const CLEARLY := 2.
 ## "Don't mind the knocking." So there has to be some, and she has to know it again when he
 ## thanks her: the same beat, and as loud as there. One in his sentence before, one in the

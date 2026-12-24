@@ -344,6 +344,20 @@ scripts that were edited, and the update has 48 KB.
 The credits show the version. `tools/package.py` writes it into every download, the update
 writes its own over it.
 
+In the download lies `UPDATE.bat` as well. Whoever has unzipped it starts that once. It looks for
+the game by the length of its pack, in the folders around it, in Downloads, Desktop, Documents and
+OneDrive, and copies the files beside every one it finds. If there is none it says what to do.
+
+### Two downloads and JOIN.bat
+
+    python3 tools/town/qa/parts.py HighWaterHotline-NEW-Windows-x64.zip OUT [NAME]
+    tools/town/qa/bats.sh [NAME ...]
+
+The first makes two downloads that the chat takes. `JOIN.bat` finds the second part by its length,
+wherever it was unzipped, and until then the program is called `HighWaterHotline.exe.part`, so that
+nobody can start a game without its second half. The second tries both batch files under Wine in
+29 layouts of folders (10 s; with `BATS_PREFIX=FOLDER` it uses a Wine folder again).
+
 ## 4. The day the nine places are joined
 
 Work in a checkout of its own, from its top folder, in this order. The times are those of

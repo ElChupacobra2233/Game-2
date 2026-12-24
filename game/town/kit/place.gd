@@ -594,6 +594,8 @@ func frame(dt: float) -> void:
 		night.board("lyle")
 		town.use("kit>ride")
 		return
+	# She drove off in the middle of her own answer. What it does happens when she is back.
+	if night.has("kit_answered") and not night.has("kit_chair") and not night.busy(): heard("kitchen_you")
 	# What she heard first on the tape is what she comes to last.
 	if feet.x>-3.6 and night.has("kit_exchange_key") and night.has("kit_chair") and not night.has("kit_done"):
 		_step("done")

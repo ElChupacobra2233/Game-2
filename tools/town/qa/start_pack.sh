@@ -34,7 +34,7 @@ case "$zip" in
 	run="./HighWaterHotline.x86_64"; drive= ;;
 esac
 printf '\n[autoload]\nFirstStep="*%s%s/first_step.gd"\n' "$drive" "$here" >> override.cfg
-mode=--headless; [ -n "$DISPLAY" ] && mode="--resolution ${SIZE:-640x360}"
+mode=--headless; [ -n "$DISPLAY" ] && mode="--windowed --resolution ${SIZE:-640x360}"
 start=$(date +%s)
 nice timeout "${LIMIT:-900}" $run $mode --audio-driver Dummy >"$log" 2>&1 &
 game=$!
