@@ -46,6 +46,7 @@ var ringing := false	# The last lamp has come on.
 var _dark := 0.
 var pencilled := 0	# A bit for each lamp whose man has given his name.
 var torn := false	# The cord marked 0009 has come off in the hand.
+var tried := false	# She has turned the key while a line was held, and the plate has said why not.
 var freed := false	# The brass key has clicked. Until then nothing sounds, asks or helps.
 var _quiet := -1.	# Seconds since the child has said its last word.
 var _still := 0.
@@ -255,6 +256,7 @@ func _answer(word: String) -> bool:
 		play("buzzer",board.jack(plugged))
 		board.nudge("sheet")
 		_say("line_ahead_%d" % (MEN.find(CALLERS[plugged])+1))
+		_slip()
 	else: _say("line_hold_%d" % (MEN.find(CALLERS[plugged])+1))
 	_show()
 	return true
@@ -284,11 +286,20 @@ func _unplug(loud: bool) -> void:
 	_waiting = ""
 	_show()
 
+## A minute of the valley. The third is the last. line_hold_1 to 6 and exchange_cord count by themselves.
+func _slip() -> void:
+	if night.has_method("slip"): night.slip()
+
 func _turn_key() -> void:
 	if turned or silent(): return
 	if not board.child_done:
 		play("key_stuck",board.KEY)
 		board.nudge("plate")
+		# The first time the plate beside it lights up and says why. After that she knows. With
+		# the board dark she is asked to try it, and the child's lamp may have come on just then.
+		if cleared<6 or plugged==CHILD:
+			if tried: _slip()
+			tried = true
 		if cleared==6 and not ringing: _dark = maxf(_dark,DARK-1.6)
 		return
 	turned = true
@@ -377,7 +388,7 @@ func _show() -> void:
 	valley.show_state()
 
 func dump() -> Dictionary:
-	return {"aside":aside,"child":board.child_done,"cleared":cleared,"freed":freed,"opened":opened,"pencilled":pencilled,"ringing":ringing,"sung":sung,"torn":torn,"turned":turned}
+	return {"aside":aside,"child":board.child_done,"cleared":cleared,"freed":freed,"opened":opened,"pencilled":pencilled,"ringing":ringing,"sung":sung,"torn":torn,"tried":tried,"turned":turned}
 
 func restore(data: Dictionary) -> void:
 	cleared = clampi(int(data.get("cleared",0)),0,6)
@@ -386,6 +397,7 @@ func restore(data: Dictionary) -> void:
 	board.child_done = bool(data.get("child",false))
 	pencilled = int(data.get("pencilled",0))
 	torn = bool(data.get("torn",false))
+	tried = bool(data.get("tried",false))
 	ringing = bool(data.get("ringing",false))
 	turned = bool(data.get("turned",false))
 	freed = bool(data.get("freed",false))

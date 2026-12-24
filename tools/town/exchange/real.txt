@@ -48,8 +48,6 @@ use jack_1
 # Right man, wrong words: he holds.
 use jack_3
 wait quiet
-say nobody
-wait quiet
 say coming
 wait quiet
 expect goal Pull
@@ -70,7 +68,6 @@ wait quiet
 say coming
 wait quiet
 use jack_1
-use valley_key
 use jack_6
 wait quiet
 say coming
