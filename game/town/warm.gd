@@ -29,6 +29,7 @@ static func run(place: Node3D, player) -> int:
 	# Trees, water and rain are made only after build(), at the end of the frame.
 	for i in 2: await tree.process_frame
 	if not _stands(place): return 0
+	var spare := _leaves(place)
 	var things := place.find_children("*","GeometryInstance3D",true,false)
 	var kinds := {}
 	var torch: SpotLight3D = player.torch
@@ -65,9 +66,31 @@ static func run(place: Node3D, player) -> int:
 		if not _stands(place): break	# Somebody has loaded a save meanwhile.
 	var own := view.get_camera_3d()
 	RenderingServer.viewport_attach_camera(view.get_viewport_rid(),own.get_camera_rid() if own else RID())
+	if is_instance_valid(spare): spare.free()
 	_say(things+[torch])
 	for each: RID in [beam,light,eye]: RenderingServer.free_rid(each)
 	return kinds.size()
+
+## Some finishes of a place are put on only later: whoever steps before a lamp, or gets
+## in beside her. A leaf of each stands in for them.
+static func _leaves(place: Node3D) -> Node3D:
+	var known := {}
+	for thing in place.find_children("*","GeometryInstance3D",true,false):
+		for material in Rehearsal.worn(thing):
+			if material is ShaderMaterial and material.shader: known[material.shader.resource_path] = true
+	var spare := Node3D.new()
+	spare.name = "Spare"
+	place.add_child(spare)
+	var folders := [(place.get_script() as Script).resource_path.get_base_dir()]
+	while folders:
+		var folder: String = folders.pop_back()
+		for file in ResourceLoader.list_directory(folder):
+			var path := folder.path_join(file)
+			if file.ends_with("/"): folders.append(path.trim_suffix("/"))
+			elif file.get_extension()=="gdshader" and not known.has(path):
+				var one := Rehearsal.leaf(path)
+				if one: spare.add_child(one)
+	return spare
 
 static func _stands(place) -> bool: return is_instance_valid(place) and place.is_inside_tree()
 

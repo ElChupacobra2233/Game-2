@@ -7,13 +7,15 @@ extends SceneTree
 ## in it, shown or not, stands in that picture and under that flashlight, and the
 ## renderer hears the truth again at the end, also when the place goes in the middle.
 ## Then the finishes of the town: every solid shader under res://town/ is worn by
-## something in one of the places. As long as a place is a gray room, what it does not
-## wear yet is only counted. With "release" it is a fault. The last line is WARM  ok or
-## WARM  NOT OK, and the exit code follows it.
+## something in one of the places, or a leaf stands in for it there or at the station.
+## As long as a place is a gray room, what it does not wear yet is only counted. With
+## "release" it is a fault. The last line is WARM  ok or WARM  NOT OK, and the exit
+## code follows it.
 
 const Rehearsal := preload("res://world/rehearsal.gd")
 const PLACES := ["yard","ride","poles","school","house","motel","cells","kit","exchange"]
 const NOT_OURS := ["sample","sample_road","clothtest","blank"]	# Nobody goes there in the game.
+const UNUSED := ["res://town/air/paint.gdshader"]	# Lines on a road. No place has any.
 const FEW := 3
 
 class Night extends RefCounted:
@@ -76,6 +78,9 @@ func _enter(id: String) -> void:
 		_told_the_truth(id,things)
 		if lit: _in_the_picture(id,things)
 	_look_at_finishes(town.place)
+	var leaves: Node3D = warm._leaves(town.place)
+	_look_at_finishes(leaves)
+	leaves.free()
 
 func _told_the_truth(id: String, things: Array) -> void:
 	for thing in things+[player.torch]:
@@ -132,6 +137,7 @@ func _gone_meanwhile() -> void:
 func _finishes(release: bool) -> void:
 	var missing := PackedStringArray()
 	for path in _shaders("res://town"):
+		if path.get_base_dir() in Rehearsal.SOLID or path in UNUSED: continue	# Drawn before the title, or never.
 		if FileAccess.get_file_as_string(path).contains("shader_type spatial") and not worn.has(path): missing.append(path.trim_prefix("res://town/"))
 	if missing.is_empty(): return
 	print("Worn by nothing in the nine places: "+", ".join(missing))

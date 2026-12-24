@@ -33,9 +33,9 @@ const FLAT := ["res://ui","res://duty","res://storm","res://campaign"]
 ## shapes have programs of their own.
 const STROKES := ["dateline","held_mark","ink","ink_wax","lit","typed","wax"]
 ## Where the finishes of solid things come from. Those of the line room are only
-## needed by the longer edition.
+## needed by the longer edition. The hub is what the open town adds to the station.
 const SOLID := ["res://world","res://fixtures","res://desk","res://desk/pencil","res://storm","res://storm/relay","res://watch",
-	"res://art","res://duty","res://epilogue","res://campaign"]
+	"res://art","res://duty","res://epilogue","res://campaign","res://town/hub","res://town/people","res://town/first"]
 const NEXT_DOOR := "wing_"
 ## The cameras along the river, built when somebody tunes to them. Loaded for the
 ## drawing and let go again: a preload would keep their pictures for the whole night.
@@ -225,15 +225,20 @@ func _make_up_for(game) -> void:
 			var path := place.path_join(file)
 			if file.get_extension()!="gdshader" or known.has(path): continue
 			if file.begins_with(NEXT_DOOR) and not game._campaign_ready(): continue
-			var shader: Shader = load(path)
-			if not shader or shader.get_mode()!=Shader.MODE_SPATIAL: continue
-			var leaf := MeshInstance3D.new()
-			leaf.name = file.get_basename().to_pascal_case()
-			leaf.mesh = QuadMesh.new()
-			leaf.layers = 0xFFFFF	# The wet floor of the hall mirrors some of them.
-			leaf.material_override = ShaderMaterial.new()
-			leaf.material_override.shader = shader
-			_spare.add_child(leaf)
+			var one := leaf(path)
+			if one: _spare.add_child(one)
+
+## A small piece of something that wears this finish. Nothing for one that is drawn flat.
+static func leaf(path: String) -> MeshInstance3D:
+	var shader: Shader = load(path)
+	if not shader or shader.get_mode()!=Shader.MODE_SPATIAL: return null
+	var one := MeshInstance3D.new()
+	one.name = path.get_file().get_basename().to_pascal_case()
+	one.mesh = QuadMesh.new()
+	one.layers = 0xFFFFF	# The wet floor of the hall mirrors some of them.
+	one.material_override = ShaderMaterial.new()
+	one.material_override.shader = shader
+	return one
 
 ## Every material on a thing, with the ones that lie on top of another.
 static func worn(node: GeometryInstance3D) -> Array[Material]:
