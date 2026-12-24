@@ -135,7 +135,9 @@ func expect(to: String) -> void:
 	_drop_ahead()
 	_next = to
 	for folder in ["res://town/%s/" % to,"res://sound/town/%s/" % to]: _list(folder)
-	for path in _wanted: ResourceLoader.load_threaded_request(path)
+	# A shader that includes another one leaves something behind when a thread loads it.
+	for path in _wanted:
+		if not path.ends_with(".gdshader"): ResourceLoader.load_threaded_request(path)
 
 func _list(folder: String) -> void:
 	for entry in ResourceLoader.list_directory(folder):
@@ -145,7 +147,8 @@ func _list(folder: String) -> void:
 func _fetch() -> void:
 	# One of them a frame, or their way to the graphics card is seen.
 	for path in _wanted:
-		match ResourceLoader.load_threaded_get_status(path):
+		if path.ends_with(".gdshader"): _fetched.append(load(path))
+		else: match ResourceLoader.load_threaded_get_status(path):
 			ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue
 			ResourceLoader.THREAD_LOAD_LOADED: _fetched.append(ResourceLoader.load_threaded_get(path))
 		_wanted.erase(path)
