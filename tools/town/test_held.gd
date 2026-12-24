@@ -357,6 +357,23 @@ func others() -> void:
 		check(held._swings>=0.,"it takes its time")
 		pass_(.1)
 		check(held._swings<0.,"and is over after %.2f seconds" % held.BLOWS[id].lasts)
+	# Down on the breadboard. No place hears of a blow.
+	var ears := Listens.new()
+	ears.player = g.player
+	g.world.add_child(ears)
+	var before = g.town.place
+	g.town.place = ears
+	held.take("knife")
+	pass_(.9)
+	var point: Vector3 = held.Poses.RIGHT.knife*Vector3(-.25,0.,0.)
+	check(held.press() and not held.press() and not held.swing(),"one movement at a time")
+	var lowest := 0.
+	for i in 40:
+		pass_(1./60.)
+		if held._swings>=0.: lowest = minf(lowest,(held._blow()*point).y-point.y)
+	check(held._swings<0. and lowest<-.06 and ears.blows.is_empty(),"the point goes down by %.2f m, and nothing has been struck" % -lowest)
+	g.town.place = before
+	ears.free()
 	held.take("iron")
 	pass_(.9)
 	expect("light iron","the iron again")

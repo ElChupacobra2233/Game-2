@@ -8,6 +8,7 @@ extends Node3D
 ##	held.holds()			# "iron", "knife", "axe" or ""
 ##	held.knows("knife")		# false for what nobody is to see yet: ask before the story turns on it
 ##	held.swing()			# false if there was nothing to swing, or somebody stands there
+##	held.press()			# down on something and back: half a tablet, a pane. Nothing is struck
 ##
 ## What the right hand holds stands in state.held of the story, {"right":"iron"}, so it is
 ## saved and loaded with everything else. The left hand has no word of its own: whoever has
@@ -48,6 +49,8 @@ const BLOWS := {
 	"axe":{"lasts":.90,"lands":.50,"reach":1.3,"air":.6,"raised":[Vector3(.505,.162,-.464),Vector3(.055,.075,.040)],
 		"struck":[Vector3(-1.020,.408,-.240),Vector3(-.055,.045,-.110)]},
 }
+## Down on something that lies before her, and back. No blow: nothing goes through the air, nobody hears of it.
+const PRESS := {"lasts":.60,"lands":.44,"raised":[Vector3(.14,0.,0.),Vector3(-.01,.030,.010)],"struck":[Vector3(-.42,.10,.06),Vector3(-.045,-.050,-.075)]}
 const LOW := Vector3(.05,-.44,.07)
 const HAZE := .010
 const AHEAD := .20
@@ -77,6 +80,7 @@ var _up := Vector2.ZERO		# How far each arm is in the picture.
 var _behind := Quaternion.IDENTITY
 var _clock := 0.
 var _swings := -1.		# How long the iron has been on its way.
+var _how: Dictionary = BLOWS.iron	# this blow.
 var _stops := false
 var _landed := true		# The claw has been where it was going,
 var _met := false		# and there was something.
@@ -130,8 +134,8 @@ func follow(dt: float) -> void:
 	_up.y = move_toward(_up.y,right,dt/(UP if right>_up.y else DOWN))
 	if _swings>=0.:
 		_swings += dt
-		if not _landed and _swings>=BLOWS[_shows].lasts*BLOWS[_shows].lands: _land()
-		if _swings>=BLOWS[_shows].lasts or right==0.: _swings = -1.
+		if not _landed and _swings>=_how.lasts*_how.lands: _land()
+		if _swings>=_how.lasts or right==0.: _swings = -1.
 	_clock += dt
 	_place(dt)
 	_light(dt)
@@ -160,13 +164,26 @@ func holds() -> String:
 
 ## True when the blow lands.
 func swing() -> bool:
-	if not on or holds()!=_shows or _swings>=0. or _up.y<.9: return false
+	if not _ready_to(BLOWS[_shows]): return false
 	_stops = _somebody()
-	_swings = 0.
 	_landed = _stops
 	_met = false
 	main.sound.there.strike(load(AIR),Vector3.INF,BLOWS[_shows].air*(.56 if _stops else 1.))
 	return not _stops
+
+## True when it begins. The place plays the sound .26 seconds later, when it is down.
+func press() -> bool:
+	if not _ready_to(PRESS): return false
+	_stops = false
+	_landed = true
+	_met = false
+	return true
+
+func _ready_to(how: Dictionary) -> bool:
+	if not on or holds()!=_shows or _swings>=0. or _up.y<.9: return false
+	_how = how
+	_swings = 0.
+	return true
 
 ## Whatever the blow has met: the place knows how that sounds, and who hears it.
 func _land() -> void:
@@ -343,19 +360,18 @@ func _place(dt: float) -> void:
 
 ## Back over the shoulder, forward into the picture, and home. Before somebody it stops.
 func _blow() -> Transform3D:
-	var how: Dictionary = BLOWS[_shows]
-	var t: float = _swings/how.lasts
-	var lands: float = how.lands
+	var t: float = _swings/_how.lasts
+	var lands: float = _how.lands
 	var hit := smoothstep(0.,1.,pow(clampf((t-lands+.26)/.26,0.,1.),1.6))	# Fastest shortly before it lands.
 	var back := smoothstep(0.,lands-.26,t)*(1.-hit)
 	# Iron that has met something springs back, and the fist feels it.
 	var out := hit*(1.-smoothstep(lands,.84,t) if _met else 1.-smoothstep(lands+.08,1.,t))
 	if _met and t>lands: out += .10*exp(-(t-lands)*13.)*sin((t-lands)*62.)
 	if _stops: out = minf(out,.42)*(1.-smoothstep(lands-.06,.95,t))
-	var turn: Vector3 = how.raised[0]*back+how.struck[0]*out
+	var turn: Vector3 = _how.raised[0]*back+_how.struck[0]*out
 	var basis_ := Basis(turn.normalized(),turn.length()) if turn.length()>.0001 else Basis.IDENTITY
 	var fist: Vector3 = Poses.RIGHT[_shows].origin
-	return Transform3D(basis_,fist+how.raised[1]*back+how.struck[1]*out-basis_*fist)
+	return Transform3D(basis_,fist+_how.raised[1]*back+_how.struck[1]*out-basis_*fist)
 
 func _somebody() -> bool:
 	var place = main.town.place

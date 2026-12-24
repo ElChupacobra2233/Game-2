@@ -484,6 +484,9 @@
 	"house_prove_3": [
 		{"id": "t_house_prove_3_0", "channel": "radio", "speaker": "Voice", "text": "Half of the white one. Cut it at the table. Push it under her door."}
 	],
+	"house_prove_3_knife": [
+		{"id": "t_house_prove_3_knife_0", "channel": "radio", "speaker": "Voice", "text": "Half of the white one. There's a knife in the drawer by the sink."}
+	],
 	"house_whole": [
 		{"id": "t_house_whole_0", "channel": "door", "speaker": "Alice", "text": "That's a whole one. He'd have told you."}
 	],

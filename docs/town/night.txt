@@ -516,6 +516,10 @@ Voice: There's a chart on her icebox. Read all of it.
 == house_prove_3 | radio
 Voice: Half of the white one. Cut it at the table. Push it under her door.
 
+# When it has to be cut with a knife. It is he who sends her to that drawer.
+== house_prove_3_knife | radio
+Voice: Half of the white one. There's a knife in the drawer by the sink.
+
 == house_whole | door
 Alice: That's a whole one. He'd have told you.
 

@@ -1471,6 +1471,19 @@
     "speaker": "Voice",
     "text": "Half of the white one. Cut it at the table. Push it under her door."
   },
+  "t_house_prove_3_knife_0": {
+    "frames": 99696,
+    "made": "2219c3d5918093c3e38b9f72dd956653322ad70544a667785f362834d0d9c1e4",
+    "rests": [
+      [
+        1.239,
+        1.948
+      ]
+    ],
+    "said": 3.92,
+    "speaker": "Voice",
+    "text": "Half of the white one. There's a knife in the drawer by the sink."
+  },
   "t_house_there_1_0": {
     "frames": 54472,
     "made": "095414ffe0b5e5c72555e1fee6dfe4e048c332edf81e96653b2d7067bbee88fd",
