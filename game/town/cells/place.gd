@@ -109,8 +109,20 @@ func build() -> void:
 	_hum.rill = loop("rill",Vector3(-1.4,-.4,-6.4),6.,-8.)
 	dress(self)
 	_share_shadows()
+	_sharpen(true)
 	# The mirror must not see the water itself.
 	_parts.sheet.layers = 2
+
+## A lamp further off gets a smaller tile for its shadows, down to 256 points a side, and
+## then the bars throw stairs on the wall. There are three lamps here at most, so the two
+## quarters of small tiles are cut large as long as she is here.
+func _sharpen(on: bool) -> void:
+	var view := get_viewport()
+	if not view: return
+	for i: int in [2,3]:
+		view.set_positional_shadow_atlas_quadrant_subdiv(i,Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4 if on else [Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_16,Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_64][i-2])
+
+func leave() -> void: _sharpen(false)
 
 func enter(_door_: String) -> Dictionary:
 	_door = 1. if s.iron==0 and not _shut_up() else 0.
@@ -125,7 +137,7 @@ func enter(_door_: String) -> Dictionary:
 const GOODS := ["block","office","outside"]
 const STOCKS := {	# Colour, what is under it, roughness, metal, kind and wear of finish.gdshader.
 	"block":["a9aa94","5f7263",.66,0.,1,.5],"concrete":["77746d","77746d",.80,0.,2,.5],"slab":["9a978c","9a978c",.92,0.,3,.5],
-	"bars":["62706a","6e3a28",.40,0.,0,.40],"iron":["2a2725","2a2725",.55,.6,4,1.],"zinc":["8f9290","8f9290",.42,.8,4,.7],
+	"bars":["62706a","6e3a28",.40,0.,0,.40],"cage":["62706a","6e3a28",.40,0.,0,.40],"pipe":["62706a","6e3a28",.40,0.,0,.40],"iron":["2a2725","2a2725",.55,.6,4,1.],"zinc":["8f9290","8f9290",.42,.8,4,.7],
 	"steel":["a19d95","a19d95",.30,.9,4,.6],"brass":["a5803f","a5803f",.34,.9,4,.0],"enamel":["6d736e","8a8478",.40,0.,0,.25],
 	"ticking":["a39c8c","a39c8c",.95,0.,6,.5],"folded":["5f6468","5f6468",.98,0.,5,.5],"wool":["a3a6a8","a3a6a8",.98,0.,5,.5],
 	"plaster":["aaa58f","66705f",.78,0.,7,.5],"lino":["6f6a59","4d5147",.38,0.,8,.5],"oak":["6e4a2a","6e4a2a",.48,0.,9,.5],
@@ -148,6 +160,18 @@ func _goods() -> void:
 		_mat[key] = stock
 		_wettable.append(stock)
 	_finish("seal","050505",.9)
+	# What burns in the river alone. The renderer asks for the height of the eye: only the
+	# mirror looks from below. Nobody ever says a word about it.
+	var untrue := ShaderMaterial.new()
+	untrue.shader = Shader.new()
+	untrue.shader.code = """shader_type spatial;
+render_mode unshaded, shadows_disabled, cull_disabled;
+uniform float level = 1.;
+void fragment() {
+	if (CAMERA_POSITION_WORLD.y>-.2) discard;
+	ALBEDO = vec3(1.,.72,.42)*level*3.;
+}"""
+	_mat.untrue = untrue
 	# A damp patch only darkens the paint and shines a little.
 	var damp := _finish("damp","ffffff",.12)
 	damp.albedo_texture = load("res://town/cells/damp.png")
@@ -162,7 +186,10 @@ func _goods() -> void:
 		_mat[key].set_shader_parameter("ambient",Vector3(.030,.036,.050)*(16. if key=="fence" else 1.))
 	for key in ["fence","zinc"]: _mat[key].set_shader_parameter("sky",.55)
 	for key in ["oak","pine","plaster","lino","prints_office","enamel","canvas","porcelain","chrome","prints_outside"]:
-		_mat[key].set_shader_parameter("ambient",Vector3(.010,.012,.017))
+		_mat[key].set_shader_parameter("ambient",Vector3(.021,.026,.037))
+	# Keys, bars and locks: just enough to be found without the flashlight.
+	for key in ["bars","brass","steel","iron","rubber"]: _mat[key].set_shader_parameter("ambient",Vector3(.016,.019,.026))
+	for key in ["block","slab","pipe"]: _mat[key].set_shader_parameter("ambient",Vector3(.0056,.0062,.0074))
 	_finish("deadglass","8c9088",.10)
 	_glow("glow","ffc27a",2.6)
 	for title: String in GOODS:
@@ -204,14 +231,20 @@ func _both_sides() -> Shader:
 ## shadow of its cage.
 const UPSTAIRS := 1<<11
 const DOWNSTAIRS := 1<<12
+const BEHIND_GATE := 1<<13
+const NEAR_FRONT := 1<<14
 func _share_shadows() -> void:
 	for it: VisualInstance3D in find_children("*","GeometryInstance3D",true,false):
 		var box: AABB = global_transform.affine_inverse()*it.global_transform*it.get_aabb()
-		if box.end.z>-5.3: it.layers |= UPSTAIRS
-		if box.position.z<-4.8: it.layers |= DOWNSTAIRS
+		# Small things threw no shadow that anybody could see from up there, and cost six draws each.
+		if box.end.z>-5.3 and box.size.length()>.7: it.layers |= UPSTAIRS
+		if box.end.z>-2.2 and box.size.length()>1.9: it.layers |= NEAR_FRONT
+		if box.end.z<-4.5: it.layers |= BEHIND_GATE
+		# From the desk only the first cell is to be seen.
+		if box.position.z<-4.8 and box.end.z>-8.2 and box.size.length()>1.2: it.layers |= DOWNSTAIRS
 	# Dell is made in the office and goes everywhere, and so does the iron.
 	for who: Node3D in [_parts.dell,_parts.iron]:
-		for it: VisualInstance3D in who.find_children("*","GeometryInstance3D",true,false): it.layers |= UPSTAIRS|DOWNSTAIRS
+		for it: VisualInstance3D in who.find_children("*","GeometryInstance3D",true,false): it.layers |= UPSTAIRS|DOWNSTAIRS|BEHIND_GATE
 	_parts.blue.shadow_caster_mask = UPSTAIRS
 
 # Ground and walls. -----------------------------------------------------------
@@ -294,7 +327,7 @@ func _hull(a: Vector3, b: Vector3) -> void: _hit(self,(a+b)*.5,(b-a).abs())
 func _stairs() -> void:
 	var still := []
 	var deep := ["rolled","damp"]
-	for title in ["shell","stair","track","wires","lamp","dead_0","dead_1","valve","drain","tray","gateframe","pipe","box","release"]: still.append(title)
+	for title in ["shell","stair","track","wires","lamp","dead_0","dead_1","untrue","valve","drain","tray","gateframe","pipe","box","release"]: still.append(title)
 	for i in 3:
 		for title in ["front_","bunk_","basin_","window_"]: deep.append(title+str(i+1))
 	_stay(still)
@@ -402,14 +435,25 @@ func _things() -> void:
 	_parts.water = water
 	# Lamps.
 	_parts.bulb = _bulb(self,LAMP,"ffcd92",1.5,8.5,true)
+	# By this number finish.gdshader knows the lamp whose cage it draws.
+	_parts.bulb.light_specular = .72
+	_parts.bulb.shadow_blur = 2.6
+	for stock in _wettable: stock.set_shader_parameter("caged",to_global(LAMP))
 	# What falls in through door and window, and the plate under the coffee.
 	_parts.spill = _bulb(self,Vector3(1.3,1.5,-.9),"7f98e8",1.1,6.,false)
 	_bulb(self,Vector3(-2.6,1.12,-2.85),"ff8a4a",.07,1.8,false)
+	# The dial of the radio on the desk, still on the battery. By it one finds key board and lock.
+	_bulb(self,Vector3(.05,1.25,-3.95),"ffc48a",.16,2.6,false)
 	_parts.blue = _bulb(self,Vector3(1.45,2.62,.85),"6f8dff",2.2,9.,true)
 	_ball(self,Vector3(1.45,2.62,.45),Vector3.ONE*.16,"outside")
 	# Dell, who is never more than a shape.
 	var dell := _at(self,Vector3.ZERO,0.,true)
-	People.bars(dell,Vector3.ZERO,0.)
+	var him := People.bars(dell,Vector3.ZERO,0.,{"wet":.6,"sky":.1})
+	# He has been in the water since Tuesday. A pale dry coat shone like paper in the beam.
+	for cloth: ShaderMaterial in him.materials:
+		if cloth.resource_name!="skin":
+			cloth.shader = load("res://town/cells/soaked.gdshader")
+			cloth.set_shader_parameter("dye",Vector3(.16,.13,.10))
 	for body in dell.find_children("*","CollisionObject3D",true,false): body.queue_free()
 	_parts.dell = dell
 	dell.visible = false
@@ -766,17 +810,35 @@ func _wait_for_somebody(feet: Vector3, dt: float) -> void:
 	else: play("stub_hand",RELEASE,-4.)
 
 ## Nobody pays for what stands round two corners.
+func _sees(what: AABB) -> bool:
+	var box := global_transform*what
+	for plane: Plane in player.camera.get_frustum():
+		if plane.distance_to(box.get_support(-plane.normal))>0.: return false
+	return true
+
 func _hide(feet: Vector3) -> void:
 	var out := feet.z>-2.4 or _door>0. and feet.x>.2 and feet.z>-5.
+	_parts.blue.visible = out
+	var front := UPSTAIRS if feet.z<-.2 else NEAR_FRONT
+	if _parts.blue.shadow_caster_mask!=front: _parts.blue.shadow_caster_mask = front
+	# From inside, yard and truck count only while door or window is in the picture.
+	out = out and (feet.z>-.3 or _sees(AABB(Vector3(-2.7,.6,-.4),Vector3(5.1,2.2,.8))))
 	if out!=_far[0].visible:
 		for it: Node3D in _far: it.visible = out
-		_parts.blue.visible = out
 	# The storm builds its rain when it is ready, so ask every time.
 	var rain: Node3D = air.get_node_or_null("Rain")
 	if rain: rain.visible = out and feet.z>-5.4
-	_parts.bulb.visible = feet.z<.4 or _door>0. and feet.z<4.
+	# Its light gets as far as the desk and no further, so up there it only counts while the
+	# barred gate is in the picture. That spares its shadows on the way out.
+	_parts.bulb.visible = feet.z<-3.8 or (feet.z<.4 or _door>0. and feet.z<4.) and _sees(AABB(Vector3(-2.1,-.6,-6.4),Vector3(1.3,2.8,2.4)))
+	# From the desk one only sees its glow behind the gate. So up there it lights nothing but
+	# what stands behind that, and no shadow has to hold it back from the office.
+	var close := feet.z<-2.9
+	if _parts.bulb.shadow_enabled!=close:
+		_parts.bulb.shadow_enabled = close
+		_parts.bulb.light_cull_mask = 0xFFFFFFFF if close else BEHIND_GATE
 	# Past the edge of the gate the cells come into sight from these places only.
-	var few := DOWNSTAIRS if feet.z>-3.8 else 0xFFFFFFFF
+	var few := DOWNSTAIRS if feet.z>-4.45 else 0xFFFFFFFF
 	if _parts.bulb.shadow_caster_mask!=few: _parts.bulb.shadow_caster_mask = few
 	var down := feet.z<-4.9 or feet.z<0. and feet.x+.85<.56*(feet.z+5.1)
 	# The reel and its loose end cannot be seen from the cells.

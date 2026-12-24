@@ -28,8 +28,26 @@ func _tick() -> void:
 
 ## "home": everybody aboard has been brought to the station, and she comes here again.
 ## The night itself is told only that; the way there and back is not played.
+## ONLY=_06_,_07_ takes only pictures with one of these in their names. A picture is slow, walking is not.
+## "weigh": the heaviest things that are visible now.
 ## "ninth": it is black, and the place does what the host asks of it then.
 func _do(command: String) -> void:
+	var only := Array(OS.get_environment("ONLY").split(",",false))
+	if command.begins_with("shot ") and not only.is_empty() and not only.any(func(part: String) -> bool: return part in command): return
+	if command.begins_with("dark "):
+		town.place._parts[command.trim_prefix("dark ")].shadow_enabled = false
+		return
+	if command=="weigh":
+		var by := {}
+		for node: MeshInstance3D in town.place.find_children("*","MeshInstance3D",true,false):
+			if not node.is_visible_in_tree() or not node.mesh: continue
+			var up: Node = node
+			while up.get_parent()!=town.place: up = up.get_parent()
+			by[up.name] = by.get(up.name,0)+node.mesh.get_faces().size()/3
+		var names := by.keys()
+		names.sort_custom(func(a,b): return by[a]>by[b])
+		for each in names.slice(0,14): print("WEIGH ",by[each]," ",each)
+		return
 	if command=="ninth":
 		town.place.ninth()
 		await _tick()

@@ -22,6 +22,7 @@ uniform vec3 blue = vec3(0.);
 uniform sampler2D sheet : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform float cells_river = -9.;
+uniform vec3 caged = vec3(0.,-99.,0.);	// The lamp in the corridor, in the world.
 varying vec3 at;
 varying vec3 out_there;
 varying float level;
@@ -44,7 +45,7 @@ void fragment() {
 	w /= w.x+w.y+w.z;
 	vec4 broad = lay(at,w,2.3);
 	vec4 near = lay(at+3.7,w,.42);
-	float soil = 0., rise = 0., gone = 0.;
+	float soil = 0., rise = 0., gone = 0., shine = 0.;
 	vec3 base = tint;
 	float r = rough, m = metal;
 	float foot = length(fwidth(at));
@@ -56,26 +57,33 @@ void fragment() {
 		vec2 away = (.5-cell)*vec2(.4,.2);
 		float joint = 1.-smoothstep(.0025,.0060+foot,min(away.x,away.y));
 		joint *= 1.-smoothstep(.01,.03,foot)*.5;
-		rise = -joint*.0017+(near.g-.5)*.0012;
+		rise = -joint*.0017+(near.g-.5)*.0005;
 		float dado = smoothstep(-.001,.001,.115+.004*(near.r-.5)-at.y);
 		base = mix(tint,below,dado);
 		r = mix(rough+.12,rough-.10,dado);
 		// Damp comes up through the wall, and paint lets go above it.
 		float damp = smoothstep(.55,.0,at.y+.96-1.1*(broad.r-.32));
-		gone = smoothstep(.52,.56,near.b*.55+broad.r*.55+damp*.30-.12);
+		// Few and large, at the joints and over the damp, never the same twice.
+		vec4 far_off = lay(at.zxy*1.13+11.3,w.zxy,5.3);
+		gone = smoothstep(.60,.63,near.b*.42+broad.g*.40+far_off.r*.34+damp*.26+joint*.05-.18);
 		base = mix(base,vec3(.30,.285,.25),gone*.8);
 		rise -= gone*.0008;
 		soil = joint*.16+damp*.45+near.a*.12+smoothstep(.45,.75,broad.r)*.22;
 	} else if (kind==2) {
-		soil = .55*broad.r+.25*near.b;
-		base = mix(tint,tint*.62,smoothstep(.45,.68,broad.r));
-		rise = (near.g-.5)*.0005-near.b*.0008;
+		soil = .22*broad.r+.18*near.b+.30*(1.-COLOR.g);
+		base = tint*(.86+.16*near.r)*mix(1.,.84,smoothstep(.35,.80,broad.r));
+		rise = (near.g-.5)*.0012-near.b*.0008;
 	} else if (kind==3) {
 		// The boards it was poured on.
 		float board = abs(fract(at.x/.145)-.5)*.145;
 		rise = -(1.-smoothstep(.0,.004+foot,.0725-board))*.002+(near.g-.5)*.0012;
-		base *= .86+.28*fract(sin(floor(at.x/.145)*91.7)*43.3);
-		soil = smoothstep(.40,.85,broad.r)*.6;
+		base *= .95+.10*fract(sin(floor(at.x/.145)*91.7)*43.3);
+		// Water has come through a few seams, dried, and come again: a pale middle, a brown rim.
+		vec4 vast = lay(at.zyx+5.1,w.zyx,6.1);
+		float leak = vast.r*.75+broad.r*.25;
+		float rim = smoothstep(.50,.545,leak)*(1.-smoothstep(.545,.60,leak));
+		base = mix(base,base*vec3(.62,.47,.30),rim*.45+smoothstep(.55,.62,leak)*.16);
+		soil = .10*broad.g+(1.-COLOR.g)*.35;
 	} else if (kind==0) {
 		// Four coats of gray green, chipped to the gray primer and to iron that has rusted for years.
 		float edge = 1.-COLOR.a;
@@ -101,9 +109,13 @@ void fragment() {
 		vec2 q = w.x>.5 ? at.zy : (w.y>.5 ? at.xz : at.xy);
 		// Plain gray wool. The threads are only there for somebody with his nose in it.
 		vec2 yarn = sin(vec2(q.x+q.y,q.x-q.y)*2100.)*(1.-smoothstep(.0004,.0012,foot));
-		rise = (yarn.x*yarn.y)*.00008+(texture(grain,q/.31).g-.5)*.0005;
+		rise = (yarn.x*yarn.y)*.00008+(texture(grain,q/.31).g-.5)*.0005+(texture(grain,q/.055).g-.5)*.0011;
 		base *= 1.+.10*yarn.x*yarn.y;
-		base *= .90+.20*broad.r;
+		// Felted by thirty years of washing: lighter lint, dark thin places, a tide line.
+		vec4 felt = texture(grain,q/.055), felt2 = texture(grain,q/.19+.4);
+		base *= (.62+.38*felt.g+.36*felt2.r)*(.80+.40*broad.r);
+		float tide = at.y-cells_river-.24-.16*(broad.g-.3);
+		base *= 1.-.34*smoothstep(.02,-.10,tide)-.22*smoothstep(.018,.0,abs(tide));
 		base = mix(base,base*.42,smoothstep(.10,-.10,at.y-cells_river-.10*(near.r-.2)));	// It drinks.
 		soil = 0.;
 	} else if (kind==7) {
@@ -113,7 +125,7 @@ void fragment() {
 		r = mix(rough,rough-.25,max(dado,line));
 		rise = (near.g-.5)*.0009;
 		vec4 vast = lay(at+1.3,w,7.1);
-		soil = smoothstep(.40,.95,vast.r*.7+broad.r*.3)*.42+near.a*.12+smoothstep(.25,.0,at.y)*.4+smoothstep(2.2,2.8,at.y)*.25;
+		soil = smoothstep(.30,1.05,vast.r*.7+broad.r*.3)*.20+(1.-COLOR.g)*.22+near.a*.10+smoothstep(.25,.0,at.y)*.4+smoothstep(2.2,2.8,at.y)*.25;
 	} else if (kind==8) {
 		vec2 q = at.xz/.305;
 		vec2 id = floor(q);
@@ -124,12 +136,12 @@ void fragment() {
 		base *= .86+.28*texture(grain,q*vec2(.9,.22)+odd).g;
 		// Where everybody walks: from the door to the gate.
 		float lane = exp(-pow((at.x-1.5)/.55,2.))*step(-3.8,at.z)+exp(-pow((at.z+4.35)/.45,2.))*step(-2.2,at.x)*step(at.x,1.9);
-		soil = joint*.7+.35*broad.r+.3*near.a;
+		soil = joint*.7+.14*broad.r+.18*near.a+(1.-COLOR.g)*.25;
 		r = rough+.30*near.r+lane*.18;
 		rise = -joint*.0006+(near.g-.5)*.0002;
 		// Boots have brought the rain in.
-		float puddle = smoothstep(.50,.62,broad.r+.20*exp(-pow((at.z+.4)/1.1,2.)))*lane;
-		r = mix(r,.10,puddle); base *= mix(1.,.6,puddle);
+		float puddle = smoothstep(.46,.70,broad.r+.20*exp(-pow((at.z+.4)/1.1,2.)))*lane;
+		r = mix(r,.10,puddle); base *= mix(1.,.80,puddle);
 	} else if (kind==9) {
 		vec3 q = at;
 		vec2 along = w.y>.5 ? q.zx : (w.x>.5 ? q.yz : q.yx);
@@ -154,6 +166,11 @@ void fragment() {
 		vec4 page = texture(sheet,UV);
 		if (page.a<.5) discard;
 		base = page.rgb*tint;
+		// The puddle on the doorstep (cell "oil" of outside_prints.py) holds the lamp.
+		float pool = step(.9,w.y)*step(.9,at.z)*step(1856./2048.,UV.x)*step(.53,UV.y)*step(UV.y,.72);
+		r = mix(r,.14,pool);
+		shine = pool;
+		rise = pool*near.r*.0010;
 	} else if (kind==13) {
 		soil = .25*broad.r;
 		r = rough+.12*near.r;
@@ -191,19 +208,51 @@ void fragment() {
 	ALBEDO = base*mix(vec3(1.),COLOR.rgb,.55);
 	ROUGHNESS = clamp(r,.08,1.);
 	METALLIC = m;
-	SPECULAR = kind==5 || kind==12 || kind==14 ? .12 : .5;
+	SPECULAR = shine>0. ? .5 : kind==5 || kind==12 || kind==14 ? .12 : .5;
 	// Light that has been round the room, traced by bounce.py.
 	vec3 up = normalize(out_there);
-	EMISSION = base*(ambient*COLOR.rgb+UV2.x*bulb+UV2.y*blue+torch_return(there,up)*min(TORCH_GAIN,1.)*COLOR.rgb
+	// Metal upstairs keeps a rim of the night, so that keys and lock can be found.
+	vec3 night_ = ambient*(kind==0 || kind==4 ? 1.+3.5*step(-5.4,at.z)*smoothstep(.9,.2,abs(dot(NORMAL,VIEW))) : 1.);
+	EMISSION = base*(night_*COLOR.rgb+UV2.x*bulb+UV2.y*blue+torch_return(there,up)*min(TORCH_GAIN,1.)*COLOR.rgb
 		+sky*(max(up.y,0.)+(kind==9 ? .10+.55*smoothstep(1.75,2.06,at.y)*smoothstep(.2,.7,broad.r+near.r*.4) : 0.))*vec3(.55,.70,1.));
 }
 
 // Lambert and GGX for every lamp. Only the flashlight brings a beam of its own.
+// The pipe along the corridor stands close to its wall, so a shadow map draws its edge
+// like a saw. It is a straight round bar: how far from its middle does the light pass?
+float past_the_pipe(vec3 from) {
+	vec2 bar = caged.xy+vec2(-.63,-.80);
+	vec2 to = from.xy-there.xy;
+	float along = clamp(dot(bar-there.xy,to)/max(dot(to,to),1e-4),0.,1.);
+	float off = length(there.xy+to*along-bar);
+	float soft = .004+.10*length(bar-there.xy);
+	float z = mix(there.z,from.z,along)-caged.z;
+	return mix(1.,smoothstep(.0305-soft*.5,.0305+soft,off),step(abs(z+1.2),3.8)*step(.02,along));
+}
+
 void light() {
 	vec3 falls = LIGHT_COLOR*ATTENUATION/PI;
 	if (torch_is(SPECULAR_AMOUNT)) {
 		falls = mix(vec3(.75),TORCH_COLOUR,.80)/TORCH_COLOUR*torch_falling(there)*torch_shade(there,ATTENUATION)*TORCH_GAIN;
+		if (kind==1) falls *= past_the_pipe(torch_at.xyz);
 		falls /= 1.+TORCH_BEND*max(falls.r,falls.g);
+	}
+	// The cage of the lamp in the corridor: five wires crossed under the glass, two rings.
+	// Drawn into the shadow map they threw stairs on every wall. The glass is wide, so
+	// their shadows are soft from the start.
+	if (abs(SPECULAR_AMOUNT-1.44)<.03) {
+		vec3 to = there-caged;
+		float flat_ = length(to.xz)+1e-4;
+		float turn_ = atan(to.z,to.x)*10./(2.*PI);
+		float side_ = abs(fract(turn_+.5)-.5)*(2.*PI/10.)*flat_/length(to);
+		float tilt = atan(to.y,flat_);
+		float wire = 1.-smoothstep(.012,.060,side_);
+		wire = max(wire,1.-smoothstep(.012,.055,abs(tilt-.80)));
+		wire = max(wire,1.-smoothstep(.012,.055,abs(tilt-.30)));
+		falls *= 1.-.58*wire*smoothstep(.10,.25,length(to));
+		if (kind==1) falls *= past_the_pipe(caged);
+		// Behind the bars the blanket hangs in the shade of its own upper edge.
+		if (kind==5 && at.x>-.69) falls *= .15;
 	}
 	float nl = max(dot(NORMAL,LIGHT),0.);
 	DIFFUSE_LIGHT += falls*nl;
