@@ -202,6 +202,10 @@ Voice: Do me a favor on your way in. That pipe by the steps. Push it back in its
 == yard_ask_1 | radio
 Voice: Listen for it. It's the only thing out there that knocks.
 
+# She has the key and tries the truck, and nobody has called for her yet.
+== truck_early | radio
+Voice: Not yet. He hasn't called.
+
 == yard_pipe | radio
 Voice: Thank you. That's been driving me up the wall.
 

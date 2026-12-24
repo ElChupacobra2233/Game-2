@@ -182,6 +182,9 @@
 	"yard_ask_1": [
 		{"id": "t_yard_ask_1_0", "channel": "radio", "speaker": "Voice", "text": "Listen for it. It's the only thing out there that knocks."}
 	],
+	"truck_early": [
+		{"id": "t_truck_early_0", "channel": "radio", "speaker": "Voice", "text": "Not yet. He hasn't called."}
+	],
 	"yard_pipe": [
 		{"id": "t_yard_pipe_0", "channel": "radio", "speaker": "Voice", "text": "Thank you. That's been driving me up the wall."}
 	],

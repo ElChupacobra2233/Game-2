@@ -654,9 +654,9 @@ func _last_booth() -> void:
 
 ## The water takes the truck at the exchange, and nobody walks home before the six are clear.
 func _truck() -> void:
-	for case in [["the booth",func(night) -> bool: return night.state.box=="lifted",true],["the key",func(night) -> bool: return night.state.truck_key,false]]:
+	for case in [["the booth",func(night) -> bool: return night.state.box=="lifted",true],["the key",func(night) -> bool: return night.state.truck_key,true],["the first call",func(night) -> bool: return night.has("school_called"),false]]:
 		var early := _reach(case[0],case[1])
-		_same(early.night.refuses("yard>ride"),case[2],"the truck is locked until she has its key, at "+case[0])
+		_same(early.night.refuses("yard>ride"),case[2],"the truck stays shut until she has its key and somebody has called, at "+case[0])
 		early.leave()
 	var desk := _reach("the exchange",func(night) -> bool: return night.state.list=="" and "exchange" in night._open_calls())
 	var way := func() -> Array: return [desk.night.refuses("exchange>ride"),desk.night.refuses("exchange>poles"),desk.night.refuses("ride>station")]

@@ -137,8 +137,10 @@ func use(what: String) -> bool:
 			night.tell("south_door")
 		"yard>ride":
 			var locked: bool = not _state("truck_key",false) or _state("finale","")!=""
-			play("truck_locked" if locked else "truck_door",_cab_at)
-			if locked: return true
+			var early: bool = not locked and not night.has("school_called")
+			play("truck_locked" if locked or early else "truck_door",_cab_at)
+			if early and not night.busy(): night.say("truck_early")
+			if locked or early: return true
 			if _wanted() or _with=="down":
 				night.say("ride_no_bottle")
 				return true

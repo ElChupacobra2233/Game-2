@@ -209,7 +209,12 @@ func run():
 
 func _where() -> String:
 	var s: Dictionary = night.state
-	return str([s.list,s.step,s.spoken,s.place,s.aboard,s.flags.size(),s.sheet.size(),s.guests.size(),s.queue,s.knock,s.cut,s.deaths,g.host.goal()])
+	return str([s.list,s.step,s.spoken,s.place,s.aboard,s.flags.size(),s.sheet.size(),s.guests.size(),s.queue,s.knock,s.cut,s.deaths,g.host.goal(),_road()])
+
+## On the road it goes on when she has come to another piece of it.
+func _road() -> String:
+	var drive = g.town.place.get("drive") if g.town.where=="ride" and g.town.place else null
+	return "%s %d" % [drive.road,int(drive.where()/150.)] if drive else ""
 
 func finale() -> bool: return str(night.state.get("finale","")) not in ["","names","outside"]
 
@@ -583,7 +588,7 @@ func photo() -> Dictionary:
 	var s: Dictionary = g.shift.state.duplicate(true)
 	for each in LOOSE: s.erase(each)
 	return {"state":s,"time":g.shift.time,"place":g.town.where,"at":g.player.position,"goal":g.host.goal(),"torch":g.player.torch.visible,
-		"call":not g.shift.works.talk.is_empty(),"jumps":g.shift.jumping() or _last_word(),"dark":g.town.travelling,"moves":g.player.cinematic or g.player.seated}
+		"call":not g.shift.works.talk.is_empty(),"jumps":g.shift.jumping() or _last_word(),"dark":g.town.travelling,"moves":g.player.cinematic or g.player.seated or g.town.where=="ride"}
 
 ## What is being said ends in a moment, also after a load, and then the night goes on. Whoever
 ## skips every sentence has skipped it before anybody can look. The same with the silence

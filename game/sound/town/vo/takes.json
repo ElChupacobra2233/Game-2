@@ -4490,6 +4490,19 @@
     "speaker": "Child",
     "text": "Here."
   },
+  "t_truck_early_0": {
+    "frames": 66557,
+    "made": "0669be1ab0a2f2edd61020fda112cec179ccf74464ff65b5bf8cd7967d225786",
+    "rests": [
+      [
+        0.848,
+        1.575
+      ]
+    ],
+    "said": 2.553,
+    "speaker": "Voice",
+    "text": "Not yet. He hasn't called."
+  },
   "t_two_waiting_0": {
     "frames": 108518,
     "made": "0e1e18e1575d84fb3d30712ea9262eb40a9d9943536a32881bb5e762aa1d8e7f",

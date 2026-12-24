@@ -830,7 +830,8 @@ func refuses(way: String) -> bool:
 	match way.get_slice(":",0):
 		"ride>exchange": return not has("exchange_called")
 		"exchange>ride": return has("truck_lost")
-		"yard>ride": return has("truck_lost") or not state.truck_key
+		# Nobody drives off before the first call. Until then everything she has to do is here.
+		"yard>ride": return has("truck_lost") or not state.truck_key or not has("school_called")
 		"exchange>poles": return not has("exchange_done")
 	return false
 
