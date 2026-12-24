@@ -42,6 +42,9 @@ var _leaf := 0.
 var _sticks := 0.		# The key and the bolt, before the door moves.
 var _indoors := 0.
 var _flame := 0.
+var _gas_open := -1.				# Seconds since the left burner hisses without a flame.
+var _pulled := false				# The current has had her once.
+const GAS := 9.					# So long she may leave it open.
 var _tilts: Array[float] = [0.,0.,0.,0.,0.]
 var _lift: Array[float] = [0.,0.,0.,0.,0.]
 var _catching := -1.
@@ -106,7 +109,13 @@ func _ground() -> void:
 	_floor(Vector3(.3,LANDING,-6.2),Vector2(2.6,1.7),"wood",.2)
 	_wall(Vector2(-1.,-5.36),Vector2(-1.,-7.05),1.1,LANDING)
 	_wall(Vector2(1.6,-5.36),Vector2(1.6,-7.05),1.1,LANDING)
-	_wall(Vector2(-1.,-7.05),Vector2(1.6,-7.05),.62,LANDING,.06)
+	_wall(Vector2(-1.,-7.05),Vector2(.44,-7.05),.62,LANDING,.06)
+	_wall(Vector2(1.55,-7.05),Vector2(1.6,-7.05),.62,LANDING,.06)
+	# Where the car has broken the rail she can go on, into the river (_current).
+	surface(_ramp(self,Vector3(1.,-2.1,-8.5),Vector3(1.,LANDING,-7.04),1.1,"deep"),"deep")
+	_wall(Vector2(.44,-7.05),Vector2(.44,-8.5),3.,-2.2)
+	_wall(Vector2(1.56,-7.05),Vector2(1.56,-8.5),3.,-2.2)
+	_wall(Vector2(.44,-8.4),Vector2(1.56,-8.4),3.,-2.2)
 	_wall(Vector2(-1.,-5.36),Vector2(-.36,-5.36),1.1,LANDING)
 	_wall(Vector2(.96,-5.36),Vector2(1.6,-5.36),1.1,LANDING)
 	# The fence with its gate, and what closes the yard.
@@ -156,6 +165,7 @@ func _things() -> void:
 	_parts.cup_zone = _soft(self,Vector3(TABLE.x+.31,TOP+.05,TABLE.z-.16),Vector3(.12,.11,.12),"cup")
 	_parts.old_key = _at(self,Vector3(TABLE.x+.17,TOP+.006,TABLE.z-.07),0.,true)
 	_parts.old_key_zone = _soft(self,Vector3(TABLE.x+.17,TOP+.04,TABLE.z-.07),Vector3(.13,.07,.11),"exchange_key")
+	_soft(self,STOVE+Vector3(-.25,.80,.39),Vector3(.22,.12,.07),"burner_left")
 	_soft(self,PHONE,Vector3(.24,.36,.16),"wall_phone")
 	_soft(self,Vector3(-12.56,FLOOR+1.42,-.42),Vector3(.18,.80,.50),"shirt")
 	var chair := _at(self,SEAT,0.,true)
@@ -165,7 +175,7 @@ func _things() -> void:
 	_parts.order_zone = _soft(self,Vector3(1.63,.93,29.03),Vector3(.14,.20,.18),"work_order")
 	exit(self,Vector3(-.92,1.,32.4),Vector3(.24,1.5,1.3),"kit>ride",false)
 	for each in [["gate","Gate"],["house_key","Key"],["kitchen_door","Kitchen door"],["light_switch","Light switch"],
-			["stove","Gas stove"],["pad","Pad"],["cup","Cup"],["exchange_key","Key"],["wall_phone","Telephone"],
+			["stove","Gas stove"],["burner_left","Left burner"],["pad","Pad"],["cup","Cup"],["exchange_key","Key"],["wall_phone","Telephone"],
 			["shirt","Uniform shirt"],["second_chair","Chair"],["work_order","Work order"],["car","Car"],["kit>ride","Get in the truck"]]:
 		named(each[0],each[1])
 
@@ -386,6 +396,7 @@ func _loops_on() -> void:
 	_parts.sound_drip = loop("drip",Vector3(-6.5,DECK,-2.2),8.,-6.)
 	_parts.sound_wipers = loop("wipers",CAR,8.,-5.)
 	_parts.sound_hum = loop("car_hum",CAR,7.,-8.)
+	_parts.sound_gas = loop("gas_open",STOVE+Vector3(-.17,.95,.12),5.,-60.)
 	_parts.sound_flame = loop("burner",STOVE+Vector3(.17,.95,.12),5.,-60.)
 
 # Coming, going, using. ---------------------------------------------------------
@@ -395,6 +406,23 @@ func enter(_door: String) -> Dictionary: return {"at":Vector3(-1.55,.01,31.2),"y
 
 ## The hour has struck, and nobody has been here for it yet.
 func _hour() -> bool: return night.has("kit_called") and not night.has("kit_done")
+
+func _slip() -> void:
+	if night.has_method("slip"): night.slip()
+
+## Past the landing the river runs. The first time it only takes her along to the lane,
+## the second time it keeps her.
+func _current() -> void:
+	if town.travelling: return
+	if _pulled and night.has("kit_called") and night.has_method("die"):
+		night.die("water")
+		return
+	_pulled = true
+	play("pulled")
+	town.blink(2.2,func() -> void:
+		player.global_position = to_global(Vector3(.3,.02,-1.6))
+		player.velocity = Vector3.ZERO
+		player.torch.visible = false)
 
 func _step(name_: String) -> bool:
 	if night.has("kit_"+name_): return false
@@ -420,6 +448,8 @@ func use(what: String) -> bool:
 			_lift[i] = 0. if _lift[i]>0. else 1.
 			play("pot_up" if _lift[i]>0. else "pot_down",Vector3(POT_X,DECK,POTS[i]))
 			if i==2 and _step("pot"): night.tell("pot3")
+			# She has told herself which one. Every other pot is a mistake, once.
+			elif i!=2 and _hour() and not night.has("kit_key") and _step("wrong_pot_%d" % (i+1)): _slip()
 		"house_key":
 			if not _step("key"): return true
 			play("key_up",Vector3(POT_X,DECK,POTS[2]))
@@ -437,6 +467,10 @@ func use(what: String) -> bool:
 			_catching = 0.
 			play("gas",STOVE+Vector3.UP*.95)
 			night.tell("stove")
+		"burner_left":
+			# It has no pilot. The gas comes, the sparks find it not, and it goes on hissing.
+			_gas_open = 0. if _gas_open<0. else -1.
+			play("gas" if _gas_open>=0. else "switch_dead",STOVE+Vector3(-.17,.95,.12))
 		"pad":
 			if _holds: _lay_down()
 			elif night.has("kit_stove") or player.torch.visible:
@@ -547,6 +581,11 @@ func frame(dt: float) -> void:
 	_bell(dt)
 	var feet := here()
 	river.near = feet.z<12.
+	if feet.z<-7.75 and feet.y<-1.3: _current()
+	if _gas_open>=0.:
+		var before := _gas_open
+		_gas_open += dt
+		if before<GAS and _gas_open>=GAS: _slip()
 	if feet.z<-5.2 and _looks_at(CAR,.80): _near_the_car()
 	if _parts.has("lyle") and feet.distance_to(LYLE)<17. and not night.busy() and _step("lyle"): night.say("lyle_lane")
 	# Nobody comes near enough to see more of him.
@@ -569,7 +608,10 @@ func _hear(dt: float) -> void:
 	if feet.x<-8.4: want = lerpf(1.,.62,clampf((feet.x+9.6)/1.2,0.,1.))
 	_indoors = move_toward(_indoors,want,dt/.5)
 	level(_parts.sound_rain,lerpf(-12.,-25.,_indoors))
-	level(_parts.sound_river,lerpf(-9.,-26.,_indoors))
+	# At the broken rail it is loud, and louder with every step nearer.
+	var brink := 11.*smoothstep(-5.6,-7.3,feet.z)*smoothstep(1.6,.2,absf(feet.x-1.))
+	level(_parts.sound_river,lerpf(-9.+brink,-26.,_indoors))
+	level(_parts.sound_gas,-7. if _gas_open>1.4 else -60.)
 	level(_parts.sound_roof,lerpf(-8.,-20.,_indoors))
 	level(_parts.sound_room,lerpf(-40.,-7.,_indoors))
 	var awake: bool = not night.has("kit_home")
@@ -670,10 +712,12 @@ func _show(now := false) -> void:
 	_parts.cup_zone.collision_layer = 0 if night.has("kit_cup") else 1
 	_pose()
 
-func dump() -> Dictionary: return {"pots":Array(_lift)}
+func dump() -> Dictionary: return {"pots":Array(_lift),"gas":_gas_open,"pulled":_pulled}
 
 func restore(data: Dictionary) -> void:
 	var pots: Array = data.get("pots",[])
 	for i in pots.size(): _lift[i] = float(pots[i])
 	_tilts = _lift.duplicate()
+	_gas_open = float(data.get("gas",-1.))
+	_pulled = bool(data.get("pulled",false))
 	_show(true)

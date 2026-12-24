@@ -42,7 +42,6 @@ use kitchen_door
 expect no flag kit_door
 go -7.35,-.4
 use pot_1
-use pot_2
 use pot_3
 wait .6
 shot pots

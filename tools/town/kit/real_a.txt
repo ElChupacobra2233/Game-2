@@ -18,6 +18,12 @@ go .3,-6.2
 look .5,-1.4,-9.2
 wait .5
 expect flag kit_car
+go 1.0,-6.6
+look 1.1,-1.2,-8.4
+shot brink
+go 1.0,-7.0
+wait .2
+river
 help
 go .3,-3.2
 go -1.5,1
@@ -34,7 +40,6 @@ use kitchen_door
 expect no flag kit_door
 go -7.35,-.4
 use pot_1
-use pot_2
 use pot_3
 wait .6
 shot pots
@@ -52,6 +57,11 @@ wait 2
 go -9.1,.95
 use light_switch
 shot kitchen_dark
+go -9.6,-.45
+use burner_left
+wait 11
+use burner_left
+wait quiet
 expect goal light
 help
 idle 50

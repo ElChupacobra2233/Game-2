@@ -22,3 +22,14 @@ func solve(place, night) -> Array:
 	if not night.has("kit_answered"): return ["go -9.6,.4,.7","use wall_phone","wait .3"]
 	if feet.x<-3.6: return ["go -7.3,.36,.95","wait .3","go -3.2,0,.95","wait .5"]
 	return ["wait .5"]
+
+## One mistake: a wrong pot while the key is not found, later the burner without a pilot.
+func wrong(_place, night) -> Array:
+	if not night.has("kit_key"):
+		for i in [1,2,4,5]:
+			if not night.has("kit_wrong_pot_%d" % i): return ["go -7.35,.36,%.2f" % [-1.8,-1.33,-.86,-.39,.08][i-1],"use pot_%d" % i,"wait .5"]
+	return ["go -9.6,.4,-.45","use burner_left","wait 10"]
+
+## Twice past the broken rail.
+func deadly(_place, _night) -> Array:
+	return ["go 1.,-.93,-6.6","wait .5","go 1.,-1.7,-7.95","wait 4","go 1.,-.93,-6.6","go 1.,-1.7,-7.95","wait 1"]

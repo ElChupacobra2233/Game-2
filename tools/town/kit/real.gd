@@ -4,6 +4,7 @@ extends "../walk.gd"
 ##	night owen,alice      begin the free part of the night, with these in the station.
 ##	help                  key T: what he says, or that only the pipe knocks
 ##	save, load            the whole night goes through bytes, as in a save
+##	river                 walk on past the broken rail until the current has had her
 ##	idle S                stand still so long and tell what happens by itself
 
 class Desk:
@@ -115,6 +116,16 @@ func _do(command: String) -> void:
 			print("HELP  goal \"",_aim(),"\" -> ","he answers" if ok else "nothing at all")
 			await _wait(.3)
 			while night.busy(): await _tick()
+		"river":
+			await _look("1.,-1.6,-9.")
+			_key(player.keys.forward,true)
+			for i in 180:
+				await _tick()
+				if town.travelling: break
+			_key(player.keys.forward,false)
+			if not town.travelling and night.state.deaths==0: fail("The river lets her stand at "+_where(player.global_position))
+			while town.travelling: await _tick()
+			print("RIVER she stands at ",_where(player.global_position),", deaths ",night.state.deaths)
 		"idle":
 			print("IDLE  goal \"",_aim(),"\", keys ",night.keys())
 			await _wait(rest.to_float())

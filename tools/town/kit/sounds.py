@@ -338,6 +338,25 @@ def gas_catches():
     return finish(x, -18.5)
 
 
+def gas_open():
+    """Gas out of a burner that has no flame: a thin, even hiss."""
+    t = d.ticks(5.25)
+    x = _gas(t)*d.contour(t, 9., .9, 1.08)
+    return finish(d.seam(x), -21., loop=True)
+
+
+def pulled():
+    """The river takes hold of her legs, goes over her head and lets go of her."""
+    t = d.ticks(3.0)
+    swell = d.shape(t, [0., .12, .45, 1.25, 1.9, 2.6, 3.0], [0., .5, 1., .8, .35, .1, 0.])
+    x = d.noise(t, 50, 420)*swell+.35*d.noise(t, 400, 1900)*swell*d.contour(t, 9., .3, 1.)
+    # Air on its way up.
+    for at in np.sort(d.random(.5, 1.9, 26)):
+        s = d.ticks(.07); f = d.random(180., 520.)
+        d.add(x, np.sin(d.TAU*(f*s+f*2.2*s*s))*np.exp(-s*46)*d.ramp(s, .003, .02), at, .28)
+    return finish(d.wet(x, .03, .16), -15.)
+
+
 def burner():
     """The same ring of flames, near by."""
     t = d.ticks(6.75)
@@ -751,6 +770,8 @@ SOUNDS = {
     "rain_lane": (rain_lane, True, -10, "Drop trains on gravel, leaf and grass with a kernel of their own, over distant rain"),
     "rain_roof": (rain_roof, True, -8, "Drop trains on five and six tin sheets with their own modes (line_county.panels)"),
     "kitchen": (kitchen, True, -6, "Rain through a ceiling and a faint draught, no hum"),
+    "gas_open": (gas_open, True, -8, "The jet hiss of the stove alone, seamless"),
+    "pulled": (pulled, False, 0, "Two bands of noise in one swell and 26 rising bubbles"),
     "burner": (burner, True, -8, "Six noise bands fluttering out of step, with the jet"),
     "wipers": (wipers, True, -5, "Two arms, stops and rubber drag every 1.35 s, eight times, below 520 Hz"),
     "car_hum": (car_hum, True, -8, "Fan harmonics of 41.5 Hz closing after 8 s, 985 Hz carrier at least 31 dB below them"),

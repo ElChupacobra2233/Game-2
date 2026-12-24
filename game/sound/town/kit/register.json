@@ -213,6 +213,27 @@
   "sha256": "bcbecb310fc6c555876b973b54ae9a7892106bf93480d4065e4aa3e91f9b9ec6",
   "gain": -6
  },
+ "gas_open": {
+  "seconds": 4.5,
+  "peak": -6.3,
+  "loop": true,
+  "how": "The jet hiss of the stove alone, seamless",
+  "frames": 108000,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "d1a88aa79de1369cff3be95bdacd51d84a56e9770c7ed382d4a5a94e3cca4c86",
+  "gain": -8
+ },
+ "pulled": {
+  "seconds": 3.0,
+  "peak": -3.7,
+  "loop": false,
+  "how": "Two bands of noise in one swell and 26 rising bubbles",
+  "frames": 72000,
+  "source": "tools/town/kit/sounds.py",
+  "licence": "Original synthesis, no samples",
+  "sha256": "0c4fa8a704c1fca6348f7ca179210b9592882477734a54b2b5fea2777bf54aea"
+ },
  "burner": {
   "seconds": 6.0,
   "peak": -11.2,
