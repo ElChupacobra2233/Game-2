@@ -34,6 +34,7 @@ from run import FAULT, ROOT, heard
 ENDINGS = ("shut", "open", "out", "lost")
 FIRST = "first"  # Not an ending of the night, only as far as the south door.
 PLACES = {"yard", "ride", "poles", "school", "house", "motel", "cells", "kit", "exchange"}
+LOSABLE = ("school", "house", "motel", "cells")  # Everywhere else three mistakes are her own death.
 MISSING = re.compile(r"Failed loading resource|Resource file not found|Cannot open file")
 PACK = "HighWaterHotline/HighWaterHotline.pck"
 
@@ -98,6 +99,8 @@ def main():
     parser.add_argument("--why", action="store_true", help="name what is left over at the end")
     parser.add_argument("--timeout", type=int, help="seconds for one ending: 1200, or 2400 with --saves and without --fast")
     options = parser.parse_args()
+    if wrong := [name for name in options.lose.split(",") if name and name not in LOSABLE]:
+        parser.error(f"--lose {','.join(wrong)}: people can only be lost in {', '.join(LOSABLE)}")
     options.timeout = options.timeout or (2400 if options.saves and not options.fast else 1200)
     endings = options.ending or list(ENDINGS)
     if set(endings) - {*ENDINGS, FIRST}:

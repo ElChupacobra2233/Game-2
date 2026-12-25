@@ -482,7 +482,7 @@ func _door_out() -> void:
 	_under.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var glow := ShaderMaterial.new()
 	glow.shader = preload("under.gdshader")
-	glow.set_shader_parameter("weather",preload("../air/noise.png"))
+	glow.set_shader_parameter("weather",load("res://town/air/noise.png"))
 	_under.material_override = glow
 	add_child(_under)
 
