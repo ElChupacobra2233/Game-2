@@ -2768,3 +2768,16 @@ Repair, game/town/hub/south.gd, tried in the game: `var _sill: StaticBody3D`; in
 Smaller, in the same corner: after a finished night the next one of the same session begins with gray morning in the windows for some seconds, because ending.gd never sets _day back. The one line for it stands in the repair of the first finding (that line is only read, not run).
 All hub and yard repairs as patches: repairs.diff (delivered tree, tried), repairs_on_town_hub.diff (the same on origin/town/hub 2cd60c5, not run) and papers.diff. The game was started twice, both headless, so nobody has seen a picture of these repairs yet.
 
+## The motel's second round, read once more
+
+Three testers with a second reader each: states and saves, sound, play in odd orders. Nothing stops anybody. What they
+found is repaired and stands in `tools/town/motel_out/README.md`. One fault is older and belongs to all places:
+
+### After a word with a guest next door, a save loaded out there is all but silent
+
+- **What happens:** the guest leaves the place of his voice behind (`host.gd`, `_ask()`). At the station nothing takes it back,
+  and `town.restore()` only cut sounds off. Whoever then loads a save made at the motel or in the truck hears the people
+  there from the cot next door, 700 to 1,500 m away (level 0.002 to 0.005). Only the captions are left.
+- **Second reader:** It is real, and the delivered version does it as well. Measured in the whole game.
+- **Repaired** in `game/town/town.gd`, `restore()`: a load into a place clears the table of places first. It stands after the
+  return for the station, so the silence of the morning is not touched. `tools/town/host/voices.gd` holds it.

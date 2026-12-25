@@ -24,6 +24,7 @@ const PRINT := {
 	"motel/chain_slide":"[ Overhead, a chain. ]", "motel/door_above":"[ Overhead, a door. ]",
 	"motel/slipper":"[ Slippers. ]", "motel/slipper_iron":"[ Slippers on the iron stairs. ]",
 	"motel/slipper_deck":"[ Slippers. ]", "motel/third_step":"[ One more step. ]",
+	"motel/cup_down":"[ Behind you, a cup is set down. ]",
 	"house/slipper":"[ Slippers on the stairs. ]", "house/stair":"[ A stair creaks. ]",
 	"house/drawer":"[ Everything in it slides. ]", "house/creak_up":"[ Overhead, a chair. ]",
 	"school/hum_back":"[ The hum is back. ]", "school/child_shift":"[ Something moves in a cupboard. ]",
@@ -439,6 +440,8 @@ func restore(data: Dictionary) -> bool:
 	# edition knows nothing of it and carries the word on in its saves long after she has let go.
 	if held: held.restore({})
 	if data.get("id","")=="": return false
+	# A guest next door may have been the last to speak. Out there his place is half a mile away.
+	if sound: sound.hush()
 	if not land(data.way,data.get("data",{})): return false
 	if where!=data.id: return false
 	if not place.drives():

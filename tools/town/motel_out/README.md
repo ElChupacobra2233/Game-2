@@ -14,7 +14,7 @@ key board whose nine is a six, room six, and the way back with Ora holding the f
 
 ## Build and check
 
-    ~/.venv-kit/bin/python tools/town/motel_out/walkway_make.py     # --keep-sheet leaves the painted sheets alone
+    ~/.venv-kit/bin/python tools/town/motel_out/walkway_make.py     # --keep-sheet leaves the painted sheets alone, --things makes only walkway_things.glb
     ~/.venv-kit/bin/python tools/town/motel_out/court_build.py      # --keep-sheet likewise
     ~/.venv-kit/bin/python tools/town/motel_out/sounds.py
     godot --headless --path game --import
@@ -79,9 +79,14 @@ Triangles include rain and sky. Two budgets are missed. Room six alone holds 115
 - The way back: the flashlight in Ora's hand is weak and almost goes out every five seconds (`FAINT`, `FAILS`, `_weak()`).
   It holds back `_heat` of the shared flashlight and nothing else. The player's own shadow lies on the planks ahead,
   and between two failings over the middle of the river a second one beside it (`_shades`). Nobody mentions it.
-- One bulb on the walkway behind the gap (`GUIDE`), to see the planks by with the bottle. It is out on the way back.
+- One bulb over the walkway behind the gap (`GUIDE`), to see the planks by with the bottle. It is out on the way back.
+  It hangs under a tin shade on a bent conduit pipe beside a post (`lamp()`, `shade()`, `pear()` in `walkway_make.py`;
+  Lamp, Shade and Pear in `walkway_things.glb`). No lamp of the place reaches the inside of its own shade, so what falls
+  on it lies in the tint and `glow` lights it.
 - The river mirrors woods far away only as painted, no longer in torn pieces of the screen (`walkway.gd`, `_river`).
-- Door six has light under it, which goes with the lamp of the room. The loose board lies askew.
+- Door six has light under it, which goes with the lamp of the room (`under.gdshader`: the worn crack, and what it lays on
+  the concrete). While she stands there with the key two feet step into it from the inside, one and then the other. Then
+  the lamp goes out. Nobody stands there when she opens. The loose board lies askew.
 - The lost room: a second cup, and the mask at the end of the hose.
 - The third mistake with the bottle in her arms is played by `solve.gd`, `wrong()`.
 - Now and then `check.sh` reports `Parameter "m" is null` or a leaked mesh when the truck ride is taken down. The state
@@ -92,3 +97,7 @@ Triangles include rain and sky. Two budgets are missed. Room six alone holds 115
   the key that puts the bottle down; the hints follow the work; a load in the middle of Ora's call lets the telephone ring
   and nothing else (tried by `night.gd` in `check.sh`); with Reduce flashes the fir swells (1 fall of the light in a second instead of 7) and the flashlight
   in Ora's hand sinks slowly.
+- Three more testers played it in odd orders, with saves and with the mixer. Nothing stopped them. Repaired: thunder in the
+  stillness before door six (`left("thunder")` in `sound.gd`), a riddle about the key board said into that stillness, no
+  sound from Ora behind a player who goes on looking at the bed (a slipper every 45 s), the cup at the empty bed not written
+  for whoever cannot hear it, and her voice without a place after a load while she stands in the doorway or walks behind.

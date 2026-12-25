@@ -44,7 +44,7 @@ const FAILS := 5.3		# Seconds from one failing to the next.
 ## floor. Higher up its shadows fall in stripes.
 const LAID_LIGHT := Vector3(6.85,.05,-35.9)
 const LAID_AT := Vector3(7.6,.5,-37.4)
-const GUIDE := Vector3(.66,2.15,-6.3)	# The bulb on the walkway, behind the gap.
+const GUIDE := Vector3(.20,2.15,-6.3)	# The bulb over the walkway, behind the gap.
 const FIR := Vector3(9.2,2.5,-21.6)
 const ARMS := Vector3(0.,-.35,-.42)
 const SIX_STEPS := 4.5		# Metres.
@@ -168,6 +168,7 @@ func _thing(part: String, name_: String, on: Node3D) -> bool:
 	return true
 
 var _pear: MeshInstance3D
+var _white: MeshInstance3D		# The inside of its shade.
 var _left: Node3D				# What lies in the lost room besides.
 var _shades: Array[Node3D] = []	# What stands between the light and the planks: she, and once somebody else.
 var _sank := 0					# How often the light has almost gone out over the river.
@@ -429,38 +430,32 @@ func _lights() -> void:
 		_slab(FIR+Vector3(0.,-.65+k*.42,0.),Vector3(wide,.05,.04),"2f6b46","",.4,false)
 	if not done: _label("PINE REST",FIR+Vector3(0.,-1.05,.08),.003)
 
-## One bare bulb on the walkway, a few steps behind the gap. With both arms round the bottle it
+## One bulb on the walkway, a few steps behind the gap. With both arms round the bottle it
 ## is all there is to see the planks by: the wet edges shine towards it. When she
 ## comes back with Ora it is out. Nobody says a word about it.
 func _far_lamp() -> void:
-	_slab(GUIDE*Vector3(1.,0.,1.)+Vector3(.10,GUIDE.y*.5+.0,-.04),Vector3(.06,GUIDE.y+.3,.06),"3d3a34","",.6,false)
-	_slab(GUIDE+Vector3(.03,.14,-.04),Vector3(.20,.03,.03),"3d3a34","",.6,false)
-	var parts := [[Vector3(0.,.115,0.),.14,.025,.055,"49524c"],[Vector3(0.,.075,0.),.022,.022,.05,"24221f"]]
-	for each: Array in parts:
-		var it := MeshInstance3D.new()
-		var tin := CylinderMesh.new()
-		tin.bottom_radius = each[1]
-		tin.top_radius = each[2]
-		tin.height = each[3]
-		tin.radial_segments = 20
-		it.mesh = tin
-		it.position = GUIDE+each[0]
-		it.material_override = _paint(each[4],.55)
-		add_child(it)
-	_pear = MeshInstance3D.new()
-	var round_ := SphereMesh.new()
-	round_.radius = .03
-	round_.height = .07
-	round_.radial_segments = 14
-	round_.rings = 8
-	_pear.mesh = round_
-	_pear.position = GUIDE+Vector3(0.,.02,0.)
+	var at := Node3D.new()
+	at.position = GUIDE
+	add_child(at)
+	if _thing("walkway","lamp",at):
+		_white = _looks.walkway.thing("shade")
+		_white.material_override = _white.material_override.duplicate()
+		_white.material_override.set_shader_parameter("rain",0.)
+		_white.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_pear = _looks.walkway.thing("pear")
+	else:
+		_white = MeshInstance3D.new()
+		_white.material_override = _paint("a9a595")
+		_pear = MeshInstance3D.new()
+	at.add_child(_white)
+	at.add_child(_pear)
 	var burns := StandardMaterial3D.new()
 	burns.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	burns.disable_fog = true
 	_pear.material_override = burns
-	add_child(_pear)
-	air.lamp(6,GUIDE,air.BULB*2.,Vector3.DOWN,Vector2(-1.4,-1.2),1.3)
+	_pear.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Its shade keeps the light off everything that hangs higher than its rim.
+	air.lamp(6,GUIDE,air.BULB*2.,Vector3.DOWN,Vector2(-.42,-.22),1.3)
 
 ## The outside of door six, which the light of the room does not know, and the crack
 ## under it. As long as somebody is up in there, there is light in it.
@@ -472,20 +467,30 @@ func _door_out() -> void:
 	skin.position = Vector3(-.446,1.02,.026)
 	skin.material_override = _paint("2c4436",.6)
 	six._part("door").add_child(skin)
+	# Three sheets: one upright in the crack before the foot of the leaf, one on the sill
+	# and one on the concrete, as far as the mat.
+	var made := SurfaceTool.new()
+	made.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for sheet_: Array in [[Vector3(0.,.0232,-.030),Vector3(0.,.0112,-.030),.44,-.012,0.],
+			[Vector3(0.,.0125,-.030),Vector3(0.,.0125,.056),.47,0.,.086],[Vector3(0.,.0094,.056),Vector3(0.,.0094,.225),.66,.086,.255]]:
+		for corner: Vector2 in [Vector2(-1.,0.),Vector2(1.,0.),Vector2(1.,1.),Vector2(-1.,0.),Vector2(1.,1.),Vector2(-1.,1.)]:
+			made.set_uv(Vector2(corner.x*sheet_[2],lerpf(sheet_[3],sheet_[4],corner.y)))
+			made.add_vertex(sheet_[0].lerp(sheet_[1],corner.y)+Vector3(corner.x*sheet_[2],0.,0.))
 	_under = MeshInstance3D.new()
-	var crack := BoxMesh.new()
-	crack.size = Vector3(.86,.011,.01)
-	_under.mesh = crack
-	_under.position = DOOR6+Vector3(0.,.008,-.03)
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Color(.62,.33,.10)
+	_under.mesh = made.commit()
+	_under.position = DOOR6
+	_under.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var glow := ShaderMaterial.new()
+	glow.shader = preload("under.gdshader")
+	glow.set_shader_parameter("weather",preload("../air/noise.png"))
 	_under.material_override = glow
 	add_child(_under)
 
 func _guided(on: bool) -> void:
 	lamp_level(6,1. if on else 0.)
-	(_pear.material_override as StandardMaterial3D).albedo_color = Color(1.,.80,.50) if on else Color(.045,.043,.04)
+	(_pear.material_override as StandardMaterial3D).albedo_color = Color(2.6,2.1,1.35) if on else Color(.045,.043,.04)
+	# What the bulb throws on it: too near for a lamp of the place.
+	(_white.material_override as ShaderMaterial).set_shader_parameter("glow",air.BULB*5. if on else Vector3.ZERO)
 
 ## air/halo.gdshader writes where the lamp is in the world and forgets that the
 ## card has a place of its own, so a halo hangs twice as far out. A card that
@@ -638,6 +643,8 @@ func restore(data: Dictionary) -> void:
 		night._cut(func(each: Dictionary) -> bool: return each.scene.begins_with("six_phone"))
 	if _lost() and _s.stage!="over": _empty()
 	_show()
+	# Loading takes every voice its place, and hers comes from where she stands.
+	if _s.ora!=Vector3.INF: mouth("local",_s.ora+Vector3.UP*1.45)
 
 ## Ora's bottle takes both arms, and so does the plank.
 func arms_full() -> bool: return _s.carry or _s.plank=="held"
@@ -958,6 +965,9 @@ func frame(dt: float) -> void:
 	_breath = move_toward(_breath,1. if _s.work>=3 else .3,dt*.18)
 	six.breath(_breath)
 	_under.visible = _lamp_lit and six.door<.03 and _dread<2.4
+	# One foot and then the other, both while she is still so far off that she sees the floor.
+	# They stand there until she comes closer.
+	(_under.material_override as ShaderMaterial).set_shader_parameter("feet",Vector2(smoothstep(.35,.50,_dread),smoothstep(.98,1.12,_dread)))
 
 func _task(feet: Vector3, dt: float) -> void:
 	if _t>1.5 and _s.stage=="": _once("catwalk_there")
@@ -1296,8 +1306,9 @@ func _blink() -> void:
 ## The last steps to door six, with the key in her hand. Nothing is added, everything
 ## goes: the fir does not come back on, the ice machine stops, and what is left is the
 ## window of the room and, behind the door, the hiss of the old bottle. Then that holds
-## its breath, and the window goes dark as if somebody had stepped before the lamp.
-## Opening the door ends it: the lamp burns, she sits far from it, nobody stands there.
+## its breath, two feet come into the light under the door, and the window goes dark as if
+## somebody had stepped before the lamp. Opening the door ends it: the lamp burns, she sits
+## far from it, nobody stands there.
 func _before_six(feet: Vector3, dt: float) -> void:
 	if _dread<0.: return
 	var off := Vector2(feet.x-DOOR6.x,feet.z-FACE).length()
@@ -1345,6 +1356,7 @@ func _nudge() -> void:
 		"bottle": play("bottle_ring",_s.at)
 		"key","turn": play("ice_drop",Vector3(-.45,.8,FACE-.3))
 		"door": play("bed_cough",DOOR6+Vector3(0.,.8,-4.))
+		"stands": play("slipper",_s.ora)
 		"old_valve","collar","new_valve": play("hose_sigh",_spot(_now()))
 
 # Words. ----------------------------------------------------------------------
@@ -1384,7 +1396,10 @@ func hints() -> Array:
 		"plank": return ["catwalk_1","catwalk_3"] if here().z<LOOSE else ["catwalk_3"]
 		"lay": return ["catwalk_3"]
 		"bottle": return ["catwalk_there"]
-		"key","turn","door": return ["court_1","court_2","court_3"]
+		"key","turn": return ["court_1","court_2","court_3"]
+		# With the right key in her hand there is nothing left to ask. Nobody speaks unasked into
+		# the stillness before the door, and the pipe, which nobody could hear there, is still.
+		"door": return []
 		"bring","old_valve","collar","new_valve": return ["six_1","six_2","six_3"]
 		"": return []
 	return [""]

@@ -1,12 +1,13 @@
 """Build the walkway, both banks of the river and Fire 2.
 
-    ~/.venv-kit/bin/python tools/town/motel_out/walkway_make.py [--keep-sheet] [--draft]
+    ~/.venv-kit/bin/python tools/town/motel_out/walkway_make.py [--keep-sheet] [--draft] [--things]
 
 Writes into game/town/motel: walkway_sheet.webp and walkway_relief.webp (what
 things are made of), walkway.glb (everything fixed, with the shade of the sky and
 of the four lamps of place.gd in its corners), walkway_things.glb (plank, chain,
-bottle, drift), walkway_ground.glb with walkway_ground_stuff, _lie and _light.png.
-About a minute. Then: godot --headless --path game --import
+bottle, drift, the lamp behind the gap), walkway_ground.glb with walkway_ground_stuff,
+_lie and _light.png. About a minute, or ten seconds with --things, which writes the
+things alone. Then: godot --headless --path game --import
 """
 import json
 import subprocess
@@ -731,6 +732,64 @@ def bottle(m,rng):
     q = m._normals(p); q = q*np.sign(q@n)[...,None]
     m._quads(p,q,np.broadcast_to(x,p.shape),m.sheet.at("tag",g+.5,1.-f))
 
+# The lamp behind the gap. Its origin is the light, GUIDE of place.gd. ---------
+POLE = np.array([.40,0.,.30])		# From there to the pipe it hangs on, beside the rail post at z -6.
+RIM = (.152,.050)					# Of the shade: how wide, and how far over the light.
+def lamp(m,rng):
+    """A conduit clamped to a rail post, bent over the walkway, and what hangs on it."""
+    foot,neck = -2.15-.34,.175
+    a = np.linspace(0.,np.pi,15)
+    wide = np.linalg.norm(POLE)*.5
+    bend = [POLE*(.5+.5*np.cos(q))+UP*(neck+wide*np.sin(q)) for q in a]
+    m.pipe([POLE+UP*foot,POLE+UP*(foot+.9),POLE+UP*(-.95),POLE+UP*(-.3)]+bend+[UP*.142],.0135,"angle",10,v=(.60,.86))
+    for y in (-.85,neck-.01): m.pipe([POLE+UP*(y-.022),POLE+UP*(y+.022)],.0185,"scale",10,v=(.1,.6))		# Couplings.
+    # Two clamps round the angle iron.
+    for y in (.24-2.15,.86-2.15):
+        m.slab(POLE+[-.026,y,.0],(.10,.030,.006),("scale",(.1,.4),(.1,.4)),axes=[[1.,0.,0.],UP,[0.,0.,1.]],bevel=.0015)
+        m.pipe([POLE+[np.cos(q)*.0165,y,np.sin(q)*.0165+.002] for q in np.linspace(-.3,np.pi+.3,9)],.004,"scale",5,caps=False)
+        for x in (-.021,.019): m.bolt(POLE+[x,y,-.003],(0.,0.,-1.),.0085,.007,"scale")
+    # A box with the switch, shut with two screws, and the cable that comes out of it.
+    box_ = POLE+[.0,-.99,.022]
+    m.slab(box_,(.078,.118,.052),("angle",(.06,.13),(.10,.43)),("angle",(.2,.27),(.10,.43)),bevel=.004)
+    m.slab(box_+[0.,0.,.0275],(.070,.110,.004),("angle",(.42,.48),(.5,.80)),bevel=.0015)
+    for y in (-.045,.045): m.bolt(box_+[0.,y,.0295],(0.,0.,1.),.0042,.003,"scale")
+    m.pipe([box_+[.0,-.056,0.],box_+[.0,-.078,0.]],.012,"round",8,v=(.03,.3))
+    hang = [box_+[0.,-.07,0.],box_+[.002,-.14,.004],box_+[.020,-.32,-.004],box_+[.022,-.60,.004],box_+[.018,-.95,-.002],box_+[.024,-1.30,.0]]
+    m.pipe(hang,.0045,"round",6,v=(.03,.3))
+    # The cap, the shade from outside and its rolled rim.
+    m.lathe([(.034,.108),(.036,.112),(.034,.140),(.026,.152),(.0165,.158),(.0145,.170)],"scale",18,v=(.05,.12,.4,.6,.7,.9))
+    r,h = RIM
+    m.lathe([(r-.003,h),(r+.001,h+.0005),(r+.0022,h+.003),(r,h+.0055),(r-.006,h+.0075)],"scale",40,v=(.1,.2,.3,.4,.5))
+    m.lathe([(r-.006,h+.0072),(.126,h+.0225),(.098,h+.0390),(.070,h+.0510),(.048,h+.0575),(.033,h+.0600)],"angle",40,u=(0.,.78),v=(.06,.16,.28,.40,.50,.56))
+    # A cage of wire round the bulb.
+    for y,q in ((-.020,.049),(.052,.040)): m.pipe([(np.cos(k)*q,y,np.sin(k)*q) for k in np.linspace(0.,2.*np.pi,25)],.0017,"scale",5,caps=False)
+    for k in range(6):
+        c,s = np.cos(k*np.pi/3.+.3),np.sin(k*np.pi/3.+.3)
+        m.pipe([(c*x,y,s*x) for x,y in ((.032,.098),(.040,.052),(.0495,.010),(.049,-.020),(.038,-.044),(.018,-.058),(.0,-.062))],.0015,"scale",4,caps=False)
+
+def shade(m,rng):
+    """The white inside of its shade and the socket. The light hangs in the middle of
+    it, so what falls on each ring is worked out here and lies in the tint."""
+    r,h = RIM
+    line = np.array([(.030,.1085),(.047,.1062),(.069,.0998),(.097,.0880),(.125,.0716),(.1455,.0560),(r-.003,h)])
+    side = unit(np.gradient(line,axis=0))
+    face = np.c_[side[:,1],-side[:,0]]		# Down and in.
+    d = np.linalg.norm(line,axis=1)
+    falls = np.clip(-(face*line).sum(1)/d,0.,1.)/(d*d+.0009)
+    m.white = falls/falls.max()
+    m.lathe(line,"round",40,v=np.linspace(.40,.62,len(line)))
+    ring = np.repeat(m.white,41)
+    m.cols[4][-1][:,:3] = np.where(ring<=.0031308,ring*12.92,1.055*ring**(1./2.4)-.055)[:,None]
+    m.tone = (.62,.62,.62)
+    m.lathe([(.0165,.036),(.0205,.038),(.0215,.050),(.0215,.092),(.024,.110)],"round",16,v=(.38,.42,.46,.56,.64))
+    m.tone = (.5,.5,.5)
+    m.lathe([(.0135,.022),(.0150,.024),(.0142,.027),(.0150,.030),(.0142,.033),(.0165,.036)],"brass",14)
+    m.tone = (1.,1.,1.)
+
+def pear(m,rng):
+    """A bulb. Only its outline is seen."""
+    m.lathe([(.0004,-.0325),(.010,-.0312),(.0190,-.0262),(.0258,-.0175),(.0293,-.0070),(.0296,.0020),(.0270,.0110),(.0220,.0190),(.0172,.0260),(.0142,.0320)],"round",20,v=np.linspace(.4,.6,10))
+
 # Where trees stand. The meshes in the game are cards from storm/land_plates.json.
 KINDS = ["fir_a","fir_b","fir_c","hemlock_a","hemlock_b","hemlock_c","cedar_a","cedar_b","veteran_a","pole_a","pole_b","snag_a",
     "alder_b","alder_c","sapling_a","sapling_b","sapling_c","willow_a","willow_b","willow_c","bramble_a","bramble_b","reed_a","reed_b","grass_a","fern_a","stump_a"]
@@ -763,12 +822,34 @@ def trees(rng):
     m.put(a[:,:3],np.broadcast_to(UP,(k,3)),np.broadcast_to([1.,0.,0.],(k,3)),a[:,3:5],np.arange(k).reshape(-1,3),a[:,5])
     return m
 
+def small(sheet):
+    """Everything that place.gd or walkway.gd puts somewhere by itself."""
+    things = [("Plank",loose),("Chain",chain),("Bottle",bottle)]
+    made = []
+    for name,make in things:
+        m = Mesh(sheet)
+        make(m,np.random.default_rng(len(name)))
+        m.shade(.12,40)
+        made.append((name,m))
+    for k in range(3):
+        m,r = Mesh(sheet),np.random.default_rng(90+k)
+        branch(m,(-1.2,-.03,0.),(1.,.02,.1),[2.6,1.7,3.6][k],[.05,.03,.09][k],r,11)
+        for _ in range(9): leaf(m,(r.uniform(-1.2,1.),.005,r.normal()*.25),.1,r,.1)
+        made.append(("Drift%d"%k,m))
+    for name,make in (("Lamp",lamp),("Shade",shade),("Pear",pear)):
+        m = Mesh(sheet)
+        make(m,np.random.default_rng(len(name)))
+        m.shade(.12,40)
+        made.append((name,m))
+    write(OUT/"walkway_things.glb",made)
+
 def main():
     rng = np.random.default_rng(1997)
     sheet = Sheet()
     for paint in W.ALL: paint(sheet)
     W.calm(sheet)
     sheet.pack()
+    if "--things" in sys.argv: return small(sheet)
     if "--keep-sheet" not in sys.argv: W.save(sheet)
     TMP.mkdir(parents=True,exist_ok=True)
     works,shore,walls,inside = (Mesh(sheet) for _ in range(4))
@@ -786,19 +867,7 @@ def main():
     torn(works,-2.28,GAP[0],-1.,rng); torn(works,-3.93,GAP[1],1.,rng)
     house(walls,inside,rng)
     write(OUT/"walkway.glb",[("Works",works),("Deck",top),("Shore",shore),("House",walls),("Inside",inside)]+panels)
-    things = [("Plank",loose),("Chain",chain),("Bottle",bottle)]
-    made = []
-    for name,make in things:
-        m = Mesh(sheet)
-        make(m,np.random.default_rng(len(name)))
-        m.shade(.12,40)
-        made.append((name,m))
-    for k in range(3):
-        m,r = Mesh(sheet),np.random.default_rng(90+k)
-        branch(m,(-1.2,-.03,0.),(1.,.02,.1),[2.6,1.7,3.6][k],[.05,.03,.09][k],r,11)
-        for _ in range(9): leaf(m,(r.uniform(-1.2,1.),.005,r.normal()*.25),.1,r,.1)
-        made.append(("Drift%d"%k,m))
-    write(OUT/"walkway_things.glb",made)
+    small(sheet)
     write(OUT/"walkway_ground.glb",ground())
     write(OUT/"walkway_trees.glb",[("Trees",trees(np.random.default_rng(34)))])
     ground_sheets()

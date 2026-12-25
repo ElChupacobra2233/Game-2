@@ -288,6 +288,10 @@ func save_and_load(here: String):
 	var calling: bool = night._line()!="" or night.state.cut!="" or not night.works.talk.is_empty()
 	# A silence of two seconds can be over before anybody has looked.
 	var passing: bool = night.state.list!="" and night._step() and night._step()[0]=="wait"
+	# Nor can the ten seconds after which she hears the telephone in the booth wait for the test.
+	var silent: float = night.works.still
+	var hears: bool = night.state.list=="out" and not night.state.overheard and silent>9.
+	if hears: note("she is about to hear the booth: %.2f s of silence" % silent)
 	var before := [night.state.duplicate(true),g.town.where,g.player.position,night.goal(),night.ringing]
 	var told := _told.duplicate()
 	if not g._save("manual"):
@@ -299,14 +303,15 @@ func save_and_load(here: String):
 	await frames(8)
 	for key_ in before[0]:
 		if calling and key_ in CALL or passing and key_ in ["step","spoken","voice"]: continue
+		if hears and key_=="overheard": continue
 		# Somebody may have begun to speak since. But nobody says again what she has heard before.
 		if key_=="voice" and not told.has(night.state.voice): continue
 		if night.state.get(key_)!=before[0][key_] and key_ not in ["stood","water","seated","door_reply"]:
-			fail("after a load at %s %s is %s and was %s" % [here,key_,str(night.state.get(key_)).left(80),str(before[0][key_]).left(80)])
+			fail("after a load at %s %s is %s and was %s (after %.2f s of silence)" % [here,key_,str(night.state.get(key_)).left(80),str(before[0][key_]).left(80),silent])
 	if g.town.where!=before[1]: fail("after a load at %s she is at %s and was at %s" % [here,g.town.where,before[1]])
 	# She may still be coming to a stop.
 	if g.player.position.distance_to(before[2])>.1: fail("after a load at %s she stands %.2f m away" % [here,g.player.position.distance_to(before[2])])
-	if not calling and not passing and night.goal()!=before[3]: fail("after a load at %s the goal is '%s' and was '%s'" % [here,night.goal(),before[3]])
+	if not calling and not passing and not hears and night.goal()!=before[3]: fail("after a load at %s the goal is '%s' and was '%s'" % [here,night.goal(),before[3]])
 ## What a step is known by, however many stand before it: "use:speaker", "ring:cal_ten",
 ## "offer:which", "call:_knock".
 func event_of(step: Array) -> String:
