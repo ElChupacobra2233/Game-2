@@ -73,3 +73,22 @@ Triangles include rain and sky. Two budgets are missed. Room six alone holds 115
   and by new figures the people. Open: the seated woman's hair is a smooth cap; Ora's shadow on the wall of six has a hard
   edge; the flashlight draws a gray oval on the clouds; the same grime on every block of the wall; nothing marks the
   way to the truck but the ruts.
+
+## Second round, 24 December
+
+- The way back: the flashlight in Ora's hand is weak and almost goes out every five seconds (`FAINT`, `FAILS`, `_weak()`).
+  It holds back `_heat` of the shared flashlight and nothing else. The player's own shadow lies on the planks ahead,
+  and between two failings over the middle of the river a second one beside it (`_shades`). Nobody mentions it.
+- One bulb on the walkway behind the gap (`GUIDE`), to see the planks by with the bottle. It is out on the way back.
+- The river mirrors woods far away only as painted, no longer in torn pieces of the screen (`walkway.gd`, `_river`).
+- Door six has light under it, which goes with the lamp of the room. The loose board lies askew.
+- The lost room: a second cup, and the mask at the end of the hose.
+- The third mistake with the bottle in her arms is played by `solve.gd`, `wrong()`.
+- Now and then `check.sh` reports `Parameter "m" is null` or a leaked mesh when the truck ride is taken down. The state
+  before this round does it as well (1 of 18 runs). Only headless; run it again.
+- In front of door six the rain and the river fade as well, the old bottle is left alone and then stops too. Walking away,
+  opening, losing and loading give it all back.
+- From the hunt (`docs/town/HUNT.md`): "Stay with him." stands there until Ora is out of the room; at the gap the goal names
+  the key that puts the bottle down; the hints follow the work; a load in the middle of Ora's call lets the telephone ring
+  and nothing else (tried by `night.gd` in `check.sh`); with Reduce flashes the fir swells (1 fall of the light in a second instead of 7) and the flashlight
+  in Ora's hand sinks slowly.
