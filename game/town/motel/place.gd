@@ -1100,9 +1100,11 @@ func _gone(feet: Vector3, dt: float) -> void:
 	if night.busy(): _t = 0.
 	if _in_view(_s.ora+Vector3.UP,1.15):
 		_away = 0.
-		if _t>5. and _step==0:
-			_step = 1
-			play("cup_down",DOOR6+Vector3(0.,.7,-4.4))
+		# She stands in the only way out and does not move while she is in the picture.
+		# Something goes on at the empty bed until the player has turned round.
+		if _t>5.+7.*_step:
+			play("cloth" if _step%2 else "cup_down",DOOR6+Vector3(0.,.7,-4.4))
+			_step += 1
 		return
 	_away += dt
 	if _away<2.2 or night.busy(): return

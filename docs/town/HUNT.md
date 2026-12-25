@@ -122,6 +122,8 @@ The helper of this place has worked through these, and it is merged.
 
 ## The motel {motel}
 
+The helper of this place has worked through these, and it is merged (543c3945).
+
 ### goals_a-2 · While she has Ora on the telephone, and again when Ora stands in the door behind her, the goal line orders "Drive to Fire 2 for Ora."
 
 *hurts, sure 0.97*
@@ -2685,7 +2687,7 @@ Four readers played both scenes with real keys and clicks before anybody else sa
 
 Nothing worse than findings 1 to 7. Two smaller things that are not in HUNT.md yet, and one that is and that I can confirm.
 
-(1) Room six, Ora in the doorway (game/town/motel/place.gd:959-968). Goal "Take Ora across to the truck.", she stands in the only way out and does not move as long as she is anywhere in the picture. One cup is heard at the bed after 5 s, then never again; T only knocks. Measured: 24 s without any change; walking past her on either side ends at her body. It resolves about 2 s after the player looks away. Small. Repair: line 963 `if _t>5. and _step==0:` -> `if _t>5.+7.*_step:` and line 964 `_step = 1` -> `_step += 1`, so the bed is heard again every 7 s until she turns round. Tried in the game: heard again and again, _go() resets _step, the robot finishes the motel without a slip.
+(1) Room six, Ora in the doorway (game/town/motel/place.gd:959-968). Goal "Take Ora across to the truck.", she stands in the only way out and does not move as long as she is anywhere in the picture. One cup is heard at the bed after 5 s, then never again; T only knocks. Measured: 24 s without any change; walking past her on either side ends at her body. It resolves about 2 s after the player looks away. Small. Repair: line 963 `if _t>5. and _step==0:` -> `if _t>5.+7.*_step:` and line 964 `_step = 1` -> `_step += 1`, so the bed is heard again every 7 s until she turns round. Tried in the game: heard again and again, _go() resets _step, the robot finishes the motel without a slip. **Repaired** in motel/place.gd: the bed goes on, a cup and the blanket in turn.
 
 (2) School, the right little door is the only dead one during the roll call (game/town/school/place.gd:187: `night.busy()` returns before the knock is played; the two wrong doors do knock, 170-171). Measured: the calling lasts about 30 s from x = 9.5, the straight way to the third door about 18 s (34 m at 1.92 m/s). E there at 18 s, prompt "E    Little door": no sound, no word. Small. Repair: `if passed or carried or done: return`, then the line `play("knock",Plan.CUPBOARD[2])`, then `if night.busy(): return`. Read only, not tried.
 
