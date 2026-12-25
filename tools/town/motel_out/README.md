@@ -98,6 +98,7 @@ Triangles include rain and sky. Two budgets are missed. Room six alone holds 115
   and nothing else (tried by `night.gd` in `check.sh`); with Reduce flashes the fir swells (1 fall of the light in a second instead of 7) and the flashlight
   in Ora's hand sinks slowly.
 - Three more testers played it in odd orders, with saves and with the mixer. Nothing stopped them. Repaired: thunder in the
-  stillness before door six (`left("thunder")` in `sound.gd`), a riddle about the key board said into that stillness, no
+  stillness before door six (it goes with the rain now, `left("rain")` in `sound.gd`, and stays in the exchange, where the
+  rain does), a riddle about the key board said into that stillness, no
   sound from Ora behind a player who goes on looking at the bed (a slipper every 45 s), the cup at the empty bed not written
   for whoever cannot hear it, and her voice without a place after a load while she stands in the doorway or walks behind.

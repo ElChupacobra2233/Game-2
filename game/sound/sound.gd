@@ -984,8 +984,8 @@ func thunder_at(origin: Vector3) -> void:
 		# The same storm stands over the whole town.
 		origin += _listener() - Vector3(0., 1.51, 1.2)
 		if there.echo >= 0.: gain *= .6
-	# Where everything holds its breath, the storm does too.
-	gain = maxf(.0001, gain*there.left("thunder"))
+	# Where the rain holds its breath, the storm does too.
+	gain = maxf(.0001, gain*there.left("rain"))
 	_rumble = _shot(_take("thunder",3), gain, origin, 13., _rng.randf_range(.954,1.045), "weather")
 
 func _soften_thunder(delta: float, quiet: bool, speaking: bool) -> void:
@@ -994,7 +994,7 @@ func _soften_thunder(delta: float, quiet: bool, speaking: bool) -> void:
 	if not is_instance_valid(_rumble) or not _rumble.playing:
 		return
 	var gain := .045 if quiet else (.17 if speaking else .69) * _presence
-	gain = maxf(.0001, gain*there.left("thunder"))
+	gain = maxf(.0001, gain*there.left("rain"))
 	if _rumble.volume_linear > gain:
 		_rumble.volume_linear = lerpf(_rumble.volume_linear, gain, 1. - exp(-delta/.047))
 
