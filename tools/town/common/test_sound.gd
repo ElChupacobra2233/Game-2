@@ -540,7 +540,9 @@ func _wall() -> void:
 	knocks.clear()
 	_pass(60.)
 	check(_all("wall").size()>=7 and _all("his").is_empty(),"It never runs by itself")
-	# Nobody has said where the pipe runs. It still leads to the cord.
+	# Nobody has said where the pipe runs. It still leads to the cord. A run that is on its way
+	# now and then still has knocks of the old path to come.
+	while not ear.there.pipe._run.is_empty(): _pass(.1)
 	ear.there.pipe.along(PackedVector3Array())
 	knocks.clear()
 	_pass(60.)
