@@ -53,6 +53,33 @@ func controls_fit()->void:
 		for other in m.widgets:
 			if other!=id: check(not rect.intersects(m.widgets[other].get_global_rect()),"Overlap "+str(id))
 
+## High contrast changed over an open page changes the page.
+func page_under_pause()->void:
+	for id in ["directory","notes"]:
+		g.use(id,true)
+		if id=="notes":
+			g.documents.editor.insert_text_at_caret("tw")
+			await process_frame
+			g.documents.editor.set_caret_column(1)
+			g.documents.editor.grab_focus()
+		else: g.documents.change_zoom(1.25)
+		for i in 2:
+			g._pause()
+			g._command("settings")
+			g._command("tab|3")
+			g._command("toggle|contrast")
+			g._command("back")
+			g._resume()
+			await process_frame
+			check(is_instance_valid(g.documents.light)!=g.prefs.contrast,"The lamp over "+id+", high contrast %s"%g.prefs.contrast)
+			check(g.modal==id and g.documents.visible,"Still open "+id)
+			if id=="notes": check(g.documents.editor.has_focus() and g.documents.editor.text=="tw" and g.documents.editor.get_caret_column()==1,"Still writing, %s, %s, %d"%[root.gui_get_focus_owner(),g.documents.editor.text,g.documents.editor.get_caret_column()])
+			else: check(is_equal_approx(g.documents.zoom_factor,1.25),"Still as close")
+		if id=="notes":
+			g.documents.editor.text=""
+			g.items.notes=""
+		g._close()
+
 ## Whatever key Use has, the bar over the desk map keeps its word.
 func desk_map_keys()->void:
 	var kept:Dictionary=g.prefs.keys_map.duplicate()
@@ -216,6 +243,7 @@ func run()->void:
 	check(g.mode=="pause","Pause with new key")
 	await press(KEY_L)
 	check(g.mode=="play","Resume with new key")
+	await page_under_pause()
 	await desk_map_keys()
 	g.gamepad=true
 	g._controller(5)

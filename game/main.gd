@@ -1103,7 +1103,12 @@ func _resume() -> void:
 		desk.knock_enter(player.camera)
 	if modal=="atlas" and not prefs.physical: _index_sheet("map")
 	# A page is made for one kind of contrast. Lay it out again for the other.
-	elif documents.active!="" and bool(prefs.contrast)==(documents.light!=null): _restore_view(_store_view())
+	elif documents.active!="" and bool(prefs.contrast)==(documents.light!=null):
+		# The menu has taken the pen out of her hand, and the new page has a pad of its own.
+		var held = paused_widget.get_ref() if paused_widget else null
+		var writing: bool = held!=null and held==documents.editor
+		_restore_view(_store_view())
+		if writing and is_instance_valid(documents.editor): paused_widget = weakref(documents.editor)
 	if modal in ["dial","radio","crt","units","pair","entry"] and bool(prefs.physical)!=(equipment_view!=""):
 		_leave_device()
 		if modal=="dial": _open_dial(console.digits)

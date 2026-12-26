@@ -208,6 +208,9 @@ func run() -> void:
 		# A new night asks first, as before, and starts with a clean file.
 		press(wording(extended,CLOSED)[0],extended)
 		check(game.menu.active=="confirm",which+" / it still replaces the files")
+		# Only a title that offers both shifts has to say which of them it means.
+		var asked := " ".join(game.menu.find_children("*","Label",true,false).map(func(l): return l.text))
+		check("Start over?" in asked and ("replaces the "+which+" " in asked)==game._campaign_ready(),which+" / the question names a shift the title offers")
 		game._command("yes|campaign_new" if extended else "yes|new")
 		check(game.mode=="play" and game.shift.time<1. and not written(extended).has("over"),which+" / a new night")
 		shows(extended,OPEN,which+" / a new night is open")

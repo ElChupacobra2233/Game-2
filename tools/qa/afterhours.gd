@@ -167,6 +167,44 @@ func run() -> void:
 	check("present" in game.after.book.told,"she knows you were there")
 	game._command("back")
 
+	# The stamp was on the title, but its minute passed during a shift.
+	game.begin({},false)
+	leave()
+	clock += 60
+	returned()
+	check(game.menu.has_meta("due"),"a stamp before the next shift")
+	game.begin({},false)
+	await frames(2)
+	clock += 1200
+	game._pause()
+	game._command("title")
+	await frames(3)
+	check(game.mode=="title" and offers("message") and not offers("answer") and game.shift.ringing=="","a call due during a shift waits as a message")
+	game._command("message")
+	game._command("back")
+
+	# The setting silences a bell that is already ringing.
+	game.begin({},false)
+	leave()
+	clock += 539
+	returned()
+	clock += 1
+	await frames(3)
+	check(game.shift.ringing=="red","it rings before the setting is reached")
+	game._command("settings")
+	game._command("tab|3")
+	game.menu.widgets.after_hours.pressed.emit()
+	await frames(3)
+	check(not game.prefs.after_hours and game.shift.ringing=="" and game.after_ring<=0.,"switching the calls off stops the bell")
+	game._command("back")
+	await frames(3)
+	check(game.shift.ringing=="" and not offers("answer") and not offers("message"),"no bell without a way to answer it")
+	game.prefs.after_hours = true
+	game._title()
+	check(offers("message"),"the call it cut short still leaves its message")
+	game._command("message")
+	game._command("back")
+
 	# A clock set backwards, a damaged book and the setting.
 	game.begin({},false)
 	leave()
