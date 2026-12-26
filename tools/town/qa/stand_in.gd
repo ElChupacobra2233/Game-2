@@ -1,9 +1,9 @@
 extends SceneTree
-## Two threads make materials at once, or meshes, as when a place is loaded while the game runs. What stands in for
+## Two threads make materials at once, or meshes, or textures, as when a place is loaded while the game runs. What stands in for
 ## the renderer without a picture loses some of them; the real one does not (run.py heard(), docs/town/QA.md):
-##   godot --headless --path game -s ../tools/town/qa/stand_in.gd -- [materials|meshes] [MILLISECONDS [HOW MANY AT A TIME]]
-##   DISPLAY=... godot --path game --resolution 320x180 --audio-driver Dummy -s ../tools/town/qa/stand_in.gd -- [materials|meshes]
-const EACH := {"materials":3000,"meshes":600}
+##   godot --headless --path game -s ../tools/town/qa/stand_in.gd -- [materials|meshes|textures] [MILLISECONDS [HOW MANY AT A TIME]]
+##   DISPLAY=... godot --path game --resolution 320x180 --audio-driver Dummy -s ../tools/town/qa/stand_in.gd -- [materials|meshes|textures]
+const EACH := {"materials":3000,"meshes":600,"textures":1500}
 var what := "materials"
 var each := 0
 var stop := false
@@ -11,8 +11,10 @@ var turn := 0
 var made := [0,0]
 var shaders: Array[RID] = []
 var corner := []
+var speck := Image.create_empty(4,4,false,Image.FORMAT_RGBA8)
 
 func _one(who: int) -> RID:
+	if what=="textures": return RenderingServer.texture_2d_create(speck)
 	if what=="meshes":
 		var mesh := RenderingServer.mesh_create()
 		RenderingServer.mesh_add_surface_from_arrays(mesh,RenderingServer.PRIMITIVE_TRIANGLES,corner)

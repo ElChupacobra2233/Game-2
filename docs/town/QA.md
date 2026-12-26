@@ -252,14 +252,16 @@ graphics card nobody has measured it yet.
 ### The stand-in for the renderer
 
 The tests run without a picture. What the engine then puts in the place of the renderer keeps lists that are not
-made for two threads. When a place is loaded behind the running game, a material or a mesh gets lost there now and
-then. A material is one line, `ERROR: Parameter "material" is null.` from `servers/rendering/dummy/`; a mesh is a chain
-of about six that begins with `Initializing already initialized RID` from `rid_owner.h`. A few of either may be left over
-at the end, also without any other word: with `-- meshes 60 6` that was so in six of sixty runs, though the tool frees all
-it makes. Seen: one material in eleven whole nights, two meshes in one of the truck's tests. `tools/town/qa/stand_in.gd`
-lets two threads make materials, or meshes, for twelve seconds: the stand-in lost over ten thousand of ten million
-materials and over three thousand of two million meshes, the real renderer none of either. `run.py` leaves up to three
-such losses out of its verdict (`heard()`); a fourth, or any other error of the stand-in, still fails.
+made for two threads. When a place is loaded behind the running game, a material, a mesh or a texture gets lost there
+now and then. A material is one line, `ERROR: Parameter "material" is null.` from `servers/rendering/dummy/`, a texture
+is one too, `ERROR: Parameter "t" is null.`; a mesh is a chain of about six that begins with `Initializing already
+initialized RID` from `rid_owner.h`. A few of each may be left over at the end, also without any other word: with
+`-- meshes 60 6` that was so in six of sixty runs, with `-- textures 60 40` in three of forty, though the tool frees all
+it makes. Seen: one material in eleven whole nights, two meshes in one of the truck's tests, one texture of the yard in
+a whole night, loaded while she was still at the desk. `tools/town/qa/stand_in.gd` lets two threads make materials,
+meshes or textures for twelve seconds: the stand-in lost over ten thousand of ten million materials, over three thousand
+of two million meshes and about eight thousand of four million textures, the real renderer none of any. `run.py` leaves
+up to three such losses out of its verdict (`heard()`); a fourth, or any other error of the stand-in, still fails.
 
 One more message of it has been seen once, in the longest of the random nights (two hours at the wheel and through
 all places, 479 loads): `Condition "!F" is true. Continuing.` from `servers/rendering/storage/utilities.h`, twice in
