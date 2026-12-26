@@ -94,7 +94,7 @@ func _afterwards() -> void:
     knocked()
     run(["hold","peephole",2600,"peephole"])
     verify(voices.is_empty() and not s._seen("double"),"a look after it stays silent")
-    verify(s.options("door").open=="Unbolt the door and let them in","still nobody she knows")
+    verify(s.options("door").open=="Unbolt the door","still nobody she knows")
     s.restore(Shift.new().dump())
     run(["hold",2000,"hold"])
     verify(not s._seen("door_hold") and "Bolt on" not in s.objective,"no answer without a knock")

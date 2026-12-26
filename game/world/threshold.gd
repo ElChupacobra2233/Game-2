@@ -35,6 +35,7 @@ var storm := Vector4.ZERO
 var strike := 0.
 var dazzled := 0.	# How dark the hall looks to an eye that has just seen a stroke.
 var stood := 0.	# Boots on the step.
+var missed := 0.	# Cold light that is still missing on the wet tile.
 var _synced:=false
 
 ## Paint, plate and print that only the hall uses: tint, roughness, metal and,
@@ -60,20 +61,31 @@ static func stocks(s) -> void:
 	sheet.set_shader_parameter("surface",papers.albedo_texture)
 	s._hall.special[papers]=s._hall.adopt(sheet)
 
+## Only the cold light on wet tile comes back late. The mark on the glass, the
+## boots on the step, the knock and the live bolt keep their own times. Sampled
+## from the age of the visit, so that a reload, a pause or looking away cannot
+## start a second one.
+const FLOOR_DELAY := 2.62
+
+static func silhouette(seconds:float, release_delay:=0.) -> float:
+	return smoothstep(.23,2.653,seconds)*(1.-smoothstep(11.641,16.883,seconds-release_delay))
+
 static func pressure(seconds: float) -> Vector4:
 	if seconds<=0. or seconds>=31.: return Vector4.ZERO
-	var mass:=smoothstep(.23,2.653,seconds)*(1.-smoothstep(11.641,16.883,seconds))
+	var mass:=silhouette(seconds)
 	var touch:=smoothstep(1.088,2.77,seconds)*(1.-smoothstep(10.435,12.974,seconds))
 	var trace:=smoothstep(1.128,2.78,seconds)*(1.-smoothstep(12.14,31.,seconds))
 	var retreat:=smoothstep(10.613,14.087,seconds)*(1.-smoothstep(17.,20.,seconds))
 	return Vector4(mass,touch,trace,retreat)
 
 func sync(state: Dictionary) -> void:
-	var next:=pressure(float(state.get("threshold_age",-1.)))
+	var age:=float(state.get("threshold_age",-1.))
+	var next:=pressure(age)
 	if next!=contact or not _synced:
 		contact=next
 		pane.set_shader_parameter("contact",contact)
 		lino.set_shader_parameter("contact",contact)
+	missed=silhouette(age,FLOOR_DELAY)
 	var blocked:=maxf(contact.x,float(state.get("boots",0.)))
 	if blocked!=stood or not _synced:
 		stood=blocked

@@ -25,7 +25,12 @@ func _sample(seconds:float, campaign:bool) -> Vector4:
 	room.sync(state)
 	_check(state==copy,"The door altered shift state.")
 	_check(room.threshold.pane.get_shader_parameter("contact")==room.threshold.contact,"Pane and pressure disagree.")
-	_check(_shared("hall_visitor",room.threshold.contact.x),"A wall, coat or tile missed whoever stands at the glass.")
+	# The wet floor against the pane at its earlier time, whatever the finish was handed.
+	var late:float=room.threshold.contact.x if seconds<=11.641 else ENTRY.pressure(seconds-2.62).x
+	for material:ShaderMaterial in room._hall.materials:
+		var wet:bool=material in [room.threshold.lino,room._water_marks]
+		if not is_equal_approx(material.get_shader_parameter("hall_visitor"),late if wet else room.threshold.contact.x):
+			_check(false,"The wet tile missed its late departure." if wet else "A wall, coat or tile missed whoever stands at the glass.")
 	_check(room.threshold.gasket.get_shader_parameter("storm")==room.threshold.storm,"Rain at sill diverged from glass.")
 	_check(room.threshold.lino.get_shader_parameter("storm")==room.threshold.storm,"The water on the tiles disagreed with the weather.")
 	_check(_shared("hall_power",room._hall.power),"Two finishes in the hall saw different light.")
@@ -52,6 +57,16 @@ func _phases(campaign:bool)->void:
 			samples[t]=_sample(t,campaign)
 			_check(samples[t].is_equal_approx(q),"Live pressure diverged.")
 		last=q
+	# In both directions, as when a kept visit is loaded.
+	for at in [16.9, 9., 16.9, 19.51, 16.9, -1.]:
+		var glass:=_sample(at,campaign)
+		var wet:float=room.threshold.lino.get_shader_parameter("hall_visitor")
+		if at==16.9:
+			_check(glass.x==0. and glass.z>0. and wet>.47 and wet<.51,"No interval between pane and tile.")
+		elif at==9.:
+			_check(wet==1. and glass.x==wet,"The floor was not covered with the pane.")
+		else:
+			_check(wet==0.,"The floor stayed dark after its time.")
 	for t in samples.keys():
 		_sample(-1.,campaign)
 		_check(_sample(t,campaign).is_equal_approx(samples[t]),"Restored pressure differs.")

@@ -296,7 +296,7 @@ func _illumination(fraction: float) -> void:
 	var level := fraction if on else .0
 	var wing := _campaign and is_instance_valid(service)
 	if wing: service.light(level*_wing_tubes,_line)
-	_hall.drive(threshold.storm,threshold.contact,_task_lamp,level,service.spill() if wing else 0.,threshold.dazzled)
+	_hall.drive(threshold.storm,threshold.contact,threshold.missed,_task_lamp,level,service.spill() if wing else 0.,threshold.dazzled)
 	if wing: service.beside(_hall.sources)
 	Room.tubes(level,_line)
 	if _light_level!=level:

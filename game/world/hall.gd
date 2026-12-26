@@ -55,7 +55,9 @@ var sources := Vector4.ONE	# Glass, lantern, desk lamp and tubes, 1 at their usu
 var power := Vector4.ZERO	# Glass, lantern, what of the glass goes round corners, annex.
 var office := LAMP
 var visitor := 0.
+var missed := 0.	# The same on what lies in the water, which gets its light back later.
 var _made := {}
+var _flooded: Array = []
 
 func adopt(material: ShaderMaterial) -> ShaderMaterial:
 	if material in materials: return material
@@ -128,6 +130,7 @@ func take(root: Node) -> void:
 
 ## Everything that lies in the water, and everything the water has to show.
 func flood(root: Node3D, wet: Array, shown: Array) -> Node:
+	_flooded = wet
 	for part: MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
 		if part.material_override in wet: part.layers = FLOOR
 	for part: MeshInstance3D in shown: part.layers |= MIRRORED
@@ -137,9 +140,10 @@ func flood(root: Node3D, wet: Array, shown: Array) -> Node:
 	return mirror
 
 ## Storm: rain, flood, lightning and mains. Contact: mass, touch, trace, retreat.
+## Late is the share of the glass that is still missing on the wet floor, see threshold.gd.
 ## Duty is the output of the tubes, and annex the open line room. After a stroke
 ## the eye is dazzled for a moment and everything in here looks darker.
-func drive(storm: Vector4, contact: Vector4, lamp: bool, duty: float, annex: float, dazzled := 0.) -> void:
+func drive(storm: Vector4, contact: Vector4, late: float, lamp: bool, duty: float, annex: float, dazzled := 0.) -> void:
 	var mains := storm.w>0.
 	var dim := 1.-DAZZLE*dazzled
 	var room := (LAMP*(ROOM.x if lamp else 0.)+TUBES*ROOM.y*duty+STANDBY*(ROOM.z if duty<=0. else 0.))*dim
@@ -147,16 +151,17 @@ func drive(storm: Vector4, contact: Vector4, lamp: bool, duty: float, annex: flo
 	var calm := (GLASS.x+GLASS.y*storm.x)*dim
 	var whole := calm+GLASS.z*storm.z
 	var next := Vector4(whole,CAGE*dim if mains else 0.,calm/whole,annex*dim)
-	if next.is_equal_approx(power) and room.is_equal_approx(office) and is_equal_approx(contact.x,visitor): return
+	if next.is_equal_approx(power) and room.is_equal_approx(office) and is_equal_approx(contact.x,visitor) and is_equal_approx(late,missed): return
 	power = next
 	office = room
 	visitor = contact.x
+	missed = late
 	for m in materials: _dress(m)
 
 func _dress(material: ShaderMaterial) -> void:
 	material.set_shader_parameter("hall_power",power)
 	material.set_shader_parameter("hall_office",office)
-	material.set_shader_parameter("hall_visitor",visitor)
+	material.set_shader_parameter("hall_visitor",missed if material in _flooded else visitor)
 
 static func _blank(tone := Color.WHITE) -> Texture2D:
 	var one := Image.create(1,1,false,Image.FORMAT_RGBA8)

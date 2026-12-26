@@ -182,6 +182,15 @@ func _sequence(sequence:Array) -> void:
     verify(e.data.done and e.data.recent.is_empty() and e.data.source.is_empty(),"source spent")
 
 func _cup() -> void:
+    s.restore(self_call)
+    F.receive(s)
+    s.tick(3.)
+    var options_before: Dictionary = s.options("door")
+    s.act("peephole")
+    verify(s._seen("double") and s.objective==Campaign.DOOR_DECISION,"the glass changes the task without naming the visitor")
+    verify(options_before==s.options("door") and "dispatcher" not in options_before.open,"keep the bolt choices and available readback")
+    s.restore(bytes_to_var(var_to_bytes(s.dump())))
+    verify(s.options("door")==options_before and s.objective==Campaign.DOOR_DECISION,"restored choice remains physical")
     for choice in ["hold","readback"]:
         s.restore(self_call)
         F.receive(s)

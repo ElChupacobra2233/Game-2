@@ -49,6 +49,7 @@ const RESERVED := ["beige", "beige_once", "red", "knock"]
 const SIGNATURES := ["lamp", "cassette", "rewind", "page_down", "pickup", "sit", "rise"]
 # Timers only advance during ordinary work. A queue on the shift clock would
 # release several minutes of missed details together after a standby jump.
+const GUTTER_RETURN := 25.6
 const FIRST_DETAIL := {"downspout":5.8, "bearing":26., "bleed":61., "siren":93., "ceiling":126.}
 const DETAIL_INTERVALS := {
 	"downspout":Vector2(24.,55.), "bearing":Vector2(93.,177.), "bleed":Vector2(181.,311.),
@@ -168,6 +169,8 @@ var _drip_at := 11.0
 var _detail_at := FIRST_DETAIL.duplicate()
 var _detail_rest := 0.
 var _detail: AudioStreamPlayer3D
+var _door_age := -1.0
+var _returning := false
 var _introduced := {}
 var _held := false
 var _occupied := false
@@ -428,6 +431,7 @@ func reset_timeline() -> void:
 	# A loaded save can land on the same second, or even ahead of this one.
 	# Keep steady weather, clear actions and prime the next sync as a fresh room.
 	_last_time = -1.
+	_door_age = -1.
 	_receiver = ""
 	_ring_interval = 0.
 	_ring_call = ""
@@ -602,8 +606,9 @@ func sync(state: Dictionary) -> void:
 	_covered = covered
 	if _ring != "" or _receiver != "" or _muted or title:
 		stop_memory()
-	if is_instance_valid(_detail) and (_protected() or not _available(_detail.get_meta("transient"))):
+	if is_instance_valid(_detail) and (_protected(_returning) or not _available(_detail.get_meta("transient"))):
 		_stop_detail()
+	_door_weather(float(state.get("threshold_age", -1.)))
 
 static func campaign_take(id: String) -> bool:
 	return id.length() > 3 and id[0] == "c" and id[1] in ["2", "3", "4", "5", "6"] and id[2] == "_"
@@ -1237,9 +1242,9 @@ func _service_mix(ear: Vector3, delta: float) -> void:
 	_mix("threshold", _water * (0.17 + _hall * 0.135) if _service else 0.0, delta)
 	_reflections.damping = 0.74 - 0.21 * _inside_service
 
-func _protected() -> bool:
+func _protected(allow_visit := false) -> bool:
 	return (_held or _brief_quiet or _occupied or _in_title or _muted or _silence > 0.
-		or _horror >= 4 or _receiver != "" or _ring != "" or _speech.playing
+		or (_horror >= 4 and not allow_visit) or _receiver != "" or _ring != "" or _speech.playing
 		or memory_playing() or _score.ending != "")
 
 func _available(id: String) -> bool:
@@ -1264,6 +1269,7 @@ func stir() -> void:
 		_detail_rest = minf(_detail_rest, 2.5)
 
 func _stop_detail() -> void:
+	_returning = false
 	if is_instance_valid(_detail) and not _detail.is_queued_for_deletion():
 		_detail.stop()
 		_detail.queue_free()
@@ -1285,10 +1291,32 @@ func gutter(gain := 0.) -> AudioStream:
 		_shot("downspout", gain, GUTTER, 2.5, 1., "weather")
 	return _field("downspout")
 
+## One ordinary sound after the light on the tile recovers. Only a live
+## crossing counts. A busy room, a seek or a reply spends the opportunity. In the
+## night that leaves the station the gutter belongs to the man on the radio, and
+## nothing sounds here.
+func _door_weather(age: float) -> void:
+	var previous := _door_age
+	_door_age = age
+	if _returning and (age < previous or not is_instance_valid(_detail) or not _detail.playing):
+		_stop_detail()
+	if previous < 0. or previous >= GUTTER_RETURN or age < GUTTER_RETURN or age-previous >= .75:
+		return
+	if _horror < 5 or _protected(true) or _speaking() or not _available("downspout"):
+		return
+	if is_instance_valid(_rumble) and _rumble.playing:
+		return
+	_station_detail("downspout", 1.)
+	if is_instance_valid(_detail):
+		_returning = true
+		sound_caption.emit(DETAIL_TEXT.downspout)
+
 func _ordinary_room(delta: float) -> void:
 	# He is still on the line, and only the pipe is heard on it.
-	if _protected() or there.away or there.pipe.listens() < 1.:
-		_stop_detail()
+	var elsewhere: bool = there.away or there.pipe.listens() < 1.
+	if _protected() or _returning or elsewhere:
+		if not _returning or _protected(true) or elsewhere:
+			_stop_detail()
 		# Neither an interruption nor a fast-forward creates a cue on release.
 		_detail_rest = maxf(_detail_rest, 4.5)
 		return

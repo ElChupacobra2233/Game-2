@@ -1156,7 +1156,7 @@ func _objective() -> String:
             return Guidance.next_step(self,"lights")
         if not _seen("knocked"):
             return "Listen."
-        var choice: String = "Decide who takes relief at the door." if _seen("double") else book.self.goal
+        var choice: String = DOOR_DECISION if _seen("double") else book.self.goal
         if time>=_deadline("self")-90.:
             choice += " Reply by "+_clock(_deadline("self"),true)+"."
         return choice
