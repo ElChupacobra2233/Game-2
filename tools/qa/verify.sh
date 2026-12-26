@@ -184,6 +184,7 @@ for script in map/verify map/inspect map/road_test map/desk_test map/field_test 
   fi
 done
 verify audio_overlap --fixed-fps 60 -s ../tools/audio/test_overlap.gd
+verify downspout -s ../tools/audio/test_downspout.gd
 verify first_entry --fixed-fps 60 -s ../tools/qa/player/first.gd
 verify seated_first --fixed-fps 60 -s ../tools/qa/player/first.gd -- --seated
 verify seated_pad --fixed-fps 60 -s ../tools/qa/player/first.gd -- --seated --pad --size=1280x800
